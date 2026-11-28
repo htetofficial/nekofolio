@@ -1,0 +1,241 @@
+import myanmarLexicon from "../assets/myanmar-lexicon.json";
+import myanmarPosMap from "../assets/myanmar-pos.json";
+import { zg2uni, uni2zg } from "../assets/rabbit.js";
+import {
+  checkMyanmarTextOffline,
+  getMyanmarSpellEngineStats,
+  type MyanmarSpellMatch,
+} from "./myanmarSpellEngine";
+
+const LEXICON_SET = new Set<string>(myanmarLexicon as string[]);
+const POS_MAP = myanmarPosMap as Record<string, string>;
+const MAX_WORD_LEN = 16;
+
+export interface MyanmarIssue {
+  id: string;
+  kind: "Encoding" | "Punctuation" | "Spacing" | "Repetition" | "Spelling" | "Grammar" | "Style";
+  message: string;
+  snippet: string;
+  suggestions?: string[];
+  source?: "mySpellChecker" | "mySpellCorrect";
+  applyFix?: (text: string) => string;
+}
+
+export interface MyanmarAnalysis {
+  myanmarWords: number;
+  myanmarSyllables: number;
+  englishWords: number;
+  lexiconSize: number;
+  freqDictSize: number;
+  posTaggedCount: number;
+  isMixedText: boolean;
+  likelyZawgyi: boolean;
+  issues: MyanmarIssue[];
+  spellMatches: MyanmarSpellMatch[];
+}
+
+const MYANMAR_CHAR_RE = /[\u1000-\u109F]/;
+
+/**
+ * Rule-based Myanmar Unicode syllable breaker (sylbreak style).
+ */
+export function segmentMyanmarSyllables(text: string): string[] {
+  const normalized = text.normalize("NFC");
+  const broken = normalized.replace(
+    /((?<![\u1039])[\u1000-\u1021\u1023-\u1027\u1029-\u102A\u104E](?![\u103A\u1039]))/g,
+    "|$1"
+  );
+  return broken
+    .split("|")
+    .map((s) => s.trim())
+    .filter((s) => s.length > 0 && MYANMAR_CHAR_RE.test(s));
+}
+
+/**
+ * Lexicon-based Myanmar word segmentation (Maximum Matching over 57,483 words).
+ */
+export function segmentMyanmarWords(text: string): string[] {
+  const syllables = segmentMyanmarSyllables(text);
+  const words: string[] = [];
+  let i = 0;
+
+  while (i < syllables.length) {
+    let matched = "";
+    let matchedCount = 1;
+
+    const maxLookahead = Math.min(MAX_WORD_LEN, syllables.length - i);
+    for (let len = maxLookahead; len >= 2; len--) {
+      const candidate = syllables.slice(i, i + len).join("");
+      if (LEXICON_SET.has(candidate)) {
+        matched = candidate;
+        matchedCount = len;
+        break;
+      }
+    }
+
+    words.push(matched || syllables[i]);
+    i += matchedCount;
+  }
+
+  return words;
+}
+
+export function getMyanmarPosTag(word: string): string | undefined {
+  return POS_MAP[word.normalize("NFC")];
+}
+
+export function detectZawgyi(text: string): boolean {
+  if (!MYANMAR_CHAR_RE.test(text)) return false;
+  const strictZawgyi =
+    /[\u1060-\u1097\u1033\u1034]|(?<![\u1000-\u1021\u103B-\u103E])\u1031[\u1000-\u1021]|(?<![\u1000-\u1021\u103B-\u103E])[\u103B\u103C][\u1000-\u1021]/;
+  return strictZawgyi.test(text);
+}
+
+export function normalizeMyanmarUnicode(text: string): string {
+  return text
+    .normalize("NFC")
+    .replace(/[\u200B-\u200D\uFEFF]/g, "")
+    .replace(/\s+([၊။])/g, "$1")
+    .replace(/ {2,}/g, " ");
+}
+
+/**
+ * Official Rabbit Converter (Zawgyi -> Myanmar Unicode)
+ */
+export function convertZawgyiToUnicode(input: string): string {
+  return normalizeMyanmarUnicode(zg2uni(input));
+}
+
+/**
+ * Official Rabbit Converter (Myanmar Unicode -> Zawgyi)
+ */
+export function convertUnicodeToZawgyi(input: string): string {
+  return uni2zg(input);
+}
+
+const BURMESE_DIGITS = ["၀", "၁", "၂", "၃", "၄", "၅", "၆", "၇", "၈", "၉"];
+
+export function convertDigitsToBurmese(text: string): string {
+  return text.replace(/[0-9]/g, (d) => BURMESE_DIGITS[Number(d)]);
+}
+
+export function convertDigitsToAscii(text: string): string {
+  return text.replace(/[၀-၉]/g, (d) => String(BURMESE_DIGITS.indexOf(d)));
+}
+
+export function formatMyanmarDateCLDR(date = new Date()): string {
+  try {
+    return new Intl.DateTimeFormat("my-MM", {
+      year: "numeric",
+      month: "long",
+      day: "numeric",
+    }).format(date);
+  } catch {
+    return date.toLocaleDateString();
+  }
+}
+
+export function analyzeMyanmarText(text: string): MyanmarAnalysis {
+  const syllables = segmentMyanmarSyllables(text);
+  const words = segmentMyanmarWords(text);
+  const englishMatches = text.match(/\b[A-Za-z]{2,}\b/g) ?? [];
+  const likelyZawgyi = detectZawgyi(text);
+  const issues: MyanmarIssue[] = [];
+
+  if (likelyZawgyi) {
+    issues.push({
+      id: "zawgyi-detected",
+      kind: "Encoding",
+      message:
+        "Zawgyi encoding တွေ့ရှိရပါသည်။ Rabbit Converter ဖြင့် Myanmar Unicode သို့ ပြောင်းလဲသင့်ပါသည်။",
+      snippet: "Zawgyi pattern",
+      applyFix: (t) => convertZawgyiToUnicode(t),
+    });
+  }
+
+  if (/\s+[၊။]/.test(text)) {
+    issues.push({
+      id: "space-before-punc",
+      kind: "Punctuation",
+      message: "ပုဒ်မ (။) သို့မဟုတ် ပုဒ်ထီး (၊) ရှေ့တွင် Space မလိုအပ်ပါ။",
+      snippet: " ။ /  ၊",
+      applyFix: (t) => t.replace(/\s+([၊။])/g, "$1"),
+    });
+  }
+
+  if (/ {2,}/.test(text)) {
+    issues.push({
+      id: "double-spaces",
+      kind: "Spacing",
+      message: "Space နှစ်ခုဆက်တိုက် ဖြစ်နေသော နေရာများ တွေ့ရှိရပါသည်။",
+      snippet: "  ",
+      applyFix: (t) => t.replace(/ {2,}/g, " "),
+    });
+  }
+
+  const repeatMatch = /([\u1000-\u109F]{2,})\s+\1/.exec(text);
+  if (repeatMatch) {
+    issues.push({
+      id: "repeated-word",
+      kind: "Repetition",
+      message: `စကားလုံး ထပ်နေနိုင်ပါသည်: "${repeatMatch[1]}"`,
+      snippet: repeatMatch[0],
+      applyFix: (t) => t.replace(/([\u1000-\u109F]{2,})\s+\1/g, "$1"),
+    });
+  }
+
+  // Run offline mySpellChecker + mySpellCorrect (SymSpell + Confusables + Syllable + Tense/Register)
+  const spellMatches = checkMyanmarTextOffline(text, {
+    enableSpell: true,
+    enableGrammar: true,
+    enableStyle: true,
+    maxIssues: 40,
+  });
+
+  const seenIssueKeys = new Set<string>(issues.map((i) => `${i.kind}:${i.snippet}`));
+  for (const m of spellMatches) {
+    const mappedKind: MyanmarIssue["kind"] =
+      m.kindLabel === "Zawgyi Encoding"
+        ? "Encoding"
+        : m.kindLabel === "Myanmar Punctuation"
+        ? "Punctuation"
+        : m.kindLabel === "Repeated Word"
+        ? "Repetition"
+        : m.severity === "spell"
+        ? "Spelling"
+        : m.severity === "style"
+        ? "Style"
+        : "Grammar";
+    const key = `${mappedKind}:${m.problem}`;
+    if (seenIssueKeys.has(key)) continue;
+    seenIssueKeys.add(key);
+
+    const bestSug = m.suggestions[0];
+    issues.push({
+      id: m.id,
+      kind: mappedKind,
+      message: m.message,
+      snippet: m.problem,
+      suggestions: m.suggestions,
+      source: m.source,
+      applyFix: bestSug
+        ? (t: string) => t.replace(m.problem, bestSug)
+        : undefined,
+    });
+  }
+
+  const engineStats = getMyanmarSpellEngineStats();
+
+  return {
+    myanmarWords: words.length,
+    myanmarSyllables: syllables.length,
+    englishWords: englishMatches.length,
+    lexiconSize: engineStats.totalLexiconWords,
+    freqDictSize: engineStats.mySpellCorrectFreqWords,
+    posTaggedCount: Object.keys(POS_MAP).length,
+    isMixedText: syllables.length > 0 && englishMatches.length > 0,
+    likelyZawgyi,
+    issues,
+    spellMatches,
+  };
+}

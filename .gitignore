@@ -1,0 +1,31 @@
+# Dependencies & build output
+node_modules/
+dist/
+.vite/
+*.log
+*.tsbuildinfo
+
+# OS & Editor artifacts
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Environment & local secrets (NEVER commit tokens or credentials)
+.env
+.env.*
+*.pem
+*.key
+
+# Rust / Tauri build outputs & packaged installers
+src-tauri/target/
+*.dmg
+*.app
+*.msi
+*.AppImage
+
+# Large desktop-only bundled binaries, GGUF models, and raw SQLite databases
+# (Download the pre-packaged macOS .dmg from GitHub Releases or see src-tauri/resources/README.md)
+src-tauri/resources/bin/
+src-tauri/resources/models/
+src-tauri/resources/dicts/

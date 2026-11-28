@@ -1,0 +1,3093 @@
+import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  FileText,
+  Code2,
+  Sparkles,
+  ShieldCheck,
+  BookMarked,
+  Users,
+  ScanText,
+  BookUp,
+  Sun,
+  Moon,
+  Save,
+  PanelLeft,
+  PanelRightClose,
+  PanelRightOpen,
+  BookA,
+  X,
+  Settings,
+  Home,
+  SlidersHorizontal,
+  FileCheck2,
+  AlertTriangle,
+  Languages,
+  Repeat2,
+} from "lucide-react";
+import { listen } from "@tauri-apps/api/event";
+import { getCurrentWebview } from "@tauri-apps/api/webview";
+import {
+  checkSystemTools,
+  clearRecoverySnapshot,
+  createBackupSnapshot,
+  drainPendingOpenedFiles,
+  exportWysiwygDocx,
+  fetchUrlAsDocument,
+  importDocumentFromPath,
+  isTauriRuntime,
+  listBackupSnapshots,
+  listOfflineVoices,
+  listSystemFonts,
+  loadProject,
+  openFileNative,
+  pickAndImportDocument,
+  readRecoverySnapshot,
+  restoreBackupSnapshot,
+  revealInFinder,
+  saveDocumentAs,
+  saveFormattedDocumentFile,
+  saveNativeDocxDocument,
+  saveProject,
+  writeRecoverySnapshot,
+  type ExportFormat,
+} from "./services/bridge";
+import { htmlToMarkdown, markdownToHtml } from "./services/markdown";
+import { buildMyanmarFontPairingCss } from "./services/fontSystem";
+import { MenuBar } from "./components/MenuBar";
+import { DocumentTabsBar } from "./components/DocumentTabsBar";
+import { ManuscriptSidebar } from "./components/ManuscriptSidebar";
+import { TiptapEditor } from "./components/TiptapEditor";
+import { CodeMirrorEditor } from "./components/CodeMirrorEditor";
+import { DocxOnlyOfficeView } from "./components/DocxOnlyOfficeView";
+import { FormatInspector, type InspectorAction } from "./components/FormatInspector";
+import { EditorialPanel } from "./components/EditorialPanel";
+import { ParaphrasePanel } from "./components/ParaphrasePanel";
+import { GrammarPanel } from "./components/GrammarPanel";
+import { CitationPanel } from "./components/CitationPanel";
+import { CollaborationPanel } from "./components/CollaborationPanel";
+import { DictionaryPanel } from "./components/DictionaryPanel";
+import { ToolsPanel } from "./components/ToolsPanel";
+import { FloatingDock } from "./components/FloatingDock";
+import { ExportModal } from "./components/ExportModal";
+import { SettingsModal } from "./components/SettingsModal";
+import { AboutModal } from "./components/AboutModal";
+import { AppShowcaseScreen } from "./components/AppShowcaseScreen";
+import {
+  SECRET_FLAG_PIN_KEY,
+  SecretStarFlagSurprise,
+} from "./components/SecretStarFlag";
+import { NewDocumentModal } from "./components/NewDocumentModal";
+import { WelcomeTutorialModal } from "./components/WelcomeTutorialModal";
+import { SaveAsStudioModal, ShortcutsStudioModal } from "./components/NotesAndHfModals";
+import { StartScreen, type TemplateDef } from "./components/StartScreen";
+import {
+  CuteLoader,
+  CuteToastBanner,
+  emitCuteToast,
+  type CuteToastPayload,
+} from "./components/CuteFeedback";
+import {
+  detectDisplayScreenProfile,
+  type DisplayLayoutModePref,
+} from "./services/displayAdaptive";
+import type { UiLang } from "./services/localization";
+import type {
+  BackupEntry,
+  BookProject,
+  ClipboardHistoryItem,
+  CslCitationItem,
+  DocCategory,
+  DocFileFormat,
+  DocumentStyleDef,
+  EditorMode,
+  ManuscriptDoc,
+  PageLayoutConfig,
+  RecentEditEntry,
+  RecoverySnapshot,
+  SelectedObjectContext,
+  StudioSettings,
+  SystemToolsStatus,
+} from "./types/studio";
+import { mergeCitationsUnique } from "./services/referenceParser";
+import { ensureValidStyleList } from "./services/stylesEngine";
+import { buildDefaultPreferences } from "./services/settingsSchema";
+import { playNekoSound, syncNekoSoundPrefs } from "./services/nekoSound";
+
+const SETTINGS_KEY = "inkwell_studio_settings_v2";
+
+const DEFAULT_LAYOUT: PageLayoutConfig = {
+  paperSize: "iso-a4",
+  margins: "normal",
+  orientation: "portrait",
+  columns: 1,
+  multiplePages: false,
+  firstLineIndent: false,
+  letterSpacing: 0,
+  paragraphSpacing: 14,
+  dropCap: false,
+  showLineNumbers: false,
+  differentFirstPage: false,
+  mirrorMargins: false,
+  gutterPosition: "left",
+  gutterWidthMm: 0,
+  bleedMm: 0,
+  autoNumberChapters: false,
+  runningHeaders: true,
+  sectionPageNumbering: false,
+  bookLayoutSpread: false,
+  printCropMarks: false,
+  tableStyle: "classic",
+  syncAllTablesStyle: false,
+  pageColor: "default",
+  pageBorder: "none",
+  watermark: "",
+  viewMode: "print",
+  showHeader: true,
+  headerText: "",
+  showFooter: true,
+  footerText: "",
+  showPageNumbers: true,
+  pageNumberStyle: "english",
+  showCoverPage: false,
+  coverTitle: "Untitled Manuscript",
+  coverSubtitle: "First Edition",
+  coverAuthor: "Author",
+  coverStyle: "rose",
+};
+
+const DEFAULT_SETTINGS: StudioSettings = {
+  fontFamily: "Charter",
+  myanmarFontFamily: "Pyidaungsu",
+  uiFontFamily: "Pyidaungsu",
+  fontZones: {
+    ui: "auto",
+    body: "auto",
+    heading: "auto",
+    cover: "auto",
+    quote: "auto",
+    code: "auto",
+    headerFooter: "auto",
+  },
+  languageFonts: {
+    myanmar: "auto",
+    latin: "auto",
+    cjk: "auto",
+    thai: "auto",
+    math: "auto",
+  },
+  fontSize: 17,
+  lineHeight: 1.8,
+  ttsRate: 185,
+  ttsVoice: "Default",
+  dictationLang: "my-MM",
+  dailyGoal: 1000,
+  themeMode: "light",
+  dark: false,
+  themeAccent: "blue",
+  customAccentColor: "",
+  ribbonStyle: "classic",
+  sidebarPosition: "left",
+  docBackground: "white",
+  customDocBackground: "#fff8f6",
+  pageWidth: "normal",
+  density: "comfortable",
+  animations: true,
+  roundedCorners: true,
+  uiLanguage: "bilingual",
+  autoCorrect: true,
+  dyslexiaFont: false,
+  showStartScreenOnLaunch: true,
+  autoSaveMs: 800,
+  showFloatingDock: true,
+  showRuler: true,
+  pinchZoom: true,
+  autoGrammarCheck: true,
+  defaultAuthor: "Author",
+  onlyofficeUrl: "http://localhost:8080",
+  customDictionary: ["Pyidaungsu", "Inkwell", "Myanmar"],
+  favoriteSettingKeys: [],
+  changedSettingKeys: [],
+  preferences: buildDefaultPreferences(),
+};
+
+const CLIPBOARD_KEY = "inkwell_studio_clipboard_v1";
+
+function loadInitialSettings(): StudioSettings {
+  try {
+    const raw = localStorage.getItem(SETTINGS_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw) as StudioSettings;
+      return {
+        ...DEFAULT_SETTINGS,
+        ...parsed,
+        preferences: {
+          ...buildDefaultPreferences(),
+          ...(parsed.preferences ?? {}),
+        },
+      };
+    }
+  } catch {
+    // ignore
+  }
+  return DEFAULT_SETTINGS;
+}
+
+function loadInitialClipboard(): ClipboardHistoryItem[] {
+  try {
+    const raw = localStorage.getItem(CLIPBOARD_KEY);
+    if (raw) return JSON.parse(raw) as ClipboardHistoryItem[];
+  } catch {
+    // ignore
+  }
+  return [];
+}
+
+export function App() {
+  const [project, setProject] = useState<BookProject | null>(null);
+  const [activeDocId, setActiveDocId] = useState<string>("");
+  const [openTabIds, setOpenTabIds] = useState<string[]>([]);
+  const [editorMode, setEditorMode] = useState<EditorMode>("rich");
+  const [settings, setSettings] = useState<StudioSettings>(loadInitialSettings);
+  const [fonts, setFonts] = useState<string[]>([
+    "Padauk",
+    "Noto Sans Myanmar",
+    "Pyidaungsu",
+    "Charter",
+  ]);
+  const [voices, setVoices] = useState<string[]>(["Default"]);
+  const [showSidebar, setShowSidebar] = useState(true);
+  const [showStartScreen, setShowStartScreen] = useState(
+    () => loadInitialSettings().showStartScreenOnLaunch
+  );
+  const [rightTab, setRightTabState] = useState<
+    "format" | "ai" | "paraphrase" | "dictionary" | "grammar" | "citations" | "collab" | "tools" | null
+  >("format");
+  const lastRightTabRef = useRef<
+    "format" | "ai" | "paraphrase" | "dictionary" | "grammar" | "citations" | "collab" | "tools"
+  >("format");
+  const setRightTab = useCallback(
+    (
+      next:
+        | "format"
+        | "ai"
+        | "paraphrase"
+        | "dictionary"
+        | "grammar"
+        | "citations"
+        | "collab"
+        | "tools"
+        | null
+        | ((
+            prev:
+              | "format"
+              | "ai"
+              | "paraphrase"
+              | "dictionary"
+              | "grammar"
+              | "citations"
+              | "collab"
+              | "tools"
+              | null
+          ) =>
+            | "format"
+            | "ai"
+            | "paraphrase"
+            | "dictionary"
+            | "grammar"
+            | "citations"
+            | "collab"
+            | "tools"
+            | null)
+    ) => {
+      setRightTabState((prev) => {
+        const resolved = typeof next === "function" ? next(prev) : next;
+        if (resolved !== null) {
+          lastRightTabRef.current = resolved;
+        }
+        return resolved;
+      });
+    },
+    []
+  );
+  const handleToggleRightSidebar = useCallback(() => {
+    setRightTab((prev) => (prev ? null : lastRightTabRef.current));
+  }, [setRightTab]);
+  const [zenMode, setZenMode] = useState(false);
+  const [showExport, setShowExport] = useState(false);
+  const [showSaveAs, setShowSaveAs] = useState(false);
+  const [showSettings, setShowSettings] = useState(false);
+  const [showShortcuts, setShowShortcuts] = useState(false);
+  const [showAbout, setShowAbout] = useState(false);
+  const [showShowcase, setShowShowcase] = useState(false);
+  const [showSecretFlag, setShowSecretFlag] = useState(false);
+  const [secretFlagPinned, setSecretFlagPinned] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem(SECRET_FLAG_PIN_KEY) === "1";
+    } catch {
+      return false;
+    }
+  });
+  const skipNextAutosaveRef = useRef(false);
+  const openLocalDocRef = useRef<() => void>(() => undefined);
+
+  useEffect(() => {
+    const onRevealFlag = () => {
+      setShowSecretFlag(true);
+      playNekoSound("surprise");
+    };
+    const onOpenShowcaseEvt = () => setShowShowcase(true);
+    const onOpenLocalDocEvt = () => {
+      openLocalDocRef.current();
+    };
+    const onSecretShortcut = (e: KeyboardEvent) => {
+      if (e.altKey && e.shiftKey && (e.code === "KeyS" || e.key.toLowerCase() === "s")) {
+        e.preventDefault();
+        setShowSecretFlag((v) => {
+          if (!v) playNekoSound("surprise");
+          return !v;
+        });
+      }
+    };
+    window.addEventListener("inkwell:secret-star-flag", onRevealFlag);
+    window.addEventListener("inkwell:open-showcase", onOpenShowcaseEvt);
+    window.addEventListener("inkwell:open-local-doc", onOpenLocalDocEvt);
+    window.addEventListener("keydown", onSecretShortcut);
+    return () => {
+      window.removeEventListener("inkwell:secret-star-flag", onRevealFlag);
+      window.removeEventListener("inkwell:open-showcase", onOpenShowcaseEvt);
+      window.removeEventListener("inkwell:open-local-doc", onOpenLocalDocEvt);
+      window.removeEventListener("keydown", onSecretShortcut);
+    };
+  }, []);
+
+  const handleToggleSecretFlagPin = useCallback(() => {
+    setSecretFlagPinned((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem(SECRET_FLAG_PIN_KEY, next ? "1" : "0");
+      } catch {
+        // ignore
+      }
+      window.dispatchEvent(new CustomEvent("inkwell:secret-flag-pin-changed", { detail: next }));
+      return next;
+    });
+  }, []);
+  const [showNewDocModal, setShowNewDocModal] = useState(false);
+  const [showTutorial, setShowTutorial] = useState(
+    () => !localStorage.getItem("inkwell_tutorial_seen_v1")
+  );
+  const [saving, setSaving] = useState(false);
+  const isFirstProjectLoad = useRef(true);
+  const lastBackupAtRef = useRef<number>(Date.now());
+  const [selectionCtx, setSelectionCtx] = useState<SelectedObjectContext>({
+    kind: "text",
+    hasSelection: false,
+    selectedText: "",
+    inTable: false,
+    inBlockquote: false,
+  });
+  const [backups, setBackups] = useState<BackupEntry[]>([]);
+  const [recoveryPrompt, setRecoveryPrompt] = useState<RecoverySnapshot | null>(
+    null
+  );
+  const [recentEdits, setRecentEdits] = useState<RecentEditEntry[]>([]);
+  const [clipboardHistory, setClipboardHistory] = useState<ClipboardHistoryItem[]>(
+    loadInitialClipboard
+  );
+  const [citeToast, setCiteToast] = useState<string | null>(null);
+  const [cuteToast, setCuteToast] = useState<CuteToastPayload | null>(null);
+  const [displayMetrics, setDisplayMetrics] = useState(() =>
+    detectDisplayScreenProfile(
+      typeof window !== "undefined" ? window.innerWidth : 1440,
+      typeof window !== "undefined" ? window.innerHeight : 900,
+      "auto"
+    )
+  );
+  const [inputCtxMenu, setInputCtxMenu] = useState<{
+    x: number;
+    y: number;
+    target: HTMLInputElement | HTMLTextAreaElement;
+  } | null>(null);
+  const [tools, setTools] = useState<SystemToolsStatus>({
+    ollama: false,
+    pandoc: false,
+    typst: false,
+    tesseract: false,
+    git: false,
+    wordcraft: false,
+    builtinAi: false,
+  });
+
+  useEffect(() => {
+    const onAutoCitations = (e: Event) => {
+      const incoming = (e as CustomEvent<CslCitationItem[]>).detail;
+      if (!Array.isArray(incoming) || incoming.length === 0) return;
+      setProject((prev) => {
+        if (!prev) return prev;
+        const { merged, addedCount } = mergeCitationsUnique(
+          prev.citations ?? [],
+          incoming
+        );
+        setCiteToast(
+          `Auto-added ${addedCount || incoming.length} reference(s) to Citations Library`
+        );
+        return { ...prev, citations: merged };
+      });
+    };
+    window.addEventListener("inkwell:auto-add-citations", onAutoCitations);
+    return () =>
+      window.removeEventListener("inkwell:auto-add-citations", onAutoCitations);
+  }, []);
+
+  // Sync Neko Cute Sound preferences & Zen quiet state
+  useEffect(() => {
+    const prefs = settings.preferences ?? {};
+    syncNekoSoundPrefs({
+      enabled: prefs.nekoSoundsEnabled !== false,
+      volume: Number(prefs.nekoSoundVolume ?? 58) / 100,
+      zenMode,
+    });
+  }, [settings.preferences?.nekoSoundsEnabled, settings.preferences?.nekoSoundVolume, zenMode]);
+
+  // Global Cute Toast & Error Companion Listener
+  useEffect(() => {
+    let hideTimer: number | null = null;
+    const onCuteToast = (e: Event) => {
+      const payload = (e as CustomEvent<CuteToastPayload>).detail;
+      if (!payload) return;
+      setCuteToast(payload);
+      if (payload.kind === "error") {
+        playNekoSound("curious");
+      }
+      if (hideTimer !== null) window.clearTimeout(hideTimer);
+      if (payload.kind !== "error") {
+        hideTimer = window.setTimeout(() => setCuteToast(null), 3800);
+      }
+    };
+    window.addEventListener("inkwell:cute-toast", onCuteToast);
+    return () => {
+      window.removeEventListener("inkwell:cute-toast", onCuteToast);
+      if (hideTimer !== null) window.clearTimeout(hideTimer);
+    };
+  }, []);
+
+  // Adaptive Display Screen Engine (Auto-adapts to Split Screen, Laptop, Desktop, Ultrawide)
+  useEffect(() => {
+    const modePref = (settings.preferences?.displayLayoutMode ||
+      "auto") as DisplayLayoutModePref;
+    let rafId: number | null = null;
+    const applyDisplay = () => {
+      const m = detectDisplayScreenProfile(
+        window.innerWidth,
+        window.innerHeight,
+        modePref
+      );
+      setDisplayMetrics(m);
+      const el = document.documentElement;
+      el.dataset.screen = m.profile;
+      el.dataset.compactTopbar = m.compactTopbar ? "on" : "off";
+      el.dataset.touch = m.isTouchFriendly ? "on" : "off";
+      el.dataset.overlayDrawers = m.useOverlayDrawers ? "on" : "off";
+      el.style.setProperty("--adaptive-sidebar-w", `${m.recommendedSidebarWidth}px`);
+      el.style.setProperty("--adaptive-canvas-pad", `${m.recommendedCanvasPadX}px`);
+      el.style.setProperty("--adaptive-grid-cols", String(m.recommendedGridCols));
+      if (m.autoCollapseRightPanel && modePref === "auto") {
+        setRightTab((prev) => (prev ? null : prev));
+      }
+      if (m.autoCollapseLeftPanel && modePref === "auto") {
+        setShowSidebar(false);
+      }
+    };
+    applyDisplay();
+    const onResize = () => {
+      if (rafId !== null) window.cancelAnimationFrame(rafId);
+      rafId = window.requestAnimationFrame(applyDisplay);
+    };
+    window.addEventListener("resize", onResize);
+    return () => {
+      window.removeEventListener("resize", onResize);
+      if (rafId !== null) window.cancelAnimationFrame(rafId);
+    };
+  }, [settings.preferences?.displayLayoutMode, setRightTab]);
+
+  // Native Desktop App Guard: eliminate WKWebView "Reload", "Look Up", "Search with Google", "Copy Link with Highlight" menus
+  useEffect(() => {
+    const closeInputCtx = () => setInputCtxMenu(null);
+    const onGlobalContextMenu = (e: MouseEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (!target) {
+        e.preventDefault();
+        return;
+      }
+      if (target.closest(".editor-canvas")) {
+        // Handled natively by TiptapEditor custom Word/Image context menu
+        setInputCtxMenu(null);
+        return;
+      }
+      e.preventDefault();
+      e.stopPropagation();
+      if (
+        (target instanceof HTMLInputElement && target.type !== "color" && target.type !== "range") ||
+        target instanceof HTMLTextAreaElement
+      ) {
+        setInputCtxMenu({ x: e.clientX, y: e.clientY, target });
+      } else {
+        setInputCtxMenu(null);
+      }
+    };
+    const onGlobalKeyDown = (e: KeyboardEvent) => {
+      const devMode = Boolean(settings.preferences?.developerMode);
+      if (!devMode && (e.key === "F5" || ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "r"))) {
+        e.preventDefault();
+      }
+    };
+    const preventDragNav = (e: DragEvent) => {
+      if (!e.dataTransfer?.types.includes("Files")) return;
+      e.preventDefault();
+    };
+    window.addEventListener("contextmenu", onGlobalContextMenu, true);
+    window.addEventListener("click", closeInputCtx);
+    window.addEventListener("keydown", onGlobalKeyDown, true);
+    window.addEventListener("dragover", preventDragNav);
+    window.addEventListener("drop", preventDragNav);
+    return () => {
+      window.removeEventListener("contextmenu", onGlobalContextMenu, true);
+      window.removeEventListener("click", closeInputCtx);
+      window.removeEventListener("keydown", onGlobalKeyDown, true);
+      window.removeEventListener("dragover", preventDragNav);
+      window.removeEventListener("drop", preventDragNav);
+    };
+  }, [settings.preferences?.developerMode]);
+
+  useEffect(() => {
+    void loadProject().then((proj) => {
+      setProject(proj);
+      if (proj.docs.length > 0) {
+        setActiveDocId(proj.docs[0].id);
+        setOpenTabIds([proj.docs[0].id]);
+      }
+    });
+    void readRecoverySnapshot().then((snap) => {
+      if (snap && !snap.cleanExit && snap.project?.docs?.length > 0) {
+        setRecoveryPrompt(snap);
+      }
+    });
+    void listBackupSnapshots().then(setBackups);
+    void checkSystemTools().then(setTools);
+    void listSystemFonts().then(setFonts);
+    void listOfflineVoices().then(setVoices);
+
+    const onBeforeUnload = () => {
+      void clearRecoverySnapshot();
+    };
+    window.addEventListener("beforeunload", onBeforeUnload);
+    return () => window.removeEventListener("beforeunload", onBeforeUnload);
+  }, []);
+
+  useEffect(() => {
+    const prefersDark =
+      typeof window !== "undefined" &&
+      window.matchMedia?.("(prefers-color-scheme: dark)").matches;
+    const prefersReducedMotion =
+      typeof window !== "undefined" &&
+      window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    const isDark =
+      settings.themeMode === "system" ? prefersDark : settings.themeMode === "dark";
+    const prefs = settings.preferences ?? {};
+    const reducedMotion = Boolean(prefs.reducedMotion) || prefersReducedMotion;
+    const motionEnabled = Boolean(settings.animations) && !reducedMotion;
+
+    const baseDurationMs = Math.max(100, Math.min(260, Number(prefs.transitionDurationMs ?? 165)));
+    const speedKey = String(prefs.animationSpeed || "normal");
+    const speedFactor = speedKey === "fast" ? 0.75 : speedKey === "relaxed" ? 1.3 : 1.0;
+    const effectiveMs = motionEnabled ? Math.round(baseDurationMs * speedFactor) : 0;
+    const fastMs = motionEnabled ? Math.max(80, Math.round(effectiveMs * 0.72)) : 0;
+
+    const el = document.documentElement;
+    el.dataset.theme = isDark ? "dark" : "light";
+    el.dataset.accent = settings.themeAccent || "blue";
+    el.dataset.density = settings.density;
+    el.dataset.animations = motionEnabled ? "on" : "off";
+    el.dataset.reducedMotion = reducedMotion ? "on" : "off";
+    el.dataset.hoverFx = prefs.hoverEffects === false ? "off" : "on";
+    el.dataset.smoothScroll = prefs.smoothScrolling === false ? "off" : "on";
+    el.dataset.loadingAnim = prefs.loadingAnimations === false || !motionEnabled ? "off" : "on";
+    el.dataset.focusRing = prefs.focusIndicators === false ? "off" : "on";
+    el.dataset.keyboardNav = prefs.a11yKeyboardNav === false ? "off" : "on";
+    el.dataset.caret = String(prefs.caretVisibility || "normal");
+    el.dataset.selContrast = prefs.highSelectionContrast ? "high" : "standard";
+    el.dataset.colorblind = String(prefs.colorBlindMode || "none");
+    el.dataset.dyslexia = settings.dyslexiaFont ? "on" : "off";
+    el.dataset.cute = prefs.cuteMode ? "on" : "off";
+    el.dataset.rounded = settings.roundedCorners ? "on" : "off";
+    el.dataset.sidebar = settings.sidebarPosition;
+
+    el.style.setProperty("--motion-ms", `${effectiveMs}ms`);
+    el.style.setProperty("--motion-fast", `${fastMs}ms`);
+
+    const textScalePct = Math.max(85, Math.min(140, Number(prefs.textScale ?? 100)));
+    el.style.setProperty("--text-scale", String(textScalePct / 100));
+
+    const scalePct = Number(prefs.uiScale ?? 100);
+    el.style.setProperty("--ui-scale", String(Math.max(0.75, Math.min(1.5, scalePct / 100))));
+    el.style.zoom = scalePct !== 100 ? `${scalePct}%` : "";
+
+    const PRESET_ACCENT_HEX: Record<string, string> = {
+      blue: "#2563eb",
+      rose: "#db2777",
+      emerald: "#059669",
+      lavender: "#7c3aed",
+      "amber-gold": "#d97706",
+      "nordic-slate": "#475569",
+      "ocean-teal": "#0d9488",
+      "crimson-ink": "#be123c",
+      "sakura-blush": "#f43f5e",
+      "forest-sage": "#3f6212",
+      "midnight-aurora": "#6366f1",
+      "coquette-ribbon": "#ec4899",
+      "cotton-candy": "#f472b6",
+      "matcha-milk": "#65a30d",
+      "peachy-kawaii": "#fb7185",
+      pride: "#e11d48",
+      "trans-pastel": "#0ea5e9",
+      "transgirl-blossom": "#ec4899",
+      "lesbian-sunset": "#d52d00",
+      "high-contrast": "#38bdf8",
+    };
+    const presetHex = PRESET_ACCENT_HEX[settings.themeAccent] || "#2563eb";
+    const customHex = (settings.customAccentColor || "").trim();
+    const isDefaultBlueResidual =
+      customHex.toLowerCase() === "#2563eb" && settings.themeAccent !== "blue";
+    const useCustomHex =
+      Boolean(customHex) &&
+      settings.themeAccent !== "high-contrast" &&
+      !isDefaultBlueResidual &&
+      customHex.toLowerCase() !== presetHex;
+
+    if (useCustomHex && customHex) {
+      el.style.setProperty("--accent", customHex);
+      el.style.setProperty(
+        "--accent-soft",
+        `color-mix(in srgb, ${customHex} 14%, transparent)`
+      );
+      el.style.setProperty(
+        "--rail-bg",
+        `linear-gradient(180deg, ${customHex} 0%, color-mix(in srgb, ${customHex} 72%, #090d16) 100%)`
+      );
+    } else {
+      el.style.removeProperty("--accent");
+      el.style.removeProperty("--accent-soft");
+      el.style.removeProperty("--rail-bg");
+    }
+
+    const optVar = (key: string, cssVar: string, defVal: string) => {
+      const val = typeof prefs[key] === "string" ? String(prefs[key]).trim() : "";
+      if (val && val.toLowerCase() !== defVal.toLowerCase() && settings.themeAccent !== "high-contrast") {
+        el.style.setProperty(cssVar, val);
+      } else {
+        el.style.removeProperty(cssVar);
+      }
+    };
+    if (!isDark) {
+      optVar("customBgColor", "--bg-app", "#f8fafc");
+      optVar("customSurfaceColor", "--bg-surface", "#ffffff");
+      optVar("customTextColor", "--text", "#111827");
+      optVar("customBorderColor", "--border", "#e2e8f0");
+    } else {
+      el.style.removeProperty("--bg-app");
+      el.style.removeProperty("--bg-surface");
+      el.style.removeProperty("--text");
+      el.style.removeProperty("--border");
+    }
+    optVar("selectionColor", "--selection-bg", "#bfdbfe");
+    optVar("linkColor", "--link-color", "#2563eb");
+
+    const gapPx = Number(prefs.pageGap ?? 22);
+    el.style.setProperty("--page-gap", `${Math.max(8, Math.min(48, gapPx))}px`);
+    if (prefs.pageShadow === false) {
+      el.style.setProperty("--paper-shadow", "none");
+    } else {
+      el.style.removeProperty("--paper-shadow");
+    }
+    el.dataset.paperTexture = prefs.paperTexture ? "on" : "off";
+    const sbW = Number(prefs.sidebarWidth ?? 256);
+    if (sbW && sbW !== 256) {
+      el.style.setProperty("--sidebar-width", `${sbW}px`);
+    } else {
+      el.style.removeProperty("--sidebar-width");
+    }
+
+    localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+  }, [settings]);
+
+  const handleRecordClipboard = useCallback(
+    (txt: string) => {
+      if (settings.preferences?.enableClipboardHistory === false) return;
+      const clean = txt.trim();
+      if (!clean) return;
+      setClipboardHistory((prev) => {
+        const filtered = prev.filter((c) => c.text !== clean);
+        const next = [
+          { id: `clip-${Date.now()}`, text: clean, createdAt: Date.now() },
+          ...filtered,
+        ].slice(0, 20);
+        try {
+          localStorage.setItem(CLIPBOARD_KEY, JSON.stringify(next));
+        } catch {
+          // ignore
+        }
+        return next;
+      });
+    },
+    [settings.preferences?.enableClipboardHistory]
+  );
+
+  const handleClearClipboardHistory = useCallback(() => {
+    setClipboardHistory([]);
+    localStorage.removeItem(CLIPBOARD_KEY);
+  }, []);
+
+  useEffect(() => {
+    if (!project) return;
+    if (isFirstProjectLoad.current) {
+      isFirstProjectLoad.current = false;
+      return;
+    }
+    if (skipNextAutosaveRef.current) {
+      skipNextAutosaveRef.current = false;
+      return;
+    }
+    const debounceMs = Math.max(1500, settings.autoSaveMs || 1500);
+    const timer = setTimeout(() => {
+      setSaving(true);
+      const slimProject: BookProject = {
+        ...project,
+        docs: project.docs.map((d) =>
+          d.docxBase64 ? { ...d, docxBase64: undefined } : d
+        ),
+      };
+      void writeRecoverySnapshot({
+        project: slimProject,
+        activeDocId,
+        savedAt: Date.now(),
+        cleanExit: false,
+      });
+      void saveProject(slimProject).finally(() => setSaving(false));
+      if (Date.now() - lastBackupAtRef.current > 240_000) {
+        lastBackupAtRef.current = Date.now();
+        void createBackupSnapshot(slimProject, "Auto Backup").then(() =>
+          listBackupSnapshots().then(setBackups)
+        );
+      }
+    }, debounceMs);
+    return () => clearTimeout(timer);
+  }, [project, activeDocId, settings.autoSaveMs]);
+
+  const dirtyDocIdsRef = useRef<Set<string>>(new Set());
+
+  const updateLayout = useCallback(
+    (patch: Partial<PageLayoutConfig>) => {
+      if (activeDocId) dirtyDocIdsRef.current.add(activeDocId);
+      setProject((prev) => {
+        if (!prev) return prev;
+        const targetId =
+          prev.docs.find((d) => d.id === activeDocId)?.id ?? prev.docs[0]?.id;
+        return {
+          ...prev,
+          docs: prev.docs.map((d) =>
+            d.id === targetId
+              ? {
+                  ...d,
+                  docLayout: {
+                    ...(d.docLayout ?? {}),
+                    ...patch,
+                  },
+                  updatedAt: Date.now(),
+                }
+              : d
+          ),
+          layout: {
+            ...DEFAULT_LAYOUT,
+            coverTitle: prev.title,
+            coverAuthor: prev.author,
+            ...(prev.layout ?? {}),
+            ...patch,
+          },
+        };
+      });
+    },
+    [activeDocId]
+  );
+
+  const updateDoc = useCallback((docId: string, patch: Partial<ManuscriptDoc>) => {
+    if (
+      patch.title !== undefined ||
+      patch.markdown !== undefined ||
+      patch.richHtml !== undefined ||
+      patch.docLayout !== undefined
+    ) {
+      dirtyDocIdsRef.current.add(docId);
+    }
+    setProject((prev) => {
+      if (!prev) return prev;
+      return {
+        ...prev,
+        docs: prev.docs.map((d) =>
+          d.id === docId ? { ...d, ...patch, updatedAt: Date.now() } : d
+        ),
+      };
+    });
+  }, []);
+
+  const handleToggleSidebar = useCallback(() => setShowSidebar((s) => !s), []);
+  const handleToggleZen = useCallback(() => setZenMode((z) => !z), []);
+  const handleOpenSettings = useCallback(() => setShowSettings(true), []);
+  const handleChangeSettings = useCallback(
+    (patch: Partial<StudioSettings>) => setSettings((s) => ({ ...s, ...patch })),
+    []
+  );
+  const handleOpenPanel = useCallback(
+    (tab: "ai" | "paraphrase" | "grammar" | "dictionary" | "citations" | "collab" | "tools") => {
+      setZenMode(false);
+      setRightTab(tab);
+    },
+    [setRightTab]
+  );
+
+  const handleUpdateDocStyles = useCallback((styles: DocumentStyleDef[]) => {
+    setProject((prev) => (prev ? { ...prev, styles } : prev));
+  }, []);
+
+  const handleChangeBookTitle = useCallback((title: string) => {
+    setProject((prev) => (prev ? { ...prev, title } : prev));
+  }, []);
+
+  const openDocInTab = useCallback((docId: string) => {
+    setActiveDocId(docId);
+    setOpenTabIds((tabs) => (tabs.includes(docId) ? tabs : [...tabs, docId]));
+  }, []);
+
+  const handleAddDoc = useCallback((category: DocCategory) => {
+    const id = `${category}-${Date.now()}`;
+    const labelMap: Record<DocCategory, string> = {
+      chapter: "New Document",
+      scene: "New Section",
+      character: "New Character",
+      note: "New Note",
+    };
+    setProject((prev) => {
+      if (!prev) return prev;
+      const newDoc: ManuscriptDoc = {
+        id,
+        title: labelMap[category],
+        category,
+        order: prev.docs.length,
+        updatedAt: Date.now(),
+        fileFormat: "docx",
+        docLayout: {
+          paperSize: "a4",
+          orientation: "portrait",
+          margins: "normal",
+          columns: 1,
+          showCoverPage: false,
+        },
+        richHtml: category === "chapter" ? "<p></p>" : `<h1>${labelMap[category]}</h1><p></p>`,
+        markdown: category === "chapter" ? "" : `# ${labelMap[category]}\n\n`,
+      };
+      return { ...prev, docs: [...prev.docs, newDoc] };
+    });
+    dirtyDocIdsRef.current.add(id);
+    openDocInTab(id);
+  }, [openDocInTab]);
+
+  const handleDeleteDoc = useCallback((id: string) => {
+    setProject((prev) => {
+      if (!prev) return prev;
+      const remaining = prev.docs.filter((d) => d.id !== id);
+      if (remaining.length === 0) return prev;
+      setActiveDocId((cur) => (cur === id ? remaining[0].id : cur));
+      return { ...prev, docs: remaining };
+    });
+  }, []);
+
+  const handleChangeActiveMarkdown = useCallback(
+    (md: string) => {
+      setProject((prev) => {
+        if (!prev) return prev;
+        const target =
+          prev.docs.find((d) => d.id === activeDocId) ?? prev.docs[0];
+        if (!target) return prev;
+        dirtyDocIdsRef.current.add(target.id);
+        return {
+          ...prev,
+          docs: prev.docs.map((d) =>
+            d.id === target.id ? { ...d, markdown: md, richHtml: undefined, updatedAt: Date.now() } : d
+          ),
+        };
+      });
+    },
+    [activeDocId]
+  );
+
+  const handleChangeActiveContent = useCallback(
+    (richHtml: string, md: string) => {
+      setProject((prev) => {
+        if (!prev) return prev;
+        const target =
+          prev.docs.find((d) => d.id === activeDocId) ?? prev.docs[0];
+        if (!target) return prev;
+        dirtyDocIdsRef.current.add(target.id);
+        return {
+          ...prev,
+          docs: prev.docs.map((d) =>
+            d.id === target.id
+              ? { ...d, richHtml, markdown: md, updatedAt: Date.now() }
+              : d
+          ),
+        };
+      });
+    },
+    [activeDocId]
+  );
+
+  // Idle background sync to real native .docx file ONLY when the user actually edited the doc
+  const docxSyncTimerRef = useRef<number | null>(null);
+  useEffect(() => {
+    if (!project || isFirstProjectLoad.current) return;
+    const cur = project.docs.find((d) => d.id === activeDocId);
+    // Only background-sync to disk if the user has ALREADY chosen a real save location (sourceFilePath).
+    // Brand-new unsaved files remain safely backed up in project/recovery storage until the user's FIRST explicit Save (⌘S),
+    // which always asks where to save and remembers that location forever for that file!
+    if (
+      !cur ||
+      !cur.sourceFilePath ||
+      !cur.sourceFilePath.trim() ||
+      cur.fileFormat === "md" ||
+      !dirtyDocIdsRef.current.has(cur.id)
+    ) {
+      return;
+    }
+    if (docxSyncTimerRef.current !== null) window.clearTimeout(docxSyncTimerRef.current);
+    docxSyncTimerRef.current = window.setTimeout(() => {
+      docxSyncTimerRef.current = null;
+      const runSync = () => {
+        if (!dirtyDocIdsRef.current.has(cur.id)) return;
+        dirtyDocIdsRef.current.delete(cur.id);
+        const curLayout: PageLayoutConfig = {
+          ...DEFAULT_LAYOUT,
+          coverTitle: project.title,
+          coverAuthor: project.author,
+          ...(project.layout ?? {}),
+          ...(cur.docLayout ?? {}),
+        };
+        const fmt = cur.fileFormat || "docx";
+        if (fmt !== "docx" && fmt !== "dotx") {
+          void saveFormattedDocumentFile(cur, fmt, { targetPath: cur.sourceFilePath }).catch(
+            () => undefined
+          );
+          return;
+        }
+        void saveNativeDocxDocument(
+          cur,
+          curLayout,
+          settings.fontFamily,
+          settings.myanmarFontFamily,
+          ensureValidStyleList(project.styles),
+          { promptSaveAs: false, createBackup: true }
+        )
+          .then((res) => {
+            if (res?.docxBase64) {
+              skipNextAutosaveRef.current = true;
+              setProject((prev) =>
+                prev
+                  ? {
+                      ...prev,
+                      docs: prev.docs.map((d) =>
+                        d.id === cur.id ? { ...d, docxBase64: res.docxBase64 } : d
+                      ),
+                    }
+                  : prev
+              );
+            }
+            const wc = cur.markdown.trim() ? cur.markdown.trim().split(/\s+/).length : 0;
+            setRecentEdits((prevEdits) => [
+              {
+                id: `edit-${Date.now()}`,
+                docId: cur.id,
+                docTitle: cur.title || "Untitled",
+                timestamp: Date.now(),
+                wordCount: wc,
+                wordDelta: 0,
+                summary: `Saved .docx (${wc} words)`,
+              },
+              ...prevEdits,
+            ].slice(0, 25));
+          })
+          .catch(() => undefined);
+      };
+      if (typeof window !== "undefined" && "requestIdleCallback" in window) {
+        (window as unknown as { requestIdleCallback: (cb: () => void, opts?: { timeout: number }) => void }).requestIdleCallback(
+          runSync,
+          { timeout: 1500 }
+        );
+      } else {
+        runSync();
+      }
+    }, 5200);
+    return () => {
+      if (docxSyncTimerRef.current !== null) window.clearTimeout(docxSyncTimerRef.current);
+    };
+  }, [project, activeDocId, settings.fontFamily, settings.myanmarFontFamily, updateDoc]);
+
+  const handleSaveDocx = useCallback(
+    async (promptSaveAs = false) => {
+      if (!project) return;
+      if (promptSaveAs) {
+        setShowSaveAs(true);
+        return;
+      }
+      const cur = project.docs.find((d) => d.id === activeDocId) ?? project.docs[0];
+      if (!cur) return;
+      setSaving(true);
+      try {
+        dirtyDocIdsRef.current.delete(cur.id);
+        const fmt = (cur.fileFormat || "docx") as DocFileFormat;
+        const hasSavedPath = Boolean(cur.sourceFilePath && cur.sourceFilePath.trim().length > 0);
+        const curLayout: PageLayoutConfig = {
+          ...DEFAULT_LAYOUT,
+          coverTitle: project.title,
+          coverAuthor: project.author,
+          ...(project.layout ?? {}),
+          ...(cur.docLayout ?? {}),
+        };
+
+        if (fmt === "docx" || fmt === "dotx") {
+          const res = await saveNativeDocxDocument(
+            cur,
+            curLayout,
+            settings.fontFamily,
+            settings.myanmarFontFamily,
+            ensureValidStyleList(project.styles),
+            // First time saving this doc -> ALWAYS ask user where to save!
+            // Subsequent saves on this doc -> save silently to cur.sourceFilePath!
+            { promptSaveAs: !hasSavedPath, createBackup: true }
+          );
+          if (!res) return; // user cancelled first-time Save dialog
+          const chosenName = res.savedPath
+            ? res.savedPath.split("/").pop()?.replace(/\.(docx|dotx)$/i, "")
+            : undefined;
+          updateDoc(cur.id, {
+            fileFormat: fmt,
+            docxBase64: res.docxBase64,
+            ...(res.savedPath ? { sourceFilePath: res.savedPath } : {}),
+            ...(!hasSavedPath && chosenName ? { title: chosenName } : {}),
+          });
+          const label = res.savedPath ? res.savedPath.split("/").pop() : `${cur.title}.${fmt}`;
+          playNekoSound("save");
+          emitCuteToast(
+            "success",
+            hasSavedPath ? `Saved ${label} ✨` : `Saved location locked: ${label} 💾`
+          );
+          return;
+        }
+
+        // All other document formats (.odt, .rtf, .html, .md, .txt, .ott):
+        // First time -> ask location & remember path; subsequent saves -> direct silent write!
+        const savedOther = await saveFormattedDocumentFile(cur, fmt, {
+          targetPath: hasSavedPath ? cur.sourceFilePath : undefined,
+          promptSaveAs: !hasSavedPath,
+        });
+        if (!savedOther) return; // user cancelled first-time Save dialog
+        const chosenStem = savedOther
+          .split("/")
+          .pop()
+          ?.replace(new RegExp(`\\.${fmt}$`, "i"), "");
+        updateDoc(cur.id, {
+          sourceFilePath: savedOther,
+          ...(!hasSavedPath && chosenStem ? { title: chosenStem } : {}),
+        });
+        const label = savedOther.split("/").pop() || `${cur.title}.${fmt}`;
+        playNekoSound("save");
+        emitCuteToast(
+          "success",
+          hasSavedPath ? `Saved ${label} ✨` : `Saved location locked: ${label} 💾`
+        );
+      } catch (err) {
+        emitCuteToast(
+          "error",
+          "Save Failed",
+          err instanceof Error ? err.message : "Could not save document"
+        );
+      } finally {
+        setSaving(false);
+      }
+    },
+    [project, activeDocId, settings.fontFamily, settings.myanmarFontFamily, updateDoc]
+  );
+
+  const handleSaveAsExecute = useCallback(
+    async ({
+      filename,
+      format,
+      switchActivePath,
+    }: {
+      filename: string;
+      format: ExportFormat;
+      switchActivePath: boolean;
+    }): Promise<string | null> => {
+      if (!project) return null;
+      const cur = project.docs.find((d) => d.id === activeDocId) ?? project.docs[0];
+      if (!cur) return null;
+      const curLayout: PageLayoutConfig = {
+        ...DEFAULT_LAYOUT,
+        coverTitle: project.title,
+        coverAuthor: project.author,
+        ...(project.layout ?? {}),
+        ...(cur.docLayout ?? {}),
+      };
+      const html = cur.richHtml || markdownToHtml(cur.markdown || "");
+      let savedPath: string | null = null;
+
+      if (format === "docx") {
+        savedPath = await exportWysiwygDocx(
+          html,
+          filename,
+          {
+            title: filename,
+            author: project.author || "Author",
+            layout: curLayout,
+            fontFamily: settings.fontFamily,
+            myanmarFontFamily: settings.myanmarFontFamily,
+            docStyles: ensureValidStyleList(project.styles),
+          },
+          true
+        );
+      } else if (format === "pdf" || format === "epub") {
+        savedPath = await saveDocumentAs(cur.markdown || "", filename, format, {
+          paperSize: curLayout.paperSize,
+          fontFamily: settings.fontFamily,
+          myanmarFontFamily: settings.myanmarFontFamily,
+          margins: curLayout.margins,
+          orientation: curLayout.orientation,
+          headerText: curLayout.headerLeft || curLayout.headerText,
+          footerText: curLayout.footerLeft || curLayout.footerText,
+          showPageNumbers: curLayout.showPageNumbers,
+          customMarginsMm: curLayout.customMarginsMm,
+          title: curLayout.showCoverPage ? curLayout.coverTitle || filename : filename,
+          subtitle: curLayout.coverSubtitle,
+          author: curLayout.coverAuthor || project.author,
+          includeToc: false,
+        });
+      } else {
+        savedPath = await saveFormattedDocumentFile(cur, format as DocFileFormat, {
+          customName: filename,
+          promptSaveAs: true,
+        });
+      }
+
+      if (savedPath && switchActivePath) {
+        const editableFmts: DocFileFormat[] = ["docx", "odt", "rtf", "html", "md", "txt", "dotx", "ott"];
+        if (editableFmts.includes(format as DocFileFormat)) {
+          updateDoc(cur.id, {
+            title: filename,
+            fileFormat: format as DocFileFormat,
+            sourceFilePath: savedPath,
+          });
+        }
+      }
+      if (savedPath) {
+        playNekoSound("save");
+        emitCuteToast("success", `Saved As .${format.toUpperCase()} ✨`, savedPath.split("/").pop());
+      }
+      return savedPath;
+    },
+    [project, activeDocId, settings.fontFamily, settings.myanmarFontFamily, updateDoc]
+  );
+
+  // Global macOS Keyboard Shortcuts (Save, Save As, Export, New, Open, Close Tab, Settings, Shortcuts, Tabs, Zen)
+  useEffect(() => {
+    const onGlobalKey = (e: KeyboardEvent) => {
+      const mod = e.metaKey || e.ctrlKey;
+      const k = e.key.toLowerCase();
+      if (mod && !e.altKey && k === "s") {
+        e.preventDefault();
+        void handleSaveDocx(e.shiftKey);
+      } else if (mod && !e.altKey && !e.shiftKey && k === "e") {
+        e.preventDefault();
+        setShowExport(true);
+      } else if (mod && !e.altKey && !e.shiftKey && k === "n") {
+        e.preventDefault();
+        setShowNewDocModal(true);
+      } else if (mod && !e.altKey && !e.shiftKey && k === "o") {
+        e.preventDefault();
+        window.dispatchEvent(new CustomEvent("inkwell:open-local-doc"));
+      } else if (mod && !e.altKey && !e.shiftKey && k === ",") {
+        e.preventDefault();
+        setShowSettings((v) => !v);
+      } else if (mod && !e.altKey && (e.key === "/" || e.key === "?")) {
+        e.preventDefault();
+        setShowShortcuts((v) => !v);
+      } else if (mod && e.altKey && k === "z") {
+        e.preventDefault();
+        setZenMode((z) => !z);
+      } else if (mod && !e.altKey && !e.shiftKey && k === "w" && openTabIds.length > 1) {
+        e.preventDefault();
+        setOpenTabIds((tabs) => {
+          const next = tabs.filter((t) => t !== activeDocId);
+          if (next.length === 0) return tabs;
+          setActiveDocId(next[next.length - 1]);
+          return next;
+        });
+      } else if (e.ctrlKey && !e.metaKey && e.key === "Tab" && openTabIds.length > 1) {
+        e.preventDefault();
+        const idx = openTabIds.indexOf(activeDocId);
+        const nextIdx = e.shiftKey
+          ? (idx - 1 + openTabIds.length) % openTabIds.length
+          : (idx + 1) % openTabIds.length;
+        setActiveDocId(openTabIds[nextIdx]);
+      }
+    };
+    window.addEventListener("keydown", onGlobalKey);
+    return () => window.removeEventListener("keydown", onGlobalKey);
+  }, [handleSaveDocx, openTabIds, activeDocId]);
+
+  const handleChangeActiveComments = useCallback(
+    (comments: ManuscriptDoc["comments"]) => {
+      setProject((prev) => {
+        if (!prev) return prev;
+        const targetId =
+          prev.docs.find((d) => d.id === activeDocId)?.id ?? prev.docs[0]?.id;
+        if (!targetId) return prev;
+        return {
+          ...prev,
+          docs: prev.docs.map((d) =>
+            d.id === targetId ? { ...d, comments, updatedAt: Date.now() } : d
+          ),
+        };
+      });
+    },
+    [activeDocId]
+  );
+
+  const handleImportFilePath = useCallback(
+    async (filePath: string) => {
+      try {
+        const imported = await importDocumentFromPath(filePath);
+        const id = `import-${Date.now()}-${Math.floor(Math.random() * 1000)}`;
+        const newDoc: ManuscriptDoc = {
+          id,
+          title: imported.title || "Opened Document",
+          category: "chapter",
+          order: 999,
+          updatedAt: Date.now(),
+          fileFormat: imported.fileFormat,
+          docLayout: {
+            paperSize: "iso-a4",
+            orientation: "portrait",
+            margins: "normal",
+            columns: 1,
+            showCoverPage: false,
+            ...(imported.layoutPatch ?? {}),
+          },
+          richHtml: imported.richHtml,
+          markdown: imported.markdown,
+          docxBase64: imported.docxBase64,
+          sourceFilePath: imported.sourcePath || filePath,
+        };
+        setProject((prev) =>
+          prev ? { ...prev, docs: [...prev.docs, newDoc] } : prev
+        );
+        openDocInTab(id);
+        setShowStartScreen(false);
+      } catch (err) {
+        window.alert(
+          err instanceof Error ? err.message : `Could not open ${filePath}`
+        );
+      }
+    },
+    [openDocInTab]
+  );
+
+  // Listen to macOS Finder "Open With" launch args, RunEvent::Opened, and external File Drag & Drop
+  useEffect(() => {
+    if (!isTauriRuntime()) return;
+    let active = true;
+    void drainPendingOpenedFiles().then((paths) => {
+      if (!active || paths.length === 0) return;
+      paths.forEach((p) => void handleImportFilePath(p));
+    });
+
+    const unlistenEvtP = listen<string[]>("inkwell-open-files", (ev) => {
+      if (Array.isArray(ev.payload)) {
+        ev.payload.forEach((p) => void handleImportFilePath(p));
+      }
+    }).catch(() => undefined);
+
+    const unlistenDropP = getCurrentWebview()
+      .onDragDropEvent((ev) => {
+        if (ev.payload.type === "drop" && ev.payload.paths.length > 0) {
+          for (const p of ev.payload.paths) {
+            if (/\.(docx?|odt|rtf|txt|md|markdown|html?|dotx|ott|pdf)$/i.test(p)) {
+              void handleImportFilePath(p);
+            }
+          }
+        }
+      })
+      .catch(() => undefined);
+
+    return () => {
+      active = false;
+      void unlistenEvtP.then((fn) => fn?.()).catch(() => undefined);
+      void unlistenDropP.then((fn) => fn?.()).catch(() => undefined);
+    };
+  }, [handleImportFilePath]);
+
+  const handleCreateBlankFormat = useCallback(
+    (format: DocFileFormat, customName?: string) => {
+      const id = `doc-${Date.now()}`;
+      const defaultTitleMap: Record<DocFileFormat, string> = {
+        docx: "Untitled Document",
+        odt: "Untitled OpenDocument",
+        rtf: "Untitled Rich Text",
+        txt: "Untitled Plain Text",
+        md: "Untitled Markdown",
+        html: "Untitled Web Page",
+        dotx: "Custom DOCX Template",
+        ott: "Custom ODT Template",
+      };
+      const title = (customName || "").trim() || defaultTitleMap[format] || "Untitled Document";
+      const starterMd =
+        format === "txt"
+          ? `${title}\n\n`
+          : format === "dotx" || format === "ott"
+          ? `# ${title} (${format.toUpperCase()} Template)\n\n> Replace placeholder sections with reusable template styles and cover layout.\n\n## Section 1\n\n`
+          : `# ${title}\n\n`;
+      const newDoc: ManuscriptDoc = {
+        id,
+        title,
+        category: format === "md" ? "note" : "chapter",
+        order: project?.docs.length ?? 0,
+        updatedAt: Date.now(),
+        fileFormat: format,
+        docLayout: {
+          paperSize: "iso-a4",
+          orientation: "portrait",
+          margins: "normal",
+          columns: 1,
+          showCoverPage: format === "dotx" || format === "ott",
+        },
+        markdown: starterMd,
+        richHtml: markdownToHtml(starterMd),
+      };
+      dirtyDocIdsRef.current.add(id);
+      setProject((prev) =>
+        prev ? { ...prev, docs: [...prev.docs, newDoc] } : prev
+      );
+      if (format === "md") setEditorMode("markdown");
+      else setEditorMode("rich");
+      openDocInTab(id);
+      setShowStartScreen(false);
+    },
+    [openDocInTab, project?.docs.length]
+  );
+
+  const handleDuplicateDoc = useCallback(
+    (docId: string) => {
+      setProject((prev) => {
+        if (!prev) return prev;
+        const orig = prev.docs.find((d) => d.id === docId);
+        if (!orig) return prev;
+        const copyId = `doc-${Date.now()}-${Math.floor(Math.random() * 100)}`;
+        const copyDoc: ManuscriptDoc = {
+          ...orig,
+          id: copyId,
+          title: `${orig.title} (Copy)`,
+          sourceFilePath: undefined,
+          updatedAt: Date.now(),
+          order: prev.docs.length,
+        };
+        dirtyDocIdsRef.current.add(copyId);
+        openDocInTab(copyId);
+        setShowStartScreen(false);
+        return { ...prev, docs: [...prev.docs, copyDoc] };
+      });
+    },
+    [openDocInTab]
+  );
+
+  const handleCreateFromClipboard = useCallback(async () => {
+    let htmlText = "";
+    let plainText = "";
+    try {
+      if (navigator.clipboard?.read) {
+        const items = await navigator.clipboard.read();
+        for (const item of items) {
+          if (item.types.includes("text/html")) {
+            htmlText = await (await item.getType("text/html")).text();
+          }
+          if (item.types.includes("text/plain")) {
+            plainText = await (await item.getType("text/plain")).text();
+          }
+        }
+      }
+    } catch {
+      // Fallback to readText below
+    }
+    if (!plainText) {
+      try {
+        plainText = await navigator.clipboard.readText();
+      } catch {
+        plainText = "";
+      }
+    }
+    if (!htmlText && !plainText.trim()) {
+      window.alert("Clipboard is empty. Copy text, web content, or Markdown first.");
+      return;
+    }
+    const cleanHtml = htmlText
+      ? htmlText.replace(/<script[\s\S]*?<\/script>/gi, "").replace(/<style[\s\S]*?<\/style>/gi, "")
+      : markdownToHtml(plainText);
+    const md = htmlText ? htmlToMarkdown(cleanHtml) : plainText;
+    const firstLine = md.split("\n")[0].replace(/^#+\s*/, "").trim().slice(0, 48);
+    const id = `clipdoc-${Date.now()}`;
+    const newDoc: ManuscriptDoc = {
+      id,
+      title: firstLine || "Clipboard Document",
+      category: "chapter",
+      order: project?.docs.length ?? 0,
+      updatedAt: Date.now(),
+      fileFormat: "docx",
+      docLayout: { paperSize: "iso-a4", orientation: "portrait", margins: "normal", columns: 1 },
+      richHtml: cleanHtml,
+      markdown: md,
+    };
+    dirtyDocIdsRef.current.add(id);
+    setProject((prev) => (prev ? { ...prev, docs: [...prev.docs, newDoc] } : prev));
+    openDocInTab(id);
+    setShowStartScreen(false);
+  }, [openDocInTab, project?.docs.length]);
+
+  const handleCreateFromUrl = useCallback(
+    async (url: string) => {
+      const fetched = await fetchUrlAsDocument(url);
+      const id = `urldoc-${Date.now()}`;
+      const bodyHtml = `${fetched.html}<hr/><p><small>Imported from <a href="${fetched.url}">${fetched.url}</a></small></p>`;
+      const md = htmlToMarkdown(bodyHtml);
+      const newDoc: ManuscriptDoc = {
+        id,
+        title: (fetched.title || "Imported Web Document").slice(0, 72),
+        category: "note",
+        order: project?.docs.length ?? 0,
+        updatedAt: Date.now(),
+        fileFormat: "docx",
+        docLayout: { paperSize: "iso-a4", orientation: "portrait", margins: "normal", columns: 1 },
+        richHtml: bodyHtml,
+        markdown: md,
+      };
+      dirtyDocIdsRef.current.add(id);
+      setProject((prev) => (prev ? { ...prev, docs: [...prev.docs, newDoc] } : prev));
+      openDocInTab(id);
+      setShowStartScreen(false);
+    },
+    [openDocInTab, project?.docs.length]
+  );
+
+  const handleBatchRenameProjectDocs = useCallback(
+    (updates: { id: string; nextTitle: string }[]) => {
+      const map = new Map(updates.map((u) => [u.id, u.nextTitle]));
+      setProject((prev) => {
+        if (!prev) return prev;
+        return {
+          ...prev,
+          docs: prev.docs.map((d) =>
+            map.has(d.id) ? { ...d, title: map.get(d.id)!, updatedAt: Date.now() } : d
+          ),
+        };
+      });
+    },
+    []
+  );
+
+  if (!project) {
+    return (
+      <div className="loading-screen">
+        <CuteLoader
+          message="Preparing your cozy Inkwell desk… ✨"
+          subMessage="Loading Pyidaungsu typography, offline dictionaries & publishing engine"
+        />
+      </div>
+    );
+  }
+
+  const activeDoc =
+    project.docs.find((d) => d.id === activeDocId) ?? project.docs[0];
+
+  const layout: PageLayoutConfig = {
+    ...DEFAULT_LAYOUT,
+    coverTitle: project.title,
+    coverAuthor: project.author,
+    ...(project.layout ?? {}),
+    paperSize:
+      activeDoc?.docLayout?.paperSize ??
+      (activeDoc?.fileFormat !== "md" &&
+      (project.layout?.paperSize === "a5" ||
+        project.layout?.paperSize === "iso-a5" ||
+        project.layout?.paperSize === "book6x9")
+        ? "iso-a4"
+        : (project.layout?.paperSize ?? DEFAULT_LAYOUT.paperSize)),
+    showCoverPage: activeDoc?.docLayout?.showCoverPage ?? false,
+    columns: activeDoc?.docLayout?.columns ?? 1,
+    ...(activeDoc?.docLayout ?? {}),
+  };
+
+  const closeDocTab = (docId: string) => {
+    setOpenTabIds((tabs) => {
+      const next = tabs.filter((t) => t !== docId);
+      if (next.length === 0) return tabs;
+      if (activeDocId === docId) {
+        setActiveDocId(next[next.length - 1]);
+      }
+      return next;
+    });
+  };
+
+  const closeOtherTabs = (keepDocId: string) => {
+    setOpenTabIds([keepDocId]);
+    setActiveDocId(keepDocId);
+  };
+
+  const handleCreateFromTemplate = (tpl: TemplateDef) => {
+    const id = `doc-${Date.now()}`;
+    const docLayoutPatch: Partial<PageLayoutConfig> = {
+      paperSize: tpl.paperSize ?? "iso-a4",
+      orientation: tpl.orientation ?? "portrait",
+      margins: "normal",
+      columns: tpl.columns ?? 1,
+      showCoverPage: Boolean(tpl.enableCover),
+      ...(tpl.coverStyle ? { coverStyle: tpl.coverStyle } : {}),
+      coverTitle: tpl.name === "Blank Document" ? project.title : tpl.name,
+      ...(tpl.coverSubtitle ? { coverSubtitle: tpl.coverSubtitle } : {}),
+      ...(tpl.coverAffiliation ? { coverAffiliation: tpl.coverAffiliation } : {}),
+      ...(tpl.coverEdition ? { coverEdition: tpl.coverEdition } : {}),
+      coverAccentColor: tpl.accent,
+    };
+    const newDoc: ManuscriptDoc = {
+      id,
+      title: tpl.name === "Blank Document" || tpl.name === "Blank document" ? "Untitled Document" : tpl.name,
+      category: "chapter",
+      order: project.docs.length,
+      updatedAt: Date.now(),
+      fileFormat: tpl.fileFormat ?? "docx",
+      docLayout: docLayoutPatch,
+      markdown: tpl.markdown,
+      richHtml: markdownToHtml(tpl.markdown),
+    };
+    dirtyDocIdsRef.current.add(id);
+    setProject((prev) => {
+      if (!prev) return prev;
+      return {
+        ...prev,
+        docs: [...prev.docs, newDoc],
+      };
+    });
+    setActiveDocId(id);
+    setOpenTabIds((tabs) => (tabs.includes(id) ? tabs : [...tabs, id]));
+    setShowStartScreen(false);
+  };
+
+  const handleOpenDocument = async () => {
+    try {
+      const imported = await pickAndImportDocument();
+      if (!imported) return;
+      const id = `import-${Date.now()}`;
+      const newDoc: ManuscriptDoc = {
+        id,
+        title: (imported.title || "Imported Document").replace(/\.(docx|md)$/i, "").trim(),
+        category: "chapter",
+        order: project.docs.length,
+        updatedAt: Date.now(),
+        fileFormat: imported.fileFormat ?? "docx",
+        docLayout: {
+          paperSize: "a4",
+          orientation: "portrait",
+          margins: "normal",
+          columns: 1,
+          showCoverPage: false,
+          ...(imported.layoutPatch ?? {}),
+        },
+        richHtml: imported.richHtml,
+        markdown: imported.markdown,
+        docxBase64: imported.docxBase64,
+        sourceFilePath: imported.sourcePath,
+      };
+      setProject((prev) =>
+        prev
+          ? {
+              ...prev,
+              docs: [...prev.docs, newDoc],
+            }
+          : prev
+      );
+      openDocInTab(id);
+      setShowStartScreen(false);
+    } catch (err) {
+      emitCuteToast(
+        "error",
+        "Oopsie! Could not open that file 🎀",
+        err instanceof Error ? err.message : "Could not open document."
+      );
+    }
+  };
+  openLocalDocRef.current = () => void handleOpenDocument();
+
+  const handleSaveManualBackup = async () => {
+    try {
+      await createBackupSnapshot(project, `Manual (${activeDoc.title || "Doc"})`);
+      const list = await listBackupSnapshots();
+      setBackups(list);
+    } catch {
+      // ignore
+    }
+  };
+
+  const handleRestoreBackup = async (filename: string) => {
+    try {
+      const restored = await restoreBackupSnapshot(filename);
+      if (!restored || !restored.docs?.length) return;
+      setProject(restored);
+      setActiveDocId(restored.docs[0].id);
+      setOpenTabIds([restored.docs[0].id]);
+    } catch {
+      // ignore
+    }
+  };
+
+  const activeWords = activeDoc.markdown.trim()
+    ? activeDoc.markdown.trim().split(/\s+/).length
+    : 0;
+  const activeA11yIssues: string[] = [];
+  if (!activeDoc.title.trim()) activeA11yIssues.push("Document is missing a title.");
+  if (!/^#\s+/m.test(activeDoc.markdown))
+    activeA11yIssues.push("Missing top-level Heading 1 (#).");
+  if (/!\[\s*\]\(/g.test(activeDoc.markdown))
+    activeA11yIssues.push("One or more images lack Alt Text.");
+  if (settings.fontSize < 14)
+    activeA11yIssues.push("Font size is under 14px.");
+
+  if (showStartScreen) {
+    return (
+      <>
+        <style>
+          {buildMyanmarFontPairingCss(
+            settings.fontFamily,
+            settings.myanmarFontFamily ?? "Pyidaungsu",
+            settings
+          )}
+        </style>
+        <svg className="a11y-svg-defs" aria-hidden="true" focusable="false">
+          <defs>
+            <filter id="cb-protanopia">
+              <feColorMatrix type="matrix" values="0.567,0.433,0,0,0 0.558,0.442,0,0,0 0,0.242,0.758,0,0 0,0,0,1,0" />
+            </filter>
+            <filter id="cb-deuteranopia">
+              <feColorMatrix type="matrix" values="0.625,0.375,0,0,0 0.7,0.3,0,0,0 0,0.3,0.7,0,0 0,0,0,1,0" />
+            </filter>
+            <filter id="cb-tritanopia">
+              <feColorMatrix type="matrix" values="0.95,0.05,0,0,0 0,0.433,0.567,0,0 0,0.475,0.525,0,0 0,0,0,1,0" />
+            </filter>
+            <filter id="cb-achromatopsia">
+              <feColorMatrix type="matrix" values="0.299,0.587,0.114,0,0 0.299,0.587,0.114,0,0 0.299,0.587,0.114,0,0 0,0,0,1,0" />
+            </filter>
+          </defs>
+        </svg>
+        {recoveryPrompt && (
+          <div className="recovery-banner">
+            <AlertTriangle size={14} />
+            <span>
+              Crash Recovery available from{" "}
+              {new Date(recoveryPrompt.savedAt).toLocaleString()} (
+              {recoveryPrompt.project.docs.length} docs)
+            </span>
+            <button
+              type="button"
+              className="primary-btn"
+              onClick={() => {
+                setProject(recoveryPrompt.project);
+                setActiveDocId(
+                  recoveryPrompt.activeDocId ||
+                    recoveryPrompt.project.docs[0]?.id ||
+                    ""
+                );
+                setRecoveryPrompt(null);
+                setShowStartScreen(false);
+              }}
+            >
+              Restore Unsaved Work
+            </button>
+            <button
+              type="button"
+              className="secondary-btn"
+              onClick={() => {
+                setRecoveryPrompt(null);
+                void clearRecoverySnapshot();
+              }}
+            >
+              Dismiss
+            </button>
+          </div>
+        )}
+        <StartScreen
+          project={project}
+          uiLanguage={settings.uiLanguage}
+          themeAccent={settings.themeAccent}
+          themeMode={settings.themeMode}
+          onChangeTheme={(patch) => setSettings((s) => ({ ...s, ...patch }))}
+          hasActiveSession={Boolean(activeDocId)}
+          activeDocTitle={activeDoc.title}
+          activeDocFormat={activeDoc.fileFormat || "docx"}
+          activeDocWords={activeWords}
+          onChangeUiLanguage={(uiLanguage: UiLang) =>
+            setSettings((s) => ({ ...s, uiLanguage }))
+          }
+          onResumeEditor={() => setShowStartScreen(false)}
+          onCreateFromTemplate={handleCreateFromTemplate}
+          onCreateBlankFormat={handleCreateBlankFormat}
+          onDuplicateDoc={handleDuplicateDoc}
+          onCreateFromClipboard={() => void handleCreateFromClipboard()}
+          onCreateFromUrl={handleCreateFromUrl}
+          onBatchRenameProjectDocs={handleBatchRenameProjectDocs}
+          onOpenRecentDoc={(docId) => {
+            openDocInTab(docId);
+            setShowStartScreen(false);
+          }}
+          onImportFilePath={handleImportFilePath}
+          onUpdateDocFlags={(docId, patch) => updateDoc(docId, patch)}
+          onEmptyTrash={() =>
+            setProject((prev) =>
+              prev
+                ? { ...prev, docs: prev.docs.filter((d) => !d.trashed) }
+                : prev
+            )
+          }
+          onOpenLocalDocument={() => void handleOpenDocument()}
+          onOpenExport={() => setShowExport(true)}
+          onOpenSettings={() => setShowSettings(true)}
+          onOpenAbout={() => setShowAbout(true)}
+          onOpenShowcase={() => setShowShowcase(true)}
+          showCuteCats={settings.preferences?.showCuteCats !== false}
+          onToggleCuteCats={() =>
+            setSettings((s) => ({
+              ...s,
+              preferences: {
+                ...(s.preferences ?? {}),
+                showCuteCats: s.preferences?.showCuteCats === false,
+              },
+            }))
+          }
+        />
+        {showTutorial && (
+          <WelcomeTutorialModal
+            uiLanguage={settings.uiLanguage}
+            onChangeUiLanguage={(uiLanguage: UiLang) =>
+              setSettings((s) => ({ ...s, uiLanguage }))
+            }
+            onClose={() => {
+              localStorage.setItem("inkwell_tutorial_seen_v1", "1");
+              setShowTutorial(false);
+            }}
+          />
+        )}
+        {showExport && (
+          <ExportModal
+            project={project}
+            activeDocId={activeDocId || project.docs[0]?.id}
+            layout={layout}
+            settings={settings}
+            docStyles={ensureValidStyleList(project.styles)}
+            fontFamily={settings.fontFamily}
+            tools={tools}
+            onUpdateProjectMeta={(patch) =>
+              setProject((prev) => (prev ? { ...prev, ...patch } : prev))
+            }
+            onClose={() => setShowExport(false)}
+          />
+        )}
+        {showSettings && (
+          <SettingsModal
+            settings={settings}
+            layout={layout}
+            fonts={fonts}
+            voices={voices}
+            tools={tools}
+            onChange={setSettings}
+            onChangeLayout={updateLayout}
+            onResetDefaults={() => setSettings(DEFAULT_SETTINGS)}
+            onClearClipboardHistory={handleClearClipboardHistory}
+            onOpenAbout={() => setShowAbout(true)}
+            onClose={() => setShowSettings(false)}
+          />
+        )}
+        {showAbout && (
+          <AboutModal
+            onClose={() => setShowAbout(false)}
+            onOpenShowcase={() => setShowShowcase(true)}
+            onApplyPrideTheme={(mode) => {
+              setSettings((s) => ({
+                ...s,
+                themeAccent: mode,
+                customAccentColor: "",
+              }));
+              setShowAbout(false);
+            }}
+          />
+        )}
+        {showShowcase && (
+          <AppShowcaseScreen
+            uiLanguage={settings.uiLanguage}
+            hasActiveSession={Boolean(activeDocId)}
+            activeDocTitle={activeDoc.title}
+            onClose={() => setShowShowcase(false)}
+            onStartWriting={() => {
+              setShowShowcase(false);
+              setShowStartScreen(false);
+            }}
+            onApplyTheme={(accent) =>
+              setSettings((s) => ({
+                ...s,
+                themeAccent: accent,
+                customAccentColor: "",
+              }))
+            }
+          />
+        )}
+        {showSecretFlag && (
+          <SecretStarFlagSurprise
+            pinned={secretFlagPinned}
+            onTogglePin={handleToggleSecretFlagPin}
+            onClose={() => setShowSecretFlag(false)}
+          />
+        )}
+      </>
+    );
+  }
+
+  return (
+    <div className="studio-layout">
+      <style>
+        {buildMyanmarFontPairingCss(
+          settings.fontFamily,
+          settings.myanmarFontFamily ?? "Pyidaungsu",
+          settings
+        )}
+      </style>
+      {(settings.themeAccent === "pride" ||
+        settings.themeAccent === "trans-pastel" ||
+        settings.themeAccent === "transgirl-blossom" ||
+        settings.themeAccent === "lesbian-sunset") && (
+        <div
+          className={`global-pride-strip ${
+            settings.themeAccent === "trans-pastel"
+              ? "trans"
+              : settings.themeAccent === "transgirl-blossom"
+              ? "transgirl"
+              : settings.themeAccent === "lesbian-sunset"
+              ? "lesbian"
+              : ""
+          }`}
+          aria-hidden="true"
+        />
+      )}
+      {citeToast && (
+        <div className="cite-toast-bar">
+          <BookMarked size={13} />
+          <span>{citeToast}</span>
+          <button
+            type="button"
+            className="primary-btn"
+            onClick={() => {
+              setRightTab("citations");
+              setCiteToast(null);
+            }}
+          >
+            Open Citations
+          </button>
+          <button
+            type="button"
+            className="secondary-btn"
+            onClick={() => setCiteToast(null)}
+          >
+            Dismiss
+          </button>
+        </div>
+      )}
+      {recoveryPrompt && (
+        <div className="recovery-banner">
+          <AlertTriangle size={14} />
+          <span>
+            Unsaved session found from{" "}
+            {new Date(recoveryPrompt.savedAt).toLocaleString()}
+          </span>
+          <button
+            type="button"
+            className="primary-btn"
+            onClick={() => {
+              setProject(recoveryPrompt.project);
+              setActiveDocId(
+                recoveryPrompt.activeDocId ||
+                  recoveryPrompt.project.docs[0]?.id ||
+                  ""
+              );
+              setRecoveryPrompt(null);
+            }}
+          >
+            Restore
+          </button>
+          <button
+            type="button"
+            className="secondary-btn"
+            onClick={() => {
+              setRecoveryPrompt(null);
+              void clearRecoverySnapshot();
+            }}
+          >
+            Dismiss
+          </button>
+        </div>
+      )}
+      <header className="topbar">
+        <div className="topbar-left">
+          <button
+            type="button"
+            className="icon-btn"
+            onClick={() => setShowStartScreen(true)}
+            title="Home / Start Screen"
+          >
+            <Home size={14} />
+          </button>
+          <button
+            type="button"
+            className={`icon-btn ${showSidebar ? "active-icon" : ""}`}
+            onClick={handleToggleSidebar}
+            title="Navigation Pane"
+          >
+            <PanelLeft size={14} />
+          </button>
+          <button
+            type="button"
+            className="save-pill"
+            onClick={() => void handleSaveDocx(false)}
+            title={
+              activeDoc.sourceFilePath
+                ? `Saved to: ${activeDoc.sourceFilePath} (⌘S saves directly · ⇧⌘S Save As Studio)`
+                : "Not yet saved to disk — press ⌘S to choose save location (asked only once!)"
+            }
+            style={{ border: "none", cursor: "pointer" }}
+          >
+            <Save size={11} />
+            {saving
+              ? "Saving…"
+              : activeDoc.sourceFilePath
+              ? `.${(activeDoc.fileFormat || "docx").toUpperCase()} Saved`
+              : `Save .${(activeDoc.fileFormat || "docx").toUpperCase()}…`}
+          </button>
+          <MenuBar
+            uiLanguage={settings.uiLanguage}
+            cuteMode={Boolean(settings.preferences?.cuteMode)}
+            showCuteCats={settings.preferences?.showCuteCats !== false}
+            nekoSoundsOn={settings.preferences?.nekoSoundsEnabled !== false}
+            showFloatingDock={settings.showFloatingDock}
+            inlineGrammarOn={settings.preferences?.inlineGrammarUnderlines !== false}
+            displayLayoutMode={
+              (settings.preferences?.displayLayoutMode || "auto") as DisplayLayoutModePref
+            }
+            onNewChapter={() => handleAddDoc("chapter")}
+            onOpenNewDocHub={() => setShowNewDocModal(true)}
+            onNewNote={() => handleAddDoc("note")}
+            onOpenDocument={() => void handleOpenDocument()}
+            onSaveDocx={() => void handleSaveDocx(false)}
+            onSaveDocxAs={() => void handleSaveDocx(true)}
+            onOpenExport={() => setShowExport(true)}
+            onToggleSidebar={handleToggleSidebar}
+            onToggleZen={handleToggleZen}
+            onToggleMode={() =>
+              setEditorMode((m) => (m === "rich" ? "markdown" : "rich"))
+            }
+            onToggleFloatingDock={() =>
+              setSettings((s) => ({ ...s, showFloatingDock: !s.showFloatingDock }))
+            }
+            onToggleCuteMode={() =>
+              setSettings((s) => {
+                const nextCute = !Boolean(s.preferences?.cuteMode);
+                if (nextCute) playNekoSound("cute");
+                return {
+                  ...s,
+                  preferences: {
+                    ...(s.preferences ?? {}),
+                    cuteMode: nextCute,
+                  },
+                };
+              })
+            }
+            onToggleCuteCats={() =>
+              setSettings((s) => ({
+                ...s,
+                preferences: {
+                  ...(s.preferences ?? {}),
+                  showCuteCats: s.preferences?.showCuteCats === false,
+                },
+              }))
+            }
+            onToggleNekoSounds={() =>
+              setSettings((s) => {
+                const nextOn = s.preferences?.nekoSoundsEnabled === false;
+                syncNekoSoundPrefs({ enabled: nextOn });
+                if (nextOn) playNekoSound("cute", { force: true });
+                return {
+                  ...s,
+                  preferences: {
+                    ...(s.preferences ?? {}),
+                    nekoSoundsEnabled: nextOn,
+                  },
+                };
+              })
+            }
+            onToggleInlineGrammar={() =>
+              setSettings((s) => ({
+                ...s,
+                preferences: {
+                  ...(s.preferences ?? {}),
+                  inlineGrammarUnderlines:
+                    s.preferences?.inlineGrammarUnderlines === false,
+                },
+              }))
+            }
+            onChangeDisplayMode={(mode) =>
+              setSettings((s) => ({
+                ...s,
+                preferences: { ...(s.preferences ?? {}), displayLayoutMode: mode },
+              }))
+            }
+            onOpenPanel={handleOpenPanel}
+            onOpenSettings={handleOpenSettings}
+            onOpenTutorial={() => setShowTutorial(true)}
+            onOpenShortcuts={() => setShowShortcuts(true)}
+            onOpenAbout={() => setShowAbout(true)}
+            onOpenShowcase={() => setShowShowcase(true)}
+          />
+        </div>
+
+        <div className="topbar-center">
+          <div className="topbar-doc-crumb" title={`${project.title} · ${activeDoc.title || "Untitled Document"}`}>
+            <span className="topbar-crumb-project">{project.title}</span>
+            <span className="topbar-crumb-sep">/</span>
+            <span className="topbar-crumb-doc">{activeDoc.title || "Untitled Document"}</span>
+            <span className="topbar-crumb-fmt">.{(activeDoc.fileFormat || "docx").toUpperCase()}</span>
+          </div>
+        </div>
+
+        <div className="topbar-right">
+          {!isTauriRuntime() && (
+            <button
+              type="button"
+              className="top-btn"
+              onClick={() => window.dispatchEvent(new CustomEvent("inkwell:open-web-portal"))}
+              title="Open Inkwell Studio Website & Offline Cache Status"
+              style={{ fontWeight: 700 }}
+            >
+              🌐 <span className="top-lbl-xs">Offline Web</span>
+            </button>
+          )}
+          <div className="segmented">
+            <button
+              type="button"
+              className={editorMode === "rich" ? "active" : ""}
+              onClick={() => setEditorMode("rich")}
+              title="Rich Word Layout Editor"
+            >
+              <FileText size={12} /> <span className="top-lbl-xs">Word</span>
+            </button>
+            <button
+              type="button"
+              className={editorMode === "markdown" ? "active" : ""}
+              onClick={() => setEditorMode("markdown")}
+              title="Markdown Source Mode"
+            >
+              <Code2 size={12} /> <span className="top-lbl-xs">MD</span>
+            </button>
+            <button
+              type="button"
+              className={editorMode === "docx-render" ? "active" : ""}
+              onClick={() => setEditorMode("docx-render")}
+              title="High-Fidelity DOCX / WordCraft / ONLYOFFICE View"
+            >
+              <FileCheck2 size={12} /> <span className="top-lbl-xs">DOCX</span>
+            </button>
+          </div>
+
+          <button
+            type="button"
+            className={`top-btn top-panel-btn ${rightTab === "format" ? "active" : ""}`}
+            onClick={() => setRightTab((t) => (t === "format" ? null : "format"))}
+            title="Context-Sensitive Format Inspector"
+          >
+            <SlidersHorizontal size={13} /> <span className="top-lbl">Format</span>
+          </button>
+
+          <button
+            type="button"
+            className={`top-btn top-panel-btn ${rightTab === "ai" ? "active" : ""}`}
+            onClick={() => setRightTab((t) => (t === "ai" ? null : "ai"))}
+            title="AI Editorial Assistant"
+          >
+            <Sparkles size={13} /> <span className="top-lbl">AI</span>
+          </button>
+
+          <button
+            type="button"
+            className={`top-btn top-panel-btn ${rightTab === "paraphrase" ? "active" : ""}`}
+            onClick={() =>
+              setRightTab((t) => (t === "paraphrase" ? null : "paraphrase"))
+            }
+            title="Offline English Paraphraser (Ateeqq + Vamsi PAWS + RasaHQ + WordNet)"
+          >
+            <Repeat2 size={13} /> <span className="top-lbl">Rewrite</span>
+          </button>
+
+          <button
+            type="button"
+            className={`top-btn top-panel-btn ${rightTab === "dictionary" ? "active" : ""}`}
+            onClick={() =>
+              setRightTab((t) => (t === "dictionary" ? null : "dictionary"))
+            }
+            title="Offline English↔Myanmar & Multilingual Dictionaries"
+          >
+            <BookA size={13} /> <span className="top-lbl">Dict</span>
+          </button>
+
+          <button
+            type="button"
+            className={`top-btn top-panel-btn ${rightTab === "grammar" ? "active" : ""}`}
+            onClick={() =>
+              setRightTab((t) => (t === "grammar" ? null : "grammar"))
+            }
+            title="Offline Myanmar (mySpellChecker + mySpellCorrect) & English Grammar"
+          >
+            <ShieldCheck size={13} /> <span className="top-lbl">Grammar</span>
+          </button>
+
+          <button
+            type="button"
+            className={`top-btn top-panel-btn ${rightTab === "citations" ? "active" : ""}`}
+            onClick={() =>
+              setRightTab((t) => (t === "citations" ? null : "citations"))
+            }
+            title="Citations & Bibliography"
+          >
+            <BookMarked size={13} /> <span className="top-lbl">Cite</span>
+          </button>
+
+          <button
+            type="button"
+            className={`icon-btn ${rightTab !== null ? "active-icon" : ""}`}
+            onClick={handleToggleRightSidebar}
+            title={rightTab !== null ? "Close Right Sidebar" : "Open Right Sidebar"}
+          >
+            {rightTab !== null ? (
+              <PanelRightClose size={14} />
+            ) : (
+              <PanelRightOpen size={14} />
+            )}
+          </button>
+
+          <button
+            type="button"
+            className="top-btn top-btn-primary"
+            onClick={() => setShowExport(true)}
+            title="Export & Publish (PDF, DOCX, EPUB, ODT)"
+          >
+            <BookUp size={13} /> <span className="top-lbl-sm">Publish</span>
+          </button>
+
+          <button
+            type="button"
+            className="top-btn top-btn-cute-guide"
+            onClick={() => setShowShowcase(true)}
+            title="🌸 Full Cute Guide About Inkwell Studio & Comparisons"
+          >
+            <span aria-hidden="true">🌸</span> <span className="top-lbl-sm">Guide</span>
+          </button>
+
+          <button
+            type="button"
+            className="icon-btn"
+            onClick={handleOpenSettings}
+            title="Settings"
+          >
+            <Settings size={14} />
+          </button>
+
+          <select
+            className="zoom-select top-theme-select"
+            value={settings.themeAccent}
+            onChange={(e) => {
+              const nextAccent = e.target.value as StudioSettings["themeAccent"];
+              if (
+                [
+                  "transgirl-blossom",
+                  "lesbian-sunset",
+                  "coquette-ribbon",
+                  "cotton-candy",
+                  "matcha-milk",
+                  "peachy-kawaii",
+                  "sakura-blush",
+                  "pride",
+                  "trans-pastel",
+                ].includes(nextAccent)
+              ) {
+                playNekoSound("cute");
+              }
+              setSettings((s) => ({
+                ...s,
+                themeAccent: nextAccent,
+                customAccentColor: "",
+              }));
+            }}
+            title={`Switch App Theme Palette (20 Themes · ${displayMetrics.label})`}
+          >
+            <option value="transgirl-blossom">Transgirl 🏳️‍⚧️🎀</option>
+            <option value="lesbian-sunset">Lesbian 🧡🩷</option>
+            <option value="coquette-ribbon">Coquette 🎀</option>
+            <option value="cotton-candy">Cotton Candy ✨</option>
+            <option value="matcha-milk">Matcha Milk 🍵</option>
+            <option value="peachy-kawaii">Peachy Kawaii 🍑</option>
+            <option value="sakura-blush">Sakura Blush 🌸</option>
+            <option value="rose">Rose Blossom</option>
+            <option value="lavender">Lavender Studio</option>
+            <option value="blue">Academic Blue</option>
+            <option value="emerald">Emerald Press</option>
+            <option value="amber-gold">Amber Gold</option>
+            <option value="nordic-slate">Nordic Slate</option>
+            <option value="ocean-teal">Ocean Teal</option>
+            <option value="crimson-ink">Crimson Ink</option>
+            <option value="forest-sage">Forest Sage</option>
+            <option value="midnight-aurora">Midnight Aurora</option>
+            <option value="pride">Pride 🏳️‍🌈</option>
+            <option value="trans-pastel">Pastel 🏳️‍⚧️</option>
+            <option value="high-contrast">High Contrast</option>
+          </select>
+
+          <button
+            type="button"
+            className="top-btn top-lang-btn"
+            onClick={() =>
+              setSettings((s) => ({
+                ...s,
+                uiLanguage:
+                  s.uiLanguage === "en"
+                    ? "my"
+                    : s.uiLanguage === "my"
+                    ? "bilingual"
+                    : "en",
+              }))
+            }
+            title="Switch App UI Language (English / မြန်မာ / Bilingual)"
+          >
+            <Languages size={13} />{" "}
+            <span>
+              {settings.uiLanguage === "my"
+                ? "မြန်မာ"
+                : settings.uiLanguage === "en"
+                ? "EN"
+                : "EN/MY"}
+            </span>
+          </button>
+
+          <button
+            type="button"
+            className="icon-btn top-mode-btn"
+            onClick={() =>
+              setSettings((s) => {
+                const nextDark =
+                  s.themeMode === "dark" || (s.themeMode !== "light" && s.dark);
+                return {
+                  ...s,
+                  themeMode: nextDark ? "light" : "dark",
+                  dark: !nextDark,
+                };
+              })
+            }
+            title="Toggle Light/Dark Theme"
+          >
+            {settings.themeMode === "dark" || settings.dark ? (
+              <Sun size={14} />
+            ) : (
+              <Moon size={14} />
+            )}
+          </button>
+        </div>
+      </header>
+
+      {!zenMode && (
+        <DocumentTabsBar
+          docs={project.docs}
+          openTabIds={openTabIds}
+          activeDocId={activeDoc.id}
+          dirtyDocIds={dirtyDocIdsRef.current}
+          tabBarStyle={String(settings.preferences?.tabBarStyle || "pills")}
+          onSelectTab={(tid) => setActiveDocId(tid)}
+          onRenameTab={(tid, title) => updateDoc(tid, { title })}
+          onCloseTab={closeDocTab}
+          onDuplicateTab={handleDuplicateDoc}
+          onCloseOtherTabs={closeOtherTabs}
+          onAddBlankTab={() => handleAddDoc("chapter")}
+          onOpenNewDocHub={() => setShowNewDocModal(true)}
+        />
+      )}
+
+      {/* Calibrated Color-Blind Accessibility SVG Filters & Live Screen Reader Announcer */}
+      <svg className="a11y-svg-defs" aria-hidden="true" focusable="false">
+        <defs>
+          <filter id="cb-protanopia">
+            <feColorMatrix type="matrix" values="0.567,0.433,0,0,0 0.558,0.442,0,0,0 0,0.242,0.758,0,0 0,0,0,1,0" />
+          </filter>
+          <filter id="cb-deuteranopia">
+            <feColorMatrix type="matrix" values="0.625,0.375,0,0,0 0.7,0.3,0,0,0 0,0.3,0.7,0,0 0,0,0,1,0" />
+          </filter>
+          <filter id="cb-tritanopia">
+            <feColorMatrix type="matrix" values="0.95,0.05,0,0,0 0,0.433,0.567,0,0 0,0.475,0.525,0,0 0,0,0,1,0" />
+          </filter>
+          <filter id="cb-achromatopsia">
+            <feColorMatrix type="matrix" values="0.299,0.587,0.114,0,0 0.299,0.587,0.114,0,0 0.299,0.587,0.114,0,0 0,0,0,1,0" />
+          </filter>
+        </defs>
+      </svg>
+      {settings.preferences?.screenReaderSupport !== false && (
+        <div className="sr-only" role="status" aria-live="polite" aria-atomic="true">
+          {`Active document: ${activeDoc.title || "Untitled Document"}, ${activeWords} words, theme ${settings.themeAccent}.`}
+        </div>
+      )}
+
+      <div className={`workspace ${zenMode ? "zen" : ""}`}>
+        {displayMetrics.useOverlayDrawers && !zenMode && (showSidebar || rightTab !== null) && (
+          <div
+            className="tablet-drawer-backdrop"
+            onClick={() => {
+              setShowSidebar(false);
+              setRightTab(null);
+            }}
+            aria-hidden="true"
+          />
+        )}
+        {!zenMode && (
+          <ManuscriptSidebar
+            collapsed={!showSidebar}
+            onExpand={() => setShowSidebar(true)}
+            onToggleCollapse={handleToggleSidebar}
+            onOpenDictionary={() => {
+              setZenMode(false);
+              setRightTab("dictionary");
+            }}
+            bookTitle={project.title}
+            onChangeBookTitle={handleChangeBookTitle}
+            docs={project.docs}
+            activeDocId={activeDoc.id}
+            layout={layout}
+            selectionCtx={selectionCtx}
+            recentEdits={recentEdits}
+            backups={backups}
+            onSelectDoc={openDocInTab}
+            onAddDoc={handleAddDoc}
+            onDeleteDoc={handleDeleteDoc}
+            onJumpToPos={(pos) =>
+              window.dispatchEvent(new CustomEvent("inkwell:jump-pos", { detail: pos }))
+            }
+            onJumpToPage={(pg) =>
+              window.dispatchEvent(new CustomEvent("inkwell:jump-page", { detail: pg }))
+            }
+            onFindNext={(query, caseSensitive) =>
+              window.dispatchEvent(
+                new CustomEvent("inkwell:find-next", {
+                  detail: { query, caseSensitive },
+                })
+              )
+            }
+            onReplaceAll={(query, replacement, caseSensitive) => {
+              if (!query) return;
+              if (editorMode === "rich") {
+                window.dispatchEvent(
+                  new CustomEvent("inkwell:replace-all", {
+                    detail: { query, replacement, caseSensitive },
+                  })
+                );
+                return;
+              }
+              const flags = caseSensitive ? "g" : "gi";
+              const escaped = query.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+              updateDoc(activeDoc.id, {
+                markdown: activeDoc.markdown.replace(
+                  new RegExp(escaped, flags),
+                  replacement
+                ),
+                richHtml: undefined,
+              });
+            }}
+            onAddComment={(text) =>
+              handleChangeActiveComments([
+                {
+                  id: `cmt-${Date.now()}`,
+                  quote: selectionCtx.selectedText || activeDoc.title,
+                  text,
+                  author: project.author || "Author",
+                  createdAt: Date.now(),
+                  resolved: false,
+                },
+                ...(activeDoc.comments ?? []),
+              ])
+            }
+            onToggleResolveComment={(cid) =>
+              handleChangeActiveComments(
+                (activeDoc.comments ?? []).map((c) =>
+                  c.id === cid ? { ...c, resolved: !c.resolved } : c
+                )
+              )
+            }
+            onDeleteComment={(cid) =>
+              handleChangeActiveComments(
+                (activeDoc.comments ?? []).filter((c) => c.id !== cid)
+              )
+            }
+            onAddBookmark={(name) =>
+              window.dispatchEvent(
+                new CustomEvent("inkwell:add-bookmark", { detail: name })
+              )
+            }
+            onCreateBackupNow={() => void handleSaveManualBackup()}
+            onRestoreBackup={(fname) => void handleRestoreBackup(fname)}
+          />
+        )}
+
+        <main className="editor-main">
+          {editorMode === "rich" ? (
+            <TiptapEditor
+              docId={activeDoc.id}
+              docTitle={activeDoc.title}
+              authorName={project.author}
+              markdown={activeDoc.markdown}
+              richHtml={activeDoc.richHtml}
+              allDocs={project.docs}
+              citations={project.citations ?? []}
+              comments={activeDoc.comments ?? []}
+              saving={saving}
+              zenMode={zenMode}
+              settings={settings}
+              fonts={fonts}
+              layout={layout}
+              docStyles={ensureValidStyleList(project.styles)}
+              tools={tools}
+              clipboardHistory={clipboardHistory}
+              onRecordClipboard={handleRecordClipboard}
+              onClearClipboardHistory={handleClearClipboardHistory}
+              onUpdateDocStyles={handleUpdateDocStyles}
+              onUpdateCitations={(citations) =>
+                setProject((prev) => (prev ? { ...prev, citations } : prev))
+              }
+              onChangeLayout={updateLayout}
+              onChangeSettings={handleChangeSettings}
+              onChangeMarkdown={handleChangeActiveMarkdown}
+              onChangeContent={handleChangeActiveContent}
+              onChangeComments={handleChangeActiveComments}
+              onToggleSidebar={handleToggleSidebar}
+              onToggleZen={handleToggleZen}
+              onOpenSettings={handleOpenSettings}
+              onOpenPanel={handleOpenPanel}
+              onSelectionContextChange={(next) =>
+                setSelectionCtx((prev) => {
+                  const nextHeadings = next.headingsList ?? prev.headingsList;
+                  const nextLivePages = next.livePages ?? prev.livePages;
+                  const nextActivePage = next.activePageNumber ?? prev.activePageNumber;
+                  const nextStyleId = next.activeStyleId ?? prev.activeStyleId;
+                  const nextStruct = next.structureCounts ?? prev.structureCounts;
+                  if (
+                    prev.kind === next.kind &&
+                    prev.hasSelection === next.hasSelection &&
+                    prev.selectedText === next.selectedText &&
+                    prev.inTable === next.inTable &&
+                    prev.inBlockquote === next.inBlockquote &&
+                    prev.activeStyleId === nextStyleId &&
+                    prev.activePageNumber === nextActivePage &&
+                    prev.imgPos === next.imgPos &&
+                    prev.imgRotate === next.imgRotate &&
+                    prev.headingsList === nextHeadings &&
+                    prev.livePages === nextLivePages &&
+                    prev.structureCounts === nextStruct
+                  ) {
+                    return prev;
+                  }
+                  return {
+                    ...prev,
+                    ...next,
+                    headingsList: nextHeadings,
+                    livePages: nextLivePages,
+                    activePageNumber: nextActivePage,
+                    activeStyleId: nextStyleId,
+                    structureCounts: nextStruct,
+                  };
+                })
+              }
+              onNewFile={() => setShowNewDocModal(true)}
+              onOpenFile={() => void handleOpenDocument()}
+              onSaveFile={() => void handleSaveDocx(false)}
+              onSaveFileAsDocx={() => void handleSaveDocx(true)}
+              onOpenExport={() => setShowExport(true)}
+              onOpenStartScreen={() => setShowStartScreen(true)}
+              onOpenInspector={() => {
+                setZenMode(false);
+                setRightTab("format");
+              }}
+              onOpenShortcuts={() => setShowShortcuts(true)}
+              onOpenAbout={() => setShowAbout(true)}
+            />
+          ) : editorMode === "docx-render" ? (
+            <DocxOnlyOfficeView
+              docId={activeDoc.id}
+              docTitle={activeDoc.title}
+              authorName={project.author}
+              markdown={activeDoc.markdown}
+              docxBase64={activeDoc.docxBase64}
+              sourceFilePath={activeDoc.sourceFilePath}
+              layout={layout}
+              fontFamily={settings.fontFamily}
+              onlyofficeUrl={settings.onlyofficeUrl}
+              tools={tools}
+              onChangeOnlyOfficeUrl={(url) =>
+                setSettings((s) => ({ ...s, onlyofficeUrl: url }))
+              }
+              onSwitchBackToEditor={() => setEditorMode("rich")}
+            />
+          ) : (
+            <CodeMirrorEditor
+              docId={activeDoc.id}
+              markdown={activeDoc.markdown}
+              onChangeMarkdown={handleChangeActiveMarkdown}
+            />
+          )}
+        </main>
+
+        {!zenMode && (
+          <div className={`right-studio-wrap ${rightTab === null ? "collapsed" : ""}`}>
+            {rightTab !== null && (
+              <div className="right-drawer-frame">
+                <div className="right-drawer-bar">
+                  <span>
+                    {rightTab === "format"
+                      ? "Format & Styles"
+                      : rightTab === "ai"
+                      ? "Local AI Editor"
+                      : rightTab === "paraphrase"
+                      ? "Offline English Paraphraser"
+                      : rightTab === "dictionary"
+                      ? "Offline Dictionary"
+                      : rightTab === "grammar"
+                      ? "Grammar & NLP"
+                      : rightTab === "citations"
+                      ? "Citations Library"
+                      : rightTab === "collab"
+                      ? "Sync & History"
+                      : "OCR & PDF Viewer"}
+                  </span>
+                  <button
+                    type="button"
+                    className="icon-btn"
+                    onClick={() => setRightTab(null)}
+                    title="Close Right Sidebar"
+                  >
+                    <X size={13} />
+                  </button>
+                </div>
+
+                {rightTab === "format" && (
+                  <FormatInspector
+                    docTitle={activeDoc.title}
+                    authorName={project.author}
+                    wordCount={activeWords}
+                    charCount={activeDoc.markdown.length}
+                    selectionCtx={selectionCtx}
+                    settings={settings}
+                    fonts={fonts}
+                    layout={layout}
+                    a11yIssues={activeA11yIssues}
+                    docStyles={ensureValidStyleList(project.styles)}
+                    onChangeSettings={handleChangeSettings}
+                    onChangeLayout={updateLayout}
+                    onChangeDocTitle={(title) => updateDoc(activeDoc.id, { title })}
+                    onAction={(act: InspectorAction) =>
+                      window.dispatchEvent(
+                        new CustomEvent("inkwell:inspector", { detail: act })
+                      )
+                    }
+                    onSaveBackup={() => void handleSaveManualBackup()}
+                    onOpenExport={() => setShowExport(true)}
+                  />
+                )}
+
+                {rightTab === "ai" && (
+                  <EditorialPanel
+                    currentMarkdown={activeDoc.markdown}
+                    selectedText={selectionCtx.selectedText}
+                    bookContext={project.docs
+                      .filter((d) => d.category === "character" || d.category === "note")
+                      .map((d) => `## ${d.title}\n${d.markdown}`)
+                      .join("\n\n")}
+                    onApplyMarkdown={(markdown) =>
+                      updateDoc(activeDoc.id, { markdown, richHtml: undefined })
+                    }
+                  />
+                )}
+
+                {rightTab === "paraphrase" && (
+                  <ParaphrasePanel
+                    selectedText={selectionCtx.selectedText}
+                    currentMarkdown={activeDoc.markdown}
+                    onReplaceSelection={(newText) => {
+                      if (editorMode === "rich") {
+                        window.dispatchEvent(
+                          new CustomEvent("inkwell:replace-selection", {
+                            detail: newText,
+                          })
+                        );
+                      } else if (
+                        selectionCtx.selectedText &&
+                        activeDoc.markdown.includes(selectionCtx.selectedText)
+                      ) {
+                        updateDoc(activeDoc.id, {
+                          markdown: activeDoc.markdown.replace(
+                            selectionCtx.selectedText,
+                            newText
+                          ),
+                          richHtml: undefined,
+                        });
+                      } else {
+                        updateDoc(activeDoc.id, {
+                          markdown: `${activeDoc.markdown}\n\n${newText}`,
+                          richHtml: undefined,
+                        });
+                      }
+                    }}
+                    onInsertBelow={(newText) => {
+                      if (editorMode === "rich") {
+                        window.dispatchEvent(
+                          new CustomEvent("inkwell:insert-text", {
+                            detail: `\n${newText}`,
+                          })
+                        );
+                      } else {
+                        updateDoc(activeDoc.id, {
+                          markdown: `${activeDoc.markdown}\n\n${newText}`,
+                          richHtml: undefined,
+                        });
+                      }
+                    }}
+                    onClose={() => setRightTab(null)}
+                  />
+                )}
+
+                {rightTab === "dictionary" && (
+                  <DictionaryPanel
+                    selectedText={selectionCtx.selectedText}
+                    onInsertText={(snippet) => {
+                      if (editorMode === "rich") {
+                        window.dispatchEvent(
+                          new CustomEvent("inkwell:insert-text", { detail: snippet })
+                        );
+                      } else {
+                        updateDoc(activeDoc.id, {
+                          markdown: `${activeDoc.markdown}${snippet}`,
+                        });
+                      }
+                    }}
+                    onClose={() => setRightTab(null)}
+                  />
+                )}
+
+                {rightTab === "grammar" && (
+                  <GrammarPanel
+                    currentMarkdown={activeDoc.markdown}
+                    onApplyMarkdown={(markdown) =>
+                      updateDoc(activeDoc.id, { markdown, richHtml: undefined })
+                    }
+                  />
+                )}
+
+                {rightTab === "citations" && (
+                  <CitationPanel
+                    citations={project.citations ?? []}
+                    activeMarkdown={activeDoc.markdown}
+                    onUpdateCitations={(citations) =>
+                      setProject((prev) => (prev ? { ...prev, citations } : prev))
+                    }
+                    onInsertMarkdown={(snippet) => {
+                      if (editorMode === "rich") {
+                        window.dispatchEvent(
+                          new CustomEvent("inkwell:insert-text", { detail: snippet })
+                        );
+                      } else {
+                        updateDoc(activeDoc.id, {
+                          markdown: `${activeDoc.markdown}${snippet}`,
+                        });
+                      }
+                    }}
+                  />
+                )}
+
+                {rightTab === "collab" && (
+                  <CollaborationPanel
+                    docId={activeDoc.id}
+                    currentMarkdown={activeDoc.markdown}
+                    onApplyMarkdown={(markdown) =>
+                      updateDoc(activeDoc.id, { markdown, richHtml: undefined })
+                    }
+                  />
+                )}
+
+                {rightTab === "tools" && (
+                  <ToolsPanel
+                    onInsertMarkdown={(snippet) => {
+                      if (editorMode === "rich") {
+                        window.dispatchEvent(
+                          new CustomEvent("inkwell:insert-text", { detail: snippet })
+                        );
+                      } else {
+                        updateDoc(activeDoc.id, {
+                          markdown: `${activeDoc.markdown}${snippet}`,
+                          richHtml: undefined,
+                        });
+                      }
+                    }}
+                  />
+                )}
+              </div>
+            )}
+
+            <div className="right-icon-rail">
+              <button
+                type="button"
+                className="rail-tab-icon"
+                onClick={handleToggleRightSidebar}
+                title={rightTab !== null ? "Close Right Sidebar" : "Open Right Sidebar"}
+              >
+                {rightTab !== null ? (
+                  <PanelRightClose size={14} />
+                ) : (
+                  <PanelRightOpen size={14} />
+                )}
+              </button>
+              <div className="rail-divider" />
+              <button
+                type="button"
+                className={`rail-tab-icon ${rightTab === "format" ? "active" : ""}`}
+                onClick={() => setRightTab((t) => (t === "format" ? null : "format"))}
+                title="Format & Styles"
+              >
+                <SlidersHorizontal size={14} />
+              </button>
+              <button
+                type="button"
+                className={`rail-tab-icon ${rightTab === "ai" ? "active" : ""}`}
+                onClick={() => setRightTab((t) => (t === "ai" ? null : "ai"))}
+                title="AI Editorial Assistant"
+              >
+                <Sparkles size={14} />
+              </button>
+              <button
+                type="button"
+                className={`rail-tab-icon ${rightTab === "paraphrase" ? "active" : ""}`}
+                onClick={() =>
+                  setRightTab((t) => (t === "paraphrase" ? null : "paraphrase"))
+                }
+                title="Offline English Paraphraser (Ateeqq + Vamsi + RasaHQ)"
+              >
+                <Repeat2 size={14} />
+              </button>
+              <button
+                type="button"
+                className={`rail-tab-icon ${rightTab === "dictionary" ? "active" : ""}`}
+                onClick={() =>
+                  setRightTab((t) => (t === "dictionary" ? null : "dictionary"))
+                }
+                title="Offline Dictionaries (En↔My, WordNet, Th, Zh, Ja)"
+              >
+                <BookA size={14} />
+              </button>
+              <button
+                type="button"
+                className={`rail-tab-icon ${rightTab === "grammar" ? "active" : ""}`}
+                onClick={() => setRightTab((t) => (t === "grammar" ? null : "grammar"))}
+                title="Grammar & Myanmar NLP"
+              >
+                <ShieldCheck size={14} />
+              </button>
+              <button
+                type="button"
+                className={`rail-tab-icon ${rightTab === "citations" ? "active" : ""}`}
+                onClick={() =>
+                  setRightTab((t) => (t === "citations" ? null : "citations"))
+                }
+                title="Citations Library"
+              >
+                <BookMarked size={14} />
+              </button>
+              <button
+                type="button"
+                className={`rail-tab-icon ${rightTab === "collab" ? "active" : ""}`}
+                onClick={() => setRightTab((t) => (t === "collab" ? null : "collab"))}
+                title="Sync & History"
+              >
+                <Users size={14} />
+              </button>
+              <button
+                type="button"
+                className={`rail-tab-icon ${rightTab === "tools" ? "active" : ""}`}
+                onClick={() => setRightTab((t) => (t === "tools" ? null : "tools"))}
+                title="OCR & PDF Viewer"
+              >
+                <ScanText size={14} />
+              </button>
+            </div>
+          </div>
+        )}
+      </div>
+
+      {layout.viewMode !== "read" && settings.showFloatingDock && (
+        <FloatingDock
+          markdown={activeDoc.markdown}
+          dailyGoal={settings.dailyGoal}
+          ttsRate={settings.ttsRate}
+          ttsVoice={settings.ttsVoice}
+          zenMode={zenMode}
+          cuteMode={Boolean(settings.preferences?.cuteMode)}
+          inlineGrammarOn={settings.preferences?.inlineGrammarUnderlines !== false}
+          onChangeGoal={(dailyGoal) => setSettings((s) => ({ ...s, dailyGoal }))}
+          onToggleZen={() => setZenMode((z) => !z)}
+          onToggleCuteMode={() =>
+            setSettings((s) => ({
+              ...s,
+              preferences: {
+                ...(s.preferences ?? {}),
+                cuteMode: !Boolean(s.preferences?.cuteMode),
+              },
+            }))
+          }
+          onToggleInlineGrammar={() =>
+            setSettings((s) => ({
+              ...s,
+              preferences: {
+                ...(s.preferences ?? {}),
+                inlineGrammarUnderlines:
+                  s.preferences?.inlineGrammarUnderlines === false,
+              },
+            }))
+          }
+          onOpenTocStudio={() =>
+            window.dispatchEvent(new CustomEvent("inkwell:open-toc"))
+          }
+          onOpenStickers={() =>
+            window.dispatchEvent(
+              new CustomEvent("inkwell:open-rich-object", { detail: "sticker" })
+            )
+          }
+          onAppendText={(text) => {
+            if (editorMode === "rich") {
+              window.dispatchEvent(
+                new CustomEvent("inkwell:insert-text", { detail: text })
+              );
+            } else {
+              updateDoc(activeDoc.id, {
+                markdown: `${activeDoc.markdown}${text}`,
+                richHtml: undefined,
+              });
+            }
+          }}
+        />
+      )}
+      {cuteToast && (
+        <CuteToastBanner toast={cuteToast} onDismiss={() => setCuteToast(null)} />
+      )}
+
+      {showExport && (
+        <ExportModal
+          project={project}
+          activeDocId={activeDoc.id}
+          layout={layout}
+          settings={settings}
+          docStyles={ensureValidStyleList(project.styles)}
+          fontFamily={settings.fontFamily}
+          tools={tools}
+          onUpdateProjectMeta={(patch) =>
+            setProject((prev) => (prev ? { ...prev, ...patch } : prev))
+          }
+          onClose={() => setShowExport(false)}
+        />
+      )}
+
+      {showSettings && (
+        <SettingsModal
+          settings={settings}
+          layout={layout}
+          fonts={fonts}
+          voices={voices}
+          tools={tools}
+          onChange={setSettings}
+          onChangeLayout={updateLayout}
+          onResetDefaults={() => setSettings(DEFAULT_SETTINGS)}
+          onClearClipboardHistory={handleClearClipboardHistory}
+          onOpenAbout={() => setShowAbout(true)}
+          onClose={() => setShowSettings(false)}
+        />
+      )}
+
+      {showAbout && (
+        <AboutModal
+          onClose={() => setShowAbout(false)}
+          onOpenShowcase={() => setShowShowcase(true)}
+          onApplyPrideTheme={(mode) => {
+            setSettings((s) => ({
+              ...s,
+              themeAccent: mode,
+              customAccentColor: mode === "pride" ? "#e11d48" : "#0ea5e9",
+            }));
+            setShowAbout(false);
+          }}
+        />
+      )}
+
+      {showShowcase && (
+        <AppShowcaseScreen
+          uiLanguage={settings.uiLanguage}
+          hasActiveSession
+          activeDocTitle={activeDoc.title}
+          onClose={() => setShowShowcase(false)}
+          onStartWriting={() => setShowShowcase(false)}
+          onApplyTheme={(accent) =>
+            setSettings((s) => ({
+              ...s,
+              themeAccent: accent,
+              customAccentColor: "",
+            }))
+          }
+        />
+      )}
+
+      {showNewDocModal && (
+        <NewDocumentModal
+          uiLanguage={settings.uiLanguage}
+          projectDocs={project.docs}
+          activeDocId={activeDoc.id}
+          onCreateBlankFormat={handleCreateBlankFormat}
+          onOpenTemplateGallery={() => setShowStartScreen(true)}
+          onCreateFromExisting={() => void handleOpenDocument()}
+          onDuplicateDoc={handleDuplicateDoc}
+          onImportDocument={() => void handleOpenDocument()}
+          onCreateFromClipboard={() => void handleCreateFromClipboard()}
+          onCreateFromUrl={handleCreateFromUrl}
+          onClose={() => setShowNewDocModal(false)}
+        />
+      )}
+
+      {showTutorial && (
+        <WelcomeTutorialModal
+          uiLanguage={settings.uiLanguage}
+          onChangeUiLanguage={(uiLanguage: UiLang) =>
+            setSettings((s) => ({ ...s, uiLanguage }))
+          }
+          onClose={() => {
+            localStorage.setItem("inkwell_tutorial_seen_v1", "1");
+            setShowTutorial(false);
+          }}
+        />
+      )}
+
+      {showSaveAs && (
+        <SaveAsStudioModal
+          docTitle={activeDoc.title || "Untitled Document"}
+          currentFormat={activeDoc.fileFormat || "docx"}
+          currentPath={activeDoc.sourceFilePath}
+          onSaveAs={handleSaveAsExecute}
+          onOpenFile={(p) => void openFileNative(p)}
+          onRevealFinder={(p) => void revealInFinder(p)}
+          onClose={() => setShowSaveAs(false)}
+        />
+      )}
+
+      {showShortcuts && (
+        <ShortcutsStudioModal onClose={() => setShowShortcuts(false)} />
+      )}
+      {inputCtxMenu && (
+        <div
+          className="ctx-menu"
+          style={{
+            top: Math.min(window.innerHeight - 150, Math.max(12, inputCtxMenu.y)),
+            left: Math.min(window.innerWidth - 170, Math.max(12, inputCtxMenu.x)),
+            width: 155,
+          }}
+          onClick={(e) => e.stopPropagation()}
+        >
+          <button
+            type="button"
+            onClick={() => {
+              inputCtxMenu.target.focus();
+              document.execCommand("cut");
+              setInputCtxMenu(null);
+            }}
+          >
+            Cut
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              inputCtxMenu.target.focus();
+              document.execCommand("copy");
+              setInputCtxMenu(null);
+            }}
+          >
+            Copy
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              const el = inputCtxMenu.target;
+              el.focus();
+              void navigator.clipboard
+                ?.readText()
+                .then((txt) => {
+                  if (txt) document.execCommand("insertText", false, txt);
+                })
+                .catch(() => document.execCommand("paste"));
+              setInputCtxMenu(null);
+            }}
+          >
+            Paste
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              inputCtxMenu.target.focus();
+              inputCtxMenu.target.select();
+              setInputCtxMenu(null);
+            }}
+          >
+            Select All
+          </button>
+        </div>
+      )}
+      {showSecretFlag && (
+        <SecretStarFlagSurprise
+          pinned={secretFlagPinned}
+          onTogglePin={handleToggleSecretFlagPin}
+          onClose={() => setShowSecretFlag(false)}
+        />
+      )}
+    </div>
+  );
+}
+
+export default App;

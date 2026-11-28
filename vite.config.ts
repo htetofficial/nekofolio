@@ -1,0 +1,197 @@
+import { defineConfig, type Plugin } from "vite";
+import react from "@vitejs/plugin-react";
+import fs from "node:fs";
+import path from "node:path";
+import crypto from "node:crypto";
+
+const host = process.env.TAURI_DEV_HOST;
+
+function classifyOfflineAsset(relUrl: string): {
+  group: "core" | "nlp" | "dictionary" | "fonts" | "neko";
+  label: string;
+} {
+  const lower = relUrl.toLowerCase();
+  const base = path.basename(relUrl);
+  if (lower.startsWith("/offline-data/")) {
+    return {
+      group: "dictionary",
+      label: `Offline Dictionary (${base})`,
+    };
+  }
+  if (lower.startsWith("/sounds/neko/") || lower.startsWith("/icons/")) {
+    return {
+      group: "neko",
+      label: lower.includes("/sounds/") ? `Neko Voice (${base})` : `App Icon (${base})`,
+    };
+  }
+  if (
+    lower.startsWith("/fonts/") ||
+    lower.endsWith(".ttf") ||
+    lower.endsWith(".woff2") ||
+    lower.endsWith(".woff")
+  ) {
+    return {
+      group: "fonts",
+      label: `Font (${base})`,
+    };
+  }
+  if (
+    lower.endsWith(".wasm") ||
+    lower.includes("myanmar-nlp") ||
+    lower.includes("harper") ||
+    lower.includes("vendor-grammar") ||
+    lower.includes("paraphras")
+  ) {
+    return {
+      group: "nlp",
+      label: lower.endsWith(".wasm")
+        ? "Harper Grammar WASM Engine"
+        : `Myanmar NLP & Proofing (${base})`,
+    };
+  }
+  return {
+    group: "core",
+    label: base === "index.html" ? "Inkwell Studio Core Shell" : `Studio Engine (${base})`,
+  };
+}
+
+function offlineManifestPlugin(): Plugin {
+  return {
+    name: "inkwell-offline-manifest",
+    apply: "build",
+    closeBundle() {
+      const distDir = path.resolve(process.cwd(), "dist");
+      if (!fs.existsSync(distDir)) return;
+
+      const assets: {
+        url: string;
+        bytes: number;
+        group: "core" | "nlp" | "dictionary" | "fonts" | "neko";
+        label: string;
+      }[] = [];
+
+      const hash = crypto.createHash("sha256");
+
+      const walk = (dir: string) => {
+        const entries = fs.readdirSync(dir, { withFileTypes: true }).sort((a, b) =>
+          a.name.localeCompare(b.name)
+        );
+        for (const ent of entries) {
+          if (
+            ent.name === ".DS_Store" ||
+            ent.name === "sw.js" ||
+            ent.name === "offline-manifest.json" ||
+            ent.name === "_headers" ||
+            ent.name === "_redirects"
+          ) {
+            continue;
+          }
+          const full = path.join(dir, ent.name);
+          if (ent.isDirectory()) {
+            walk(full);
+          } else if (ent.isFile()) {
+            const rel = "/" + path.relative(distDir, full).split(path.sep).join("/");
+            const stat = fs.statSync(full);
+            const meta = classifyOfflineAsset(rel);
+            assets.push({
+              url: rel,
+              bytes: stat.size,
+              group: meta.group,
+              label: meta.label,
+            });
+            hash.update(`${rel}:${stat.size}\n`);
+          }
+        }
+      };
+
+      walk(distDir);
+      const totalBytes = assets.reduce((sum, a) => sum + a.bytes, 0);
+      const versionHash = hash.digest("hex").slice(0, 8);
+      const manifest = {
+        version: `0.1.0-${versionHash}`,
+        builtAt: new Date().toISOString(),
+        totalBytes,
+        totalFiles: assets.length,
+        assets,
+      };
+      fs.writeFileSync(
+        path.join(distDir, "offline-manifest.json"),
+        JSON.stringify(manifest, null, 2),
+        "utf-8"
+      );
+      console.log(
+        `[inkwell-offline-manifest] Generated offline-manifest.json (${assets.length} files, ${(
+          totalBytes /
+          (1024 * 1024)
+        ).toFixed(2)} MB, v=${manifest.version})`
+      );
+    },
+  };
+}
+
+export default defineConfig({
+  plugins: [react(), offlineManifestPlugin()],
+  clearScreen: false,
+  build: {
+    rollupOptions: {
+      output: {
+        manualChunks(id) {
+          if (id.includes("node_modules/react") || id.includes("node_modules/react-dom")) {
+            return "vendor-react";
+          }
+          if (id.includes("node_modules/@tiptap") || id.includes("node_modules/prosemirror")) {
+            return "vendor-tiptap";
+          }
+          if (id.includes("node_modules/@codemirror") || id.includes("node_modules/@lezer")) {
+            return "vendor-codemirror";
+          }
+          if (
+            id.includes("node_modules/docx") ||
+            id.includes("node_modules/mammoth") ||
+            id.includes("node_modules/jszip") ||
+            id.includes("node_modules/pdfjs-dist")
+          ) {
+            return "vendor-docx-pdf";
+          }
+          if (
+            id.includes("node_modules/harper.js") ||
+            id.includes("node_modules/dictionary-en") ||
+            id.includes("node_modules/nspell") ||
+            id.includes("node_modules/write-good")
+          ) {
+            return "vendor-grammar";
+          }
+          if (
+            id.includes("/src/assets/myanmar-") ||
+            id.includes("/src/services/myanmarSpellEngine") ||
+            id.includes("/src/services/myanmarNlp") ||
+            id.includes("/src/services/englishParaphraser")
+          ) {
+            return "vendor-myanmar-nlp";
+          }
+          if (
+            id.includes("node_modules/@citation-js") ||
+            id.includes("node_modules/katex") ||
+            id.includes("node_modules/yjs") ||
+            id.includes("node_modules/@hocuspocus")
+          ) {
+            return "vendor-academic-collab";
+          }
+          return undefined;
+        },
+      },
+    },
+  },
+  server: {
+    port: 1420,
+    strictPort: true,
+    host: host || false,
+    hmr: host
+      ? {
+          protocol: "ws",
+          host,
+          port: 1421,
+        }
+      : undefined,
+  },
+});

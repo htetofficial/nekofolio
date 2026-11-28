@@ -1,0 +1,98 @@
+/* Inkwell Studio — Bundled EPUB 3 Book Typography Stylesheet (EN + Myanmar Unicode) */
+@charset "UTF-8";
+
+body {
+  font-family: "Pyidaungsu Book", "Pyidaungsu", "Padauk", "Noto Serif Myanmar", "EB Garamond", "Lora", Georgia, serif;
+  font-size: 1em;
+  line-height: 1.75;
+  color: #1c1917;
+  margin: 1.2em 1.4em;
+  text-align: justify;
+  -webkit-hyphens: auto;
+  hyphens: auto;
+}
+
+h1, h2, h3, h4 {
+  font-family: "Pyidaungsu", "Padauk", "Lora", Georgia, serif;
+  color: #1e293b;
+  line-height: 1.35;
+  page-break-after: avoid;
+  break-after: avoid;
+}
+
+h1 {
+  font-size: 1.85em;
+  margin: 1.4em 0 0.6em;
+  padding-bottom: 0.35em;
+  border-bottom: 1.5px solid #cbd5e1;
+}
+
+h2 {
+  font-size: 1.42em;
+  margin: 1.3em 0 0.5em;
+}
+
+h3 {
+  font-size: 1.18em;
+  margin: 1.1em 0 0.4em;
+}
+
+p {
+  margin: 0 0 0.85em;
+  orphans: 2;
+  widows: 2;
+}
+
+blockquote {
+  margin: 1em 0;
+  padding: 0.7em 1.1em;
+  border-left: 3.5px solid #6366f1;
+  background: #f8fafc;
+  color: #334155;
+  font-style: italic;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 1.1em 0;
+  font-size: 0.92em;
+}
+
+th, td {
+  border: 1px solid #cbd5e1;
+  padding: 0.45em 0.65em;
+  text-align: left;
+}
+
+th {
+  background: #f1f5f9;
+  font-weight: 700;
+}
+
+img {
+  max-width: 100%;
+  height: auto;
+  display: block;
+  margin: 1em auto;
+}
+
+code, pre {
+  font-family: "JetBrains Mono", "SF Mono", Menlo, monospace;
+  font-size: 0.88em;
+}
+
+pre {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 6px;
+  padding: 0.75em 1em;
+  overflow-x: auto;
+}
+
+hr {
+  border: none;
+  border-top: 1px solid #cbd5e1;
+  margin: 1.8em auto;
+  width: 45%;
+}

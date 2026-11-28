@@ -1,0 +1,60 @@
+# Inkwell Studio
+
+**100% Offline-First Bilingual Myanmar (မြန်မာ) & English Word Processor, Book Publishing Studio, Dictionary & Live Neko Workspace**
+
+[![Cloudflare Web App](https://img.shields.io/badge/Web%20App%20(100%25%20Offline%20PWA)-inkwell--studio.pages.dev-F38020?logo=cloudflarepages&logoColor=white)](https://inkwell-studio.pages.dev)
+[![macOS Release](https://img.shields.io/badge/macOS%20Desktop%20App-Download%20.dmg-000000?logo=apple&logoColor=white)](https://github.com/htetofficial/inkwell-studio/releases/latest)
+[![License](https://img.shields.io/badge/Open%20Source-Public%20Repo-ec4899)](#)
+
+---
+
+## 🌐 Live 100% Offline Web App (Cloudflare Pages)
+
+👉 **Open Web App:** **[https://inkwell-studio.pages.dev](https://inkwell-studio.pages.dev)**
+
+When you visit the Website for the first time, Inkwell Studio displays a live **Offline Download Progress Screen (`0% → 100%`)** alongside an interactive guide explaining the Studio. Once all 5 offline packs reach **100%**, everything is stored inside your browser's **Service Worker Cache + IndexedDB** — you can turn off Wi-Fi / Mobile Data and continue writing completely offline:
+
+1. **Core Studio & Word/MD Editor** (Tiptap + CodeMirror, paginated A4/Book layout, 28 styles, 20 themes, lossless `.docx` / `.html` / `.md` / Print-to-PDF)
+2. **11 Myanmar Unicode & Math Fonts** (Pyidaungsu, Padauk, Noto Sans/Serif Myanmar, Myanmar3 + KaTeX)
+3. **14 Studio-Normalized Live Neko Voice Clips & Icons**
+4. **111,232-Entry Offline English ↔ Myanmar Dictionary** (Ornagai compressed web pack with IPA, Myanmar pronunciation & examples)
+5. **Myanmar 68,506-Word Spellchecker, Zawgyi Auto-Repair, English Paraphraser & Harper WASM Grammar Engine**
+
+---
+
+## ✨ Key Highlights
+
+- **🇲🇲 Built for Myanmar & Bilingual Writers**: 68,506-word Myanmar lexicon spellchecker, Zawgyi → Unicode auto-repair, Pyidaungsu/Padauk/Noto Sans/Serif auto-font pairing, and Burmese/English/Bilingual UI switching.
+- **📖 Offline Dictionaries**:
+  - **Web App**: 111,232-entry Ornagai English ↔ Myanmar offline dictionary (`ornagai-en-my.tsv.gz`).
+  - **macOS Desktop App**: 5 full SQLite FTS5 dictionaries (300+ MB: Ornagai EN↔MY, OEWN WordNet, Volubilis TH↔EN, CC-CEDICT ZH↔EN, EDICT2 JA↔EN).
+- **✍️ Publishing & Academic Tools**: 14-tab Word Ribbon, 28 Built-in Styles (with double-click Style Studio), 22 Cover Pages, 24 Table Themes (per-table independent styling), Footnotes & Endnotes Studio, 3-Zone Header & Footer Studio, Custom Line Spacing, Watermarks, Text Wrapping, Drag-to-Move Shapes/Objects, Citation Manager, and 43 Keyboard & Trackpad Shortcuts.
+- **🌈 20 Curated Themes**: Including **Sakura Milk**, **Matcha Latte**, **Midnight Aurora**, **Transgirl Blossom 🏳️‍⚧️🎀**, **Lesbian Sunset 🧡🩷**, and **Pride 🏳️‍🌈**, all guarded for accessible contrast.
+- **🐱 Live Desk Companion Cats & 14 Neko Voices**: Toggleable animated desk cats with 14 offline Neko vocalizations, Zen Mode auto-silence, and volume controls.
+- **🍎 macOS Native Desktop Build (Tauri v2 + Rust)**: Bundles **Typst 0.15.1**, **Pandoc 3.14**, **WordCraft CLI**, **SmolLM2 GGUF Local AI**, native Finder Save/Save As, and local Git versioning. Download from **[GitHub Releases](https://github.com/htetofficial/inkwell-studio/releases/latest)**.
+
+---
+
+## 🛠️ Local Development & Build
+
+### Prerequisites
+- Node.js 20+ & `pnpm`
+- (Optional, for Desktop build) Rust toolchain + Tauri v2 CLI
+
+### Run Web App Locally
+```bash
+pnpm install
+pnpm dev
+```
+
+### Build Production Web Bundle (with `offline-manifest.json` + PWA Service Worker)
+```bash
+pnpm build
+pnpm preview
+```
+
+### Build macOS Desktop App
+Place optional desktop binaries/models/dictionaries in `src-tauri/resources/` (see [src-tauri/resources/README.md](src-tauri/resources/README.md)), then run:
+```bash
+pnpm tauri build --bundles dmg,app
+```

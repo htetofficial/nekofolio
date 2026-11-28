@@ -1,0 +1,122 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Inkwell Studio",
+  "version": "0.1.0",
+  "identifier": "com.inkwell.studio",
+  "build": {
+    "beforeDevCommand": "pnpm dev",
+    "devUrl": "http://localhost:1420",
+    "beforeBuildCommand": "pnpm build",
+    "frontendDist": "../dist"
+  },
+  "app": {
+    "windows": [
+      {
+        "title": "Inkwell Studio — Writing & Publishing",
+        "width": 1400,
+        "height": 900,
+        "minWidth": 1000,
+        "minHeight": 680
+      }
+    ],
+    "security": {
+      "csp": null
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": "all",
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.icns",
+      "icons/icon.ico"
+    ],
+    "resources": [
+      "resources/**/*"
+    ],
+    "fileAssociations": [
+      {
+        "ext": ["docx"],
+        "name": "Microsoft Word Document",
+        "role": "Editor",
+        "rank": "Alternate",
+        "mimeType": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+        "contentTypes": ["org.openxmlformats.wordprocessingml.document"]
+      },
+      {
+        "ext": ["doc"],
+        "name": "Word 97-2004 Document",
+        "role": "Editor",
+        "rank": "Alternate",
+        "mimeType": "application/msword",
+        "contentTypes": ["com.microsoft.word.doc"]
+      },
+      {
+        "ext": ["odt"],
+        "name": "OpenDocument Text",
+        "role": "Editor",
+        "rank": "Alternate",
+        "mimeType": "application/vnd.oasis.opendocument.text",
+        "contentTypes": ["org.oasis-open.opendocument.text"]
+      },
+      {
+        "ext": ["dotx"],
+        "name": "Word Document Template",
+        "role": "Editor",
+        "rank": "Alternate",
+        "mimeType": "application/vnd.openxmlformats-officedocument.wordprocessingml.template",
+        "contentTypes": ["org.openxmlformats.wordprocessingml.template"]
+      },
+      {
+        "ext": ["ott"],
+        "name": "OpenDocument Text Template",
+        "role": "Editor",
+        "rank": "Alternate",
+        "mimeType": "application/vnd.oasis.opendocument.text-template",
+        "contentTypes": ["org.oasis-open.opendocument.text-template"]
+      },
+      {
+        "ext": ["rtf"],
+        "name": "Rich Text Format",
+        "role": "Editor",
+        "rank": "Alternate",
+        "mimeType": "application/rtf",
+        "contentTypes": ["public.rtf"]
+      },
+      {
+        "ext": ["txt"],
+        "name": "Plain Text Document",
+        "role": "Editor",
+        "rank": "Alternate",
+        "mimeType": "text/plain",
+        "contentTypes": ["public.plain-text"]
+      },
+      {
+        "ext": ["md", "markdown"],
+        "name": "Markdown Document",
+        "role": "Editor",
+        "rank": "Alternate",
+        "mimeType": "text/markdown",
+        "contentTypes": ["net.daringfireball.markdown"]
+      },
+      {
+        "ext": ["html", "htm"],
+        "name": "HTML Document",
+        "role": "Editor",
+        "rank": "Alternate",
+        "mimeType": "text/html",
+        "contentTypes": ["public.html"]
+      },
+      {
+        "ext": ["pdf"],
+        "name": "PDF Document",
+        "role": "Viewer",
+        "rank": "Alternate",
+        "mimeType": "application/pdf",
+        "contentTypes": ["com.adobe.pdf"]
+      }
+    ]
+  }
+}
