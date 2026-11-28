@@ -15,8 +15,9 @@ export interface WebOfflinePortalProps {
   onReturnToStudio?: () => void;
 }
 
-type PortalLang = "bi" | "my" | "en";
+type PortalLang = "bi" | "en" | "my";
 type PortalPalette = "sakura" | "midnight" | "transgirl" | "lesbian";
+type PreviewTab = "editor" | "dictionary" | "grammar" | "themes";
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
@@ -25,6 +26,8 @@ interface BeforeInstallPromptEvent extends Event {
 
 const GITHUB_REPO_URL = "https://github.com/htetofficial/inkwell-studio";
 const GITHUB_RELEASE_URL = "https://github.com/htetofficial/inkwell-studio/releases/latest";
+const GITHUB_PAGES_URL = "https://htetofficial.github.io/inkwell-studio/";
+const CLOUDFLARE_URL = "https://inkwell-studio-7xh.pages.dev";
 
 const GROUP_META: {
   key: OfflineGroupKey;
@@ -37,7 +40,7 @@ const GROUP_META: {
   {
     key: "core",
     icon: "✨",
-    en: "Core Studio & Word/MD Editor",
+    en: "Core Studio & Word/Markdown Engine",
     my: "အဓိက စာစီစာရိုက် Studio နှင့် Word/MD စနစ်",
     descEn: "Paginated A4/Book canvas, Tiptap + CodeMirror, DOCX/HTML/PDF export, 28 Styles, 20 Themes",
     descMy: "A4/စာအုပ် စာမျက်နှာစနစ်၊ Word/MD Editor၊ DOCX/PDF ထုတ်ယူမှု၊ Style ၂၈ မျိုးနှင့် Theme ၂၀ မျိုး",
@@ -45,17 +48,17 @@ const GROUP_META: {
   {
     key: "fonts",
     icon: "🔤",
-    en: "11 Myanmar Unicode & Math Fonts",
+    en: "11 Myanmar Unicode & KaTeX Math Fonts",
     my: "မြန်မာ Unicode ဖောင့် ၁၁ မျိုးနှင့် သင်္ချာဖောင့်များ",
-    descEn: "Pyidaungsu, Padauk, Noto Sans/Serif Myanmar, Myanmar3 + KaTeX typography",
+    descEn: "Pyidaungsu, Padauk, Noto Sans/Serif Myanmar, Myanmar3 + full KaTeX typography",
     descMy: "Pyidaungsu, Padauk, Noto Sans/Serif Myanmar, Myanmar3 နှင့် KaTeX သင်္ချာဖောင့်များ",
   },
   {
     key: "neko",
     icon: "🐱",
-    en: "14 Live Neko Voices & PWA Assets",
+    en: "14 Live Neko Voices & Offline Icons",
     my: "Neko အသံဖိုင် ၁၄ မျိုးနှင့် Cute Assets များ",
-    descEn: "Interactive desk companion cat voice clips, icons & offline splash assets",
+    descEn: "Interactive desk companion cat voice clips, app icons & PWA assets",
     descMy: "စားပွဲတင် ကြောင်လေး၏ Neko အသံ ၁၄ မျိုး၊ Icon များနှင့် Offline App ဖိုင်များ",
   },
   {
@@ -63,92 +66,170 @@ const GROUP_META: {
     icon: "📚",
     en: "111,232-Entry Offline EN↔MY Dictionary",
     my: "စကားလုံး ၁၁၁,၂၃၂ လုံးပါ Offline အဘိဓာန်",
-    descEn: "Full Ornagai English-Myanmar dictionary with IPA, pronunciation & examples",
+    descEn: "Full Ornagai English-Myanmar dictionary with IPA, pronunciation & usage examples",
     descMy: "အသံထွက်နှင့် ဥပမာစာကြောင်းများ အစုံအလင်ပါဝင်သော Ornagai အင်္ဂလိပ်-မြန်မာ အဘိဓာန်",
   },
   {
     key: "nlp",
     icon: "🛡️",
-    en: "Myanmar Spellchecker & Harper WASM AI",
-    my: "မြန်မာစာလုံးပေါင်းစစ်စနစ်နှင့် Grammar Engine",
+    en: "Harper WASM Grammar, Paraphraser & MY Spell",
+    my: "မြန်မာစာလုံးပေါင်းစစ်၊ Paraphraser နှင့် Grammar AI",
     descEn: "68,506-word Myanmar lexicon, Zawgyi auto-fix, English Paraphraser & Harper WASM",
     descMy: "စကားလုံး ၆၈,၅၀၆ လုံးပါ မြန်မာစာလုံးပေါင်းစစ်၊ ဇော်ဂျီပြောင်းစနစ်၊ Paraphraser နှင့် Grammar",
   },
 ];
 
-const FEATURE_CARDS = [
+const AUDIENCE_CARDS = [
+  {
+    emoji: "🌍",
+    badge: "GLOBAL WRITERS",
+    titleEn: "Novelists, Journalists & Everyday Writers Worldwide",
+    titleMy: "ကမ္ဘာတစ်ဝှမ်းရှိ စာရေးဆရာများနှင့် ဆောင်းပါးရှင်များ",
+    bodyEn:
+      "Write books, articles, and clean Word .docx documents with true A4/Book pagination, distraction-free Zen Focus, built-in offline English grammar (Harper WASM), and multi-tone paraphrasing — no subscription ever.",
+    bodyMy:
+      "စာအုပ်များ၊ ဆောင်းပါးများနှင့် .docx စာတမ်းများကို A4/စာအုပ် စာမျက်နှာအစစ်အမှန်၊ Zen Focus၊ Offline English Grammar နှင့် Paraphraser တို့ဖြင့် လစဉ်ကြေးမလိုဘဲ ရေးသားနိုင်သည်။",
+  },
+  {
+    emoji: "🎓",
+    badge: "STUDENTS & ACADEMICS",
+    titleEn: "Thesis, Research Papers & Academic Publishing",
+    titleMy: "ကျောင်းသား/သူများနှင့် သုတေသနစာတမ်းပြုစုသူများ",
+    bodyEn:
+      "Built-in Footnotes & Endnotes Studio (Arabic, Roman, Burmese numerals), 3-Zone Headers & Footers, BibTeX/APA/MLA/Chicago/IEEE Citations, KaTeX math equations, and 24 independent table designs.",
+    bodyMy:
+      "Footnotes/Endnotes Studio (မြန်မာဂဏန်းပါဝင်)၊ 3-Zone Header & Footer၊ APA/MLA/IEEE ကိုးကားစနစ်၊ KaTeX သင်္ချာညီမျှခြင်းနှင့် ဇယားဒီဇိုင်း ၂၄ မျိုး တစ်ပါတည်းပါဝင်သည်။",
+  },
   {
     emoji: "🇲🇲",
-    titleEn: "True Myanmar Unicode Studio",
-    titleMy: "မြန်မာစာအတွက် အထူးတည်ဆောက်ထားမှု",
+    badge: "MYANMAR & BILINGUAL",
+    titleEn: "First-Class Myanmar Unicode & Bilingual Craft",
+    titleMy: "မြန်မာစာနှင့် ဘာသာစုံ စာစီစာရိုက် စနစ်အစစ်အမှန်",
     bodyEn:
-      "68,506-word offline Myanmar spellchecker, Zawgyi→Unicode auto-repair, Pyidaungsu/Padauk/Noto font pairing, and clean syllable wrapping.",
+      "Bundled Pyidaungsu, Padauk & Noto Myanmar fonts with automatic script-aware font pairing, 68,506-word Myanmar spellchecking, Zawgyi-to-Unicode repair, and a 111,232-entry offline EN↔MY dictionary.",
     bodyMy:
-      "စကားလုံး ၆၈,၅၀၆ လုံးပါ Offline မြန်မာစာလုံးပေါင်းစစ်၊ ဇော်ဂျီ→ယူနီကုဒ် အလိုအလျောက်ပြင်ဆင်မှုနှင့် Pyidaungsu/Padauk ဖောင့်စနစ်များ။",
+      "Pyidaungsu, Padauk, Noto ဖောင့် ၁၁ မျိုးအသင့်ပါဝင်ပြီး ၆၈,၅၀၆ လုံးပါ မြန်မာစာလုံးပေါင်းစစ်၊ ဇော်ဂျီ→ယူနီကုဒ် ပြောင်းစနစ်နှင့် ၁၁၁,၂၃၂ လုံးပါ Offline အဘိဓာန်တို့ အစုံပါဝင်သည်။",
   },
   {
-    emoji: "📖",
-    titleEn: "111,232-Word Offline Dictionary",
-    titleMy: "Offline အင်္ဂလိပ်-မြန်မာ အဘိဓာန်",
+    emoji: "✈️",
+    badge: "TRUE OFFLINE & TRAVEL",
+    titleEn: "Airplane Mode, Cafes & Low-Bandwidth Ready",
+    titleMy: "လေယာဉ်ပေါ်နှင့် အင်တာနက်မရှိသောနေရာများအတွက်",
     bodyEn:
-      "Instant English ↔ Myanmar lookups with phonetic readings, part-of-speech badges, and examples — zero internet required after initial download.",
+      "Download once over Wi-Fi, then write for months with zero internet. Every editor engine, font, dictionary, and voice file lives permanently inside your browser's Service Worker cache.",
     bodyMy:
-      "တစ်ကြိမ်ဒေါင်းပြီးသည်နှင့် အင်တာနက်လုံးဝမလိုဘဲ အင်္ဂလိပ်-မြန်မာ စကားလုံး ၁.၁ သိန်းကျော်ကို အသံထွက်ပါ တိုက်ရိုက်ရှာဖွေနိုင်သည်။",
+      "Wi-Fi ရှိတုန်း တစ်ကြိမ်ဒေါင်းထားရုံဖြင့် အင်တာနက်ပြတ်တောက်နေချိန်၊ ခရီးသွားနေချိန်များတွင်လည်း Browser ကိုဖွင့်ပြီး အပြည့်အဝ Offline စာရေးနိုင်သည်။",
   },
   {
-    emoji: "✍️",
-    titleEn: "Word + Markdown + Book Layout",
-    titleMy: "MS Word + Markdown + စာအုပ်ဒီဇိုင်း",
+    emoji: "🔒",
+    badge: "PRIVACY & OPEN SOURCE",
+    titleEn: "Zero Account · Zero Tracking · 100% Yours",
+    titleMy: "အကောင့်မလို · ကိုယ်ရေးလုံခြုံမှု 100% · Open Source",
     bodyEn:
-      "Full 14-tab Ribbon, 28 Built-in Styles, 22 Cover Pages, 24 Table Themes, Footnotes/Endnotes Studio, 3-Zone Header & Footer, and DOCX/PDF Export.",
+      "No sign-up wall, no cloud lock-in, no AI training on your manuscripts. All documents, backups, and styles stay locally inside your device's IndexedDB — with public auditable source code on GitHub.",
     bodyMy:
-      "Ribbon Tab ၁၄ ခု၊ Style ၂၈ မျိုး၊ စာအုပ်အဖုံး ၂၂ မျိုး၊ ဇယားဒီဇိုင်း ၂၄ မျိုး၊ Footnote/Endnote နှင့် DOCX/PDF ထုတ်ယူမှုစနစ်။",
+      "အကောင့်ဖွင့်စရာမလို၊ Cloud ပေါ်မတင်ဘဲ သင့်စာမူအားလုံးကို စက်ထဲရှိ IndexedDB တွင်သာ သိမ်းဆည်းပေးပြီး GitHub တွင် Public Open Source အဖြစ် ပွင့်လင်းမြင်သာစွာ ကြည့်ရှုနိုင်သည်။",
   },
   {
-    emoji: "🧠",
-    titleEn: "Offline Grammar & Paraphraser",
-    titleMy: "Offline Grammar နှင့် စာကြောင်းပြန်ရေးစနစ်",
+    emoji: "🎀",
+    badge: "JOYFUL & INCLUSIVE",
+    titleEn: "20 Themes, Pride Palettes & Live Neko Desk Cat",
+    titleMy: "Theme ၂၀ မျိုး၊ ချစ်စရာဒီဇိုင်းနှင့် Live Neko ကြောင်လေး",
     bodyEn:
-      "Harper WebAssembly English grammar engine + multi-mode Offline English Paraphraser running 100% locally inside your browser.",
+      "Personalize your studio with Sakura Milk, Matcha Latte, Midnight Aurora, Transgirl Blossom 🏳️‍⚧️🎀, Lesbian Sunset 🧡🩷, and Pride 🏳️‍🌈 — plus an optional animated desk cat with 14 Neko voices.",
     bodyMy:
-      "Browser အတွင်းမှာပင် အင်တာနက်မလိုဘဲ အလုပ်လုပ်သော Harper Grammar Engine နှင့် English Paraphraser စနစ်။",
+      "Sakura Milk, Matcha Latte, Midnight Aurora, Transgirl Blossom 🏳️‍⚧️🎀, Lesbian Sunset 🧡🩷, Pride 🏳️‍🌈 Theme များနှင့် ချစ်စရာ Live ကြောင်လေး (Neko အသံ ၁၄ မျိုး) ပါဝင်သည်။",
+  },
+];
+
+const DEVICE_CARDS = [
+  {
+    icon: "📱",
+    nameEn: "iPad & Android Tablets",
+    nameMy: "iPad နှင့် Android Tablet များ",
+    tag: "44px Touch UI",
+    descEn:
+      "Touch-scrollable File · Edit · Insert · View · Tools · Help pill bar, spacious 44px tap popovers with quick category tabs, slide-over panels, and crisp Apple Pencil / touch canvas control.",
+    descMy:
+      "လက်ဖြင့်နှိပ်ရလွယ်ကူသော 44px File · Edit · Insert · View · Tools · Help Bar၊ Popover Menu အကျယ်၊ Slide-over Panel များဖြင့် iPad/Tablet များတွင် အထူးအဆင်ပြေသည်။",
   },
   {
-    emoji: "🌈",
-    titleEn: "20 Themes · Cute & Inclusive",
-    titleMy: "Theme ၂၀ မျိုး — ချစ်စရာနှင့် လွတ်လပ်မှု",
-    bodyEn:
-      "Includes Sakura Milk, Matcha Latte, Midnight Aurora, Transgirl Blossom 🏳️‍⚧️🎀, Lesbian Sunset 🧡🩷, and Pride 🏳️‍🌈 with WCAG readability guard.",
-    bodyMy:
-      "Sakura Milk, Matcha Latte, Midnight Aurora, Transgirl Blossom 🏳️‍⚧️🎀, Lesbian Sunset 🧡🩷 နှင့် Pride 🏳️‍🌈 Theme များ အစုံအလင်ပါဝင်သည်။",
+    icon: "📲",
+    nameEn: "iPhone & Android Phones",
+    nameMy: "iPhone နှင့် Android ဖုန်းများ",
+    tag: "Bottom Sheet Menu",
+    descEn:
+      "Clean single-tap ☰ Menu opens a thumb-reachable full-width Bottom Sheet for File, Edit, Insert, View, Tools & Help — paired with fluid mobile paper width and notch safe-area spacing.",
+    descMy:
+      "ဖုန်းမျက်နှာပြင်အတွက် ☰ Menu တစ်ချက်နှိပ်ရုံဖြင့် အောက်မှတက်လာသော Bottom Sheet Drawer ဖြင့် File/Edit/Insert/View/Tools/Help အားလုံးကို လက်မတစ်ချောင်းတည်းဖြင့် လွယ်ကူစွာ သုံးနိုင်သည်။",
   },
   {
-    emoji: "🐱",
-    titleEn: "Live Desk Cat & 14 Neko Voices",
-    titleMy: "အသက်ဝင်သော ကြောင်လေးနှင့် Neko အသံ ၁၄ မျိုး",
-    bodyEn:
-      "An interactive animated writing companion that purrs, cheers your daily word goal, and greets you with 14 studio-normalized Neko voice clips.",
-    bodyMy:
-      "စာရေးနေစဉ် အဖော်ပြုပေးပြီး နေ့စဉ်ပန်းတိုင်ပြည့်တိုင်း ဂုဏ်ပြုပေးမည့် ချစ်စရာ Live Animation ကြောင်လေးနှင့် Neko အသံ ၁၄ မျိုး။",
+    icon: "💻",
+    nameEn: "Windows Laptops & Desktops",
+    nameMy: "Windows Laptop နှင့် Desktop များ",
+    tag: "Smart Ctrl Shortcuts",
+    descEn:
+      "Automatically switches shortcuts to Ctrl+S, Ctrl+Shift+S, Alt+Ctrl+H, adapts cleanly to 1366×768 laptops through 4K monitors with zero menu clipping, thin scrollbars, and instant PWA install.",
+    descMy:
+      "Windows စက်များတွင် Ctrl+S, Ctrl+Shift+S, Alt+Ctrl+H Shortcut များအဖြစ် အလိုအလျောက်ပြောင်းပြပေးပြီး 1366×768 Laptop မှ 4K Desktop အထိ ခလုတ်မပြတ်ဘဲ ကြည်လင်စွာ သုံးနိုင်သည်။",
+  },
+  {
+    icon: "🍎",
+    nameEn: "macOS Desktop & Apple Silicon",
+    nameMy: "macOS Desktop App (.dmg)",
+    tag: "Typst + SmolLM2 + 5 Dicts",
+    descEn:
+      "Run in Safari/Chrome or download the native Tauri v2 + Rust macOS app for bundled Typst 0.15.1, Pandoc 3.14, 5 full SQLite dictionaries (300+ MB), local SmolLM2 AI, and Finder Save.",
+    descMy:
+      "Browser မှာသာမက macOS Native Desktop App ဖြင့် Typst 0.15.1, Pandoc 3.14, SQLite အဘိဓာန် ၅ မျိုး (300+ MB), SmolLM2 Local AI နှင့် Finder Save တို့ကိုပါ အသုံးပြုနိုင်သည်။",
   },
 ];
 
 const COMPARE_ROWS = [
   {
-    featureEn: "Works 100% Offline in Browser (Zero Wi-Fi)",
+    featureEn: "100% Offline in Browser (Zero Wi-Fi after 1st load)",
     featureMy: "တစ်ကြိမ်ဒေါင်းပြီး Browser မှာ 100% Offline သုံးနိုင်မှု",
-    inkwell: "✓ Built-in (PWA)",
+    inkwell: "✓ Built-in PWA",
     wordWeb: "✕ Online Only",
-    gdocs: "△ Chrome Ext Only",
+    gdocs: "△ Chrome Ext",
+    pages: "✕ Mac/iCloud",
     notion: "✕ Online Only",
   },
   {
-    featureEn: "Myanmar 68,506-Word Spellcheck + Zawgyi Fix",
+    featureEn: "Free Forever · Zero Account / Zero Subscription",
+    featureMy: "အခမဲ့ · အကောင့်ဖွင့်ရန် / လစဉ်ကြေး မလိုအပ်မှု",
+    inkwell: "✓ $0 · No Login",
+    wordWeb: "Microsoft 365",
+    gdocs: "Google Login",
+    pages: "Apple ID Only",
+    notion: "Login + Paid AI",
+  },
+  {
+    featureEn: "Cross-Device (Phone, iPad/Tablet, Windows, Mac, Linux)",
+    featureMy: "ဖုန်း၊ iPad/Tablet၊ Windows Laptop၊ Desktop၊ Mac အားလုံးသုံးနိုင်မှု",
+    inkwell: "✓ Adaptive All OS",
+    wordWeb: "Web Only",
+    gdocs: "Web + App",
+    pages: "Apple Only",
+    notion: "Web + App",
+  },
+  {
+    featureEn: "Offline English Grammar (Harper WASM) & Paraphraser",
+    featureMy: "Offline English Grammar (Harper WASM) နှင့် Paraphraser",
+    inkwell: "✓ 100% Offline",
+    wordWeb: "Paid Online AI",
+    gdocs: "Paid Gemini",
+    pages: "Basic Spell",
+    notion: "Paid Online AI",
+  },
+  {
+    featureEn: "Myanmar 68,506-Word Spellcheck + Zawgyi Auto-Repair",
     featureMy: "မြန်မာစာလုံးပေါင်းစစ် ၆၈,၅၀၆ လုံး + ဇော်ဂျီပြင်စနစ်",
     inkwell: "✓ Native Built-in",
-    wordWeb: "✕ Not Included",
-    gdocs: "✕ Not Included",
-    notion: "✕ Not Included",
+    wordWeb: "✕ None",
+    gdocs: "✕ None",
+    pages: "✕ None",
+    notion: "✕ None",
   },
   {
     featureEn: "111,232-Entry Offline EN↔MY Dictionary",
@@ -156,31 +237,65 @@ const COMPARE_ROWS = [
     inkwell: "✓ Cached Offline",
     wordWeb: "✕ None",
     gdocs: "✕ None",
+    pages: "✕ None",
     notion: "✕ None",
   },
   {
-    featureEn: "Account / Subscription Required",
-    featureMy: "အကောင့်ဖွင့်ရန် / လစဉ်ကြေးပေးရန် လိုအပ်မှု",
-    inkwell: "✓ Free · Zero Login",
-    wordWeb: "Paid Microsoft 365",
-    gdocs: "Google Account",
-    notion: "Account + Paid AI",
-  },
-  {
-    featureEn: "Privacy — Documents Stay on Your Device",
+    featureEn: "Privacy — Documents Stay Strictly on Your Device",
     featureMy: "ကိုယ်ရေးလုံခြုံမှု (စာဖိုင်များ စက်ထဲမှာသာ သိမ်းမှု)",
-    inkwell: "✓ 100% Local DB",
+    inkwell: "✓ Local IndexedDB",
     wordWeb: "OneDrive Cloud",
     gdocs: "Google Cloud",
+    pages: "iCloud / Mac",
     notion: "Notion Cloud",
   },
   {
-    featureEn: "20 Cute & Pride Themes + Live Neko Companion",
-    featureMy: "Theme ၂၀ မျိုး + ချစ်စရာ Live Neko အဖော်",
+    featureEn: "20 Themes (Cute, Pride, Transgirl, Lesbian) + Live Neko",
+    featureMy: "Theme ၂၀ မျိုး + ချစ်စရာ Live Neko အဖော်နှင့် အသံ ၁၄ မျိုး",
     inkwell: "✓ 20 Themes + 14 SFX",
     wordWeb: "Light / Dark",
-    gdocs: "Basic Light",
+    gdocs: "Light Only",
+    pages: "System Only",
     notion: "Light / Dark",
+  },
+];
+
+const FAQ_ITEMS = [
+  {
+    qEn: "Why does Inkwell Studio show a 0% → 100% download screen first?",
+    qMy: "ဘာကြောင့် Website ဝင်ဝင်ချင်း 0% → 100% ဒေါင်းလုဒ်မျက်နှာပြင် အရင်ပြတာလဲ?",
+    aEn: "Because Inkwell Studio is engineered to work 100% offline inside your browser with zero cloud servers. Downloading the editor, 11 Myanmar Unicode fonts, 111,232-entry dictionary, 68,506-word Myanmar spellchecker, Harper WASM English grammar engine, and 14 Neko voices once (~22 MB transferred) guarantees that the app will open and run smoothly even in Airplane Mode.",
+    aMy: "Inkwell Studio ကို အင်တာနက်လုံးဝမလိုဘဲ Browser ထဲမှာ 100% Offline အသုံးပြုနိုင်အောင် တည်ဆောက်ထားသောကြောင့်ဖြစ်ပါသည်။ Editor၊ မြန်မာဖောင့် ၁၁ မျိုး၊ အဘိဓာန် ၁၁၁,၂၃၂ လုံး၊ မြန်မာစာလုံးပေါင်းစစ်၊ Harper Grammar နှင့် Neko အသံ ၁၄ မျိုးအားလုံးကို တစ်ကြိမ်တည်း သိမ်းဆည်းပြီးသည်နှင့် လေယာဉ်ပေါ်မှာတောင် ချက်ချင်းဖွင့်သုံးနိုင်ပါသည်။",
+  },
+  {
+    qEn: "Does it work on iPad, Android tablets, phones, Windows laptops, and Macs?",
+    qMy: "iPad, Android Tablet, ဖုန်း, Windows Laptop နှင့် Mac တွေအားလုံးမှာ သုံးလို့ရလား?",
+    aEn: "Yes! Inkwell Studio detects your screen and OS automatically: phones get a thumb-friendly Bottom Sheet for File/Edit/Insert/View/Tools/Help menus; iPads and tablets get a 44px touch-optimized bar and overlay drawers; Windows laptops & desktops get native Ctrl+S / Ctrl+Shift+S shortcuts; and macOS users can run either the Web App or the native .dmg desktop studio.",
+    aMy: "အားလုံးမှာ အပြည့်အဝ အသုံးပြုနိုင်ပါသည်။ ဖုန်းတွင် Bottom Sheet Menu၊ iPad/Tablet တွင် 44px Touch Bar၊ Windows Laptop/Desktop တွင် Ctrl+S Shortcut များအဖြစ် အလိုအလျောက် ပြောင်းလဲပေးပြီး Mac တွင် Web App ရော Native Desktop App ပါ သုံးနိုင်ပါသည်။",
+  },
+  {
+    qEn: "Can international writers use Inkwell Studio purely in English?",
+    qMy: "နိုင်ငံတကာမှ အင်္ဂလိပ်စာရေးသူများအတွက်ရော အဆင်ပြေပါသလား?",
+    aEn: "Absolutely. Switch the UI to pure English anytime with one click. You get true MS Word-style A4/Letter/Book pagination, 28 styles, 22 cover pages, 24 table themes, Footnotes/Endnotes, BibTeX/CSL citations, KaTeX math, offline Harper WASM grammar checking, an offline English Paraphraser, and lossless .docx / HTML / Markdown / Print-to-PDF export.",
+    aMy: "အလွန်အဆင်ပြေပါသည်။ UI ကို English သီးသန့် တစ်ချက်နှိပ်ပြောင်းနိုင်ပြီး MS Word စတိုင် A4/Letter/Book စာမျက်နှာစနစ်၊ Style ၂၈ မျိုး၊ Offline Harper English Grammar၊ Offline English Paraphraser၊ Citations၊ KaTeX နှင့် .docx / PDF ထုတ်ယူမှုများ အစုံအလင်ပါဝင်ပါသည်။",
+  },
+  {
+    qEn: "Where are my documents saved? Are they uploaded to any server?",
+    qMy: "ကျွန်တော်/ကျွန်မ ရေးထားတဲ့ စာဖိုင်တွေ ဘယ်မှာသိမ်းတာလဲ? Server ပေါ်ပို့လား?",
+    aEn: "Nothing is ever uploaded. Every chapter, note, backup snapshot, and custom setting is stored locally in your device's IndexedDB browser storage. You can export standard .docx, .html, .md, or PDF files to your computer or phone anytime.",
+    aMy: "မည်သည့် Server သို့မျှ လုံးဝမပို့ပါ။ သင်ရေးသားသော စာမူများနှင့် Backup များအားလုံးသည် သင့်စက်ထဲရှိ IndexedDB တွင်သာ သိမ်းဆည်းထားပြီး .docx, .html, .md, PDF ဖိုင်များအဖြစ် အချိန်မရွေး သိမ်းထုတ်နိုင်ပါသည်။",
+  },
+  {
+    qEn: "How do I install Inkwell Studio as a standalone app on Windows, iPad, or Android?",
+    qMy: "Windows, iPad, Android တွေမှာ App အစစ်လို ဘယ်လို Install လုပ်မလဲ?",
+    aEn: "In Chrome or Edge on Windows/Android, click the 'Install Offline App' button (or the install icon in the address bar). On iPad/iPhone Safari, tap Share → 'Add to Home Screen'. Inkwell Studio launches full-screen like a native app and works offline.",
+    aMy: "Windows/Android ရှိ Chrome/Edge တွင် 'Install Offline App' ခလုတ် (သို့မဟုတ် Address bar မှ Install icon) ကိုနှိပ်ပါ။ iPad/iPhone Safari တွင် Share → 'Add to Home Screen' နှိပ်ရုံဖြင့် App အစစ်လို မျက်နှာပြင်အပြည့် Offline ဖွင့်သုံးနိုင်ပါသည်။",
+  },
+  {
+    qEn: "Is Inkwell Studio open source? Can I inspect or contribute to the code?",
+    qMy: "Open Source ဖြစ်ပါသလား? Source Code ကို ကြည့်လို့ရလား?",
+    aEn: "Yes! The full public repository is hosted on GitHub (github.com/htetofficial/inkwell-studio) and deployed transparently to both GitHub Pages and Cloudflare Pages.",
+    aMy: "ဟုတ်ကဲ့! Public Repository အဖြစ် GitHub (github.com/htetofficial/inkwell-studio) တွင် အပြည့်အစုံ တင်ထားပြီး GitHub Pages နှင့် Cloudflare Pages နှစ်နေရာလုံးမှ တိုက်ရိုက်အသုံးပြုနိုင်ပါသည်။",
   },
 ];
 
@@ -229,14 +344,16 @@ export function WebOfflinePortal({
 }: WebOfflinePortalProps) {
   const [lang, setLang] = useState<PortalLang>("bi");
   const [palette, setPalette] = useState<PortalPalette>("sakura");
+  const [previewTab, setPreviewTab] = useState<PreviewTab>("editor");
   const [motionPaused, setMotionPaused] = useState(false);
+  const [allFaqExpanded, setAllFaqExpanded] = useState(false);
   const [progress, setProgress] = useState<OfflineDownloadProgress>(buildInitialProgress);
   const [isOnline, setIsOnline] = useState<boolean>(() =>
     typeof navigator !== "undefined" ? navigator.onLine : true
   );
   const [nekoMood, setNekoMood] = useState<"idle" | "happy" | "celebrate">("idle");
   const [nekoBubble, setNekoBubble] = useState<string>(
-    "Nyaa~ ဒေါင်းနေတုန်း App အကြောင်း ဖတ်ကြည့်လို့ရတယ်နော်! 🐾"
+    "Nyaa~ Explore Inkwell Studio while your 100% offline workspace caches! · ဒေါင်းနေတုန်း App အကြောင်း ဖတ်ကြည့်လို့ရတယ်နော် 🐾"
   );
   const [installStatus, setInstallStatus] = useState<string>("");
   const [installBusy, setInstallBusy] = useState<boolean>(false);
@@ -246,6 +363,7 @@ export function WebOfflinePortal({
   );
   const deferredPromptRef = useRef<BeforeInstallPromptEvent | null>(null);
   const progressRingRef = useRef<HTMLProgressElement | null>(null);
+  const faqSectionRef = useRef<HTMLElement | null>(null);
   const abortRef = useRef<AbortController | null>(null);
   const audioIdxRef = useRef(0);
   const lastStoredRecord = getStoredOfflineReady();
@@ -253,10 +371,9 @@ export function WebOfflinePortal({
   const pick = (my: string, en: string) => {
     if (lang === "my") return my;
     if (lang === "en") return en;
-    return `${my} · ${en}`;
+    return `${en} · ${my}`;
   };
 
-  // Online/offline live badge
   useEffect(() => {
     const onOnline = () => setIsOnline(true);
     const onOffline = () => setIsOnline(false);
@@ -268,7 +385,6 @@ export function WebOfflinePortal({
     };
   }, []);
 
-  // PWA Install: capture beforeinstallprompt fallback when navigator.install() is unavailable
   useEffect(() => {
     const supportsNativeInstall =
       typeof (Navigator.prototype as unknown as { install?: unknown }).install === "function";
@@ -283,7 +399,6 @@ export function WebOfflinePortal({
     return () => window.removeEventListener("beforeinstallprompt", handler);
   }, []);
 
-  // Sync progress ring CSS custom property for browsers without CSS attr(value type(<number>))
   useEffect(() => {
     const el = progressRingRef.current;
     if (el) {
@@ -291,7 +406,28 @@ export function WebOfflinePortal({
     }
   }, [progress.percent]);
 
-  // Start automatic offline download & verification immediately on portal mount
+  // Keep Expand/Collapse All button synced when individual FAQ <details> toggle
+  useEffect(() => {
+    const sec = faqSectionRef.current;
+    if (!sec) return;
+    const onToggle = () => {
+      const items = Array.from(sec.querySelectorAll<HTMLDetailsElement>("details.wop-faq-item"));
+      setAllFaqExpanded(items.length > 0 && items.every((d) => d.open));
+    };
+    sec.addEventListener("toggle", onToggle, { capture: true });
+    return () => sec.removeEventListener("toggle", onToggle, { capture: true });
+  }, []);
+
+  const toggleAllFaq = () => {
+    const sec = faqSectionRef.current;
+    if (!sec) return;
+    const expand = !allFaqExpanded;
+    sec.querySelectorAll<HTMLDetailsElement>("details.wop-faq-item").forEach((d) => {
+      d.open = expand;
+    });
+    setAllFaqExpanded(expand);
+  };
+
   const startDownload = (forceRedownload = false) => {
     abortRef.current?.abort();
     const ctrl = new AbortController();
@@ -302,15 +438,23 @@ export function WebOfflinePortal({
         setProgress(next);
         if (next.phase === "ready") {
           setNekoMood("celebrate");
-          setNekoBubble("Yay! 100% ဒေါင်းပြီးပါပြီ! အခု အင်တာနက်ပိတ်ပြီးတောင် သုံးလို့ရပြီနော် 🎉🐾");
+          setNekoBubble(
+            "Yay! 100% Offline Ready! Turn off Wi-Fi anytime and start writing · အကုန်ဒေါင်းပြီးပါပြီ၊ အင်တာနက်မလိုဘဲ သုံးလို့ရပြီနော် 🎉🐾"
+          );
         } else if (next.phase === "error") {
           setNekoMood("idle");
-          setNekoBubble("အင်တာနက်လိုင်း ပြတ်သွားပုံရတယ် — Retry နှိပ်ပြီး ဆက်ဒေါင်းနိုင်ပါတယ် 🐱");
+          setNekoBubble(
+            "Connection paused — tap Resume Download to continue · အင်တာနက်လိုင်းပြတ်သွားပုံရတယ်၊ Retry နှိပ်ပြီး ဆက်ဒေါင်းနိုင်ပါတယ် 🐱"
+          );
         } else if (next.percent >= 70) {
           setNekoMood("happy");
-          setNekoBubble("နီးနေပြီနော်! စကားလုံး ၁.၁ သိန်းကျော် အဘိဓာန်နဲ့ Grammar တွေ သိမ်းနေပါပြီ ✨");
+          setNekoBubble(
+            "Almost there! Caching 111,232 dictionary words & Harper WASM grammar · နီးနေပြီနော်! အဘိဓာန်နဲ့ Grammar တွေ သိမ်းနေပါပြီ ✨"
+          );
         } else if (next.percent >= 25) {
-          setNekoBubble("မြန်မာဖောင့် ၁၁ မျိုးနဲ့ Neko အသံလေးတွေကို Browser ထဲ သိမ်းနေတယ် 🎀");
+          setNekoBubble(
+            "Saving 11 Myanmar Unicode fonts & 14 Neko voice clips locally · မြန်မာဖောင့် ၁၁ မျိုးနဲ့ Neko အသံလေးတွေ သိမ်းနေတယ် 🎀"
+          );
         }
       },
       { forceRedownload, signal: ctrl.signal }
@@ -366,7 +510,7 @@ export function WebOfflinePortal({
     const src = NEKO_PREVIEW_CLIPS[audioIdxRef.current % NEKO_PREVIEW_CLIPS.length];
     audioIdxRef.current += 1;
     setNekoMood("celebrate");
-    setNekoBubble("Nyaa~ 🐾 Offline Neko အသံလေး အသင့်ဖြစ်နေပါပြီ!");
+    setNekoBubble("Nyaa~ 🐾 Offline Neko voice ready! · Offline Neko အသံလေး အသင့်ဖြစ်နေပါပြီ!");
     try {
       const audio = new Audio(src);
       audio.volume = 0.65;
@@ -374,6 +518,10 @@ export function WebOfflinePortal({
     } catch {
       // ignore autoplay block
     }
+  };
+
+  const scrollTo = (id: string) => {
+    document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
   };
 
   const statusAnnouncement =
@@ -390,12 +538,11 @@ export function WebOfflinePortal({
       className={`wop-root wop-palette-${palette} ${motionPaused ? "wop-motion-paused" : ""}`}
       data-ready={isReady ? "true" : "false"}
     >
-      {/* Decorative soft ambient blobs */}
       <div className="wop-bg-orb wop-bg-orb-1" aria-hidden="true" />
       <div className="wop-bg-orb wop-bg-orb-2" aria-hidden="true" />
       <div className="wop-bg-orb wop-bg-orb-3" aria-hidden="true" />
 
-      {/* Top Navigation Header */}
+      {/* Sticky Global Flagship Header */}
       <header className="wop-header">
         <div className="wop-brand">
           <img
@@ -408,26 +555,49 @@ export function WebOfflinePortal({
           <div>
             <div className="wop-brand-name">Inkwell Studio</div>
             <div className="wop-brand-sub">
-              {pick("100% Offline မြန်မာ-အင်္ဂလိပ် စာစီစာရိုက်စနစ်", "Offline Bilingual Publishing Web App")}
+              {lang === "my"
+                ? "100% Offline မြန်မာ-အင်္ဂလိပ် စာစီစာရိုက်စနစ်"
+                : lang === "en"
+                ? "100% Offline Bilingual Word & Book Studio"
+                : "Offline Word & Book Studio · မြန်မာ + English"}
             </div>
           </div>
         </div>
 
-        <nav className="wop-header-controls" aria-label="Portal Controls">
+        {/* Website Section Navigation Links */}
+        <nav className="wop-nav-links" aria-label="Website Sections">
+          <button type="button" onClick={() => scrollTo("wop-preview")}>
+            {lang === "my" ? "UI နမူနာ" : "Preview"}
+          </button>
+          <button type="button" onClick={() => scrollTo("wop-audience")}>
+            {lang === "my" ? "ဘယ်သူတွေအတွက်လဲ" : "For Writers"}
+          </button>
+          <button type="button" onClick={() => scrollTo("wop-devices")}>
+            {lang === "my" ? "စက်အားလုံး" : "All Devices"}
+          </button>
+          <button type="button" onClick={() => scrollTo("wop-compare")}>
+            {lang === "my" ? "နှိုင်းယှဉ်ချက်" : "Compare"}
+          </button>
+          <button type="button" onClick={() => scrollTo("wop-faq")}>
+            FAQ
+          </button>
+        </nav>
+
+        <div className="wop-header-controls">
           <span
             className={`wop-net-pill ${isOnline ? "online" : "offline"}`}
-            title={isOnline ? "Connected to Internet" : "Running Fully Offline"}
+            title={isOnline ? "Connected to Internet" : "Running 100% Offline"}
           >
             <span className="wop-net-dot" aria-hidden="true" />
-            {isOnline ? "Online" : "Offline Mode ✓"}
+            {isOnline ? "Online" : "Offline ✓"}
           </span>
 
-          <div className="wop-seg" role="group" aria-label="Language">
+          <div className="wop-seg" role="group" aria-label="Website Language">
             {(
               [
-                ["bi", "မြန်မာ+EN"],
-                ["my", "မြန်မာ"],
-                ["en", "EN"],
+                ["bi", "EN+မြန်မာ"],
+                ["en", "🌍 EN"],
+                ["my", "🇲🇲 မြန်မာ"],
               ] as const
             ).map(([code, lbl]) => (
               <button
@@ -469,62 +639,106 @@ export function WebOfflinePortal({
             onClick={() => setMotionPaused((v) => !v)}
             title={motionPaused ? "Resume ambient animations" : "Pause ambient animations"}
           >
-            {motionPaused ? "▶ Play Motion" : "⏸ Pause Motion"}
+            {motionPaused ? "▶ Play" : "⏸ Pause"}
           </button>
 
-          {launchedBefore && onReturnToStudio && isReady && (
-            <button
-              type="button"
-              className="wop-mini-launch-btn"
-              onClick={onReturnToStudio}
-            >
-              ✨ {pick("Studio သို့ပြန်သွားမည်", "Back to Studio")}
-            </button>
-          )}
-        </nav>
+          <button
+            type="button"
+            className={`wop-mini-launch-btn ${isReady ? "ready" : "pending"}`}
+            onClick={() => {
+              if (isReady) {
+                if (launchedBefore && onReturnToStudio) onReturnToStudio();
+                else onLaunchStudio();
+              } else {
+                scrollTo("wop-download-console");
+              }
+            }}
+          >
+            {isReady
+              ? launchedBefore
+                ? `✨ ${lang === "my" ? "Studio ပြန်သွားမည်" : "Back to Studio"}`
+                : `✨ ${lang === "my" ? "Studio ဖွင့်မည်" : "Launch Studio"}`
+              : `⬇ ${roundedPct}%`}
+          </button>
+        </div>
       </header>
 
       <main className="wop-main">
         {/* HERO + LIVE OFFLINE DOWNLOAD GATE */}
-        <section className="wop-hero-grid" aria-label="Offline Download and Launch">
-          {/* Left: Story & Overview */}
+        <section className="wop-hero-grid" aria-label="Hero and Offline Download">
           <div className="wop-hero-copy">
             <div className="wop-badge-row">
-              <span className="wop-pill-badge">✨ {pick("အခမဲ့ · 100% Offline PWA", "Free · 100% Offline Web App")}</span>
-              <span className="wop-pill-badge soft">🇲🇲 Pyidaungsu · Ornagai 111k · 68.5k Lexicon</span>
+              <span className="wop-pill-badge">
+                🌍 {pick("အခမဲ့ · 100% Offline PWA", "Free Forever · 100% Offline Studio")}
+              </span>
+              <span className="wop-pill-badge soft">
+                📱 Phone · iPad · Windows · Mac · Linux
+              </span>
             </div>
 
             <h1 className="wop-hero-title">
               {lang === "my" ? (
                 <>
-                  တစ်ကြိမ်ဒေါင်းထားရုံနဲ့
+                  တစ်ကြိမ်ဒေါင်းရုံနဲ့
                   <span className="wop-grad-text"> အင်တာနက်မလိုဘဲ အမြဲသုံးနိုင်မယ့်</span>
                   <br />
-                  Inkwell Studio Web App
+                  ကမ္ဘာ့အဆင့်မီ မြန်မာ-အင်္ဂလိပ် စာစီစာရိုက် Studio
                 </>
               ) : lang === "en" ? (
                 <>
-                  Download Once,
-                  <span className="wop-grad-text"> Write 100% Offline Forever</span>
+                  The Cozy, <span className="wop-grad-text">100% Offline</span> Word Processor
                   <br />
-                  in Your Browser
+                  Built for Global &amp; Myanmar Writers
                 </>
               ) : (
                 <>
-                  တစ်ကြိမ်ဒေါင်းရုံနဲ့{" "}
-                  <span className="wop-grad-text">100% Offline</span> သုံးနိုင်မယ့်
-                  <br />
-                  Inkwell Studio{" "}
-                  <span className="wop-title-sub">Bilingual Myanmar &amp; English Word Processor</span>
+                  The <span className="wop-grad-text">100% Offline</span> Word &amp; Book Studio
+                  <span className="wop-title-sub">
+                    တစ်ကြိမ်ဒေါင်းရုံနဲ့ အင်တာနက်မလိုဘဲ စက်အားလုံးမှာ သုံးနိုင်မယ့် မြန်မာ + English စာစီစာရိုက် App
+                  </span>
                 </>
               )}
             </h1>
 
-            <p className="wop-hero-desc">
-              {lang === "en"
-                ? "Before entering the editor, Inkwell Studio caches every font, dictionary, Myanmar spellchecker, English grammar engine, and Neko voice clip directly into your browser storage. Once it hits 100%, you can turn off Wi-Fi and keep writing, editing DOCX, looking up 111,232 words, and publishing completely offline."
-                : "Web App ထဲမဝင်ခင် မြန်မာဖောင့် ၁၁ မျိုး၊ စကားလုံး ၁၁၁,၂၃၂ လုံးပါ အဘိဓာန်၊ မြန်မာစာလုံးပေါင်းစစ် ၆၈,၅၀၆ လုံး၊ English Grammar / Paraphraser နှင့် Neko အသံ ၁၄ မျိုးအားလုံးကို Browser ထဲ တစ်ခါတည်း အပြည့်အစုံ ဒေါင်းလုဒ်သိမ်းဆည်းပေးနေပါသည်။ 100% ပြည့်ပြီးသည်နှင့် အင်တာနက်ပိတ်ထားလည်း အပြည့်အဝ Offline အသုံးပြုနိုင်ပါပြီ။"}
-            </p>
+            {lang !== "my" && (
+              <p className="wop-hero-desc">
+                Write books, academic papers, and Microsoft Word <strong>.docx</strong> documents
+                directly in your browser — on <strong>Windows, Mac, iPad, Android tablets, and phones</strong> — with
+                zero login, zero subscriptions, and zero cloud tracking. Download once (0% → 100%),
+                then turn off Wi-Fi and keep writing with offline Harper WASM grammar, English
+                paraphrasing, 111,232-word dictionary, and 68,506-word Myanmar spellchecking.
+              </p>
+            )}
+
+            {lang !== "en" && (
+              <p className="wop-hero-desc wop-hero-desc-my">
+                မြန်မာဖောင့် ၁၁ မျိုး၊ စကားလုံး ၁၁၁,၂၃၂ လုံးပါ အဘိဓာန်၊ မြန်မာစာလုံးပေါင်းစစ်
+                ၆၈,၅၀၆ လုံး၊ English Grammar / Paraphraser နှင့် Neko အသံ ၁၄ မျိုးအားလုံးကို
+                Browser ထဲ တစ်ခါတည်း အပြည့်အစုံ ဒေါင်းလုဒ်သိမ်းဆည်းပေးနေပါသည်။ 100% ပြည့်သည်နှင့်
+                အင်တာနက်ပိတ်ထားလည်း ဖုန်း၊ iPad၊ Tablet၊ Windows Laptop နှင့် Mac အားလုံးတွင်
+                အခမဲ့ Offline အသုံးပြုနိုင်ပါပြီ။
+              </p>
+            )}
+
+            {/* Global Trust Metrics Strip */}
+            <div className="wop-trust-strip">
+              <div className="wop-trust-stat">
+                <strong>$0</strong>
+                <span>{lang === "my" ? "အခမဲ့ · Login မလို" : "Free · Zero Login"}</span>
+              </div>
+              <div className="wop-trust-stat">
+                <strong>111,232</strong>
+                <span>{lang === "my" ? "Offline အဘိဓာန်" : "Offline EN↔MY Words"}</span>
+              </div>
+              <div className="wop-trust-stat">
+                <strong>68,506</strong>
+                <span>{lang === "my" ? "မြန်မာစာလုံးပေါင်းစစ်" : "MY Spell Lexicon"}</span>
+              </div>
+              <div className="wop-trust-stat">
+                <strong>20</strong>
+                <span>{lang === "my" ? "Themes · Neko ၁၄ သံ" : "Themes · 14 Neko SFX"}</span>
+              </div>
+            </div>
 
             {/* Cute Interactive Neko Mascot Banner */}
             <div className={`wop-neko-card mood-${nekoMood}`}>
@@ -542,17 +756,13 @@ export function WebOfflinePortal({
                       <stop offset="100%" stopColor="#ffe1ef" />
                     </linearGradient>
                   </defs>
-                  {/* Ears */}
                   <path d="M22 44 L18 16 L41 29 Z" fill="url(#wopCatFur)" stroke="#ec4899" strokeWidth="2.5" strokeLinejoin="round" />
                   <path d="M74 44 L78 16 L55 29 Z" fill="url(#wopCatFur)" stroke="#ec4899" strokeWidth="2.5" strokeLinejoin="round" />
                   <path d="M24 38 L22 22 L36 30 Z" fill="#f9a8d4" />
                   <path d="M72 38 L74 22 L60 30 Z" fill="#f9a8d4" />
-                  {/* Head */}
                   <ellipse cx="48" cy="54" rx="31" ry="27" fill="url(#wopCatFur)" stroke="#ec4899" strokeWidth="2.5" />
-                  {/* Ribbon Bow */}
                   <path d="M58 26 L69 20 L66 32 Z M58 26 L48 21 L52 32 Z" fill="#ec4899" />
                   <circle cx="58" cy="27" r="3.5" fill="#fdf2f8" stroke="#ec4899" strokeWidth="1.5" />
-                  {/* Eyes */}
                   {nekoMood === "celebrate" ? (
                     <>
                       <path d="M32 51 Q37 45 42 51" fill="none" stroke="#3b1d36" strokeWidth="3" strokeLinecap="round" />
@@ -566,13 +776,10 @@ export function WebOfflinePortal({
                       <circle cx="60.5" cy="49.5" r="1.5" fill="#ffffff" />
                     </>
                   )}
-                  {/* Blush */}
                   <ellipse cx="28" cy="58" rx="5" ry="2.8" fill="#f472b6" opacity="0.55" />
                   <ellipse cx="68" cy="58" rx="5" ry="2.8" fill="#f472b6" opacity="0.55" />
-                  {/* Nose & Mouth */}
                   <polygon points="48,55 45.5,58 50.5,58" fill="#ec4899" />
                   <path d="M43 61 Q48 65 53 61" fill="none" stroke="#3b1d36" strokeWidth="2" strokeLinecap="round" />
-                  {/* Sparkles when ready */}
                   {isReady && (
                     <>
                       <text x="8" y="24" fontSize="13">✨</text>
@@ -596,23 +803,13 @@ export function WebOfflinePortal({
               </div>
             </div>
 
-            {/* External Action Links (GitHub, Desktop macOS DMG, PWA Install) */}
+            {/* External Action Links */}
             <div className="wop-secondary-actions">
-              <a
-                href={GITHUB_RELEASE_URL}
-                target="_blank"
-                rel="noreferrer"
-                className="wop-link-pill"
-              >
-                🍎 {pick("macOS Desktop (.dmg) ဒေါင်းမည်", "Download macOS Desktop (.dmg)")}
+              <a href={GITHUB_RELEASE_URL} target="_blank" rel="noreferrer" className="wop-link-pill">
+                🍎 {pick("macOS Desktop", "macOS Desktop App")}
               </a>
-              <a
-                href={GITHUB_REPO_URL}
-                target="_blank"
-                rel="noreferrer"
-                className="wop-link-pill"
-              >
-                ⭐ {pick("GitHub (Public Source)", "GitHub Open Source")}
+              <a href={GITHUB_REPO_URL} target="_blank" rel="noreferrer" className="wop-link-pill">
+                ⭐ {pick("GitHub Open Source", "GitHub Open Source")}
               </a>
               <button
                 type="button"
@@ -631,8 +828,11 @@ export function WebOfflinePortal({
             )}
           </div>
 
-          {/* Right: Live Offline Download Console Card */}
-          <div className={`wop-download-card ${isReady ? "is-ready" : ""}`}>
+          {/* RIGHT: LIVE 0% -> 100% OFFLINE DOWNLOAD CONSOLE CARD */}
+          <div
+            id="wop-download-console"
+            className={`wop-download-card ${isReady ? "is-ready" : ""}`}
+          >
             <div className="wop-dl-card-head">
               <div>
                 <span className={`wop-phase-chip phase-${progress.phase}`}>
@@ -642,16 +842,15 @@ export function WebOfflinePortal({
                     ? "🔍 VERIFYING CACHE"
                     : progress.phase === "error"
                     ? "⚠ PAUSED / RETRY"
-                    : "⬇ DOWNLOADING OFFLINE PACK"}
+                    : "⬇ DOWNLOADING OFFLINE STUDIO"}
                 </span>
                 <h2 className="wop-dl-title">
                   {isReady
-                    ? pick("အားလုံးဒေါင်းပြီးပါပြီ!", "Everything Cached Offline!")
-                    : pick("Offline ဖိုင်များ ဒေါင်းလုဒ်ဆွဲနေပါသည်", "Caching Offline Web Studio")}
+                    ? pick("အားလုံးဒေါင်းပြီးပါပြီ!", "100% Cached Offline!")
+                    : pick("Offline ဖိုင်များ ဒေါင်းနေပါသည်", "Preparing Offline Web Studio")}
                 </h2>
               </div>
 
-              {/* Native <progress> Progress Ring (modern-web-guidance: progress-ring) */}
               <div className="wop-ring-wrap">
                 <progress
                   ref={progressRingRef}
@@ -663,14 +862,11 @@ export function WebOfflinePortal({
                 />
                 <div className="wop-ring-center" aria-hidden="true">
                   <span className="wop-ring-pct">{roundedPct}%</span>
-                  <span className="wop-ring-sub">
-                    {isReady ? "OFFLINE ✓" : "CACHING"}
-                  </span>
+                  <span className="wop-ring-sub">{isReady ? "OFFLINE ✓" : "CACHING"}</span>
                 </div>
               </div>
             </div>
 
-            {/* Native <progress> Horizontal Progress Bar (modern-web-guidance: progress) */}
             <div className="wop-bar-block">
               <div className="wop-bar-meta">
                 <label htmlFor="wop-linear-progress" className="wop-bar-label">
@@ -695,20 +891,16 @@ export function WebOfflinePortal({
               <div className="wop-bar-foot">
                 <span>
                   {progress.completedFiles} / {Math.max(1, progress.totalFiles)}{" "}
-                  {pick("ဖိုင်များ သိမ်းဆည်းပြီး", "assets cached")}
+                  {lang === "my" ? "ဖိုင်များ သိမ်းဆည်းပြီး" : "offline assets cached"}
                 </span>
-                <span>
-                  {progress.version ? `Build ${progress.version}` : "Service Worker Active"}
-                </span>
+                <span>{progress.version ? `v${progress.version}` : "Service Worker Active"}</span>
               </div>
             </div>
 
-            {/* Polite SR status announcement */}
             <div className="wop-sr-only" role="status" aria-live="polite">
               {statusAnnouncement}
             </div>
 
-            {/* 5 Per-Pack Progress Rows */}
             <ul className="wop-pack-list" aria-label="Offline package components">
               {GROUP_META.map((item) => {
                 const g = progress.groups[item.key];
@@ -721,14 +913,14 @@ export function WebOfflinePortal({
                     </span>
                     <div className="wop-pack-info">
                       <div className="wop-pack-top">
-                        <strong>{lang === "en" ? item.en : item.my}</strong>
+                        <strong>{lang === "my" ? item.my : item.en}</strong>
                         <span className="wop-pack-size">
                           {g && g.totalBytes > 0 ? formatBytes(g.totalBytes) : "—"} ·{" "}
                           {gStatus === "done" ? "✓ 100%" : `${gPct}%`}
                         </span>
                       </div>
                       <p className="wop-pack-desc">
-                        {lang === "en" ? item.descEn : item.descMy}
+                        {lang === "my" ? item.descMy : item.descEn}
                       </p>
                       <div className="wop-pack-mini-track" aria-hidden="true">
                         <div
@@ -742,24 +934,18 @@ export function WebOfflinePortal({
               })}
             </ul>
 
-            {/* Error box if interrupted */}
             {progress.phase === "error" && (
               <div className="wop-error-banner" role="alert">
                 <div>
                   <strong>{pick("ဒေါင်းလုဒ် ရပ်တန့်သွားပါသည်", "Download Interrupted")}</strong>
                   <p>{progress.errorMessage}</p>
                 </div>
-                <button
-                  type="button"
-                  className="wop-retry-btn"
-                  onClick={() => startDownload(false)}
-                >
-                  🔄 {pick("ပြန်ဒေါင်းမည်", "Resume Download")}
+                <button type="button" className="wop-retry-btn" onClick={() => startDownload(false)}>
+                  🔄 {lang === "my" ? "ပြန်ဒေါင်းမည်" : "Resume"}
                 </button>
               </div>
             )}
 
-            {/* PRIMARY LAUNCH GATE BUTTON — Strictly unlocked ONLY at 100% */}
             <div className="wop-launch-gate">
               <button
                 type="button"
@@ -771,21 +957,19 @@ export function WebOfflinePortal({
               >
                 {isReady ? (
                   <>
-                    <span className="wop-launch-sparkle" aria-hidden="true">
-                      ✨
-                    </span>
-                    {pick(
-                      "Inkwell Studio ကို ဖွင့်မည် (100% Offline Ready)",
-                      "Launch Inkwell Studio (100% Offline Ready)"
-                    )}
+                    <span aria-hidden="true">✨</span>
+                    {lang === "my"
+                      ? "Inkwell Studio ကို ဖွင့်မည် (100% Offline Ready)"
+                      : lang === "en"
+                      ? "Launch Inkwell Studio (100% Offline Ready)"
+                      : "Launch Inkwell Studio · စတင်အသုံးပြုမည် (100% Offline ✓)"}
                   </>
                 ) : (
                   <>
                     <span aria-hidden="true">🔒</span>
-                    {pick(
-                      `အကုန်ဒေါင်းပြီးမှ ဖွင့်နိုင်မည် — ${roundedPct}%`,
-                      `Unlocks at 100% Offline Ready — ${roundedPct}%`
-                    )}
+                    {lang === "my"
+                      ? `အကုန်ဒေါင်းပြီးမှ ဖွင့်နိုင်မည် — ${roundedPct}%`
+                      : `Unlocks at 100% Offline Ready — ${roundedPct}%`}
                   </>
                 )}
               </button>
@@ -795,31 +979,26 @@ export function WebOfflinePortal({
                   <>
                     <span>
                       ✅{" "}
-                      {pick(
-                        "အခု Wi-Fi / Mobile Data ပိတ်လိုက်လည်း ဒီစာမျက်နှာကို ပြန်ဖွင့်ပြီး စာရေးနိုင်ပါပြီ။",
-                        "You can turn off Wi-Fi now — Inkwell Studio boots and works 100% offline."
-                      )}
+                      {lang === "my"
+                        ? "အခု Wi-Fi / Mobile Data ပိတ်လိုက်လည်း 100% Offline သုံးနိုင်ပါပြီ။"
+                        : "Turn off Wi-Fi anytime — Inkwell Studio launches and works 100% offline."}
                     </span>
                     <button
                       type="button"
                       className="wop-redownload-link"
                       onClick={() => startDownload(true)}
                       disabled={!isOnline}
-                      title="Re-download fresh offline files from Cloudflare"
                     >
-                      🔄 {pick("Cache အသစ်ပြန်စစ်မည်", "Refresh Cache")}
+                      🔄 {lang === "my" ? "Cache အသစ်စစ်မည်" : "Refresh Cache"}
                     </button>
                   </>
                 ) : (
                   <span>
                     💡{" "}
-                    {pick(
-                      "ဒေါင်းလုဒ်ဆွဲနေစဉ် အောက်ဘက်ရှိ App ရှင်းလင်းချက်များကို လေ့လာဖတ်ရှုနိုင်ပါသည်။",
-                      "Feel free to explore the Inkwell Studio guide below while the offline pack downloads."
-                    )}
-                    {lastStoredRecord
-                      ? ` (${pick("အရင်သိမ်းထားပြီးသားဖိုင်များကို ပြန်သုံးနေသည်", "Reusing cached assets")})`
-                      : ""}
+                    {lang === "my"
+                      ? "ဒေါင်းနေစဉ် အောက်ဘက်ရှိ Studio နမူနာနှင့် ရှင်းလင်းချက်များကို လေ့လာနိုင်ပါသည်။"
+                      : "Explore the interactive Studio preview & global guide below while caching finishes."}
+                    {lastStoredRecord ? " (Reusing cached files)" : ""}
                   </span>
                 )}
               </div>
@@ -827,75 +1006,219 @@ export function WebOfflinePortal({
           </div>
         </section>
 
-        {/* HOW 100% OFFLINE MODE WORKS (3-STEP VISUAL EXPLAINER) */}
-        <section className="wop-section" aria-labelledby="wop-how-heading">
+        {/* INTERACTIVE MINIATURE STUDIO SHOWCASE */}
+        <section className="wop-section" id="wop-preview" aria-labelledby="wop-preview-heading">
           <div className="wop-sec-head">
-            <span className="wop-sec-kicker">HOW OFFLINE WEB MODE WORKS</span>
-            <h2 id="wop-how-heading">
-              {pick("ဘယ်လို 100% Offline အလုပ်လုပ်သလဲ?", "How Browser Offline Mode Works")}
+            <span className="wop-sec-kicker">INTERACTIVE WORKSPACE PREVIEW</span>
+            <h2 id="wop-preview-heading">
+              {pick("Studio အတွင်းပိုင်း ဘယ်လိုပုံစံရှိသလဲ?", "Peek Inside Inkwell Studio")}
             </h2>
+            <p className="wop-sec-lead">
+              {lang === "my"
+                ? "အောက်ပါ Tab များကို နှိပ်၍ Word Canvas၊ 111k အဘိဓာန်၊ Grammar AI နှင့် Theme ၂၀ မျိုးကို ကြိုတင်ကြည့်ရှုနိုင်ပါသည်။"
+                : "Click through the live workspace tabs below to preview paginated editing, offline dictionaries, grammar proofing, and inclusive themes."}
+            </p>
           </div>
 
-          <div className="wop-steps-grid">
-            <article className="wop-step-card">
-              <div className="wop-step-num">01</div>
-              <h3>{pick("တစ်ကြိမ်တည်း အစုံအလင် ဒေါင်းလုဒ်ဆွဲခြင်း", "One-Time Complete Caching")}</h3>
-              <p>
-                {lang === "en"
-                  ? "On your first visit, our Service Worker downloads every editor script, 11 Myanmar fonts, 111,232 dictionary entries, spellcheck lexicon, Harper WASM grammar engine, and 14 Neko voices."
-                  : "ပထမဆုံးအကြိမ် ဝင်ရောက်ချိန်တွင် Editor စနစ်၊ မြန်မာဖောင့် ၁၁ မျိုး၊ အဘိဓာန် စကားလုံး ၁.၁ သိန်းကျော်၊ စာလုံးပေါင်းစစ်နှင့် Neko အသံများအားလုံးကို တစ်ခါတည်း Browser Cache ထဲ သိမ်းဆည်းပေးသည်။"}
-              </p>
-            </article>
-            <article className="wop-step-card">
-              <div className="wop-step-num">02</div>
-              <h3>{pick("စက်ထဲတွင် IndexedDB ဖြင့် လုံခြုံစွာ သိမ်းခြင်း", "Saved Locally in Your Device")}</h3>
-              <p>
-                {lang === "en"
-                  ? "Every manuscript, chapter, backup snapshot, custom style, and theme preference stays inside your browser's local IndexedDB storage — zero cloud servers, zero tracking."
-                  : "သင်ရေးသားသော စာမူများ၊ Backup များ၊ Style များနှင့် Theme များအားလုံးသည် သင့်စက်၏ IndexedDB ထဲတွင်သာ လုံခြုံစွာ သိမ်းဆည်းထားပြီး မည်သည့် Server သို့မျှ မပို့ပါ။"}
-              </p>
-            </article>
-            <article className="wop-step-card">
-              <div className="wop-step-num">03</div>
-              <h3>{pick("အင်တာနက်မရှိလည်း အမြဲဖွင့်သုံးနိုင်ခြင်း", "Instant Launch Even in Airplane Mode")}</h3>
-              <p>
-                {lang === "en"
-                  ? "Once 100% cached, open this URL or your installed PWA icon anytime — on flights, in cafes, or offline — and export real .docx, .html, .md, and print-ready PDF."
-                  : "100% ပြည့်ပြီးသည်နှင့် လေယာဉ်ပေါ်ဖြစ်စေ၊ အင်တာနက်ပြတ်နေချိန်ဖြစ်စေ ချက်ချင်းပြန်ဖွင့်ပြီး စာရေးခြင်း၊ .docx / .html / PDF ထုတ်ယူခြင်းများ ပြုလုပ်နိုင်ပါသည်။"}
-              </p>
-            </article>
+          <div className="wop-preview-tabs" role="tablist" aria-label="Studio Preview Modes">
+            {(
+              [
+                ["editor", "📝", "Paginated Word & Book Canvas", "Word & စာအုပ် Canvas"],
+                ["dictionary", "📖", "111k Offline Dictionary", "111k Offline အဘိဓာန်"],
+                ["grammar", "🛡️", "Harper Grammar & Paraphraser", "Grammar & Paraphraser"],
+                ["themes", "🌈", "20 Cozy & Pride Themes", "Theme ၂၀ မျိုး"],
+              ] as const
+            ).map(([id, ico, en, my]) => (
+              <button
+                key={id}
+                type="button"
+                role="tab"
+                aria-selected={previewTab === id}
+                className={`wop-preview-tab ${previewTab === id ? "active" : ""}`}
+                onClick={() => setPreviewTab(id)}
+              >
+                <span>{ico}</span>
+                <span>{lang === "my" ? my : en}</span>
+              </button>
+            ))}
+          </div>
+
+          <div className="wop-mockup-frame">
+            <div className="wop-mockup-chrome">
+              <div className="wop-mockup-dots" aria-hidden="true">
+                <span />
+                <span />
+                <span />
+              </div>
+              <div className="wop-mockup-menubar">
+                <span>File</span>
+                <span>Edit</span>
+                <span>Insert</span>
+                <span>View</span>
+                <span>Tools</span>
+                <span>Help</span>
+              </div>
+              <div className="wop-mockup-pill">✓ 100% Offline · Auto-Saved</div>
+            </div>
+
+            {previewTab === "editor" && (
+              <div className="wop-mockup-body editor-grid">
+                <div className="wop-mock-sidebar">
+                  <div className="wop-mock-label">MANUSCRIPT</div>
+                  <div className="wop-mock-doc active">📄 Chapter 1: Dawn</div>
+                  <div className="wop-mock-doc">📄 အခန်း (၂) မြန်မာစာ</div>
+                  <div className="wop-mock-doc">📑 Citations (APA 7)</div>
+                  <div className="wop-mock-doc">🐱 Research Notes</div>
+                </div>
+                <div className="wop-mock-paper">
+                  <div className="wop-mock-hf">
+                    <span>Inkwell Studio Manuscript</span>
+                    <span>Page 1 · စာမျက်နှာ ၁</span>
+                  </div>
+                  <h3>Chapter 1: Stories Without Borders</h3>
+                  <p className="wop-mock-my">
+                    <strong>မြန်မာနှင့် အင်္ဂလိပ်</strong> စာသားနှစ်မျိုးလုံးကို Pyidaungsu + Charter
+                    ဖောင့်စနစ်ဖြင့် ညီညာလှပစွာ တစ်ပြိုင်နက် စီစဉ်ရေးသားနိုင်သည်။
+                  </p>
+                  <p>
+                    Write offline on a flight, polish prose with <span className="wop-u-blue">Harper WASM</span>,
+                    attach footnotes<sup>1</sup>, and publish straight to Microsoft Word{" "}
+                    <strong>.docx</strong> or print-ready PDF.
+                  </p>
+                  <div className="wop-mock-fn">
+                    ¹ Built-in Footnotes &amp; Endnotes Studio supports Arabic, Roman &amp; Burmese numerals (၁, ၂, ၃).
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {previewTab === "dictionary" && (
+              <div className="wop-mockup-body single-card">
+                <div className="wop-mock-dict-search">🔍 democracy — 111,232 Offline EN↔MY Entries</div>
+                <div className="wop-mock-dict-card">
+                  <div className="wop-mock-dict-head">
+                    <strong>democracy</strong>
+                    <span className="wop-mock-pos">noun</span>
+                    <span className="wop-mock-ipa">/dɪˈmɒkrəsi/ [ဒိမောကရာဆီ]</span>
+                  </div>
+                  <p className="wop-mock-my">
+                    ဒီမိုကရေစီ၊ ပြည်သူ့အုပ်ချုပ်ရေးစနစ်။ ပြည်သူများက ရွေးကောက်တင်မြှောက်သော အုပ်ချုပ်ရေးစနစ်။
+                  </p>
+                  <div className="wop-mock-ex">
+                    Ex: “Freedom of expression is a cornerstone of democracy.”
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {previewTab === "grammar" && (
+              <div className="wop-mockup-body single-card">
+                <div className="wop-mock-grammar-row">
+                  <span className="wop-tag-red">Spell</span>
+                  <span>
+                    “<strong>recieve</strong>” → <strong>receive</strong> · Myanmar 68,506-word SymSpell + Zawgyi Auto-Fix
+                  </span>
+                </div>
+                <div className="wop-mock-grammar-row">
+                  <span className="wop-tag-blue">Harper WASM</span>
+                  <span>“an unique” → <strong>a unique</strong> (Instant local WebAssembly grammar check)</span>
+                </div>
+                <div className="wop-mock-grammar-row">
+                  <span className="wop-tag-purple">Paraphraser</span>
+                  <span>Academic · Fluent · Concise · Creative rewrites running 100% offline in browser</span>
+                </div>
+              </div>
+            )}
+
+            {previewTab === "themes" && (
+              <div className="wop-mockup-body themes-grid">
+                {(
+                  [
+                    ["sakura", "🌸 Sakura Milk", "linear-gradient(135deg,#fff0f6,#fbcfe8)"],
+                    ["transgirl", "🏳️‍⚧️🎀 Transgirl Blossom", "linear-gradient(135deg,#bae6fd,#fbcfe8,#ffffff)"],
+                    ["lesbian", "🧡🩷 Lesbian Sunset", "linear-gradient(135deg,#fdba74,#f9a8d4,#f472b6)"],
+                    ["midnight", "🌌 Midnight Aurora", "linear-gradient(135deg,#1e1b4b,#312e81,#0f172a)"],
+                  ] as const
+                ).map(([key, lbl, grad]) => (
+                  <button
+                    key={key}
+                    type="button"
+                    className={`wop-mock-theme-tile ${palette === key ? "active" : ""}`}
+                    onClick={() => setPalette(key)}
+                  >
+                    <span className="wop-mock-swatch" style={{ background: grad }} />
+                    <strong>{lbl}</strong>
+                    <small>{lang === "my" ? "နှိပ်ပြီး စမ်းကြည့်ပါ" : "Click to preview live"}</small>
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
         </section>
 
-        {/* FEATURE HIGHLIGHTS GRID */}
-        <section className="wop-section" aria-labelledby="wop-features-heading">
+        {/* BUILT FOR GLOBAL WRITERS & MYANMAR CREATORS */}
+        <section className="wop-section" id="wop-audience" aria-labelledby="wop-audience-heading">
           <div className="wop-sec-head">
-            <span className="wop-sec-kicker">WHAT IS INSIDE INKWELL STUDIO</span>
-            <h2 id="wop-features-heading">
-              {pick("Inkwell Studio ထဲမှာ ဘာတွေပါဝင်သလဲ?", "Everything Built Into One Cozy Studio")}
+            <span className="wop-sec-kicker">MADE FOR THE WORLD · CRAFTED IN MYANMAR</span>
+            <h2 id="wop-audience-heading">
+              {pick("နိုင်ငံတကာနှင့် မြန်မာစာရေးသူတိုင်းအတွက်", "Built for Global Writers & Myanmar Creators")}
             </h2>
           </div>
 
           <div className="wop-features-grid">
-            {FEATURE_CARDS.map((card) => (
+            {AUDIENCE_CARDS.map((card) => (
               <article key={card.titleEn} className="wop-feature-card">
-                <div className="wop-feature-emoji" aria-hidden="true">
-                  {card.emoji}
+                <div className="wop-feature-top-row">
+                  <span className="wop-feature-emoji" aria-hidden="true">
+                    {card.emoji}
+                  </span>
+                  <span className="wop-feature-kicker">{card.badge}</span>
                 </div>
-                <h3>{lang === "en" ? card.titleEn : card.titleMy}</h3>
-                {lang === "bi" && <div className="wop-feature-sub">{card.titleEn}</div>}
-                <p>{lang === "en" ? card.bodyEn : card.bodyMy}</p>
+                <h3>{lang === "my" ? card.titleMy : card.titleEn}</h3>
+                {lang === "bi" && <div className="wop-feature-sub">{card.titleMy}</div>}
+                <p>{lang === "my" ? card.bodyMy : card.bodyEn}</p>
+              </article>
+            ))}
+          </div>
+        </section>
+
+        {/* EVERY DEVICE, EVERY OS */}
+        <section className="wop-section" id="wop-devices" aria-labelledby="wop-devices-heading">
+          <div className="wop-sec-head">
+            <span className="wop-sec-kicker">ADAPTIVE ACROSS EVERY SCREEN</span>
+            <h2 id="wop-devices-heading">
+              {pick("iPad, Tablet, ဖုန်း, Windows Laptop & Desktop အားလုံးအတွက်", "Native Comfort on Phone, iPad, Tablet, Windows & Mac")}
+            </h2>
+            <p className="wop-sec-lead">
+              {lang === "my"
+                ? "File, Edit, Insert, View, Tools, Help Menu Bar နှင့် Editor Layout သည် သင်သုံးနေသော စက်အမျိုးအစားအလိုက် အလိုအလျောက် အဆင်ပြေဆုံးပုံစံသို့ ပြောင်းလဲပေးပါသည်။"
+                : "From thumb-friendly mobile Bottom Sheet menus to 44px iPad touch bars and Windows Ctrl+S desktop ribbons, Inkwell Studio reshapes itself cleanly for every device."}
+            </p>
+          </div>
+
+          <div className="wop-devices-grid">
+            {DEVICE_CARDS.map((dev) => (
+              <article key={dev.nameEn} className="wop-device-card">
+                <div className="wop-device-head">
+                  <span className="wop-device-ico" aria-hidden="true">
+                    {dev.icon}
+                  </span>
+                  <span className="wop-device-tag">{dev.tag}</span>
+                </div>
+                <h3>{lang === "my" ? dev.nameMy : dev.nameEn}</h3>
+                {lang === "bi" && <div className="wop-feature-sub">{dev.nameMy}</div>}
+                <p>{lang === "my" ? dev.descMy : dev.descEn}</p>
               </article>
             ))}
           </div>
         </section>
 
         {/* COMPARISON TABLE */}
-        <section className="wop-section" aria-labelledby="wop-compare-heading">
+        <section className="wop-section" id="wop-compare" aria-labelledby="wop-compare-heading">
           <div className="wop-sec-head">
-            <span className="wop-sec-kicker">WHY WRITERS CHOOSE INKWELL STUDIO</span>
+            <span className="wop-sec-kicker">HONEST SIDE-BY-SIDE COMPARISON</span>
             <h2 id="wop-compare-heading">
-              {pick("အခြား Web Word Processor များနှင့် နှိုင်းယှဉ်ချက်", "How Inkwell Studio Web Compares")}
+              {pick("အခြား Word Processor များနှင့် နှိုင်းယှဉ်ချက်", "How Inkwell Studio Compares Worldwide")}
             </h2>
           </div>
 
@@ -903,10 +1226,11 @@ export function WebOfflinePortal({
             <table className="wop-table">
               <thead>
                 <tr>
-                  <th>{pick("လုပ်ဆောင်ချက်", "Capability")}</th>
+                  <th>{lang === "my" ? "လုပ်ဆောင်ချက်" : "Capability"}</th>
                   <th className="wop-winner-col">👑 Inkwell Studio</th>
                   <th>Word Web</th>
                   <th>Google Docs</th>
+                  <th>Apple Pages</th>
                   <th>Notion</th>
                 </tr>
               </thead>
@@ -914,14 +1238,15 @@ export function WebOfflinePortal({
                 {COMPARE_ROWS.map((row) => (
                   <tr key={row.featureEn}>
                     <td className="wop-feat-cell">
-                      <strong>{lang === "en" ? row.featureEn : row.featureMy}</strong>
-                      {lang === "bi" && <small>{row.featureEn}</small>}
+                      <strong>{lang === "my" ? row.featureMy : row.featureEn}</strong>
+                      {lang === "bi" && <small>{row.featureMy}</small>}
                     </td>
                     <td className="wop-winner-cell">
                       <span className="wop-chip-win">{row.inkwell}</span>
                     </td>
                     <td>{row.wordWeb}</td>
                     <td>{row.gdocs}</td>
+                    <td>{row.pages}</td>
                     <td>{row.notion}</td>
                   </tr>
                 ))}
@@ -930,33 +1255,89 @@ export function WebOfflinePortal({
           </div>
         </section>
 
-        {/* WEB OFFLINE vs MACOS DESKTOP BANNER */}
-        <section className="wop-section wop-dual-box" aria-label="Web vs macOS Desktop">
-          <div className="wop-dual-card">
-            <h3>🌐 {pick("Web Offline App (ယခုစာမျက်နှာ)", "Web Offline App (This Browser)")}</h3>
-            <ul>
-              <li>✓ {pick("မည်သည့်စက် (Mac, Windows, iPad, Android) မဆို ချက်ချင်းသုံးနိုင်", "Works on macOS, Windows, Linux, iPad & Android")}</li>
-              <li>✓ {pick("မြန်မာဖောင့် ၁၁ မျိုး + စာလုံးပေါင်းစစ် ၆၈,၅၀၆ လုံး + အဘိဓာန် ၁၁၁,၂၃၂ လုံး", "11 Myanmar fonts + 68,506-word spellcheck + 111,232 EN↔MY dictionary")}</li>
-              <li>✓ {pick("Harper WASM Grammar + Offline English Paraphraser + 14 Neko SFX", "Harper WASM Grammar + Offline Paraphraser + 14 Neko Voices")}</li>
-              <li>✓ {pick("DOCX, HTML, Markdown နှင့် Print-to-PDF ထုတ်ယူမှု", "Lossless DOCX, HTML, Markdown & Print-to-PDF export")}</li>
-            </ul>
-          </div>
-          <div className="wop-dual-card desktop">
-            <h3>🍎 {pick("macOS Desktop App (.dmg)", "macOS Native Desktop App (.dmg)")}</h3>
-            <ul>
-              <li>✓ {pick("Web App ပါ Feature အားလုံး + Native Finder ဖိုင်စနစ်", "Everything in Web App + native Finder Save / Open With")}</li>
-              <li>✓ {pick("Built-in Typst 0.15.1 + Pandoc 3.14 (Book PDF/EPUB/ODT/LaTeX)", "Bundled Typst 0.15.1 + Pandoc 3.14 typesetting engines")}</li>
-              <li>✓ {pick("SQLite အဘိဓာန် ၅ မျိုး (EN↔MY, WordNet, TH, ZH, JA)", "5 full SQLite dictionaries (300+ MB: EN-MY, WordNet, TH, ZH, JA)")}</li>
-              <li>✓ {pick("Built-in SmolLM2 Offline Neural AI + Local Git Versioning", "Built-in SmolLM2 local GGUF AI + Ollama + Git history")}</li>
-            </ul>
-            <a
-              href={GITHUB_RELEASE_URL}
-              target="_blank"
-              rel="noreferrer"
-              className="wop-desktop-dl-btn"
+        {/* ACCESSIBLE NATIVE <DETAILS> FAQ ACCORDION (modern-web-guidance: accordion) */}
+        <section
+          ref={faqSectionRef}
+          className="wop-section wop-faq-section"
+          id="wop-faq"
+          aria-labelledby="wop-faq-heading"
+        >
+          <div className="wop-sec-head">
+            <span className="wop-sec-kicker">FREQUENTLY ASKED QUESTIONS</span>
+            <h2 id="wop-faq-heading">
+              {pick("မေးလေ့ရှိသော မေးခွန်းများ", "Questions & Answers")}
+            </h2>
+            <button
+              type="button"
+              className="wop-faq-toggle-all"
+              aria-expanded={allFaqExpanded}
+              onClick={toggleAllFaq}
             >
-              ⬇ {pick("macOS Installer (.dmg) ဒေါင်းလုဒ်ဆွဲမည်", "Download macOS .dmg Release")}
-            </a>
+              {allFaqExpanded
+                ? lang === "my"
+                  ? "အားလုံးပိတ်မည်"
+                  : "Collapse all"
+                : lang === "my"
+                ? "အားလုံးဖွင့်ကြည့်မည်"
+                : "Expand all"}
+            </button>
+          </div>
+
+          <div className="wop-faq-list">
+            {FAQ_ITEMS.map((item) => (
+              <details key={item.qEn} className="wop-faq-item">
+                <summary className="wop-faq-summary">
+                  <span>
+                    {lang === "my"
+                      ? item.qMy
+                      : lang === "en"
+                      ? item.qEn
+                      : `${item.qEn} — ${item.qMy}`}
+                  </span>
+                </summary>
+                <div className="wop-faq-body">
+                  {lang !== "my" && <p>{item.aEn}</p>}
+                  {lang !== "en" && <p className="wop-faq-my">{item.aMy}</p>}
+                </div>
+              </details>
+            ))}
+          </div>
+        </section>
+
+        {/* FINAL CONVERSION CTA BANNER */}
+        <section className="wop-section wop-cta-banner" aria-label="Start Using Inkwell Studio">
+          <div className="wop-cta-content">
+            <h2>
+              {pick(
+                "အခမဲ့ 100% Offline စာစီစာရိုက် Studio ကို အခုပဲ စသုံးကြည့်လိုက်ပါ ✨",
+                "Ready to Own Your Offline Writing Desk?"
+              )}
+            </h2>
+            <p>
+              {lang === "my"
+                ? "အကောင့်ဖွင့်စရာမလို၊ လစဉ်ကြေးမရှိဘဲ မြန်မာနှင့် နိုင်ငံတကာစာရေးသူတိုင်းအတွက် ချစ်ခင်စွာ ဖန်တီးထားပါသည်။"
+                : "Zero sign-up, zero cloud lock-in, full Word .docx compatibility, and 100% offline freedom on every device you own."}
+            </p>
+            <div className="wop-cta-actions">
+              <button
+                type="button"
+                className={`wop-launch-btn wop-cta-primary ${isReady ? "unlocked" : "locked"}`}
+                onClick={() => {
+                  if (isReady) onLaunchStudio();
+                  else scrollTo("wop-download-console");
+                }}
+              >
+                {isReady
+                  ? `✨ ${lang === "my" ? "Inkwell Studio ဖွင့်မည် (Offline ✓)" : "Open Inkwell Studio Now (100% Offline)"}`
+                  : `⬇ ${lang === "my" ? `ဒေါင်းနေဆဲ — ${roundedPct}%` : `Downloading Offline Pack — ${roundedPct}%`}`}
+              </button>
+              <a href={GITHUB_REPO_URL} target="_blank" rel="noreferrer" className="wop-link-pill">
+                ⭐ Star on GitHub
+              </a>
+              <a href={GITHUB_RELEASE_URL} target="_blank" rel="noreferrer" className="wop-link-pill">
+                🍎 macOS Desktop Release
+              </a>
+            </div>
           </div>
         </section>
       </main>
@@ -964,22 +1345,21 @@ export function WebOfflinePortal({
       <footer className="wop-footer">
         <div>
           <strong>Inkwell Studio</strong> ·{" "}
-          {pick(
-            "မြန်မာစာရေးဆရာများနှင့် ဖန်တီးသူများအတွက် ချစ်ခင်စွာ ဖန်တီးထားပါသည် 🎀🐱",
-            "Crafted with care for Myanmar & bilingual writers 🎀🐱"
-          )}
+          {lang === "my"
+            ? "မြန်မာနှင့် နိုင်ငံတကာ စာရေးသူများအတွက် Htet (She/Her) မှ ဖန်တီးထားပါသည် 🎀🐱🏳️‍⚧️"
+            : "Crafted in Myanmar for global & bilingual writers by Htet (She/Her) 🎀🐱🏳️‍⚧️"}
         </div>
         <div className="wop-footer-links">
           <a href={GITHUB_REPO_URL} target="_blank" rel="noreferrer">
-            GitHub Public Repo
+            GitHub Repo
           </a>
           <span>·</span>
-          <a href="https://htetofficial.github.io/inkwell-studio/" target="_blank" rel="noreferrer">
+          <a href={GITHUB_PAGES_URL} target="_blank" rel="noreferrer">
             GitHub Pages
           </a>
           <span>·</span>
-          <a href="https://inkwell-studio-7xh.pages.dev" target="_blank" rel="noreferrer">
-            Cloudflare Pages
+          <a href={CLOUDFLARE_URL} target="_blank" rel="noreferrer">
+            Cloudflare Web App
           </a>
           <span>·</span>
           <a href={GITHUB_RELEASE_URL} target="_blank" rel="noreferrer">

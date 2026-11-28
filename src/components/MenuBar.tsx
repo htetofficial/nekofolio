@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
   FilePlus2,
   FileText,
@@ -34,9 +34,20 @@ import {
   Monitor,
   SlidersHorizontal,
   Repeat2,
+  Menu as MenuIcon,
+  X,
+  Globe,
+  Smartphone,
+  Tablet,
+  Laptop,
 } from "lucide-react";
 import { getUiStrings, type UiLang } from "../services/localization";
-import type { DisplayLayoutModePref } from "../services/displayAdaptive";
+import {
+  formatShortcutLabel,
+  type DisplayLayoutModePref,
+  type DisplayScreenProfile,
+} from "../services/displayAdaptive";
+import { isTauriRuntime } from "../services/bridge";
 
 interface MenuBarProps {
   uiLanguage?: UiLang;
@@ -46,6 +57,7 @@ interface MenuBarProps {
   showFloatingDock?: boolean;
   inlineGrammarOn?: boolean;
   displayLayoutMode?: DisplayLayoutModePref;
+  screenProfile?: DisplayScreenProfile;
   onNewChapter: () => void;
   onOpenNewDocHub?: () => void;
   onNewNote: () => void;
@@ -70,7 +82,10 @@ interface MenuBarProps {
   onOpenShowcase?: () => void;
 }
 
-type MenuKey = "file" | "edit" | "insert" | "view" | "tools" | "help" | null;
+type ActiveMenuKey = "file" | "edit" | "insert" | "view" | "tools" | "help";
+type MenuKey = ActiveMenuKey | null;
+
+const MENU_ORDER: ActiveMenuKey[] = ["file", "edit", "insert", "view", "tools", "help"];
 
 export function MenuBar({
   uiLanguage = "bilingual",
@@ -80,6 +95,7 @@ export function MenuBar({
   showFloatingDock = true,
   inlineGrammarOn = true,
   displayLayoutMode = "auto",
+  screenProfile,
   onNewChapter,
   onOpenNewDocHub,
   onNewNote,
@@ -105,24 +121,114 @@ export function MenuBar({
 }: MenuBarProps) {
   const s = getUiStrings(uiLanguage);
   const [openMenu, setOpenMenu] = useState<MenuKey>(null);
+  const [rovingIdx, setRovingIdx] = useState<number>(0);
+  const [dropdownStyle, setDropdownStyle] = useState<React.CSSProperties>({});
+  const [viewportWidth, setViewportWidth] = useState<number>(() =>
+    typeof window !== "undefined" ? window.innerWidth : 1280
+  );
   const barRef = useRef<HTMLDivElement | null>(null);
+  const triggerRefs = useRef<Record<ActiveMenuKey, HTMLButtonElement | null>>({
+    file: null,
+    edit: null,
+    insert: null,
+    view: null,
+    tools: null,
+    help: null,
+  });
+  const dropdownRef = useRef<HTMLDivElement | null>(null);
+  const windowBlurredRef = useRef(false);
+
+  const isPhoneMode = screenProfile === "phone" || (!screenProfile && viewportWidth < 680);
+  const isTabletMode =
+    !isPhoneMode &&
+    (screenProfile === "tablet" || (!screenProfile && viewportWidth < 1040));
+  const showKbd = !isPhoneMode;
+  const kbd = (mac: string) => (showKbd ? <kbd>{formatShortcutLabel(mac)}</kbd> : null);
+
+  const menuLabels: Record<ActiveMenuKey, string> = {
+    file: s.menuFile,
+    edit: s.menuEdit,
+    insert: uiLanguage === "my" ? "ထည့်သွင်း" : "Insert",
+    view: s.menuView,
+    tools: s.menuTools,
+    help: s.menuHelp,
+  };
 
   useEffect(() => {
-    const handleClick = (e: MouseEvent) => {
-      if (barRef.current && !barRef.current.contains(e.target as Node)) {
+    const onResize = () => setViewportWidth(window.innerWidth);
+    const onWinBlur = () => {
+      windowBlurredRef.current = true;
+      setOpenMenu(null);
+    };
+    const onWinFocus = () => {
+      window.setTimeout(() => {
+        windowBlurredRef.current = false;
+      }, 60);
+    };
+    window.addEventListener("resize", onResize);
+    window.addEventListener("blur", onWinBlur);
+    window.addEventListener("focus", onWinFocus);
+    return () => {
+      window.removeEventListener("resize", onResize);
+      window.removeEventListener("blur", onWinBlur);
+      window.removeEventListener("focus", onWinFocus);
+    };
+  }, []);
+
+  useEffect(() => {
+    const handlePointerDown = (e: PointerEvent) => {
+      if (
+        barRef.current &&
+        !barRef.current.contains(e.target as Node) &&
+        (!dropdownRef.current || !dropdownRef.current.contains(e.target as Node))
+      ) {
         setOpenMenu(null);
       }
     };
     const handleEsc = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setOpenMenu(null);
+      if (e.key === "Escape" && openMenu) {
+        const keyToFocus = openMenu;
+        setOpenMenu(null);
+        if (!isPhoneMode) {
+          triggerRefs.current[keyToFocus]?.focus({ preventScroll: true });
+        }
+      }
     };
-    window.addEventListener("mousedown", handleClick);
+    window.addEventListener("pointerdown", handlePointerDown);
     window.addEventListener("keydown", handleEsc);
     return () => {
-      window.removeEventListener("mousedown", handleClick);
+      window.removeEventListener("pointerdown", handlePointerDown);
       window.removeEventListener("keydown", handleEsc);
     };
-  }, []);
+  }, [openMenu, isPhoneMode]);
+
+  // Viewport-clamped fixed positioning for Desktop / Laptop / Tablet dropdowns
+  // so File/Edit/Insert/View/Tools/Help menus NEVER clip off 1366x768 Windows laptops or iPad edges
+  useLayoutEffect(() => {
+    if (!openMenu || isPhoneMode) {
+      setDropdownStyle({});
+      return;
+    }
+    const trigger = triggerRefs.current[openMenu];
+    if (!trigger) return;
+    const rect = trigger.getBoundingClientRect();
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+    const menuWidth = isTabletMode ? Math.min(340, vw - 24) : Math.min(286, vw - 20);
+    const clampedLeft = Math.max(10, Math.min(rect.left, vw - menuWidth - 10));
+    const top = Math.min(rect.bottom + 6, vh - 160);
+    const maxHeight = Math.max(200, vh - top - 16);
+    setDropdownStyle({
+      position: "fixed",
+      left: `${clampedLeft}px`,
+      top: `${top}px`,
+      width: isTabletMode ? `${menuWidth}px` : undefined,
+      minWidth: isTabletMode ? `${menuWidth}px` : "248px",
+      maxWidth: `calc(100vw - 20px)`,
+      maxHeight: `${maxHeight}px`,
+      overflowY: "auto",
+    });
+  }, [openMenu, isPhoneMode, isTabletMode, viewportWidth]);
 
   const run = (fn: () => void) => {
     fn();
@@ -139,313 +245,542 @@ export function MenuBar({
     setOpenMenu(null);
   };
 
-  const hoverSwitch = (key: Exclude<MenuKey, null>) => {
-    if (openMenu !== null && openMenu !== key) setOpenMenu(key);
+  const moveTrigger = (fromIdx: number, delta: number, keepOpen: boolean) => {
+    const nextIdx = (fromIdx + delta + MENU_ORDER.length) % MENU_ORDER.length;
+    const nextKey = MENU_ORDER[nextIdx];
+    setRovingIdx(nextIdx);
+    if (keepOpen) setOpenMenu(nextKey);
+    triggerRefs.current[nextKey]?.focus({ preventScroll: true });
   };
 
-  return (
-    <div ref={barRef} className="menubar upgraded">
-      {/* FILE */}
-      <div className="menu-wrap">
-        <button
-          type="button"
-          className={`menu-trigger ${openMenu === "file" ? "active" : ""}`}
-          onClick={() => setOpenMenu((m) => (m === "file" ? null : "file"))}
-          onMouseEnter={() => hoverSwitch("file")}
-        >
-          {s.menuFile}
-        </button>
-        {openMenu === "file" && (
-          <div className="menu-dropdown upgraded">
+  const focusFirstMenuItem = () => {
+    window.requestAnimationFrame(() => {
+      const first = dropdownRef.current?.querySelector<HTMLButtonElement>(
+        'button[role="menuitem"]:not(:disabled)'
+      );
+      first?.focus({ preventScroll: true });
+    });
+  };
+
+  const handleTriggerKeyDown = (e: React.KeyboardEvent, idx: number, key: ActiveMenuKey) => {
+    if (e.key === "ArrowRight") {
+      e.preventDefault();
+      moveTrigger(idx, 1, openMenu !== null);
+    } else if (e.key === "ArrowLeft") {
+      e.preventDefault();
+      moveTrigger(idx, -1, openMenu !== null);
+    } else if (e.key === "ArrowDown") {
+      e.preventDefault();
+      setOpenMenu(key);
+      focusFirstMenuItem();
+    } else if (e.key === "Home") {
+      e.preventDefault();
+      setRovingIdx(0);
+      triggerRefs.current[MENU_ORDER[0]]?.focus({ preventScroll: true });
+    } else if (e.key === "End") {
+      e.preventDefault();
+      const last = MENU_ORDER.length - 1;
+      setRovingIdx(last);
+      triggerRefs.current[MENU_ORDER[last]]?.focus({ preventScroll: true });
+    } else if (e.key === "Tab") {
+      setOpenMenu(null);
+    }
+  };
+
+  const handleDropdownKeyDown = (e: React.KeyboardEvent) => {
+    if (!openMenu) return;
+    const idx = MENU_ORDER.indexOf(openMenu);
+    if (e.key === "ArrowRight") {
+      e.preventDefault();
+      moveTrigger(idx, 1, true);
+      return;
+    }
+    if (e.key === "ArrowLeft") {
+      e.preventDefault();
+      moveTrigger(idx, -1, true);
+      return;
+    }
+    if (e.key === "Tab") {
+      setOpenMenu(null);
+      return;
+    }
+    if (["ArrowDown", "ArrowUp", "Home", "End"].includes(e.key)) {
+      const items = Array.from(
+        dropdownRef.current?.querySelectorAll<HTMLButtonElement>(
+          'button[role="menuitem"]:not(:disabled)'
+        ) ?? []
+      );
+      if (items.length === 0) return;
+      const cur = items.indexOf(document.activeElement as HTMLButtonElement);
+      const next =
+        e.key === "Home"
+          ? 0
+          : e.key === "End"
+          ? items.length - 1
+          : (cur + (e.key === "ArrowUp" ? -1 : 1) + items.length) % items.length;
+      e.preventDefault();
+      items[next]?.focus({ preventScroll: true });
+    }
+  };
+
+  const handlePointerEnterTrigger = (e: React.PointerEvent, idx: number, key: ActiveMenuKey) => {
+    // Only hover-switch for mouse pointers when a menu is already open (never on touch screens)
+    if (e.pointerType !== "mouse" || windowBlurredRef.current) return;
+    if (openMenu !== null && openMenu !== key) {
+      setRovingIdx(idx);
+      setOpenMenu(key);
+    }
+  };
+
+  const renderMenuItems = (key: ActiveMenuKey) => {
+    switch (key) {
+      case "file":
+        return (
+          <>
             {onOpenNewDocHub && (
-              <button type="button" onClick={() => run(onOpenNewDocHub)}>
-                <span className="m-left"><FilePlus2 size={13} /> {s.newDocument} (All Formats…)</span>
-                <kbd>⌘N</kbd>
+              <button type="button" role="menuitem" onClick={() => run(onOpenNewDocHub)}>
+                <span className="m-left"><FilePlus2 size={14} /> {s.newDocument} (All Formats…)</span>
+                {kbd("⌘N")}
               </button>
             )}
-            <button type="button" onClick={() => run(onNewChapter)}>
-              <span className="m-left"><FileText size={13} /> Blank Document (.docx)</span>
+            <button type="button" role="menuitem" onClick={() => run(onNewChapter)}>
+              <span className="m-left"><FileText size={14} /> Blank Document (.docx)</span>
             </button>
-            <button type="button" onClick={() => run(onNewNote)}>
-              <span className="m-left"><StickyNote size={13} /> New Research Note</span>
+            <button type="button" role="menuitem" onClick={() => run(onNewNote)}>
+              <span className="m-left"><StickyNote size={14} /> New Research Note</span>
             </button>
-            <button type="button" onClick={() => run(onOpenDocument)}>
-              <span className="m-left"><FolderOpen size={13} /> Open Local File…</span>
-              <kbd>⌘O</kbd>
+            <button type="button" role="menuitem" onClick={() => run(onOpenDocument)}>
+              <span className="m-left"><FolderOpen size={14} /> Open Local File…</span>
+              {kbd("⌘O")}
             </button>
-            <div className="menu-divider" />
-            <button type="button" onClick={() => run(onSaveDocx)}>
-              <span className="m-left"><Save size={13} /> Save Document</span>
-              <kbd>⌘S</kbd>
+            <div className="menu-divider" role="separator" />
+            <button type="button" role="menuitem" onClick={() => run(onSaveDocx)}>
+              <span className="m-left"><Save size={14} /> Save Document</span>
+              {kbd("⌘S")}
             </button>
-            <button type="button" onClick={() => run(onSaveDocxAs)}>
-              <span className="m-left"><Save size={13} /> Save As Studio…</span>
-              <kbd>⇧⌘S</kbd>
+            <button type="button" role="menuitem" onClick={() => run(onSaveDocxAs)}>
+              <span className="m-left"><Save size={14} /> Save As Studio…</span>
+              {kbd("⇧⌘S")}
             </button>
-            <div className="menu-divider" />
-            <button type="button" onClick={() => emitEdit("print")}>
-              <span className="m-left"><Printer size={13} /> Print / Save as PDF…</span>
-              <kbd>⌘P</kbd>
+            <div className="menu-divider" role="separator" />
+            <button type="button" role="menuitem" onClick={() => emitEdit("print")}>
+              <span className="m-left"><Printer size={14} /> Print / Save as PDF…</span>
+              {kbd("⌘P")}
             </button>
-            <button type="button" onClick={() => run(onOpenExport)}>
-              <span className="m-left"><BookUp size={13} /> Publish / Export (DOCX, PDF, EPUB)…</span>
-              <kbd>⌘E</kbd>
+            <button type="button" role="menuitem" onClick={() => run(onOpenExport)}>
+              <span className="m-left"><BookUp size={14} /> Publish / Export (DOCX, PDF, EPUB)…</span>
+              {kbd("⌘E")}
             </button>
-            <div className="menu-divider" />
-            <button type="button" onClick={() => run(onOpenSettings)}>
-              <span className="m-left"><Settings size={13} /> Studio Settings…</span>
-              <kbd>⌘,</kbd>
+            <div className="menu-divider" role="separator" />
+            <button type="button" role="menuitem" onClick={() => run(onOpenSettings)}>
+              <span className="m-left"><Settings size={14} /> Studio Settings…</span>
+              {kbd("⌘,")}
             </button>
-          </div>
-        )}
-      </div>
+          </>
+        );
 
-      {/* EDIT */}
-      <div className="menu-wrap">
-        <button
-          type="button"
-          className={`menu-trigger ${openMenu === "edit" ? "active" : ""}`}
-          onClick={() => setOpenMenu((m) => (m === "edit" ? null : "edit"))}
-          onMouseEnter={() => hoverSwitch("edit")}
-        >
-          {s.menuEdit}
-        </button>
-        {openMenu === "edit" && (
-          <div className="menu-dropdown upgraded">
-            <button type="button" onClick={() => emitEdit("undo")}>
-              <span className="m-left"><Undo2 size={13} /> Undo</span>
-              <kbd>⌘Z</kbd>
+      case "edit":
+        return (
+          <>
+            <button type="button" role="menuitem" onClick={() => emitEdit("undo")}>
+              <span className="m-left"><Undo2 size={14} /> Undo</span>
+              {kbd("⌘Z")}
             </button>
-            <button type="button" onClick={() => emitEdit("redo")}>
-              <span className="m-left"><Redo2 size={13} /> Redo</span>
-              <kbd>⇧⌘Z</kbd>
+            <button type="button" role="menuitem" onClick={() => emitEdit("redo")}>
+              <span className="m-left"><Redo2 size={14} /> Redo</span>
+              {kbd("⇧⌘Z")}
             </button>
-            <div className="menu-divider" />
-            <button type="button" onClick={() => emitEdit("cut")}>
-              <span className="m-left"><Scissors size={13} /> Cut</span>
-              <kbd>⌘X</kbd>
+            <div className="menu-divider" role="separator" />
+            <button type="button" role="menuitem" onClick={() => emitEdit("cut")}>
+              <span className="m-left"><Scissors size={14} /> Cut</span>
+              {kbd("⌘X")}
             </button>
-            <button type="button" onClick={() => emitEdit("copy")}>
-              <span className="m-left"><Copy size={13} /> Copy</span>
-              <kbd>⌘C</kbd>
+            <button type="button" role="menuitem" onClick={() => emitEdit("copy")}>
+              <span className="m-left"><Copy size={14} /> Copy</span>
+              {kbd("⌘C")}
             </button>
-            <button type="button" onClick={() => emitEdit("paste")}>
-              <span className="m-left"><ClipboardPaste size={13} /> Paste</span>
-              <kbd>⌘V</kbd>
+            <button type="button" role="menuitem" onClick={() => emitEdit("paste")}>
+              <span className="m-left"><ClipboardPaste size={14} /> Paste</span>
+              {kbd("⌘V")}
             </button>
-            <button type="button" onClick={() => emitEdit("pastePlain")}>
-              <span className="m-left"><ClipboardPaste size={13} /> Paste as Plain Text</span>
-              <kbd>⇧⌘V</kbd>
+            <button type="button" role="menuitem" onClick={() => emitEdit("pastePlain")}>
+              <span className="m-left"><ClipboardPaste size={14} /> Paste as Plain Text</span>
+              {kbd("⇧⌘V")}
             </button>
-            <div className="menu-divider" />
-            <button type="button" onClick={() => emitEdit("find")}>
-              <span className="m-left"><Search size={13} /> Find &amp; Replace</span>
-              <kbd>⌘F</kbd>
+            <div className="menu-divider" role="separator" />
+            <button type="button" role="menuitem" onClick={() => emitEdit("find")}>
+              <span className="m-left"><Search size={14} /> Find &amp; Replace</span>
+              {kbd("⌘F")}
             </button>
-            <button type="button" onClick={() => emitEdit("selectAll")}>
-              <span className="m-left"><CheckSquare size={13} /> Select All</span>
-              <kbd>⌘A</kbd>
+            <button type="button" role="menuitem" onClick={() => emitEdit("selectAll")}>
+              <span className="m-left"><CheckSquare size={14} /> Select All</span>
+              {kbd("⌘A")}
             </button>
-          </div>
-        )}
-      </div>
+          </>
+        );
 
-      {/* INSERT */}
-      <div className="menu-wrap">
-        <button
-          type="button"
-          className={`menu-trigger ${openMenu === "insert" ? "active" : ""}`}
-          onClick={() => setOpenMenu((m) => (m === "insert" ? null : "insert"))}
-          onMouseEnter={() => hoverSwitch("insert")}
-        >
-          {uiLanguage === "my" ? "ထည့်သွင်း" : "Insert"}
-        </button>
-        {openMenu === "insert" && (
-          <div className="menu-dropdown upgraded">
-            <button type="button" onClick={() => emitStudio("inkwell:open-toc")}>
-              <span className="m-left"><ListTree size={13} /> Table of Contents Studio…</span>
+      case "insert":
+        return (
+          <>
+            <button type="button" role="menuitem" onClick={() => emitStudio("inkwell:open-toc")}>
+              <span className="m-left"><ListTree size={14} /> Table of Contents Studio…</span>
             </button>
-            <button type="button" onClick={() => emitStudio("inkwell:open-rich-object", "sticker")}>
-              <span className="m-left"><Heart size={13} /> Cute Stickers &amp; Dividers 🎀</span>
+            <button
+              type="button"
+              role="menuitem"
+              onClick={() => emitStudio("inkwell:open-rich-object", "sticker")}
+            >
+              <span className="m-left"><Heart size={14} /> Cute Stickers &amp; Dividers 🎀</span>
             </button>
-            <button type="button" onClick={() => emitStudio("inkwell:open-rich-object", "shape")}>
-              <span className="m-left"><Shapes size={13} /> Shapes, Charts &amp; SmartArt…</span>
+            <button
+              type="button"
+              role="menuitem"
+              onClick={() => emitStudio("inkwell:open-rich-object", "shape")}
+            >
+              <span className="m-left"><Shapes size={14} /> Shapes, Charts &amp; SmartArt…</span>
             </button>
-            <button type="button" onClick={() => emitStudio("inkwell:open-symbol-studio", "unicode")}>
-              <span className="m-left"><Sparkles size={13} /> Symbols, Open-Symbols &amp; Iconify…</span>
+            <button
+              type="button"
+              role="menuitem"
+              onClick={() => emitStudio("inkwell:open-symbol-studio", "unicode")}
+            >
+              <span className="m-left"><Sparkles size={14} /> Symbols, Open-Symbols &amp; Iconify…</span>
             </button>
-            <div className="menu-divider" />
-            <button type="button" onClick={() => emitStudio("inkwell:inspector", { type: "openHeaderFooterStudio" })}>
-              <span className="m-left"><FileText size={13} /> Header &amp; Footer Studio…</span>
-              <kbd>⌥⌘H</kbd>
+            <div className="menu-divider" role="separator" />
+            <button
+              type="button"
+              role="menuitem"
+              onClick={() => emitStudio("inkwell:inspector", { type: "openHeaderFooterStudio" })}
+            >
+              <span className="m-left"><FileText size={14} /> Header &amp; Footer Studio…</span>
+              {kbd("⌥⌘H")}
             </button>
-            <button type="button" onClick={() => emitStudio("inkwell:inspector", { type: "openFootnoteStudio" })}>
-              <span className="m-left"><StickyNote size={13} /> Footnotes &amp; Endnotes Studio…</span>
-              <kbd>⌥⌘F</kbd>
+            <button
+              type="button"
+              role="menuitem"
+              onClick={() => emitStudio("inkwell:inspector", { type: "openFootnoteStudio" })}
+            >
+              <span className="m-left"><StickyNote size={14} /> Footnotes &amp; Endnotes Studio…</span>
+              {kbd("⌥⌘F")}
             </button>
-            <div className="menu-divider" />
-            <button type="button" onClick={() => emitStudio("inkwell:inspector", { type: "tableCmd", cmd: "insert" })}>
-              <span className="m-left"><TableIcon size={13} /> Styled Table (3×3)</span>
+            <div className="menu-divider" role="separator" />
+            <button
+              type="button"
+              role="menuitem"
+              onClick={() => emitStudio("inkwell:inspector", { type: "tableCmd", cmd: "insert" })}
+            >
+              <span className="m-left"><TableIcon size={14} /> Styled Table (3×3)</span>
             </button>
-            <button type="button" onClick={() => emitStudio("inkwell:insert-page-break")}>
-              <span className="m-left"><SeparatorHorizontal size={13} /> Page Break</span>
-              <kbd>⌘⏎</kbd>
+            <button type="button" role="menuitem" onClick={() => emitStudio("inkwell:insert-page-break")}>
+              <span className="m-left"><SeparatorHorizontal size={14} /> Page Break</span>
+              {kbd("⌘⏎")}
             </button>
-          </div>
-        )}
-      </div>
+          </>
+        );
 
-      {/* VIEW */}
-      <div className="menu-wrap">
-        <button
-          type="button"
-          className={`menu-trigger ${openMenu === "view" ? "active" : ""}`}
-          onClick={() => setOpenMenu((m) => (m === "view" ? null : "view"))}
-          onMouseEnter={() => hoverSwitch("view")}
-        >
-          {s.menuView}
-        </button>
-        {openMenu === "view" && (
-          <div className="menu-dropdown upgraded">
-            <button type="button" onClick={() => run(onToggleSidebar)}>
-              <span className="m-left"><PanelLeft size={13} /> Toggle Navigation Sidebar</span>
+      case "view":
+        return (
+          <>
+            <button type="button" role="menuitem" onClick={() => run(onToggleSidebar)}>
+              <span className="m-left"><PanelLeft size={14} /> Toggle Navigation Sidebar</span>
             </button>
-            <button type="button" onClick={() => run(onToggleMode)}>
-              <span className="m-left"><Code2 size={13} /> Switch Rich Word / Markdown</span>
+            <button type="button" role="menuitem" onClick={() => run(onToggleMode)}>
+              <span className="m-left"><Code2 size={14} /> Switch Rich Word / Markdown</span>
             </button>
-            <button type="button" onClick={() => run(onToggleZen)}>
-              <span className="m-left"><Maximize2 size={13} /> Toggle Zen Focus Mode</span>
+            <button type="button" role="menuitem" onClick={() => run(onToggleZen)}>
+              <span className="m-left"><Maximize2 size={14} /> Toggle Zen Focus Mode</span>
             </button>
             {onToggleFloatingDock && (
-              <button type="button" onClick={() => run(onToggleFloatingDock)}>
-                <span className="m-left"><SlidersHorizontal size={13} /> {showFloatingDock ? "✓ " : ""}Floating Studio Bar</span>
+              <button type="button" role="menuitem" onClick={() => run(onToggleFloatingDock)}>
+                <span className="m-left">
+                  <SlidersHorizontal size={14} /> {showFloatingDock ? "✓ " : ""}Floating Studio Bar
+                </span>
               </button>
             )}
             {onToggleCuteMode && (
-              <button type="button" onClick={() => run(onToggleCuteMode)}>
-                <span className="m-left"><Heart size={13} /> {cuteMode ? "✓ " : ""}Cute Aesthetic Mode 🎀</span>
+              <button type="button" role="menuitem" onClick={() => run(onToggleCuteMode)}>
+                <span className="m-left">
+                  <Heart size={14} /> {cuteMode ? "✓ " : ""}Cute Aesthetic Mode 🎀
+                </span>
               </button>
             )}
             {onToggleCuteCats && (
-              <button type="button" onClick={() => run(onToggleCuteCats)}>
-                <span className="m-left"><Sparkles size={13} /> {showCuteCats ? "✓ " : ""}Animated Live Cute Cats 🐱</span>
+              <button type="button" role="menuitem" onClick={() => run(onToggleCuteCats)}>
+                <span className="m-left">
+                  <Sparkles size={14} /> {showCuteCats ? "✓ " : ""}Animated Live Cute Cats 🐱
+                </span>
               </button>
             )}
             {onToggleNekoSounds && (
-              <button type="button" onClick={() => run(onToggleNekoSounds)}>
-                <span className="m-left"><Sparkles size={13} /> {nekoSoundsOn ? "✓ " : ""}Neko Sound Effects 🐱🔊</span>
+              <button type="button" role="menuitem" onClick={() => run(onToggleNekoSounds)}>
+                <span className="m-left">
+                  <Sparkles size={14} /> {nekoSoundsOn ? "✓ " : ""}Neko Sound Effects 🐱🔊
+                </span>
               </button>
             )}
             {onChangeDisplayMode && (
               <>
-                <div className="menu-divider" />
-                <div className="menu-section-head"><Monitor size={11} /> Display Screen Layout</div>
+                <div className="menu-divider" role="separator" />
+                <div className="menu-section-head">
+                  <Monitor size={12} /> Display Device Layout
+                </div>
                 {(
                   [
-                    ["auto", "Auto-Adapt to Screen"],
-                    ["tablet", "iPad / Tablet Touch UI 📱"],
-                    ["compact", "Compact / Split Screen"],
-                    ["laptop", "Laptop (13\"–14\")"],
-                    ["desktop", "Desktop Studio"],
-                    ["ultrawide", "Ultrawide Display"],
-                  ] as [DisplayLayoutModePref, string][]
-                ).map(([mId, lbl]) => (
+                    ["auto", "Auto-Adapt to Device", Monitor],
+                    ["phone", "Phone Compact UI (Bottom Sheet)", Smartphone],
+                    ["tablet", "iPad / Tablet Touch UI (44px)", Tablet],
+                    ["compact", "Compact / Split Screen", Tablet],
+                    ["laptop", "Laptop / Windows 13\"–14\"", Laptop],
+                    ["desktop", "Desktop Studio (Win / Mac)", Monitor],
+                    ["ultrawide", "Ultrawide Display", Monitor],
+                  ] as [DisplayLayoutModePref, string, typeof Monitor][]
+                ).map(([mId, lbl, IconComp]) => (
                   <button
                     key={mId}
                     type="button"
+                    role="menuitem"
                     onClick={() => run(() => onChangeDisplayMode(mId))}
                   >
                     <span className="m-left">
-                      {displayLayoutMode === mId ? "✓ " : "  "}
+                      <IconComp size={13} />
+                      {displayLayoutMode === mId ? "✓ " : ""}
                       {lbl}
                     </span>
                   </button>
                 ))}
               </>
             )}
-          </div>
-        )}
-      </div>
+          </>
+        );
 
-      {/* TOOLS */}
-      <div className="menu-wrap">
-        <button
-          type="button"
-          className={`menu-trigger ${openMenu === "tools" ? "active" : ""}`}
-          onClick={() => setOpenMenu((m) => (m === "tools" ? null : "tools"))}
-          onMouseEnter={() => hoverSwitch("tools")}
-        >
-          {s.menuTools}
-        </button>
-        {openMenu === "tools" && (
-          <div className="menu-dropdown upgraded">
+      case "tools":
+        return (
+          <>
             {onToggleInlineGrammar && (
-              <button type="button" onClick={() => run(onToggleInlineGrammar)}>
-                <span className="m-left"><SpellCheck size={13} /> {inlineGrammarOn ? "✓ " : ""}Inline English Spell &amp; Grammar</span>
+              <button type="button" role="menuitem" onClick={() => run(onToggleInlineGrammar)}>
+                <span className="m-left">
+                  <SpellCheck size={14} /> {inlineGrammarOn ? "✓ " : ""}Inline English Spell &amp; Grammar
+                </span>
               </button>
             )}
-            <button type="button" onClick={() => run(() => onOpenPanel("grammar"))}>
-              <span className="m-left"><ShieldCheck size={13} /> Grammar, Myanmar &amp; EN Spell</span>
+            <button type="button" role="menuitem" onClick={() => run(() => onOpenPanel("grammar"))}>
+              <span className="m-left"><ShieldCheck size={14} /> Grammar, Myanmar &amp; EN Spell</span>
             </button>
-            <button type="button" onClick={() => run(() => onOpenPanel("paraphrase"))}>
-              <span className="m-left"><Repeat2 size={13} /> Offline English Paraphraser</span>
+            <button
+              type="button"
+              role="menuitem"
+              onClick={() => run(() => onOpenPanel("paraphrase"))}
+            >
+              <span className="m-left"><Repeat2 size={14} /> Offline English Paraphraser</span>
             </button>
-            <button type="button" onClick={() => run(() => onOpenPanel("ai"))}>
-              <span className="m-left"><Sparkles size={13} /> AI Editorial Workspace</span>
+            <button type="button" role="menuitem" onClick={() => run(() => onOpenPanel("ai"))}>
+              <span className="m-left"><Sparkles size={14} /> AI Editorial Workspace</span>
             </button>
-            <button type="button" onClick={() => run(() => onOpenPanel("citations"))}>
-              <span className="m-left"><BookMarked size={13} /> Citations &amp; Bibliography</span>
+            <button
+              type="button"
+              role="menuitem"
+              onClick={() => run(() => onOpenPanel("citations"))}
+            >
+              <span className="m-left"><BookMarked size={14} /> Citations &amp; Bibliography</span>
             </button>
-            <button type="button" onClick={() => run(() => onOpenPanel("collab"))}>
-              <span className="m-left"><Users size={13} /> Yjs Collaboration Sync</span>
+            <button type="button" role="menuitem" onClick={() => run(() => onOpenPanel("collab"))}>
+              <span className="m-left"><Users size={14} /> Yjs Collaboration Sync</span>
             </button>
-            <button type="button" onClick={() => run(() => onOpenPanel("tools"))}>
-              <span className="m-left"><ScanText size={13} /> Tesseract OCR &amp; PDF Viewer</span>
+            <button type="button" role="menuitem" onClick={() => run(() => onOpenPanel("tools"))}>
+              <span className="m-left"><ScanText size={14} /> Tesseract OCR &amp; PDF Viewer</span>
             </button>
-          </div>
-        )}
-      </div>
+          </>
+        );
 
-      {/* HELP */}
-      <div className="menu-wrap">
-        <button
-          type="button"
-          className={`menu-trigger ${openMenu === "help" ? "active" : ""}`}
-          onClick={() => setOpenMenu((m) => (m === "help" ? null : "help"))}
-          onMouseEnter={() => hoverSwitch("help")}
-        >
-          {s.menuHelp}
-        </button>
-        {openMenu === "help" && (
-          <div className="menu-dropdown upgraded">
+      case "help":
+        return (
+          <>
             {onOpenTutorial && (
-              <button type="button" onClick={() => run(onOpenTutorial)}>
-                <span className="m-left"><HelpCircle size={13} /> {s.welcomeTutorial}</span>
+              <button type="button" role="menuitem" onClick={() => run(onOpenTutorial)}>
+                <span className="m-left"><HelpCircle size={14} /> {s.welcomeTutorial}</span>
               </button>
             )}
-            <button type="button" onClick={() => run(onOpenSettings)}>
-              <span className="m-left"><Settings size={13} /> Studio Preferences &amp; Themes</span>
+            <button type="button" role="menuitem" onClick={() => run(onOpenSettings)}>
+              <span className="m-left"><Settings size={14} /> Studio Preferences &amp; Themes</span>
             </button>
-            <button type="button" onClick={() => run(onOpenShortcuts)}>
-              <span className="m-left"><Keyboard size={13} /> Keyboard &amp; Trackpad Shortcuts</span>
-              <kbd>⌘/</kbd>
+            <button type="button" role="menuitem" onClick={() => run(onOpenShortcuts)}>
+              <span className="m-left"><Keyboard size={14} /> Keyboard &amp; Trackpad Shortcuts</span>
+              {kbd("⌘/")}
             </button>
             {onOpenShowcase && (
-              <button type="button" onClick={() => run(onOpenShowcase)}>
-                <span className="m-left"><Sparkles size={13} /> 🌸 Full App Guide &amp; Comparisons</span>
+              <button type="button" role="menuitem" onClick={() => run(onOpenShowcase)}>
+                <span className="m-left"><Sparkles size={14} /> 🌸 Full App Guide, Web App &amp; Comparisons</span>
               </button>
             )}
-            <button type="button" onClick={() => run(onOpenAbout)}>
-              <span className="m-left"><Heart size={13} /> About Inkwell Studio (Htet · 🏳️‍🌈)</span>
+            {!isTauriRuntime() && (
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  setOpenMenu(null);
+                  window.dispatchEvent(new CustomEvent("inkwell:open-web-portal"));
+                }}
+              >
+                <span className="m-left"><Globe size={14} /> 🌐 Official Website &amp; Offline Cache</span>
+              </button>
+            )}
+            <button type="button" role="menuitem" onClick={() => run(onOpenAbout)}>
+              <span className="m-left"><Heart size={14} /> About Inkwell Studio (Htet · 🏳️‍🌈)</span>
             </button>
             <div className="menu-info">
               Inkwell Studio v0.1.0 · Myanmar 🎀
               <br />
-              Developer: Htet (She/Her)
+              Developer: Htet (She/Her) · Web + Desktop
+            </div>
+          </>
+        );
+    }
+  };
+
+  // PHONE MODE: Single clean Menu trigger in topbar + Full-Width Thumb-Friendly Bottom Sheet
+  if (isPhoneMode) {
+    return (
+      <div ref={barRef} className="menubar upgraded menubar-phone-mode">
+        <button
+          type="button"
+          className={`menu-trigger phone-menu-trigger ${openMenu ? "active" : ""}`}
+          aria-haspopup="menu"
+          aria-expanded={openMenu !== null}
+          onClick={() => setOpenMenu((m) => (m ? null : "file"))}
+        >
+          <MenuIcon size={15} />
+          <span>{openMenu ? menuLabels[openMenu] : uiLanguage === "my" ? "မီနူး" : "Menu"}</span>
+        </button>
+
+        {openMenu && (
+          <div
+            className="menubar-sheet-backdrop"
+            onClick={() => setOpenMenu(null)}
+            role="presentation"
+          >
+            <div
+              ref={dropdownRef}
+              className="menubar-sheet"
+              role="menu"
+              aria-label="Document Commands"
+              onClick={(e) => e.stopPropagation()}
+              onKeyDown={handleDropdownKeyDown}
+            >
+              <div className="menubar-sheet-handle" aria-hidden="true" />
+              <div className="menubar-sheet-head">
+                <div className="menubar-sheet-tabs" role="tablist" aria-label="Menu Categories">
+                  {MENU_ORDER.map((key) => (
+                    <button
+                      key={key}
+                      type="button"
+                      role="tab"
+                      aria-selected={openMenu === key}
+                      className={`menubar-sheet-tab ${openMenu === key ? "active" : ""}`}
+                      onClick={() => setOpenMenu(key)}
+                    >
+                      {menuLabels[key]}
+                    </button>
+                  ))}
+                </div>
+                <button
+                  type="button"
+                  className="menubar-sheet-close"
+                  onClick={() => setOpenMenu(null)}
+                  aria-label="Close Menu"
+                >
+                  <X size={16} />
+                </button>
+              </div>
+              <div className="menubar-sheet-body">{renderMenuItems(openMenu)}</div>
             </div>
           </div>
         )}
       </div>
+    );
+  }
+
+  // IPAD / TABLET + WINDOWS LAPTOP / DESKTOP CONTINUOUS MENUBAR
+  return (
+    <div
+      ref={barRef}
+      className={`menubar upgraded ${isTabletMode ? "menubar-tablet-mode" : "menubar-desktop-mode"} ${openMenu ? "has-open-menu" : ""}`}
+      role="menubar"
+      aria-label="Document commands"
+    >
+      {MENU_ORDER.map((key, idx) => {
+        const isOpen = openMenu === key;
+        return (
+          <button
+            key={key}
+            ref={(el) => {
+              triggerRefs.current[key] = el;
+            }}
+            type="button"
+            role="menuitem"
+            aria-haspopup="menu"
+            aria-expanded={isOpen}
+            tabIndex={rovingIdx === idx ? 0 : -1}
+            className={`menu-trigger ${isOpen ? "active" : ""}`}
+            onClick={() => {
+              setRovingIdx(idx);
+              setOpenMenu((m) => (m === key ? null : key));
+            }}
+            onPointerEnter={(e) => handlePointerEnterTrigger(e, idx, key)}
+            onKeyDown={(e) => handleTriggerKeyDown(e, idx, key)}
+          >
+            {menuLabels[key]}
+          </button>
+        );
+      })}
+
+      {openMenu && (
+        <>
+          {isTabletMode && (
+            <div
+              className="menubar-tablet-backdrop"
+              onClick={() => setOpenMenu(null)}
+              aria-hidden="true"
+            />
+          )}
+          <div
+            ref={dropdownRef}
+            className={`menu-dropdown upgraded ${isTabletMode ? "tablet-popover" : "desktop-popover"}`}
+            role="menu"
+            aria-label={menuLabels[openMenu]}
+            style={dropdownStyle}
+            onKeyDown={handleDropdownKeyDown}
+          >
+            {isTabletMode && (
+              <div className="menubar-tablet-pop-head">
+                <div className="menubar-tablet-pills">
+                  {MENU_ORDER.map((key, idx) => (
+                    <button
+                      key={key}
+                      type="button"
+                      className={openMenu === key ? "active" : ""}
+                      onClick={() => {
+                        setRovingIdx(idx);
+                        setOpenMenu(key);
+                      }}
+                    >
+                      {menuLabels[key]}
+                    </button>
+                  ))}
+                </div>
+                <button
+                  type="button"
+                  className="menubar-sheet-close"
+                  onClick={() => setOpenMenu(null)}
+                  aria-label="Close Menu"
+                >
+                  <X size={15} />
+                </button>
+              </div>
+            )}
+            {renderMenuItems(openMenu)}
+          </div>
+        </>
+      )}
     </div>
   );
 }

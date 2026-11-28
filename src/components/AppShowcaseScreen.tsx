@@ -10,10 +10,12 @@ import {
   DollarSign,
   Eye,
   FileText,
+  Globe,
   Heart,
   Info,
   Keyboard,
   Languages,
+  Laptop,
   Layers,
   Layout,
   Lock,
@@ -27,11 +29,14 @@ import {
   Repeat2,
   ShieldCheck,
   SlidersHorizontal,
+  Smartphone,
   Sparkles,
+  Tablet,
   Volume2,
   Wand2,
   X,
 } from "lucide-react";
+import { isTauriRuntime } from "../services/bridge";
 import {
   CuteBlossomStarSvg,
   CuteErrorBunnySvg,
@@ -523,6 +528,24 @@ const FEATURE_PILLARS: PillarDetail[] = [
       "Book-Spread Reading Mode (5 Tones) + Responsive Web Preview (Desktop/Tablet/Mobile)",
     ],
   },
+  {
+    id: "web-pwa-cross-device",
+    category: "design-cozy",
+    emoji: "🌐",
+    badge: "Offline PWA · All Devices",
+    accent: "#0ea5e9",
+    titleEn: "100% Offline Web App (PWA) & Adaptive Phone / iPad / Tablet / Windows / Mac Studio",
+    titleMy: "100% Offline Web App (PWA) နှင့် ဖုန်း၊ iPad၊ Tablet၊ Windows Laptop နှင့် Desktop စနစ်",
+    summaryEn:
+      "Hosted publicly on GitHub Pages (htetofficial.github.io/inkwell-studio) and Cloudflare Pages (inkwell-studio-7xh.pages.dev). First-time visitors get a live 0% → 100% byte-stream offline download console caching all 106 assets (111,232-word Ornagai EN↔MY web dictionary, 68,506-word Myanmar spellcheck, 11 fonts, Harper WASM grammar, 14 Neko voices) into Service Worker + IndexedDB. Automatically adapts File/Edit/Insert/View/Tools/Help menus to Bottom Sheets on phones, 44px touch bars on iPad/tablets, and Ctrl+S native bars on Windows laptops & desktops.",
+    summaryMy:
+      "GitHub Pages နှင့် Cloudflare Pages နှစ်နေရာလုံးတွင် တင်ထားသော 100% Offline Web App (PWA) ဖြစ်ပါသည်။ ပထမအကြိမ်ဝင်ချိန် 0% → 100% ဒေါင်းလုဒ်မျက်နှာပြင်ဖြင့် ဖိုင် ၁၀၆ ခုလုံး (၁၁၁,၂၃၂ လုံး အဘိဓာန်၊ မြန်မာဖောင့် ၁၁ မျိုး၊ စာလုံးပေါင်းစစ်၊ Harper WASM၊ Neko ၁၄ သံ) ကို Browser Cache ထဲ သိမ်းပေးပြီး အင်တာနက်ပိတ်ထားလည်း သုံးနိုင်သည်။ ဖုန်းတွင် Bottom Sheet Menu၊ iPad/Tablet တွင် 44px Touch Bar၊ Windows Laptop/Desktop တွင် Ctrl Shortcut များအဖြစ် အလိုအလျောက် ပြောင်းလဲပေးသည်။",
+    highlights: [
+      "Live on GitHub Pages & Cloudflare Pages — 0% → 100% Offline Cache Gate + PWA Install",
+      "Phone Bottom-Sheet Menu · iPad/Tablet 44px Touch Bar · Windows Ctrl+S Smart Shortcuts",
+      "111,232-Entry Compressed Offline EN↔MY Dictionary + Local IndexedDB Storage",
+    ],
+  },
 ];
 
 const COMPARISON_ROWS: ComparisonRow[] = [
@@ -760,6 +783,32 @@ const COMPARISON_ROWS: ComparisonRow[] = [
     libreOffice: { status: "yes", label: "Private (No Git)" },
     notion: { status: "no", label: "Cloud Stored" },
   },
+  {
+    id: "web-pwa",
+    category: "ui-privacy",
+    icon: "🌐",
+    featureEn: "100% Offline Browser Web App (PWA · Zero Login · GitHub + Cloudflare)",
+    featureMy: "Browser ထဲမှာ အကောင့်မလို 100% Offline သုံးနိုင်သော Web App (PWA)",
+    inkwell: { status: "yes", label: "100% Offline Web PWA" },
+    msWord: { status: "no", label: "Online + Login Only" },
+    googleDocs: { status: "partial", label: "Chrome Ext + Login" },
+    applePages: { status: "no", label: "iCloud Online Only" },
+    libreOffice: { status: "no", label: "Desktop Only" },
+    notion: { status: "no", label: "Online + Login Only" },
+  },
+  {
+    id: "cross-device-menus",
+    category: "ui-privacy",
+    icon: "📱",
+    featureEn: "Adaptive Menus for Phone (Bottom Sheet), iPad/Tablet (44px), Windows & Mac",
+    featureMy: "ဖုန်း (Bottom Sheet)၊ iPad/Tablet (44px Touch)၊ Windows (Ctrl) နှင့် Mac Menu Bar",
+    inkwell: { status: "yes", label: "Phone · iPad · Win · Mac" },
+    msWord: { status: "partial", label: "Separate Mobile App" },
+    googleDocs: { status: "partial", label: "Limited Mobile Web" },
+    applePages: { status: "no", label: "Apple Devices Only" },
+    libreOffice: { status: "no", label: "Desktop Only" },
+    notion: { status: "partial", label: "Web + Mobile App" },
+  },
 ];
 
 const COMPETITORS: { key: Exclude<CompetitorKey, "all">; name: string; short: string; emoji: string }[] = [
@@ -889,6 +938,9 @@ export function AppShowcaseScreen({
           <button type="button" onClick={() => scrollToSection("sc-story")}>
             🌸 Story
           </button>
+          <button type="button" onClick={() => scrollToSection("sc-webapp")}>
+            🌐 Web App &amp; Devices
+          </button>
           <button type="button" onClick={() => scrollToSection("sc-ui-guide")}>
             🖥️ UI Guide
           </button>
@@ -963,13 +1015,13 @@ export function AppShowcaseScreen({
           </div>
 
           <div className="showcase-hero-badge">
-            🎀 macOS Apple Silicon · 100% Offline-First · Bilingual Word Processor &amp; Book Publishing Studio
+            🎀 Web Offline PWA (GitHub + Cloudflare) &amp; macOS Desktop · Phone, iPad, Tablet, Windows &amp; Mac
           </div>
 
           <h1 className="showcase-hero-title">
             {lang === "my"
-              ? "Inkwell Studio — မြန်မာနှင့် အင်္ဂလိပ် စာရေးသူများအတွက် အပြည့်စုံဆုံး ချစ်စရာ Offline စာစီစာရိုက် စတူဒီယို ✨"
-              : "Inkwell Studio — Your Cozy, 100% Offline Bilingual Word Processor & Publishing Studio ✨"}
+              ? "Inkwell Studio — မြန်မာနှင့် နိုင်ငံတကာ စာရေးသူများအတွက် 100% Offline Web & Desktop စာစီစာရိုက် စတူဒီယို ✨"
+              : "Inkwell Studio — Your Cozy, 100% Offline Web & Desktop Word Processor for Global & Myanmar Writers ✨"}
           </h1>
 
           {showMy && (
@@ -1015,8 +1067,8 @@ export function AppShowcaseScreen({
               <span>macOS Word Shortcuts + Live Cute Cats 🐱</span>
             </div>
             <div className="sc-stat-card">
-              <strong>$0 / 100% Offline</strong>
-              <span>Typst 0.15.1 · Pandoc 3.14 · 17 Pro Fonts</span>
+              <strong>$0 · Web + Mac</strong>
+              <span>100% Offline PWA · Phone, iPad, Win &amp; Mac</span>
             </div>
           </div>
 
@@ -1024,6 +1076,13 @@ export function AppShowcaseScreen({
             <button type="button" className="primary-btn sc-cta-primary" onClick={onStartWriting}>
               <Sparkles size={15} />
               {lang === "my" ? "စာစတင်ရေးသားမည် ✨" : "Open My Cozy Desk & Write ✨"}
+            </button>
+            <button
+              type="button"
+              className="secondary-btn sc-cta-sec"
+              onClick={() => scrollToSection("sc-webapp")}
+            >
+              🌐 {lang === "my" ? "Web App & စက်အားလုံး" : "Web App & All Devices"}
             </button>
             <button
               type="button"
@@ -1039,6 +1098,160 @@ export function AppShowcaseScreen({
             >
               📊 {lang === "my" ? "နှိုင်းယှဉ်ချက်ဇယား ကြည့်မည်" : "Comparison Matrix"}
             </button>
+          </div>
+        </section>
+
+        {/* SECTION 1.5: OFFICIAL 100% OFFLINE WEB APP (PWA) & EVERY-DEVICE ADAPTIVE STUDIO */}
+        <section className="showcase-section" id="sc-webapp">
+          <div className="showcase-sec-head">
+            <span className="sc-kicker">🌐 OFFICIAL OFFLINE WEB APP (PWA) &amp; CROSS-DEVICE STUDIO</span>
+            <h2>
+              {lang === "my"
+                ? "Browser ထဲမှာတင် 100% Offline သုံးနိုင်သော Web App နှင့် စက်အားလုံးအတွက် Adaptive UI"
+                : "100% Offline Web App (GitHub Pages + Cloudflare) & Every-Device Comfort"}
+            </h2>
+            {showMy && (
+              <p className="my">
+                Inkwell Studio ကို macOS Desktop App အနေနဲ့သာမက <strong>100% Offline Web App (PWA)</strong> အနေနဲ့
+                <strong> GitHub Pages</strong> နှင့် <strong>Cloudflare Pages</strong> နှစ်နေရာလုံးမှာ အခမဲ့ တင်ပေးထားပါသည်။
+                Website ကို ပထမအကြိမ်ဖွင့်ချိန်တွင် <strong>0% → 100% Live Download Screen</strong> ဖြင့် ဖိုင် ၁၀၆ ခုလုံး
+                (၁၁၁,၂၃၂ လုံးပါ Ornagai EN↔MY အဘိဓာန်၊ ၆၈,၅၀၆ လုံးပါ မြန်မာစာလုံးပေါင်းစစ်၊ မြန်မာဖောင့် ၁၁ မျိုး၊ Harper WASM Grammar နှင့် Neko အသံ ၁၄ မျိုး)
+                ကို Browser Service Worker Cache ထဲ အပြီးသိမ်းဆည်းပေးပြီး 100% ပြည့်သည်နှင့် အင်တာနက်လုံးဝပိတ်ထားလည်း အပြည့်အဝ Offline သုံးနိုင်ပါသည်။
+              </p>
+            )}
+            {showEn && (
+              <p className="en">
+                Available globally via <strong>GitHub Pages</strong> and <strong>Cloudflare Pages</strong> with zero login.
+                First-time visitors see a transparent <strong>0% → 100% Offline Download Gate</strong> that caches all 106 assets
+                (editor engine, 11 Myanmar Unicode fonts, 111,232-entry compressed EN↔MY dictionary, 68,506-word Myanmar lexicon,
+                Harper WASM grammar, and 14 Neko voices) locally via Service Worker + IndexedDB — unlocking true Airplane-Mode writing
+                on phones, iPads, Android tablets, Windows laptops, desktops, Linux, and Macs.
+              </p>
+            )}
+          </div>
+
+          <div className="sc-webapp-links-grid">
+            <a
+              href="https://htetofficial.github.io/inkwell-studio/"
+              target="_blank"
+              rel="noreferrer"
+              className="sc-webapp-link-card"
+            >
+              <div className="sc-webapp-link-top">
+                <Globe size={17} />
+                <span className="sc-webapp-badge">GitHub Pages</span>
+              </div>
+              <strong>htetofficial.github.io/inkwell-studio</strong>
+              <span>
+                {lang === "my"
+                  ? "တရားဝင် GitHub Website (0% → 100% Offline PWA)"
+                  : "Official GitHub Pages Website · Auto-deployed from main"}
+              </span>
+            </a>
+
+            <a
+              href="https://inkwell-studio-7xh.pages.dev"
+              target="_blank"
+              rel="noreferrer"
+              className="sc-webapp-link-card cf"
+            >
+              <div className="sc-webapp-link-top">
+                <Sparkles size={17} />
+                <span className="sc-webapp-badge">Cloudflare Edge</span>
+              </div>
+              <strong>inkwell-studio-7xh.pages.dev</strong>
+              <span>
+                {lang === "my"
+                  ? "Cloudflare Global CDN မြန်နှုန်းမြင့် Web App"
+                  : "Global Cloudflare Pages Edge CDN · Fast Offline Sync"}
+              </span>
+            </a>
+
+            <a
+              href="https://github.com/htetofficial/inkwell-studio"
+              target="_blank"
+              rel="noreferrer"
+              className="sc-webapp-link-card gh"
+            >
+              <div className="sc-webapp-link-top">
+                <BookOpen size={17} />
+                <span className="sc-webapp-badge">Public Source</span>
+              </div>
+              <strong>github.com/htetofficial/inkwell-studio</strong>
+              <span>
+                {lang === "my"
+                  ? "Public Open-Source Repository နှင့် Releases"
+                  : "Public Open-Source Codebase, Issues & macOS Releases"}
+              </span>
+            </a>
+          </div>
+
+          {!isTauriRuntime() && (
+            <div className="sc-webapp-portal-cta">
+              <button
+                type="button"
+                className="primary-btn"
+                onClick={() => {
+                  onClose();
+                  window.dispatchEvent(new CustomEvent("inkwell:open-web-portal"));
+                }}
+              >
+                <Globe size={14} />{" "}
+                {lang === "my"
+                  ? "Website & Offline Cache Status စာမျက်နှာ ဖွင့်ကြည့်မည်"
+                  : "Open Official Website & Offline Cache Console"}
+              </button>
+            </div>
+          )}
+
+          <div className="sc-devices-adapt-grid">
+            <div className="sc-dev-card">
+              <div className="sc-dev-head">
+                <Tablet size={16} />
+                <strong>iPad &amp; Android Tablets</strong>
+              </div>
+              <p>
+                {lang === "my"
+                  ? "44px Touch-Scrollable File · Edit · Insert · View · Tools · Help Bar၊ Popover Menu အကျယ်နှင့် Slide-over Sidebars များဖြင့် လက်ဖြင့်ထိသုံးရ အလွန်အဆင်ပြေသည်။"
+                  : "Touch-scrollable File · Edit · Insert · View · Tools · Help pill bar, 44px tap popovers with quick category pills, and slide-over panels."}
+              </p>
+            </div>
+
+            <div className="sc-dev-card">
+              <div className="sc-dev-head">
+                <Smartphone size={16} />
+                <strong>iPhone &amp; Android Phones</strong>
+              </div>
+              <p>
+                {lang === "my"
+                  ? "☰ Menu ခလုတ်တစ်ချက်နှိပ်ရုံဖြင့် အောက်မှတက်လာသော Bottom Sheet Drawer ဖြင့် File/Edit/Insert/View/Tools/Help အားလုံးကို လက်မတစ်ချောင်းတည်းဖြင့် သုံးနိုင်သည်။"
+                  : "Clean ☰ Menu opens a thumb-reachable full-width Bottom Sheet for all 6 menu groups, plus fluid full-width mobile pages and safe-area padding."}
+              </p>
+            </div>
+
+            <div className="sc-dev-card">
+              <div className="sc-dev-head">
+                <Laptop size={16} />
+                <strong>Windows Laptops &amp; Desktops</strong>
+              </div>
+              <p>
+                {lang === "my"
+                  ? "Ctrl+S, Ctrl+Shift+S, Alt+Ctrl+H Shortcut များအဖြစ် အလိုအလျောက်ပြောင်းပြပြီး 1366×768 Laptop မှ 4K Monitor အထိ Menu မပြတ်အောင် Viewport Clamp လုပ်ထားသည်။"
+                  : "Auto-translates shortcuts to Ctrl+S / Ctrl+Shift+S / Alt+Ctrl+H, clamps dropdowns cleanly on 1366×768 laptops through 4K monitors, and supports Edge/Chrome PWA install."}
+              </p>
+            </div>
+
+            <div className="sc-dev-card">
+              <div className="sc-dev-head">
+                <Monitor size={16} />
+                <strong>macOS Desktop &amp; Linux / Chromebook</strong>
+              </div>
+              <p>
+                {lang === "my"
+                  ? "macOS .dmg တွင် Typst 0.15.1, Pandoc 3.14, SQLite အဘိဓာန် ၅ မျိုးနှင့် SmolLM2 Local AI ပါဝင်ပြီး Linux/Chromebook တွင် PWA အဖြစ် Offline သုံးနိုင်သည်။"
+                  : "Native macOS .dmg adds Typst 0.15.1, Pandoc 3.14, 5 SQLite dictionaries & SmolLM2 AI; Linux and Chromebooks run the full Offline Web PWA seamlessly."}
+              </p>
+            </div>
           </div>
         </section>
 

@@ -485,6 +485,7 @@ export function App() {
       setDisplayMetrics(m);
       const el = document.documentElement;
       el.dataset.screen = m.profile;
+      el.dataset.hostOs = m.hostOs;
       el.dataset.compactTopbar = m.compactTopbar ? "on" : "off";
       el.dataset.touch = m.isTouchFriendly ? "on" : "off";
       el.dataset.overlayDrawers = m.useOverlayDrawers ? "on" : "off";
@@ -2000,6 +2001,7 @@ export function App() {
             displayLayoutMode={
               (settings.preferences?.displayLayoutMode || "auto") as DisplayLayoutModePref
             }
+            screenProfile={displayMetrics.profile}
             onNewChapter={() => handleAddDoc("chapter")}
             onOpenNewDocHub={() => setShowNewDocModal(true)}
             onNewNote={() => handleAddDoc("note")}
