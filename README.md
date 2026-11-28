@@ -2,15 +2,15 @@
 
 **100% Offline-First Bilingual Myanmar (မြန်မာ) & English Word Processor, Book Publishing Studio, Dictionary & Live Neko Workspace**
 
-[![Cloudflare Web App](https://img.shields.io/badge/Web%20App%20(100%25%20Offline%20PWA)-inkwell--studio.pages.dev-F38020?logo=cloudflarepages&logoColor=white)](https://inkwell-studio.pages.dev)
-[![macOS Release](https://img.shields.io/badge/macOS%20Desktop%20App-Download%20.dmg-000000?logo=apple&logoColor=white)](https://github.com/htetofficial/inkwell-studio/releases/latest)
+[![Cloudflare Web App](https://img.shields.io/badge/Web%20App%20(100%25%20Offline%20PWA)-inkwell--studio--7xh.pages.dev-F38020?logo=cloudflarepages&logoColor=white)](https://inkwell-studio-7xh.pages.dev)
+[![macOS Release](https://img.shields.io/badge/macOS%20Desktop%20App-Releases-000000?logo=apple&logoColor=white)](https://github.com/htetofficial/inkwell-studio/releases/latest)
 [![License](https://img.shields.io/badge/Open%20Source-Public%20Repo-ec4899)](#)
 
 ---
 
 ## 🌐 Live 100% Offline Web App (Cloudflare Pages)
 
-👉 **Open Web App:** **[https://inkwell-studio.pages.dev](https://inkwell-studio.pages.dev)**
+👉 **Open Web App:** **[https://inkwell-studio-7xh.pages.dev](https://inkwell-studio-7xh.pages.dev)**
 
 When you visit the Website for the first time, Inkwell Studio displays a live **Offline Download Progress Screen (`0% → 100%`)** alongside an interactive guide explaining the Studio. Once all 5 offline packs reach **100%**, everything is stored inside your browser's **Service Worker Cache + IndexedDB** — you can turn off Wi-Fi / Mobile Data and continue writing completely offline:
 
