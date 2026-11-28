@@ -19,7 +19,7 @@ import {
   type OllamaModel,
   type PullProgress,
 } from "../services/ollama";
-import { checkSystemTools, ensureOllamaRunning } from "../services/bridge";
+import { checkSystemTools, ensureOllamaRunning, isTauriRuntime } from "../services/bridge";
 import type { EditorialTask } from "../types/studio";
 
 interface EditorialPanelProps {
@@ -75,10 +75,18 @@ export function EditorialPanel({
       ? [
           {
             name: BUILTIN_MODEL_ID,
-            size: 229_000_000,
+            size: isTauriRuntime() ? 229_000_000 : 12_000_000,
           },
         ]
       : [];
+
+    if (!isTauriRuntime()) {
+      setModels(builtinList);
+      if (builtinList.length > 0) {
+        setSelectedModel(builtinList[0].name);
+      }
+      return;
+    }
 
     try {
       await ensureOllamaRunning();
@@ -299,7 +307,9 @@ export function EditorialPanel({
                 models.map((m) => (
                   <option key={m.name} value={m.name}>
                     {m.name === BUILTIN_MODEL_ID
-                      ? "Built-in AI: SmolLM2-360M (219 MB Offline)"
+                      ? isTauriRuntime()
+                        ? "Built-in AI: SmolLM2-360M (219 MB Offline)"
+                        : "Built-in Offline Browser AI (WordNet + Ornagai + Spell)"
                       : m.name}
                   </option>
                 ))

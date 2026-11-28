@@ -64,10 +64,10 @@ const GROUP_META: {
   {
     key: "dictionary",
     icon: "📚",
-    en: "111,232-Entry Offline EN↔MY Dictionary",
-    my: "စကားလုံး ၁၁၁,၂၃၂ လုံးပါ Offline အဘိဓာန်",
-    descEn: "Full Ornagai English-Myanmar dictionary with IPA, pronunciation & usage examples",
-    descMy: "အသံထွက်နှင့် ဥပမာစာကြောင်းများ အစုံအလင်ပါဝင်သော Ornagai အင်္ဂလိပ်-မြန်မာ အဘိဓာန်",
+    en: "All 5 Offline Dictionaries (957,710 Entries)",
+    my: "ဘာသာ ၅ မျိုး Offline အဘိဓာန် (၉၅၇,၇၁၀ လုံး)",
+    descEn: "Ornagai EN↔MY, Open English WordNet (+ Synonyms), Thai, Chinese (CC-CEDICT) & Japanese (EDICT2)",
+    descMy: "အင်္ဂလိပ်-မြန်မာ (Ornagai)၊ WordNet (+ Synonyms)၊ ထိုင်း၊ တရုတ် နှင့် ဂျပန် အဘိဓာန် ၅ မျိုးလုံး အစုံအလင်",
   },
   {
     key: "nlp",
@@ -232,12 +232,12 @@ const COMPARE_ROWS = [
     notion: "✕ None",
   },
   {
-    featureEn: "111,232-Entry Offline EN↔MY Dictionary",
-    featureMy: "Offline အင်္ဂလိပ်-မြန်မာ အဘိဓာန် (၁၁၁,၂၃၂ လုံး)",
-    inkwell: "✓ Cached Offline",
+    featureEn: "All 5 Offline Dictionaries (EN↔MY, WordNet, TH, ZH, JA)",
+    featureMy: "Offline ဘာသာ ၅ မျိုး အဘိဓာန် (စကားလုံး ၉၅၇,၇၁၀ လုံး)",
+    inkwell: "✓ 5 Packs (957K)",
     wordWeb: "✕ None",
     gdocs: "✕ None",
-    pages: "✕ None",
+    pages: "△ EN macOS Only",
     notion: "✕ None",
   },
   {
@@ -727,8 +727,8 @@ export function WebOfflinePortal({
                 <span>{lang === "my" ? "အခမဲ့ · Login မလို" : "Free · Zero Login"}</span>
               </div>
               <div className="wop-trust-stat">
-                <strong>111,232</strong>
-                <span>{lang === "my" ? "Offline အဘိဓာန်" : "Offline EN↔MY Words"}</span>
+                <strong>957,710</strong>
+                <span>{lang === "my" ? "ဘာသာ ၅ မျိုး အဘိဓာန်" : "5-Lang Offline Dicts"}</span>
               </div>
               <div className="wop-trust-stat">
                 <strong>68,506</strong>

@@ -16,11 +16,11 @@
 
 When you visit the Website for the first time, Inkwell Studio displays a live **Offline Download Progress Screen (`0% → 100%`)** alongside an interactive guide explaining the Studio. Once all 5 offline packs reach **100%**, everything is stored inside your browser's **Service Worker Cache + IndexedDB** — you can turn off Wi-Fi / Mobile Data and continue writing completely offline:
 
-1. **Core Studio & Word/MD Editor** (Tiptap + CodeMirror, paginated A4/Book layout, 28 styles, 20 themes, lossless `.docx` / `.html` / `.md` / Print-to-PDF)
+1. **Core Studio & Word/MD Editor** (Tiptap + CodeMirror, paginated A4/Book layout, 28 styles, 20 themes, **all 10 real offline export formats**: `.docx`, `.pdf`, `.epub`, `.html`, `.odt`, `.rtf`, `.tex`, `.md`, `.txt`, `.xml`)
 2. **11 Myanmar Unicode & Math Fonts** (Pyidaungsu, Padauk, Noto Sans/Serif Myanmar, Myanmar3 + KaTeX)
 3. **14 Studio-Normalized Live Neko Voice Clips & Icons**
-4. **111,232-Entry Offline English ↔ Myanmar Dictionary** (Ornagai compressed web pack with IPA, Myanmar pronunciation & examples)
-5. **Myanmar 68,506-Word Spellchecker, Zawgyi Auto-Repair, English Paraphraser & Harper WASM Grammar Engine**
+4. **All 5 Offline Dictionaries (957,710 Entries!)** — Ornagai EN↔MY, Open English WordNet (+ Synonyms), Volubilis TH↔EN, CC-CEDICT ZH↔EN, and EDICT2 JA↔EN
+5. **Myanmar 68,506-Word Spellchecker, Zawgyi Auto-Repair, Offline Browser AI Assistant, 3-Engine WordNet Paraphraser, Harper WASM Grammar, Browser Read Aloud TTS & Local Version History**
 
 ---
 

@@ -537,13 +537,13 @@ const FEATURE_PILLARS: PillarDetail[] = [
     titleEn: "100% Offline Web App (PWA) & Adaptive Phone / iPad / Tablet / Windows / Mac Studio",
     titleMy: "100% Offline Web App (PWA) နှင့် ဖုန်း၊ iPad၊ Tablet၊ Windows Laptop နှင့် Desktop စနစ်",
     summaryEn:
-      "Hosted publicly on GitHub Pages (htetofficial.github.io/inkwell-studio) and Cloudflare Pages (inkwell-studio-7xh.pages.dev). First-time visitors get a live 0% → 100% byte-stream offline download console caching all 106 assets (111,232-word Ornagai EN↔MY web dictionary, 68,506-word Myanmar spellcheck, 11 fonts, Harper WASM grammar, 14 Neko voices) into Service Worker + IndexedDB. Automatically adapts File/Edit/Insert/View/Tools/Help menus to Bottom Sheets on phones, 44px touch bars on iPad/tablets, and Ctrl+S native bars on Windows laptops & desktops.",
+      "Hosted publicly on GitHub Pages (htetofficial.github.io/inkwell-studio) and Cloudflare Pages (inkwell-studio-7xh.pages.dev). First-time visitors get a live 0% → 100% byte-stream offline download console caching all 5 offline dictionaries (957,710 entries: EN↔MY, WordNet + Synonyms, Thai, Chinese, Japanese), 68,506-word Myanmar spellcheck, 11 fonts, Harper WASM grammar, 14 Neko voices, all 10 offline export formats (DOCX/PDF/EPUB3/ODT/RTF/HTML5/LaTeX/XML/MD/TXT), offline browser AI, Read Aloud TTS, and local version history into Service Worker + IndexedDB.",
     summaryMy:
-      "GitHub Pages နှင့် Cloudflare Pages နှစ်နေရာလုံးတွင် တင်ထားသော 100% Offline Web App (PWA) ဖြစ်ပါသည်။ ပထမအကြိမ်ဝင်ချိန် 0% → 100% ဒေါင်းလုဒ်မျက်နှာပြင်ဖြင့် ဖိုင် ၁၀၆ ခုလုံး (၁၁၁,၂၃၂ လုံး အဘိဓာန်၊ မြန်မာဖောင့် ၁၁ မျိုး၊ စာလုံးပေါင်းစစ်၊ Harper WASM၊ Neko ၁၄ သံ) ကို Browser Cache ထဲ သိမ်းပေးပြီး အင်တာနက်ပိတ်ထားလည်း သုံးနိုင်သည်။ ဖုန်းတွင် Bottom Sheet Menu၊ iPad/Tablet တွင် 44px Touch Bar၊ Windows Laptop/Desktop တွင် Ctrl Shortcut များအဖြစ် အလိုအလျောက် ပြောင်းလဲပေးသည်။",
+      "GitHub Pages နှင့် Cloudflare Pages နှစ်နေရာလုံးတွင် တင်ထားသော အပြည့်အစုံ 100% Offline Web App (PWA) ဖြစ်ပါသည်။ ဘာသာ ၅ မျိုး Offline အဘိဓာန် ၉၅၇,၇၁၀ လုံး (EN↔MY, WordNet + Synonyms, TH, ZH, JA)၊ Export Format ၁၀ မျိုးလုံး (DOCX, PDF, EPUB3, ODT, RTF, HTML5, LaTeX, XML, MD, TXT)၊ Offline Browser AI၊ Read Aloud အသံဖတ်စနစ်၊ Local Version History နှင့် ဖုန်း/iPad/Tablet/Windows/Mac Adaptive Menu Bar များ အပြည့်အစုံပါဝင်သည်။",
     highlights: [
-      "Live on GitHub Pages & Cloudflare Pages — 0% → 100% Offline Cache Gate + PWA Install",
-      "Phone Bottom-Sheet Menu · iPad/Tablet 44px Touch Bar · Windows Ctrl+S Smart Shortcuts",
-      "111,232-Entry Compressed Offline EN↔MY Dictionary + Local IndexedDB Storage",
+      "All 5 Offline Dictionaries (957,710 Entries) + WordNet Synonyms right inside Browser",
+      "All 10 Offline Export Formats (DOCX, PDF, EPUB3, ODT, RTF, HTML5, LaTeX, XML, MD, TXT)",
+      "Phone Bottom-Sheet Menu · iPad/Tablet 44px Touch Bar · Windows Ctrl+S File-Handle Save",
     ],
   },
 ];
