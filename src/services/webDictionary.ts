@@ -1,5 +1,6 @@
 /* Offline Browser Dictionary Engine — 111,232 Ornagai EN↔MY entries from cached TSV.gz */
 import type { DictEntryResult, DictPackInfo } from "../types/studio";
+import { withBase } from "./offlineWebPack";
 
 interface WebDictRow {
   headword: string;
@@ -10,7 +11,7 @@ interface WebDictRow {
   examples: string;
 }
 
-const ORNAGAI_WEB_URL = "/offline-data/ornagai-en-my.tsv.gz";
+const ORNAGAI_WEB_URL = withBase("offline-data/ornagai-en-my.tsv.gz");
 
 let cachedRows: WebDictRow[] | null = null;
 let loadingPromise: Promise<WebDictRow[]> | null = null;

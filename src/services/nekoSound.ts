@@ -131,7 +131,11 @@ export function playNekoSound(
   try {
     let audio = audioCache.get(clip.id);
     if (!audio) {
-      audio = new Audio(clip.file);
+      const base = (
+        (import.meta as unknown as { env?: { BASE_URL?: string } }).env?.BASE_URL || "/"
+      ).replace(/\/?$/, "/");
+      const resolvedUrl = `${base}${clip.file.replace(/^\/+/, "")}`;
+      audio = new Audio(resolvedUrl);
       audio.preload = "auto";
       audioCache.set(clip.id, audio);
     }

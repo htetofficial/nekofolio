@@ -3,6 +3,7 @@ import {
   downloadAndCacheOfflineBundle,
   formatBytes,
   getStoredOfflineReady,
+  withBase,
   type OfflineDownloadProgress,
   type OfflineGroupKey,
 } from "../services/offlineWebPack";
@@ -184,10 +185,10 @@ const COMPARE_ROWS = [
 ];
 
 const NEKO_PREVIEW_CLIPS = [
-  "/sounds/neko/neko-greet.mp3",
-  "/sounds/neko/neko-happy.mp3",
-  "/sounds/neko/neko-sweet.mp3",
-  "/sounds/neko/neko-celebrate.mp3",
+  withBase("sounds/neko/neko-greet.mp3"),
+  withBase("sounds/neko/neko-happy.mp3"),
+  withBase("sounds/neko/neko-sweet.mp3"),
+  withBase("sounds/neko/neko-celebrate.mp3"),
 ];
 
 function buildInitialProgress(): OfflineDownloadProgress {
@@ -398,7 +399,7 @@ export function WebOfflinePortal({
       <header className="wop-header">
         <div className="wop-brand">
           <img
-            src="/icons/icon-192.png"
+            src={withBase("icons/icon-192.png")}
             alt="Inkwell Studio"
             className="wop-brand-icon"
             width={36}
@@ -973,11 +974,17 @@ export function WebOfflinePortal({
             GitHub Public Repo
           </a>
           <span>·</span>
+          <a href="https://htetofficial.github.io/inkwell-studio/" target="_blank" rel="noreferrer">
+            GitHub Pages
+          </a>
+          <span>·</span>
+          <a href="https://inkwell-studio-7xh.pages.dev" target="_blank" rel="noreferrer">
+            Cloudflare Pages
+          </a>
+          <span>·</span>
           <a href={GITHUB_RELEASE_URL} target="_blank" rel="noreferrer">
             macOS Releases
           </a>
-          <span>·</span>
-          <span>Hosted on Cloudflare Pages</span>
         </div>
       </footer>
     </div>

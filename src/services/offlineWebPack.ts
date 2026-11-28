@@ -46,6 +46,14 @@ export interface OfflineDownloadProgress {
 const OFFLINE_READY_STORAGE_KEY = "inkwell_web_offline_ready_v1";
 const CACHE_PREFIX = "inkwell-studio-offline-";
 
+export const APP_BASE = (
+  ((import.meta as unknown as { env?: { BASE_URL?: string } }).env?.BASE_URL || "/")
+).replace(/\/?$/, "/");
+
+export function withBase(path: string): string {
+  return `${APP_BASE}${path.replace(/^\/+/, "")}`;
+}
+
 export interface OfflineReadyRecord {
   version: string;
   completedAt: number;
@@ -84,7 +92,7 @@ export async function registerOfflineServiceWorker(): Promise<ServiceWorkerRegis
     return null;
   }
   try {
-    const reg = await navigator.serviceWorker.register("/sw.js", { scope: "/" });
+    const reg = await navigator.serviceWorker.register(withBase("sw.js"), { scope: APP_BASE });
     await navigator.serviceWorker.ready.catch(() => undefined);
     return reg;
   } catch {
@@ -104,8 +112,9 @@ export function notifyServiceWorkerCache(cacheName: string): void {
 }
 
 export async function fetchOfflineManifest(): Promise<OfflinePackManifest | null> {
+  const manifestUrl = withBase("offline-manifest.json");
   try {
-    const res = await fetch("/offline-manifest.json", { cache: "no-cache" });
+    const res = await fetch(manifestUrl, { cache: "no-cache" });
     if (res.ok) {
       const data = (await res.json()) as OfflinePackManifest;
       if (data && Array.isArray(data.assets) && data.assets.length > 0) {
@@ -116,7 +125,7 @@ export async function fetchOfflineManifest(): Promise<OfflinePackManifest | null
     // Offline fallback: read from Cache API
     if (typeof caches !== "undefined") {
       try {
-        const cached = await caches.match("/offline-manifest.json");
+        const cached = await caches.match(manifestUrl);
         if (cached && cached.ok) {
           return (await cached.json()) as OfflinePackManifest;
         }
@@ -323,7 +332,7 @@ export async function downloadAndCacheOfflineBundle(
   // Also cache the manifest itself so future offline boots work cleanly
   try {
     await cache.put(
-      "/offline-manifest.json",
+      withBase("offline-manifest.json"),
       new Response(JSON.stringify(manifest), {
         headers: { "Content-Type": "application/json; charset=utf-8" },
       })
@@ -519,10 +528,10 @@ export async function downloadAndCacheOfflineBundle(
     });
     await Promise.all(workers);
 
-    // Ensure "/" and "/index.html" are both cached
-    const cachedHtml = await cache.match("/index.html");
+    // Ensure base route and index.html are both cached
+    const cachedHtml = await cache.match(withBase("index.html"));
     if (cachedHtml) {
-      await cache.put("/", cachedHtml.clone()).catch(() => undefined);
+      await cache.put(APP_BASE, cachedHtml.clone()).catch(() => undefined);
     }
 
     emit({

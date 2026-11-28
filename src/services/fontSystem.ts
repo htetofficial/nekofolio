@@ -354,14 +354,18 @@ export function toggleFavoriteFont(fontName: string): string[] {
   return next;
 }
 
+const FONT_BASE = `${(
+  (import.meta as unknown as { env?: { BASE_URL?: string } }).env?.BASE_URL || "/"
+).replace(/\/?$/, "/")}fonts/`;
+
 function builtInFontUrl(name: string): string {
   const lower = name.toLowerCase().replace(/"/g, "").trim();
-  if (lower === "pyidaungsu book") return `url("/fonts/Pyidaungsu-Book-Regular.ttf") format("truetype"), `;
-  if (lower.includes("pyidaungsu")) return `url("/fonts/Pyidaungsu-Regular.ttf") format("truetype"), `;
-  if (lower.includes("padauk")) return `url("/fonts/Padauk-Regular.ttf") format("truetype"), `;
-  if (lower.includes("noto sans myanmar")) return `url("/fonts/NotoSansMyanmar.ttf") format("truetype"), `;
-  if (lower.includes("noto serif myanmar")) return `url("/fonts/NotoSerifMyanmar-Regular.ttf") format("truetype"), `;
-  if (lower.includes("myanmar3")) return `url("/fonts/Myanmar3.ttf") format("truetype"), `;
+  if (lower === "pyidaungsu book") return `url("${FONT_BASE}Pyidaungsu-Book-Regular.ttf") format("truetype"), `;
+  if (lower.includes("pyidaungsu")) return `url("${FONT_BASE}Pyidaungsu-Regular.ttf") format("truetype"), `;
+  if (lower.includes("padauk")) return `url("${FONT_BASE}Padauk-Regular.ttf") format("truetype"), `;
+  if (lower.includes("noto sans myanmar")) return `url("${FONT_BASE}NotoSansMyanmar.ttf") format("truetype"), `;
+  if (lower.includes("noto serif myanmar")) return `url("${FONT_BASE}NotoSerifMyanmar-Regular.ttf") format("truetype"), `;
+  if (lower.includes("myanmar3")) return `url("${FONT_BASE}Myanmar3.ttf") format("truetype"), `;
   return "";
 }
 
@@ -424,7 +428,7 @@ export function buildMyanmarFontPairingCss(
   return `
 @font-face {
   font-family: "InkwellPairedMyanmar";
-  src: ${myUrl}local("${langs.myanmar}"), local("${langs.myanmar} Regular"), url("/fonts/Pyidaungsu-Regular.ttf") format("truetype"), local("Pyidaungsu"), local("Padauk");
+  src: ${myUrl}local("${langs.myanmar}"), local("${langs.myanmar} Regular"), url("${FONT_BASE}Pyidaungsu-Regular.ttf") format("truetype"), local("Pyidaungsu"), local("Padauk");
   unicode-range: U+1000-109F, U+A9E0-A9FF, U+AA60-AA7F, U+200C-200D, U+25CC;
 }
 @font-face {
@@ -439,17 +443,17 @@ export function buildMyanmarFontPairingCss(
 }
 @font-face {
   font-family: "InkwellUIMyanmarAuto";
-  src: ${uiMyUrl}local("${zones.ui}"), url("/fonts/Pyidaungsu-Regular.ttf") format("truetype");
+  src: ${uiMyUrl}local("${zones.ui}"), url("${FONT_BASE}Pyidaungsu-Regular.ttf") format("truetype");
   unicode-range: U+1000-109F, U+A9E0-A9FF, U+AA60-AA7F, U+200C-200D, U+25CC;
 }
 @font-face {
   font-family: "InkwellHeadingMyanmarAuto";
-  src: ${headingUrl}local("${zones.heading}"), url("/fonts/Pyidaungsu-Bold.ttf") format("truetype");
+  src: ${headingUrl}local("${zones.heading}"), url("${FONT_BASE}Pyidaungsu-Bold.ttf") format("truetype");
   unicode-range: U+1000-109F, U+A9E0-A9FF, U+AA60-AA7F, U+200C-200D, U+25CC;
 }
 @font-face {
   font-family: "InkwellCoverMyanmarAuto";
-  src: ${coverUrl}local("${zones.cover}"), url("/fonts/NotoSerifMyanmar-Bold.ttf") format("truetype"), url("/fonts/Pyidaungsu-Bold.ttf") format("truetype");
+  src: ${coverUrl}local("${zones.cover}"), url("${FONT_BASE}NotoSerifMyanmar-Bold.ttf") format("truetype"), url("${FONT_BASE}Pyidaungsu-Bold.ttf") format("truetype");
   unicode-range: U+1000-109F, U+A9E0-A9FF, U+AA60-AA7F, U+200C-200D, U+25CC;
 }
 

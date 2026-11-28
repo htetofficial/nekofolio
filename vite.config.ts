@@ -5,6 +5,8 @@ import path from "node:path";
 import crypto from "node:crypto";
 
 const host = process.env.TAURI_DEV_HOST;
+const rawBase = (process.env.VITE_BASE_PATH || "/").trim() || "/";
+const normalizedBase = rawBase === "/" ? "/" : `/${rawBase.replace(/^\/+|\/+$/g, "")}/`;
 
 function classifyOfflineAsset(relUrl: string): {
   group: "core" | "nlp" | "dictionary" | "fonts" | "neko";
@@ -12,20 +14,20 @@ function classifyOfflineAsset(relUrl: string): {
 } {
   const lower = relUrl.toLowerCase();
   const base = path.basename(relUrl);
-  if (lower.startsWith("/offline-data/")) {
+  if (lower.startsWith("offline-data/")) {
     return {
       group: "dictionary",
       label: `Offline Dictionary (${base})`,
     };
   }
-  if (lower.startsWith("/sounds/neko/") || lower.startsWith("/icons/")) {
+  if (lower.startsWith("sounds/neko/") || lower.startsWith("icons/")) {
     return {
       group: "neko",
-      label: lower.includes("/sounds/") ? `Neko Voice (${base})` : `App Icon (${base})`,
+      label: lower.includes("sounds/") ? `Neko Voice (${base})` : `App Icon (${base})`,
     };
   }
   if (
-    lower.startsWith("/fonts/") ||
+    lower.startsWith("fonts/") ||
     lower.endsWith(".ttf") ||
     lower.endsWith(".woff2") ||
     lower.endsWith(".woff")
@@ -55,13 +57,61 @@ function classifyOfflineAsset(relUrl: string): {
   };
 }
 
-function offlineManifestPlugin(): Plugin {
+function offlineManifestPlugin(baseUrl: string): Plugin {
   return {
     name: "inkwell-offline-manifest",
     apply: "build",
     closeBundle() {
       const distDir = path.resolve(process.cwd(), "dist");
       if (!fs.existsSync(distDir)) return;
+
+      // Rewrite manifest.webmanifest to align id/start_url/scope/icons with deployment base path
+      const webManifestPath = path.join(distDir, "manifest.webmanifest");
+      if (fs.existsSync(webManifestPath)) {
+        try {
+          const wm = JSON.parse(fs.readFileSync(webManifestPath, "utf-8"));
+          wm.id = baseUrl;
+          wm.start_url = baseUrl;
+          wm.scope = baseUrl;
+          if (Array.isArray(wm.icons)) {
+            wm.icons = wm.icons.map((ic: { src?: string }) => ({
+              ...ic,
+              src:
+                typeof ic.src === "string"
+                  ? `${baseUrl}${ic.src.replace(/^\/+/, "")}`
+                  : ic.src,
+            }));
+          }
+          fs.writeFileSync(webManifestPath, JSON.stringify(wm, null, 2) + "\n", "utf-8");
+        } catch {
+          // ignore
+        }
+      }
+
+      // When deployed under a subpath (e.g. GitHub Pages /inkwell-studio/), rewrite CSS /fonts/
+      // URLs and emit .nojekyll + 404.html SPA fallback
+      if (baseUrl !== "/") {
+        const assetsDir = path.join(distDir, "assets");
+        if (fs.existsSync(assetsDir)) {
+          for (const fname of fs.readdirSync(assetsDir)) {
+            if (fname.endsWith(".css")) {
+              const cssPath = path.join(assetsDir, fname);
+              const rawCss = fs.readFileSync(cssPath, "utf-8");
+              const patched = rawCss
+                .replace(/url\("\/fonts\//g, `url("${baseUrl}fonts/`)
+                .replace(/url\(\/fonts\//g, `url(${baseUrl}fonts/`);
+              if (patched !== rawCss) {
+                fs.writeFileSync(cssPath, patched, "utf-8");
+              }
+            }
+          }
+        }
+        fs.writeFileSync(path.join(distDir, ".nojekyll"), "", "utf-8");
+        const indexHtml = path.join(distDir, "index.html");
+        if (fs.existsSync(indexHtml)) {
+          fs.copyFileSync(indexHtml, path.join(distDir, "404.html"));
+        }
+      }
 
       const assets: {
         url: string;
@@ -79,6 +129,8 @@ function offlineManifestPlugin(): Plugin {
         for (const ent of entries) {
           if (
             ent.name === ".DS_Store" ||
+            ent.name === ".nojekyll" ||
+            ent.name === "404.html" ||
             ent.name === "sw.js" ||
             ent.name === "offline-manifest.json" ||
             ent.name === "_headers" ||
@@ -90,16 +142,17 @@ function offlineManifestPlugin(): Plugin {
           if (ent.isDirectory()) {
             walk(full);
           } else if (ent.isFile()) {
-            const rel = "/" + path.relative(distDir, full).split(path.sep).join("/");
+            const relClean = path.relative(distDir, full).split(path.sep).join("/");
+            const url = `${baseUrl}${relClean}`;
             const stat = fs.statSync(full);
-            const meta = classifyOfflineAsset(rel);
+            const meta = classifyOfflineAsset(relClean);
             assets.push({
-              url: rel,
+              url,
               bytes: stat.size,
               group: meta.group,
               label: meta.label,
             });
-            hash.update(`${rel}:${stat.size}\n`);
+            hash.update(`${url}:${stat.size}\n`);
           }
         }
       };
@@ -109,6 +162,7 @@ function offlineManifestPlugin(): Plugin {
       const versionHash = hash.digest("hex").slice(0, 8);
       const manifest = {
         version: `0.1.0-${versionHash}`,
+        basePath: baseUrl,
         builtAt: new Date().toISOString(),
         totalBytes,
         totalFiles: assets.length,
@@ -120,7 +174,7 @@ function offlineManifestPlugin(): Plugin {
         "utf-8"
       );
       console.log(
-        `[inkwell-offline-manifest] Generated offline-manifest.json (${assets.length} files, ${(
+        `[inkwell-offline-manifest] Generated offline-manifest.json (base=${baseUrl}, ${assets.length} files, ${(
           totalBytes /
           (1024 * 1024)
         ).toFixed(2)} MB, v=${manifest.version})`
@@ -130,7 +184,8 @@ function offlineManifestPlugin(): Plugin {
 }
 
 export default defineConfig({
-  plugins: [react(), offlineManifestPlugin()],
+  base: normalizedBase,
+  plugins: [react(), offlineManifestPlugin(normalizedBase)],
   clearScreen: false,
   build: {
     rollupOptions: {

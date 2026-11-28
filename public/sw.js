@@ -1,11 +1,14 @@
-/* Inkwell Studio — Offline-First PWA Service Worker */
+/* Inkwell Studio — Offline-First PWA Service Worker (Subpath & Root Compatible) */
+const BASE = new URL("./", self.location.href).pathname;
 const CACHE_PREFIX = "inkwell-studio-offline-";
 let activeCacheName = `${CACHE_PREFIX}current`;
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
     caches.open(activeCacheName).then((cache) =>
-      cache.addAll(["/", "/index.html", "/manifest.webmanifest"]).catch(() => undefined)
+      cache
+        .addAll([BASE, `${BASE}index.html`, `${BASE}manifest.webmanifest`])
+        .catch(() => undefined)
     )
   );
   self.skipWaiting();
@@ -56,10 +59,11 @@ self.addEventListener("fetch", (event) => {
   if (req.method !== "GET") return;
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
+  if (!url.pathname.startsWith(BASE)) return;
 
   // Always try network first for offline-manifest.json so updates are discovered when online,
   // with seamless offline fallback to the cached manifest.
-  if (url.pathname === "/offline-manifest.json") {
+  if (url.pathname === `${BASE}offline-manifest.json`) {
     event.respondWith(
       fetch(req)
         .then((res) => {
@@ -74,22 +78,21 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // Navigation requests (SPA): serve cached /index.html when offline, network-first when online
-  // unless already cached for instant offline boot.
+  // Navigation requests (SPA): serve cached index.html for instant offline boot
   if (req.mode === "navigate") {
     event.respondWith(
       (async () => {
+        const indexReq = new Request(`${BASE}index.html`);
         const cachedIndex =
-          (await matchAcrossInkwellCaches(new Request("/index.html"))) ||
-          (await matchAcrossInkwellCaches(new Request("/")));
+          (await matchAcrossInkwellCaches(indexReq)) ||
+          (await matchAcrossInkwellCaches(new Request(BASE)));
         if (cachedIndex) {
-          // Background refresh index.html if online
           fetch(req)
             .then((res) => {
               if (res && res.ok) {
                 caches
                   .open(activeCacheName)
-                  .then((c) => c.put(new Request("/index.html"), res.clone()))
+                  .then((c) => c.put(indexReq, res.clone()))
                   .catch(() => undefined);
               }
             })
@@ -102,7 +105,7 @@ self.addEventListener("fetch", (event) => {
             const clone = fresh.clone();
             caches
               .open(activeCacheName)
-              .then((c) => c.put(new Request("/index.html"), clone))
+              .then((c) => c.put(indexReq, clone))
               .catch(() => undefined);
           }
           return fresh;
