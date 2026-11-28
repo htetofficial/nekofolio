@@ -74,7 +74,7 @@ interface MenuBarProps {
   onToggleNekoSounds?: () => void;
   onToggleInlineGrammar?: () => void;
   onChangeDisplayMode?: (mode: DisplayLayoutModePref) => void;
-  onOpenPanel: (tab: "ai" | "paraphrase" | "grammar" | "citations" | "collab" | "tools") => void;
+  onOpenPanel: (tab: "format" | "ai" | "paraphrase" | "grammar" | "dictionary" | "citations" | "collab" | "tools") => void;
   onOpenSettings: () => void;
   onOpenTutorial?: () => void;
   onOpenShortcuts: () => void;
@@ -556,6 +556,12 @@ export function MenuBar({
       case "tools":
         return (
           <>
+            <button type="button" role="menuitem" onClick={() => run(() => onOpenPanel("format"))}>
+              <span className="m-left"><SlidersHorizontal size={14} /> Format &amp; Styles Inspector</span>
+            </button>
+            <button type="button" role="menuitem" onClick={() => run(() => onOpenPanel("dictionary"))}>
+              <span className="m-left"><BookMarked size={14} /> Offline Dictionary (111k EN↔MY)</span>
+            </button>
             {onToggleInlineGrammar && (
               <button type="button" role="menuitem" onClick={() => run(onToggleInlineGrammar)}>
                 <span className="m-left">
@@ -667,6 +673,36 @@ export function MenuBar({
               onKeyDown={handleDropdownKeyDown}
             >
               <div className="menubar-sheet-handle" aria-hidden="true" />
+              <div className="menubar-sheet-quickrow" aria-label="Quick Studio Actions">
+                <button type="button" onClick={() => run(onSaveDocx)}>
+                  💾 Save
+                </button>
+                <button type="button" onClick={() => run(() => onOpenPanel("format"))}>
+                  🎛 Format
+                </button>
+                <button type="button" onClick={() => run(() => onOpenPanel("dictionary"))}>
+                  📖 Dict
+                </button>
+                <button type="button" onClick={() => run(onOpenSettings)}>
+                  ⚙️ Settings
+                </button>
+                {onOpenShowcase && (
+                  <button type="button" onClick={() => run(onOpenShowcase)}>
+                    🌸 Guide
+                  </button>
+                )}
+                {!isTauriRuntime() && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setOpenMenu(null);
+                      window.dispatchEvent(new CustomEvent("inkwell:open-web-portal"));
+                    }}
+                  >
+                    🌐 Web
+                  </button>
+                )}
+              </div>
               <div className="menubar-sheet-head">
                 <div className="menubar-sheet-tabs" role="tablist" aria-label="Menu Categories">
                   {MENU_ORDER.map((key) => (

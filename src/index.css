@@ -16723,10 +16723,11 @@ select,
 .menubar.menubar-tablet-mode {
   display: inline-flex;
   align-items: center;
-  gap: 3px;
+  gap: 2px;
   overflow-x: auto;
   overflow-y: hidden;
-  max-width: min(56vw, 480px);
+  max-width: none;
+  flex-shrink: 0;
   scrollbar-width: none;
   -webkit-overflow-scrolling: touch;
   touch-action: pan-x;
@@ -16742,8 +16743,8 @@ select,
 
 .menubar.menubar-tablet-mode .menu-trigger {
   min-height: 36px;
-  padding: 6px 12px;
-  font-size: 13px;
+  padding: 6px 10px;
+  font-size: 12.5px;
   font-weight: 650;
   border-radius: 8px;
   white-space: nowrap;
@@ -16824,11 +16825,39 @@ select,
   gap: 6px;
 }
 
+/* Hide duplicate panel buttons on Tablet/<=1240px because Right Icon Rail already has all 8 panels!
+   This frees ~260px so File, Edit, Insert, View, Tools, Help ALL stay 100% visible without clipping! */
+[data-screen="tablet"] .top-panel-btn,
+[data-screen="compact"] .top-panel-btn {
+  display: none !important;
+}
+
+[data-screen="tablet"] .top-web-portal-btn .top-lbl-xs {
+  display: none;
+}
+
+@media (max-width: 1220px) {
+  .top-panel-btn {
+    display: none !important;
+  }
+}
+
+@media (max-width: 960px) {
+  [data-screen="tablet"] .top-theme-select,
+  [data-screen="tablet"] .top-btn-cute-guide .top-lbl-sm,
+  [data-screen="tablet"] .segmented .top-lbl-xs {
+    display: none !important;
+  }
+  [data-screen="tablet"] .menubar.menubar-tablet-mode {
+    max-width: min(58vw, 400px);
+  }
+}
+
 [data-screen="tablet"] .topbar .icon-btn,
 [data-screen="tablet"] .topbar .top-btn,
 [data-screen="tablet"] .topbar .segmented button {
   min-height: 36px;
-  min-width: 36px;
+  min-width: 34px;
 }
 
 [data-screen="tablet"] .word-ribbon-tabs button {
@@ -16846,14 +16875,25 @@ select,
   padding: 5px 12px;
 }
 
-/* Overlay Drawers on Tablet & Phone so Canvas Keeps Full Width */
+/* Prevent duplicate stacked floating pills on iPad/Tablet/Phone: use ONLY tablet-quick-bar */
+[data-touch="on"] .floating-dock,
+[data-screen="tablet"] .floating-dock,
+[data-screen="phone"] .floating-dock {
+  display: none !important;
+}
+
+[data-screen="tablet"] .tablet-quick-bar {
+  max-width: calc(100vw - 170px);
+}
+
+/* Overlay Drawers on Tablet & Phone — STRICTLY :not(.collapsed) so collapsed rail NEVER covers screen! */
 [data-overlay-drawers="on"] .workspace {
   position: relative;
 }
 
-[data-overlay-drawers="on"] .sidebar {
-  position: fixed;
-  top: 50px;
+[data-overlay-drawers="on"] .sidebar:not(.collapsed) {
+  position: fixed !important;
+  top: calc(50px + env(safe-area-inset-top, 0px));
   left: 0;
   bottom: 0;
   z-index: 900;
@@ -16861,15 +16901,13 @@ select,
   box-shadow: 16px 0 44px rgba(15, 23, 42, 0.28);
 }
 
-[data-overlay-drawers="on"] .ai-panel,
-[data-overlay-drawers="on"] .format-inspector-panel {
-  position: fixed;
-  top: 50px;
-  right: 0;
+[data-overlay-drawers="on"] .right-studio-wrap:not(.collapsed) .right-drawer-frame {
+  position: fixed !important;
+  top: calc(50px + env(safe-area-inset-top, 0px));
+  right: 40px;
   bottom: 0;
   z-index: 900;
-  width: min(360px, 92vw) !important;
-  max-width: 92vw;
+  width: min(340px, 86vw) !important;
   box-shadow: -16px 0 44px rgba(15, 23, 42, 0.28);
 }
 
@@ -16932,6 +16970,34 @@ select,
   border-radius: 999px;
   background: color-mix(in srgb, var(--text-muted) 40%, transparent);
   margin: 10px auto 6px;
+  flex-shrink: 0;
+}
+
+.menubar-sheet-quickrow {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding: 2px 12px 8px;
+  flex-shrink: 0;
+}
+
+.menubar-sheet-quickrow::-webkit-scrollbar {
+  display: none;
+}
+
+.menubar-sheet-quickrow button {
+  border: 1px solid var(--border);
+  background: color-mix(in srgb, var(--accent-soft) 55%, var(--bg-app));
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 700;
+  min-height: 34px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  white-space: nowrap;
+  cursor: pointer;
   flex-shrink: 0;
 }
 
@@ -17028,25 +17094,29 @@ select,
   .topbar {
     min-height: calc(48px + env(safe-area-inset-top));
     padding: env(safe-area-inset-top) 8px 4px;
-    gap: 5px;
-    overflow-x: auto;
-    overflow-y: hidden;
-    scrollbar-width: none;
-    -webkit-overflow-scrolling: touch;
-  }
-  .topbar::-webkit-scrollbar {
-    display: none;
+    gap: 4px;
+    justify-content: space-between;
+    overflow: visible;
   }
   .topbar-left,
   .topbar-right {
     flex-shrink: 0;
     gap: 4px;
   }
+  /* Keep Phone Topbar 100% unclipped: Home, Sidebar, Menu | Word/MD, Inspector, Publish */
   .topbar-center,
   .save-pill,
+  .top-web-portal-btn,
+  .top-mode-docx-btn,
+  .top-btn-cute-guide,
+  .top-settings-btn,
   .top-theme-select,
+  .top-lang-btn,
+  .top-mode-btn,
   .top-panel-btn,
-  .right-icon-rail {
+  .right-icon-rail,
+  .studio-left-sidebar.collapsed,
+  .page-ruler-host {
     display: none !important;
   }
   .topbar .icon-btn,
@@ -17055,8 +17125,15 @@ select,
     min-height: 36px;
     padding: 5px 8px;
   }
+  .topbar .top-btn-primary .top-lbl-sm {
+    display: none;
+  }
+  .right-studio-wrap:not(.collapsed) .right-drawer-frame {
+    right: 0 !important;
+    width: min(360px, 94vw) !important;
+  }
   .doc-tabs-bar {
-    min-height: 38px;
+    min-height: 36px;
     padding: 3px 6px;
   }
   .word-ribbon-tabs {
@@ -17071,57 +17148,100 @@ select,
     white-space: nowrap;
   }
   .editor-canvas {
-    padding: 10px 8px 92px !important;
+    padding: 10px 8px 110px !important;
   }
   .editor-canvas .paper-sheet,
+  .editor-canvas .paper-print-strict,
   .editor-canvas .a4-page-sheet,
   .editor-canvas .page-sheet {
     width: 100% !important;
     min-width: 0 !important;
     max-width: 100% !important;
+    min-height: auto !important;
     padding: 20px 16px !important;
     border-radius: 12px !important;
+    margin: 0 auto 16px !important;
+  }
+  .tablet-quick-bar {
+    display: inline-flex !important;
+    left: 8px !important;
+    right: 8px !important;
+    transform: none !important;
+    max-width: none !important;
+    bottom: calc(34px + env(safe-area-inset-bottom, 0px)) !important;
+    justify-content: flex-start;
+  }
+  .live-cat-dock {
+    bottom: calc(88px + env(safe-area-inset-bottom, 0px)) !important;
+    right: 8px !important;
+    transform: scale(0.72);
+    transform-origin: bottom right;
   }
   .word-statusbar {
     padding-bottom: env(safe-area-inset-bottom);
     height: auto;
-    min-height: 32px;
-  }
-  .floating-dock {
-    max-width: calc(100vw - 16px);
-    overflow-x: auto;
-    bottom: calc(36px + env(safe-area-inset-bottom));
+    min-height: 30px;
   }
 }
 
 [data-screen="phone"] .topbar {
   min-height: calc(48px + env(safe-area-inset-top));
   padding: env(safe-area-inset-top) 8px 4px;
-  gap: 5px;
-  overflow-x: auto;
-  overflow-y: hidden;
-  scrollbar-width: none;
+  gap: 4px;
+  justify-content: space-between;
+  overflow: visible;
 }
 
 [data-screen="phone"] .topbar-center,
 [data-screen="phone"] .save-pill,
+[data-screen="phone"] .top-web-portal-btn,
+[data-screen="phone"] .top-mode-docx-btn,
+[data-screen="phone"] .top-btn-cute-guide,
+[data-screen="phone"] .top-settings-btn,
 [data-screen="phone"] .top-theme-select,
+[data-screen="phone"] .top-lang-btn,
+[data-screen="phone"] .top-mode-btn,
 [data-screen="phone"] .top-panel-btn,
-[data-screen="phone"] .right-icon-rail {
+[data-screen="phone"] .right-icon-rail,
+[data-screen="phone"] .studio-left-sidebar.collapsed,
+[data-screen="phone"] .page-ruler-host {
   display: none !important;
 }
 
+[data-screen="phone"] .right-studio-wrap:not(.collapsed) .right-drawer-frame {
+  right: 0 !important;
+  width: min(360px, 94vw) !important;
+}
+
 [data-screen="phone"] .editor-canvas {
-  padding: 10px 8px 92px !important;
+  padding: 10px 8px 110px !important;
 }
 
 [data-screen="phone"] .editor-canvas .paper-sheet,
+[data-screen="phone"] .editor-canvas .paper-print-strict,
 [data-screen="phone"] .editor-canvas .a4-page-sheet,
 [data-screen="phone"] .editor-canvas .page-sheet {
   width: 100% !important;
   min-width: 0 !important;
   max-width: 100% !important;
+  min-height: auto !important;
   padding: 20px 16px !important;
+}
+
+[data-screen="phone"] .tablet-quick-bar {
+  display: inline-flex !important;
+  left: 8px !important;
+  right: 8px !important;
+  transform: none !important;
+  max-width: none !important;
+  bottom: calc(34px + env(safe-area-inset-bottom, 0px)) !important;
+}
+
+[data-screen="phone"] .live-cat-dock {
+  bottom: calc(88px + env(safe-area-inset-bottom, 0px)) !important;
+  right: 8px !important;
+  transform: scale(0.72);
+  transform-origin: bottom right;
 }
 
 

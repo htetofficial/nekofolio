@@ -848,7 +848,7 @@ export function App() {
     []
   );
   const handleOpenPanel = useCallback(
-    (tab: "ai" | "paraphrase" | "grammar" | "dictionary" | "citations" | "collab" | "tools") => {
+    (tab: "format" | "ai" | "paraphrase" | "grammar" | "dictionary" | "citations" | "collab" | "tools") => {
       setZenMode(false);
       setRightTab(tab);
     },
@@ -2091,7 +2091,7 @@ export function App() {
           {!isTauriRuntime() && (
             <button
               type="button"
-              className="top-btn"
+              className="top-btn top-web-portal-btn"
               onClick={() => window.dispatchEvent(new CustomEvent("inkwell:open-web-portal"))}
               title="Open Inkwell Studio Website & Offline Cache Status"
               style={{ fontWeight: 700 }}
@@ -2118,7 +2118,7 @@ export function App() {
             </button>
             <button
               type="button"
-              className={editorMode === "docx-render" ? "active" : ""}
+              className={`top-mode-docx-btn ${editorMode === "docx-render" ? "active" : ""}`}
               onClick={() => setEditorMode("docx-render")}
               title="High-Fidelity DOCX / WordCraft / ONLYOFFICE View"
             >
@@ -2221,7 +2221,7 @@ export function App() {
 
           <button
             type="button"
-            className="icon-btn"
+            className="icon-btn top-settings-btn"
             onClick={handleOpenSettings}
             title="Settings"
           >
