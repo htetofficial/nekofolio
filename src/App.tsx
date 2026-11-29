@@ -315,6 +315,72 @@ export function App() {
     setRightTab((prev) => (prev ? null : lastRightTabRef.current));
   }, [setRightTab]);
   const [zenMode, setZenMode] = useState(false);
+  const [zenTypewriter, setZenTypewriter] = useState(true);
+  const [zenSpotlight, setZenSpotlight] = useState(false);
+  const [zenTone, setZenTone] = useState<"cream" | "white" | "sepia" | "night">("cream");
+  const [zenTypingFade, setZenTypingFade] = useState(false);
+  const zenFadeTimerRef = useRef<number | null>(null);
+
+  const cleanUi = Boolean(settings.preferences?.cleanUi);
+  const toggleCleanUi = useCallback(() => {
+    setSettings((s) => ({
+      ...s,
+      preferences: {
+        ...(s.preferences ?? {}),
+        cleanUi: !Boolean(s.preferences?.cleanUi),
+      },
+    }));
+  }, []);
+
+  useEffect(() => {
+    document.documentElement.dataset.cleanUi = cleanUi ? "on" : "off";
+  }, [cleanUi]);
+
+  // Android / iPhone / iPad virtual keyboard awareness (prevents fixed bars from covering typing cursor!)
+  useEffect(() => {
+    const vv = window.visualViewport;
+    if (!vv) return;
+    const syncViewport = () => {
+      const kbOpen = window.innerHeight - vv.height > 140;
+      document.documentElement.dataset.keyboardOpen = kbOpen ? "on" : "off";
+      document.documentElement.style.setProperty("--vv-height", `${Math.round(vv.height)}px`);
+    };
+    syncViewport();
+    vv.addEventListener("resize", syncViewport);
+    return () => {
+      vv.removeEventListener("resize", syncViewport);
+    };
+  }, []);
+
+  useEffect(() => {
+    document.documentElement.dataset.zenMode = zenMode ? "on" : "off";
+    document.documentElement.dataset.zenTypewriter = zenMode && zenTypewriter ? "on" : "off";
+    document.documentElement.dataset.zenSpotlight = zenMode && zenSpotlight ? "on" : "off";
+    document.documentElement.dataset.zenTone = zenMode ? zenTone : "";
+    if (!zenMode) {
+      setZenTypingFade(false);
+      return;
+    }
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setZenMode(false);
+        return;
+      }
+      if (!e.metaKey && !e.ctrlKey && !e.altKey && e.key.length === 1) {
+        setZenTypingFade(true);
+        if (zenFadeTimerRef.current !== null) window.clearTimeout(zenFadeTimerRef.current);
+        zenFadeTimerRef.current = window.setTimeout(() => setZenTypingFade(false), 3200);
+      }
+    };
+    const onMove = () => setZenTypingFade(false);
+    window.addEventListener("keydown", onKey);
+    window.addEventListener("mousemove", onMove, { passive: true });
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      window.removeEventListener("mousemove", onMove);
+      if (zenFadeTimerRef.current !== null) window.clearTimeout(zenFadeTimerRef.current);
+    };
+  }, [zenMode, zenTypewriter, zenSpotlight, zenTone]);
   const [showExport, setShowExport] = useState(false);
   const [showSaveAs, setShowSaveAs] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
@@ -1802,6 +1868,8 @@ export function App() {
           onOpenSettings={() => setShowSettings(true)}
           onOpenAbout={() => setShowAbout(true)}
           onOpenShowcase={() => setShowShowcase(true)}
+          cleanUi={cleanUi}
+          onToggleCleanUi={toggleCleanUi}
           showCuteCats={settings.preferences?.showCuteCats !== false}
           onToggleCuteCats={() =>
             setSettings((s) => ({
@@ -1988,6 +2056,73 @@ export function App() {
           </button>
         </div>
       )}
+      {zenMode && (
+        <div
+          className={`nf-zen-hud ${zenTypingFade ? "is-faded" : ""}`}
+          role="toolbar"
+          aria-label="Zen Writing Sanctuary Controls"
+        >
+          <span className="nf-zen-title" title={activeDoc.title}>
+            🧘 {activeDoc.title || "Untitled"}
+          </span>
+          <span className="nf-zen-stat">{activeWords.toLocaleString()}w</span>
+          <span className="nf-zen-sep" />
+          <button
+            type="button"
+            className={`nf-zen-btn ${zenTypewriter ? "active" : ""}`}
+            onClick={() => setZenTypewriter((v) => !v)}
+            title="Keep typing line vertically centered (Typewriter Mode)"
+          >
+            Typewriter
+          </button>
+          <button
+            type="button"
+            className={`nf-zen-btn ${zenSpotlight ? "active" : ""}`}
+            onClick={() => setZenSpotlight((v) => !v)}
+            title="Dim surrounding paragraphs so active text stands out"
+          >
+            Focus
+          </button>
+          <div className="nf-zen-tones" role="group" aria-label="Zen Paper Tone">
+            {(
+              [
+                ["cream", "#fbf7ef", "Warm Cream"],
+                ["white", "#ffffff", "Crisp White"],
+                ["sepia", "#f3e8d2", "Book Sepia"],
+                ["night", "#111827", "Cozy Night"],
+              ] as const
+            ).map(([id, swatch, lbl]) => (
+              <button
+                key={id}
+                type="button"
+                className={`nf-zen-tone-dot ${zenTone === id ? "active" : ""}`}
+                style={{ background: swatch }}
+                onClick={() => setZenTone(id)}
+                title={lbl}
+                aria-label={lbl}
+              />
+            ))}
+          </div>
+          <button
+            type="button"
+            className="nf-zen-btn"
+            onClick={() => window.dispatchEvent(new CustomEvent("inkwell:toggle-dictate"))}
+            title="Live Voice Dictation (⌥⌘D)"
+          >
+            🎙️ Dictate
+          </button>
+          <button
+            type="button"
+            className="nf-zen-exit-btn"
+            onClick={() => setZenMode(false)}
+            title="Exit Zen Mode (Esc)"
+          >
+            ✕ Exit Zen
+          </button>
+        </div>
+      )}
+
+      {!zenMode && (
       <header className="topbar">
         <div className="topbar-left">
           <button
@@ -2026,6 +2161,7 @@ export function App() {
           </button>
           <MenuBar
             uiLanguage={settings.uiLanguage}
+            cleanUi={cleanUi}
             cuteMode={Boolean(settings.preferences?.cuteMode)}
             showCuteCats={settings.preferences?.showCuteCats !== false}
             nekoSoundsOn={settings.preferences?.nekoSoundsEnabled !== false}
@@ -2050,6 +2186,7 @@ export function App() {
             onToggleFloatingDock={() =>
               setSettings((s) => ({ ...s, showFloatingDock: !s.showFloatingDock }))
             }
+            onToggleCleanUi={toggleCleanUi}
             onToggleCuteMode={() =>
               setSettings((s) => {
                 const nextCute = !Boolean(s.preferences?.cuteMode);
@@ -2245,6 +2382,15 @@ export function App() {
 
           <button
             type="button"
+            className={`top-btn top-clean-ui-btn ${cleanUi ? "active" : ""}`}
+            onClick={toggleCleanUi}
+            title={cleanUi ? "Clean Minimal UI Active — Click for Full Studio UI" : "Switch to Clean Minimal UI"}
+          >
+            <span aria-hidden="true">✨</span> <span className="top-lbl-sm">{cleanUi ? "Clean ✓" : "Clean"}</span>
+          </button>
+
+          <button
+            type="button"
             className="top-btn top-btn-cute-guide"
             onClick={() => setShowShowcase(true)}
             title="🌸 Full Cute Guide About NekoFolio & Comparisons"
@@ -2361,6 +2507,7 @@ export function App() {
           </button>
         </div>
       </header>
+      )}
 
       {!zenMode && (
         <DocumentTabsBar
@@ -2892,7 +3039,7 @@ export function App() {
         )}
       </div>
 
-      {layout.viewMode !== "read" && settings.showFloatingDock && (
+      {!zenMode && !cleanUi && layout.viewMode !== "read" && settings.showFloatingDock && (
         <FloatingDock
           markdown={activeDoc.markdown}
           dailyGoal={settings.dailyGoal}

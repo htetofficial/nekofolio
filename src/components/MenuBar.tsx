@@ -53,6 +53,7 @@ import { isTauriRuntime } from "../services/bridge";
 
 interface MenuBarProps {
   uiLanguage?: UiLang;
+  cleanUi?: boolean;
   cuteMode?: boolean;
   showCuteCats?: boolean;
   nekoSoundsOn?: boolean;
@@ -71,6 +72,7 @@ interface MenuBarProps {
   onToggleZen: () => void;
   onToggleMode: () => void;
   onToggleFloatingDock?: () => void;
+  onToggleCleanUi?: () => void;
   onToggleCuteMode?: () => void;
   onToggleCuteCats?: () => void;
   onToggleNekoSounds?: () => void;
@@ -91,6 +93,7 @@ const MENU_ORDER: ActiveMenuKey[] = ["file", "edit", "insert", "view", "tools", 
 
 export function MenuBar({
   uiLanguage = "bilingual",
+  cleanUi = false,
   cuteMode = false,
   showCuteCats = true,
   nekoSoundsOn = true,
@@ -109,6 +112,7 @@ export function MenuBar({
   onToggleZen,
   onToggleMode,
   onToggleFloatingDock,
+  onToggleCleanUi,
   onToggleCuteMode,
   onToggleCuteCats,
   onToggleNekoSounds,
@@ -492,6 +496,13 @@ export function MenuBar({
             <button type="button" role="menuitem" onClick={() => run(onToggleZen)}>
               <span className="m-left"><Maximize2 size={14} /> Toggle Zen Focus Mode</span>
             </button>
+            {onToggleCleanUi && (
+              <button type="button" role="menuitem" onClick={() => run(onToggleCleanUi)}>
+                <span className="m-left">
+                  <Sparkles size={14} /> {cleanUi ? "✓ " : ""}Clean Minimal UI (StartScreen &amp; Editor)
+                </span>
+              </button>
+            )}
             {onToggleFloatingDock && (
               <button type="button" role="menuitem" onClick={() => run(onToggleFloatingDock)}>
                 <span className="m-left">
@@ -710,6 +721,23 @@ export function MenuBar({
                 <button type="button" onClick={() => run(onSaveDocx)}>
                   💾 Save
                 </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setOpenMenu(null);
+                    window.dispatchEvent(new CustomEvent("inkwell:toggle-dictate"));
+                  }}
+                >
+                  🎙️ Dictate
+                </button>
+                <button type="button" onClick={() => run(onToggleZen)}>
+                  🧘 Zen
+                </button>
+                {onToggleCleanUi && (
+                  <button type="button" onClick={() => run(onToggleCleanUi)}>
+                    ✨ {cleanUi ? "Clean ✓" : "Clean UI"}
+                  </button>
+                )}
                 <button type="button" onClick={() => run(() => onOpenPanel("format"))}>
                   🎛 Format
                 </button>

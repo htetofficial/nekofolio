@@ -12,6 +12,7 @@ import {
   DmgUpdateCheckerCard,
   SupportDonateCard,
 } from "./SupportAndUpdatePanels";
+import { WebDownloadHub } from "./WebDownloadHub";
 import { SUPPORT_MAILTO_URL } from "../services/updateChecker";
 
 export interface WebOfflinePortalProps {
@@ -736,6 +737,9 @@ export function WebOfflinePortal({
           </button>
           <button type="button" onClick={() => scrollTo("wop-compare")}>
             {lang === "my" ? "နှိုင်းယှဉ်ချက်" : "Compare"}
+          </button>
+          <button type="button" onClick={() => scrollTo("wop-downloads")}>
+            {lang === "my" ? "⬇ ဒေါင်းလုဒ်" : "⬇ Downloads"}
           </button>
           <button type="button" onClick={() => scrollTo("wop-faq")}>
             FAQ
@@ -1606,6 +1610,14 @@ export function WebOfflinePortal({
             ))}
           </div>
         </section>
+
+        {/* RICH WEB DOWNLOAD CENTER (APPS, 11 FONTS, 5 DICTS, TEMPLATES, NEKO VOICES) */}
+        <WebDownloadHub
+          lang={lang}
+          canInstallPwa={canInstallWebApp}
+          onInstallPwa={() => void handleInstallWebApp()}
+          githubReleaseUrl={GITHUB_RELEASE_URL}
+        />
 
         {/* MACOS .dmg VERSION UPDATE CHECKER + SUPPORT & DONATE (EMAIL INQUIRY) */}
         <section

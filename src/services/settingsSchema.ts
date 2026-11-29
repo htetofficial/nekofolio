@@ -123,6 +123,7 @@ export const SETTINGS_CATEGORIES: SettingCategoryDef[] = [
           { value: "high-contrast", label: "High Contrast (WCAG AAA)" },
         ],
       },
+      { key: "cleanUi", label: "Clean Minimal UI Mode ✨ (StartScreen & Editor)", description: "Switch to a calm, ultra-clean minimalist interface on both StartScreen and Editor (hides extra badges, mascots & visual clutter).", type: "toggle", defaultValue: false, recommended: true },
       { key: "cuteMode", label: "Cute & Feminine Aesthetic Mode 🎀", description: "Soft pastel pill details, delicate sparkles & playful bouncy micro-animations.", type: "toggle", defaultValue: false, recommended: true },
       { key: "showCuteCats", label: "Animated Live Cute Cats 🐱", description: "Show adorable animated desk & welcome screen kittens (click to pet, or hide anytime).", type: "toggle", defaultValue: true, recommended: true },
       { key: "nekoSoundsEnabled", label: "Neko Cute Sound Effects 🐱🔊", description: "Play gentle Nyaa~ cat voices when petting NekoFolio Kitty, reaching writing goals, saving, or inserting stickers (silent in Zen Mode).", type: "toggle", defaultValue: true, recommended: true },

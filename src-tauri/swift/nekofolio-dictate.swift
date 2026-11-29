@@ -57,8 +57,9 @@ final class NativeDictator {
     private var recognizer: SFSpeechRecognizer?
     private var request: SFSpeechAudioBufferRecognitionRequest?
     private var task: SFSpeechRecognitionTask?
-    private var lastPartialText = ""
-    private var lastCommittedLength = 0
+    private var taskGeneration: Int = 0
+    private var committedSegmentCount: Int = 0
+    private var pendingDeltaText: String = ""
     private var lastLevelEmit = Date.distantPast
     private var silenceTimer: DispatchSourceTimer?
     private var rolloverTimer: DispatchSourceTimer?
@@ -202,17 +203,48 @@ final class NativeDictator {
 
         let onDevice = preferOffline && rec.supportsOnDeviceRecognition
         emit(["type": "ready", "locale": localeId, "onDevice": onDevice])
-        startRecognitionTask()
+        queue.async {
+            self.startRecognitionTask()
+        }
+    }
+
+    private func extractDelta(from transcription: SFTranscription) -> (delta: String, totalSegments: Int) {
+        let segs = transcription.segments
+        if segs.isEmpty {
+            let fallback = transcription.formattedString.trimmingCharacters(in: .whitespacesAndNewlines)
+            return (fallback, fallback.isEmpty ? 0 : 1)
+        }
+        if committedSegmentCount <= 0 {
+            return (transcription.formattedString.trimmingCharacters(in: .whitespacesAndNewlines), segs.count)
+        }
+        if segs.count <= committedSegmentCount {
+            return ("", segs.count)
+        }
+        let tail = segs[committedSegmentCount...].map { $0.substring }
+        let joiner = (localeId.hasPrefix("zh") || localeId.hasPrefix("ja") || localeId.hasPrefix("th")) ? "" : " "
+        let joined = tail.joined(separator: joiner).trimmingCharacters(in: .whitespacesAndNewlines)
+        return (joined, segs.count)
     }
 
     private func startRecognitionTask() {
         guard let rec = recognizer, !isStopping else { return }
-        task?.cancel()
+
+        // Bump generation BEFORE retiring old task so any async "Recognition request was canceled"
+        // callback from the superseded task is 100% ignored!
+        taskGeneration += 1
+        let myGen = taskGeneration
+
+        let oldTask = task
+        let oldReq = request
         task = nil
-        request?.endAudio()
         request = nil
-        lastPartialText = ""
-        lastCommittedLength = 0
+        oldReq?.endAudio()
+        oldTask?.cancel()
+
+        silenceTimer?.cancel()
+        silenceTimer = nil
+        committedSegmentCount = 0
+        pendingDeltaText = ""
 
         let req = SFSpeechAudioBufferRecognitionRequest()
         req.shouldReportPartialResults = true
@@ -224,45 +256,62 @@ final class NativeDictator {
         }
         self.request = req
 
-        scheduleRolloverTimer()
+        scheduleRolloverTimer(forGen: myGen)
 
         task = rec.recognitionTask(with: req) { [weak self] result, error in
             guard let self = self else { return }
             self.queue.async {
+                guard myGen == self.taskGeneration, !self.isStopping else { return }
+
                 if let res = result {
-                    let full = res.bestTranscription.formattedString
-                    if full.count >= self.lastCommittedLength {
-                        let startIdx = full.index(full.startIndex, offsetBy: self.lastCommittedLength)
-                        let delta = String(full[startIdx...]).trimmingCharacters(in: .whitespacesAndNewlines)
-                        if !delta.isEmpty {
-                            self.lastPartialText = delta
-                            emit(["type": "partial", "text": delta])
-                            self.resetSilenceCommitTimer()
-                        }
+                    let extracted = self.extractDelta(from: res.bestTranscription)
+                    if !extracted.delta.isEmpty {
+                        self.pendingDeltaText = extracted.delta
+                        emit(["type": "partial", "text": extracted.delta])
+                        self.resetSilenceCommitTimer(forGen: myGen, totalSegments: extracted.totalSegments)
                     }
                     if res.isFinal {
-                        self.flushPendingFinal()
-                        if !self.isStopping {
+                        self.commitPending(newSegmentCount: extracted.totalSegments)
+                        if !self.isStopping && myGen == self.taskGeneration {
                             self.startRecognitionTask()
                         }
+                        return
                     }
                 }
 
                 if let err = error {
                     let ns = err as NSError
-                    // Ignore expected cancellation when rolling over or stopping
-                    if self.isStopping || ns.code == 216 || ns.code == 203 || ns.code == 1110 {
-                        if !self.isStopping && ns.code == 1110 {
-                            // No speech detected yet — restart cleanly
-                            self.startRecognitionTask()
+                    let desc = err.localizedDescription.lowercased()
+                    // Silently absorb all expected cancellation / silence / session-reset errors
+                    let isBenign =
+                        ns.code == 203 ||
+                        ns.code == 209 ||
+                        ns.code == 216 ||
+                        ns.code == 301 ||
+                        ns.code == 1110 ||
+                        desc.contains("cancel") ||
+                        desc.contains("no speech") ||
+                        desc.contains("retry")
+
+                    self.commitPending(newSegmentCount: self.committedSegmentCount)
+
+                    if isBenign {
+                        if !self.isStopping && myGen == self.taskGeneration {
+                            self.queue.asyncAfter(deadline: .now() + 0.15) {
+                                if !self.isStopping && myGen == self.taskGeneration {
+                                    self.startRecognitionTask()
+                                }
+                            }
                         }
                         return
                     }
-                    self.flushPendingFinal()
+
                     emit(["type": "error", "code": "recognition_error", "message": err.localizedDescription])
-                    if !self.isStopping {
-                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
-                            self.startRecognitionTask()
+                    if !self.isStopping && myGen == self.taskGeneration {
+                        self.queue.asyncAfter(deadline: .now() + 0.8) {
+                            if !self.isStopping && myGen == self.taskGeneration {
+                                self.startRecognitionTask()
+                            }
                         }
                     }
                 }
@@ -270,40 +319,42 @@ final class NativeDictator {
         }
     }
 
-    private func resetSilenceCommitTimer() {
+    // Commits phrase on pause WITHOUT canceling/restarting SFSpeechRecognitionTask!
+    private func resetSilenceCommitTimer(forGen gen: Int, totalSegments: Int) {
         silenceTimer?.cancel()
         let timer = DispatchSource.makeTimerSource(queue: queue)
-        timer.schedule(deadline: .now() + 1.55)
+        timer.schedule(deadline: .now() + 1.35)
         timer.setEventHandler { [weak self] in
-            guard let self = self, !self.isStopping else { return }
-            self.flushPendingFinal()
-            self.startRecognitionTask()
+            guard let self = self, !self.isStopping, gen == self.taskGeneration else { return }
+            self.commitPending(newSegmentCount: totalSegments)
         }
         timer.resume()
         silenceTimer = timer
     }
 
-    private func scheduleRolloverTimer() {
+    private func scheduleRolloverTimer(forGen gen: Int) {
         rolloverTimer?.cancel()
         let timer = DispatchSource.makeTimerSource(queue: queue)
-        timer.schedule(deadline: .now() + 50.0)
+        timer.schedule(deadline: .now() + 48.0)
         timer.setEventHandler { [weak self] in
-            guard let self = self, !self.isStopping else { return }
-            self.flushPendingFinal()
+            guard let self = self, !self.isStopping, gen == self.taskGeneration else { return }
+            self.commitPending(newSegmentCount: self.committedSegmentCount)
             self.startRecognitionTask()
         }
         timer.resume()
         rolloverTimer = timer
     }
 
-    private func flushPendingFinal() {
+    private func commitPending(newSegmentCount: Int) {
         silenceTimer?.cancel()
         silenceTimer = nil
-        let pending = lastPartialText.trimmingCharacters(in: .whitespacesAndNewlines)
+        let pending = pendingDeltaText.trimmingCharacters(in: .whitespacesAndNewlines)
         if !pending.isEmpty {
             emit(["type": "final", "text": pending])
-            lastCommittedLength += pending.count
-            lastPartialText = ""
+            pendingDeltaText = ""
+            if newSegmentCount > committedSegmentCount {
+                committedSegmentCount = newSegmentCount
+            }
         }
     }
 
@@ -311,9 +362,10 @@ final class NativeDictator {
         queue.async {
             if self.isStopping { return }
             self.isStopping = true
+            self.taskGeneration += 1
             self.silenceTimer?.cancel()
             self.rolloverTimer?.cancel()
-            self.flushPendingFinal()
+            self.commitPending(newSegmentCount: self.committedSegmentCount)
             self.request?.endAudio()
             self.task?.cancel()
             self.audioEngine.inputNode.removeTap(onBus: 0)

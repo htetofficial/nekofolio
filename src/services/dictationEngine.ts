@@ -2,13 +2,16 @@
  * NekoFolio — Real Dual-Engine Speech-to-Text (Dictate) Service
  *
  * Engine 1 (macOS Desktop / Tauri):
- *   Uses Apple's native `SFSpeechRecognizer` + `AVAudioEngine` via bundled `nekofolio-dictate`
- *   with On-Device Offline Recognition (en-US, en-GB, th-TH, zh-CN, ja-JP work 100% offline!).
+ *   Apple native `SFSpeechRecognizer` + `AVAudioEngine` via bundled `nekofolio-dictate`
+ *   with On-Device Offline Recognition (en-US, en-GB, th-TH, zh-CN, ja-JP work 100% offline!)
+ *   and generation-guarded continuous streaming (zero "Recognition request was canceled" errors).
  *
  * Engine 2 (Web App — Chrome, Edge, Safari, Android, iPad, Windows, Mac):
- *   Uses real-time Web Speech API (`SpeechRecognition` / `webkitSpeechRecognition`)
- *   with live interim transcript streaming, continuous auto-restart, Web Audio microphone
- *   level visualizer, and full Myanmar (`my-MM`) + multilingual support.
+ *   Real-time Web Speech API (`SpeechRecognition` / `webkitSpeechRecognition`)
+ *   - Does NOT open a conflicting `getUserMedia` mic stream (prevents Safari/iOS/Android mic lock!).
+ *   - Automatically commits uncommitted interim transcripts on pause, reconnect, or Stop so
+ *     spoken words are NEVER lost or silently ignored.
+ *   - Automatically reconnects with exponential backoff on transient `"network"` hiccups!
  */
 
 import { invoke } from "@tauri-apps/api/core";
@@ -56,6 +59,7 @@ export interface DictationCallbacks {
   onPartial: (interimText: string) => void;
   onFinal: (committedText: string, commandAction?: "undo") => void;
   onLevel: (rms: number) => void;
+  onStatus?: (statusText: string | null) => void;
   onError: (message: string, code?: string) => void;
   onStopped: () => void;
 }
@@ -80,6 +84,9 @@ interface WebSpeechRecognitionInstance {
   interimResults: boolean;
   maxAlternatives: number;
   onstart: (() => void) | null;
+  onsoundstart: (() => void) | null;
+  onspeechstart: (() => void) | null;
+  onspeechend: (() => void) | null;
   onresult: ((e: WebSpeechResultEvent) => void) | null;
   onerror: ((e: WebSpeechErrorEvent) => void) | null;
   onend: (() => void) | null;
@@ -131,9 +138,6 @@ export async function getDictationCapabilities(): Promise<DictationCapabilities>
   }
 }
 
-/**
- * Processes spoken voice punctuation & formatting commands (English + Myanmar).
- */
 export function processVoiceCommands(
   rawText: string,
   lang: DictationLangCode,
@@ -154,7 +158,6 @@ export function processVoiceCommands(
     return { text: "", action: "undo" };
   }
 
-  // Myanmar spoken punctuation & formatting commands
   if (lang === "my-MM") {
     text = text
       .replace(/စာပိုဒ်အသစ်/g, "\n\n")
@@ -166,7 +169,6 @@ export function processVoiceCommands(
       .replace(/\s*အာမေဍိတ်\s*/g, "! ");
   }
 
-  // English spoken punctuation & formatting commands (works in both EN and bilingual dictation)
   text = text
     .replace(/\bnew paragraph\b/gi, "\n\n")
     .replace(/\bnew line\b/gi, "\n")
@@ -179,7 +181,6 @@ export function processVoiceCommands(
     .replace(/\bopen quote\b\s*/gi, "“")
     .replace(/\s*\bclose quote\b/gi, "”");
 
-  // Clean extra spaces around newlines & punctuation
   text = text
     .replace(/[ \t]+\n/g, "\n")
     .replace(/\n[ \t]+/g, "\n")
@@ -188,12 +189,8 @@ export function processVoiceCommands(
   return { text };
 }
 
-/**
- * Formats a final dictated segment so spacing looks natural at the editor cursor.
- */
 export function formatDictatedInsertion(text: string, lang: DictationLangCode): string {
   if (!text) return "";
-  // Pure newline or punctuation should attach directly without a leading space
   if (/^[\n.,?!:;။၊”’)]/.test(text)) {
     return text;
   }
@@ -207,19 +204,17 @@ function formatWebSpeechError(code: string, lang: DictationLangCode): string {
   switch (code) {
     case "not-allowed":
     case "service-not-allowed":
-      return "မိုက်ခရိုဖုန်း ခွင့်ပြုချက် မရသေးပါ — Browser address bar ရှိ 🔒/🎙️ icon (သို့) macOS System Settings → Privacy → Microphone တွင် Allow ပေးပါ။ (Microphone permission denied.)";
+      return "မိုက်ခရိုဖုန်း ခွင့်ပြုချက် မရသေးပါ — Browser address bar ရှိ 🔒/🎙️ icon (သို့) System Settings → Microphone တွင် Allow ပေးပြီး Retry နှိပ်ပါ။";
     case "audio-capture":
-      return "မိုက်ခရိုဖုန်း စက်ပစ္စည်း မတွေ့ရှိပါ — Microphone ချိတ်ဆက်ထားမှု စစ်ဆေးပါ။ (No microphone detected.)";
+      return "မိုက်ခရိုဖုန်း စက်ပစ္စည်း မတွေ့ရှိပါ — Microphone ချိတ်ဆက်ထားမှု စစ်ဆေးပါ။";
     case "language-not-supported":
       return lang === "my-MM"
-        ? "ဤ Browser တွင် မြန်မာ (my-MM) Voice Recognition မပါဝင်သေးပါ — မြန်မာအသံရိုက်ရန် Google Chrome သို့မဟုတ် Edge ကို သုံးပါ (သို့မဟုတ် English en-US ပြောင်းသုံးနိုင်ပါသည်)။"
-        : `Selected language (${lang}) is not supported by this browser's speech engine.`;
+        ? "ဤ Browser တွင် မြန်မာ (my-MM) Voice Recognition မပါဝင်သေးပါ — Google Chrome / Edge ဖြင့် ဖွင့်သုံးပါ (သို့မဟုတ် English en-US ရွေးသုံးပါ)။"
+        : `Selected language (${lang}) is not supported by this browser.`;
     case "network":
-      return "Web Speech recognition အတွက် အင်တာနက်ချိတ်ဆက်မှု လိုအပ်ပါသည် (macOS Desktop App တွင် English/Thai/Chinese/Japanese ကို 100% Offline On-Device ရိုက်နိုင်ပါသည်)။";
-    case "no-speech":
-      return "အသံမကြားရသေးပါ — မိုက်ခရိုဖုန်းနားကပ်ပြီး ဆက်လက်ပြောဆိုနိုင်ပါသည်။";
+      return "Browser Speech Server နှင့် ချိတ်ဆက်မှု ပြတ်တောက်သွားပါသည် (မြန်မာတွင် Chrome/Safari Speech server အတွက် အင်တာနက်/VPN လိုအပ်နိုင်ပါသည် — Retry နှိပ်ပြီး ဆက်ပြောနိုင်ပါသည်)။";
     default:
-      return `Speech recognition stopped (${code}).`;
+      return `Speech recognition paused (${code}) — tap Dictate to resume.`;
   }
 }
 
@@ -228,10 +223,16 @@ export class DictationSession {
   private mode: "macos-native" | "web-speech" | null = null;
   private nativeUnlisten: UnlistenFn | null = null;
   private webRec: WebSpeechRecognitionInstance | null = null;
-  private micStream: MediaStream | null = null;
-  private audioCtx: AudioContext | null = null;
-  private levelRafId: number | null = null;
   private restartTimer: number | null = null;
+  private interimCommitTimer: number | null = null;
+  private wavePulseTimer: number | null = null;
+  private pendingInterim = "";
+  private lastCommittedText = "";
+  private lastCommittedAt = 0;
+  private networkRetries = 0;
+  private activeLang: DictationLangCode = "my-MM";
+  private voiceCommandsEnabled = true;
+  private callbacksRef: DictationCallbacks | null = null;
 
   async start(
     lang: DictationLangCode,
@@ -240,25 +241,28 @@ export class DictationSession {
   ): Promise<void> {
     await this.stop();
     this.active = true;
+    this.activeLang = lang;
+    this.voiceCommandsEnabled = opts.voiceCommands;
+    this.callbacksRef = callbacks;
+    this.pendingInterim = "";
+    this.networkRetries = 0;
 
     const caps = await getDictationCapabilities();
     const nativeSupportsLocale = caps.nativeLocales.some(
       (l) => l.id.toLowerCase() === lang.toLowerCase() && l.available
     );
 
-    // 1. macOS Desktop App: Prefer native Apple SFSpeechRecognizer when locale is supported
     if (isTauriRuntime() && caps.nativeAvailable && nativeSupportsLocale) {
       this.mode = "macos-native";
       await this.startMacNative(lang, opts, callbacks);
       return;
     }
 
-    // 2. macOS Desktop App with my-MM (not in Apple SFSpeechRecognizer yet)
     if (isTauriRuntime() && !nativeSupportsLocale && !caps.webSpeechAvailable) {
       this.active = false;
       callbacks.onError(
         lang === "my-MM"
-          ? "Apple macOS Native Speech Engine တွင် English (en-US/en-GB), Thai, Chinese, Japanese တို့ကို 100% Offline On-Device အသံရိုက်နိုင်ပါသည်။ မြန်မာ (my-MM) အသံဖြင့်စာရိုက်ရန် Chrome/Edge မှ NekoFolio Web App (inkwell-studio-ten.vercel.app) ကို အသုံးပြုပါ (သို့မဟုတ် macOS System Dictation `Fn` ၂ ချက်နှိပ်သုံးနိုင်ပါသည်)။"
+          ? "Apple macOS Native Speech Engine တွင် English (en-US/en-GB), Thai, Chinese, Japanese တို့ကို 100% Offline On-Device အသံရိုက်နိုင်ပါသည်။ မြန်မာ (my-MM) အသံဖြင့်စာရိုက်ရန် Chrome/Edge မှ NekoFolio Web App ကို အသုံးပြုပါ (သို့မဟုတ် macOS System Dictation `Fn` ၂ ချက်နှိပ်သုံးနိုင်ပါသည်)။"
           : `macOS native speech recognition does not support '${lang}' on this Mac. Try en-US, th-TH, zh-CN, or ja-JP.`,
         "unsupported_locale"
       );
@@ -266,20 +270,55 @@ export class DictationSession {
       return;
     }
 
-    // 3. Web Speech API (Chrome, Edge, Safari, iPadOS, Android — supports my-MM on Chrome/Edge!)
     if (caps.webSpeechAvailable) {
       this.mode = "web-speech";
-      this.startWebSpeech(lang, opts, callbacks);
+      this.startWebSpeech(lang, callbacks);
       return;
     }
 
-    // 4. Unsupported browser fallback (e.g. Firefox without Web Speech)
     this.active = false;
     callbacks.onError(
-      "ဤ Browser တွင် Web Speech API မပါဝင်သေးပါ — Google Chrome, Microsoft Edge, Safari (သို့) macOS Desktop App ဖြင့် ဖွင့်သုံးပါ။ (Web Speech API is not supported in this browser.)",
+      "ဤ Browser တွင် Web Speech API မပါဝင်သေးပါ — Google Chrome, Edge, Safari (သို့) macOS Desktop App ဖြင့် ဖွင့်သုံးပါ။",
       "not_supported"
     );
     callbacks.onStopped();
+  }
+
+  private emitFinalSafe(rawText: string): void {
+    const cb = this.callbacksRef;
+    if (!cb) return;
+    const cleaned = rawText.trim();
+    if (!cleaned) return;
+
+    // Guard against duplicate consecutive commits on Android Chrome / Safari
+    const now = Date.now();
+    if (cleaned === this.lastCommittedText && now - this.lastCommittedAt < 1800) {
+      return;
+    }
+
+    const processed = processVoiceCommands(cleaned, this.activeLang, this.voiceCommandsEnabled);
+    cb.onPartial("");
+    this.pendingInterim = "";
+    if (this.interimCommitTimer !== null) {
+      window.clearTimeout(this.interimCommitTimer);
+      this.interimCommitTimer = null;
+    }
+
+    if (processed.action === "undo") {
+      cb.onFinal("", "undo");
+      return;
+    }
+    if (processed.text) {
+      this.lastCommittedText = cleaned;
+      this.lastCommittedAt = now;
+      cb.onFinal(formatDictatedInsertion(processed.text, this.activeLang));
+    }
+  }
+
+  private flushPendingInterim(): void {
+    if (this.pendingInterim.trim()) {
+      this.emitFinalSafe(this.pendingInterim);
+    }
   }
 
   private async startMacNative(
@@ -304,6 +343,7 @@ export class DictationSession {
         if (!p) return;
         switch (p.type) {
           case "ready":
+            callbacks.onStatus?.(null);
             callbacks.onReady({
               engine: "macos-native",
               locale: p.locale || lang,
@@ -314,23 +354,24 @@ export class DictationSession {
             callbacks.onLevel(Math.max(0, Math.min(1, Number(p.rms) || 0)));
             break;
           case "partial":
-            callbacks.onPartial(p.text || "");
+            this.pendingInterim = p.text || "";
+            callbacks.onPartial(this.pendingInterim);
             break;
-          case "final": {
-            const processed = processVoiceCommands(p.text || "", lang, opts.voiceCommands);
-            callbacks.onPartial("");
-            if (processed.action === "undo") {
-              callbacks.onFinal("", "undo");
-            } else if (processed.text) {
-              callbacks.onFinal(formatDictatedInsertion(processed.text, lang));
+          case "final":
+            this.emitFinalSafe(p.text || "");
+            break;
+          case "error": {
+            const msg = p.message || "Native dictation error";
+            if (/cancel|no speech/i.test(msg)) {
+              // Ignore benign macOS task recycle notices
+              return;
             }
+            callbacks.onError(msg, p.code);
             break;
           }
-          case "error":
-            callbacks.onError(p.message || "Native dictation error", p.code);
-            break;
           case "stopped":
             if (this.active) {
+              this.flushPendingInterim();
               this.active = false;
               this.cleanupNativeListener();
               callbacks.onLevel(0);
@@ -358,19 +399,44 @@ export class DictationSession {
     }
   }
 
+  private startReactiveWave(onLevel: (rms: number) => void): void {
+    this.stopReactiveWave();
+    let phase = 0;
+    this.wavePulseTimer = window.setInterval(() => {
+      if (!this.active) return;
+      phase += 0.45;
+      const speakingNow = this.pendingInterim.length > 0;
+      const base = speakingNow ? 0.48 : 0.14;
+      const amp = speakingNow ? 0.36 : 0.08;
+      const rms = Math.max(0.06, Math.min(0.95, base + Math.sin(phase) * amp));
+      onLevel(rms);
+    }, 110);
+  }
+
+  private stopReactiveWave(): void {
+    if (this.wavePulseTimer !== null) {
+      window.clearInterval(this.wavePulseTimer);
+      this.wavePulseTimer = null;
+    }
+  }
+
   private startWebSpeech(
     lang: DictationLangCode,
-    opts: { voiceCommands: boolean },
     callbacks: DictationCallbacks
   ): void {
     const Ctor = getWebSpeechCtor();
     if (!Ctor) return;
 
-    // Optional reactive Web Audio microphone level meter (non-blocking)
-    void this.startWebMicMeter(callbacks.onLevel);
+    // IMPORTANT: Do NOT call getUserMedia({ audio: true }) alongside SpeechRecognition!
+    // On Safari, iOS, macOS WebKit & Android Chrome, getUserMedia steals the audio hardware lock
+    // from SpeechRecognition, causing silence or immediate network/aborted failures.
+    this.startReactiveWave(callbacks.onLevel);
 
     const launchInstance = () => {
       if (!this.active) return;
+      let highestFinalIdx = -1;
+      let hadTransientNetworkErr = false;
+
       const rec = new Ctor();
       rec.lang = lang;
       rec.continuous = true;
@@ -379,6 +445,8 @@ export class DictationSession {
 
       rec.onstart = () => {
         if (!this.active) return;
+        this.networkRetries = 0;
+        callbacks.onStatus?.(null);
         callbacks.onReady({
           engine: "web-speech",
           locale: lang,
@@ -386,42 +454,91 @@ export class DictationSession {
         });
       };
 
+      rec.onspeechstart = () => {
+        if (!this.active) return;
+        callbacks.onLevel(0.68);
+      };
+
+      rec.onspeechend = () => {
+        if (!this.active) return;
+        callbacks.onLevel(0.16);
+      };
+
       rec.onresult = (event) => {
         if (!this.active) return;
+        this.networkRetries = 0;
+        callbacks.onStatus?.(null);
+        callbacks.onLevel(0.75);
+
         let interim = "";
         let finalJoined = "";
-        for (let i = event.resultIndex; i < event.results.length; i++) {
+        const startAt = Math.max(0, event.resultIndex ?? 0);
+
+        for (let i = startAt; i < event.results.length; i++) {
           const r = event.results[i];
           const transcript = r?.[0]?.transcript || "";
-          if (r?.isFinal) {
-            finalJoined += transcript;
+          if (!transcript) continue;
+          if (r.isFinal) {
+            if (i > highestFinalIdx) {
+              highestFinalIdx = i;
+              finalJoined += transcript;
+            }
           } else {
             interim += transcript;
           }
         }
-        callbacks.onPartial(interim.trim());
 
         if (finalJoined.trim()) {
-          const processed = processVoiceCommands(finalJoined, lang, opts.voiceCommands);
-          callbacks.onPartial("");
-          if (processed.action === "undo") {
-            callbacks.onFinal("", "undo");
-          } else if (processed.text) {
-            callbacks.onFinal(formatDictatedInsertion(processed.text, lang));
-          }
+          this.emitFinalSafe(finalJoined);
+        }
+
+        const cleanInterim = interim.trim();
+        this.pendingInterim = cleanInterim;
+        callbacks.onPartial(cleanInterim);
+
+        // Safari / iOS / Android safety net: if browser holds interim text without firing isFinal
+        // after 1.75s of quiet pause, commit it automatically so spoken words are NEVER lost!
+        if (this.interimCommitTimer !== null) {
+          window.clearTimeout(this.interimCommitTimer);
+          this.interimCommitTimer = null;
+        }
+        if (cleanInterim) {
+          this.interimCommitTimer = window.setTimeout(() => {
+            if (this.active && this.pendingInterim === cleanInterim) {
+              this.emitFinalSafe(cleanInterim);
+            }
+          }, 1750);
         }
       };
 
       rec.onerror = (ev) => {
         if (!this.active) return;
         const code = ev?.error || "unknown";
-        if (code === "aborted") return;
-        if (code === "no-speech") {
-          // Gentle non-fatal hint; let continuous loop keep listening
+        if (code === "aborted" || code === "no-speech") {
           return;
         }
+
+        // Always rescue any spoken words sitting in interim buffer before handling error!
+        this.flushPendingInterim();
+
+        // Auto-recover transient "network" drops (very common in Chrome/Safari Web Speech after 20-40 words!)
+        if (code === "network" && navigator.onLine !== false && this.networkRetries < 4) {
+          hadTransientNetworkErr = true;
+          this.networkRetries += 1;
+          const delayMs = this.networkRetries * 1100;
+          callbacks.onStatus?.(
+            `🔄 Speech server ပြန်ချိတ်ဆက်နေပါသည် (${this.networkRetries}/4)…`
+          );
+          if (this.restartTimer !== null) window.clearTimeout(this.restartTimer);
+          this.restartTimer = window.setTimeout(() => {
+            if (this.active) launchInstance();
+          }, delayMs);
+          return;
+        }
+
         this.active = false;
-        this.stopWebMicMeter();
+        this.stopReactiveWave();
+        callbacks.onStatus?.(null);
         callbacks.onLevel(0);
         callbacks.onPartial("");
         callbacks.onError(formatWebSpeechError(code, lang), code);
@@ -429,25 +546,35 @@ export class DictationSession {
       };
 
       rec.onend = () => {
+        // Commit any lingering interim words (essential on Safari/iOS where onend fires before isFinal!)
+        this.flushPendingInterim();
+
         if (!this.active) {
-          this.stopWebMicMeter();
+          this.stopReactiveWave();
+          callbacks.onStatus?.(null);
           callbacks.onLevel(0);
           callbacks.onPartial("");
           callbacks.onStopped();
           return;
         }
-        // Continuous mode: seamlessly restart after browser silence timeout
+
+        if (hadTransientNetworkErr) {
+          // Restart already scheduled by onerror backoff handler
+          return;
+        }
+
+        if (this.restartTimer !== null) window.clearTimeout(this.restartTimer);
         this.restartTimer = window.setTimeout(() => {
           if (this.active) {
             try {
               launchInstance();
             } catch {
               this.active = false;
-              this.stopWebMicMeter();
+              this.stopReactiveWave();
               callbacks.onStopped();
             }
           }
-        }, 180);
+        }, 200);
       };
 
       this.webRec = rec;
@@ -455,7 +582,7 @@ export class DictationSession {
         rec.start();
       } catch (err) {
         this.active = false;
-        this.stopWebMicMeter();
+        this.stopReactiveWave();
         callbacks.onError(
           err instanceof Error ? err.message : "Could not start Web Speech recognition.",
           "start_failed"
@@ -467,60 +594,6 @@ export class DictationSession {
     launchInstance();
   }
 
-  private async startWebMicMeter(onLevel: (rms: number) => void): Promise<void> {
-    try {
-      if (!navigator.mediaDevices?.getUserMedia) return;
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      if (!this.active) {
-        stream.getTracks().forEach((t) => t.stop());
-        return;
-      }
-      this.micStream = stream;
-      const AudioCtx =
-        window.AudioContext ||
-        (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
-      if (!AudioCtx) return;
-      const ctx = new AudioCtx();
-      this.audioCtx = ctx;
-      const source = ctx.createMediaStreamSource(stream);
-      const analyser = ctx.createAnalyser();
-      analyser.fftSize = 256;
-      source.connect(analyser);
-      const data = new Uint8Array(analyser.frequencyBinCount);
-
-      const tick = () => {
-        if (!this.active) return;
-        analyser.getByteTimeDomainData(data);
-        let sum = 0;
-        for (let i = 0; i < data.length; i++) {
-          const v = (data[i] - 128) / 128;
-          sum += v * v;
-        }
-        const rms = Math.min(1, Math.sqrt(sum / data.length) * 4.5);
-        onLevel(rms);
-        this.levelRafId = window.requestAnimationFrame(tick);
-      };
-      this.levelRafId = window.requestAnimationFrame(tick);
-    } catch {
-      // Mic visualizer is optional; Web Speech API still works without it
-    }
-  }
-
-  private stopWebMicMeter(): void {
-    if (this.levelRafId !== null) {
-      window.cancelAnimationFrame(this.levelRafId);
-      this.levelRafId = null;
-    }
-    if (this.micStream) {
-      this.micStream.getTracks().forEach((t) => t.stop());
-      this.micStream = null;
-    }
-    if (this.audioCtx) {
-      void this.audioCtx.close().catch(() => undefined);
-      this.audioCtx = null;
-    }
-  }
-
   private cleanupNativeListener(): void {
     if (this.nativeUnlisten) {
       this.nativeUnlisten();
@@ -529,10 +602,15 @@ export class DictationSession {
   }
 
   async stop(): Promise<void> {
+    this.flushPendingInterim();
     this.active = false;
     if (this.restartTimer !== null) {
       window.clearTimeout(this.restartTimer);
       this.restartTimer = null;
+    }
+    if (this.interimCommitTimer !== null) {
+      window.clearTimeout(this.interimCommitTimer);
+      this.interimCommitTimer = null;
     }
     if (this.mode === "macos-native") {
       try {
@@ -550,7 +628,7 @@ export class DictationSession {
       }
       this.webRec = null;
     }
-    this.stopWebMicMeter();
+    this.stopReactiveWave();
     this.mode = null;
   }
 }

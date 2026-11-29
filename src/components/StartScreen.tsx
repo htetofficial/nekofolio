@@ -42,6 +42,7 @@ import {
   Loader2,
   Sun,
   Moon,
+  Menu as MenuIcon,
 } from "lucide-react";
 import { markdownToHtml } from "../services/markdown";
 import {
@@ -152,6 +153,8 @@ interface StartScreenProps {
   onOpenSettings: () => void;
   onOpenAbout: () => void;
   onOpenShowcase?: () => void;
+  cleanUi?: boolean;
+  onToggleCleanUi?: () => void;
   showCuteCats?: boolean;
   onToggleCuteCats?: () => void;
 }
@@ -404,11 +407,14 @@ export const StartScreen = memo(function StartScreen({
   onOpenSettings,
   onOpenAbout,
   onOpenShowcase,
+  cleanUi = false,
+  onToggleCleanUi,
   showCuteCats = true,
   onToggleCuteCats,
 }: StartScreenProps) {
   const s = getUiStrings(uiLanguage);
   const [section, setSection] = useState<DashboardSection>("home");
+  const [mobileRailOpen, setMobileRailOpen] = useState(false);
   const [search, setSearch] = useState("");
   const [sortBy, setSortBy] = useState<"updated" | "title" | "words">("updated");
   const [filterCat, setFilterCat] = useState<"all" | DocCategory>("all");
@@ -720,12 +726,32 @@ export const StartScreen = memo(function StartScreen({
       onDragLeave={() => setDragHover(false)}
       onDrop={(e) => void handleDropOnDashboard(e)}
     >
-      <aside className="backstage-rail">
+      {mobileRailOpen && (
+        <div
+          className="backstage-rail-backdrop"
+          onClick={() => setMobileRailOpen(false)}
+          aria-hidden="true"
+        />
+      )}
+      <aside className={`backstage-rail ${mobileRailOpen ? "open" : ""}`}>
         <div className="rail-head">
           <div className="rail-brand" onClick={handleSecretBrandTap} style={{ cursor: "pointer" }}>
             <Sparkles size={16} />
             <span>NekoFolio</span>
-            <span className="nf-alpha-pill" title="Early Alpha Preview — Work in Progress">ALPHA</span>
+            {!cleanUi && (
+              <span className="nf-alpha-pill" title="Early Alpha Preview — Work in Progress">ALPHA</span>
+            )}
+            <button
+              type="button"
+              className="backstage-rail-close-btn"
+              onClick={(e) => {
+                e.stopPropagation();
+                setMobileRailOpen(false);
+              }}
+              aria-label="Close sidebar menu"
+            >
+              <X size={15} />
+            </button>
           </div>
 
           <button
@@ -838,6 +864,26 @@ export const StartScreen = memo(function StartScreen({
             <Heart size={15} />{" "}
             {uiLanguage === "my" ? "💝 Support / ငွေအလှူခံ" : "💝 Support & Donate"}
           </button>
+          {onToggleCleanUi && (
+            <button
+              type="button"
+              className={`rail-item ${cleanUi ? "active" : ""}`}
+              onClick={() => {
+                onToggleCleanUi();
+                setMobileRailOpen(false);
+              }}
+              title="Toggle Clean Minimal UI Mode"
+            >
+              <Sparkles size={15} />{" "}
+              {cleanUi
+                ? uiLanguage === "my"
+                  ? "✨ Clean UI (ဖွင့်ထား)"
+                  : "✨ Clean UI (On)"
+                : uiLanguage === "my"
+                ? "✨ Clean UI ပြောင်းမည်"
+                : "✨ Clean UI Mode"}
+            </button>
+          )}
           <button type="button" className="rail-item" onClick={onOpenSettings}>
             <Settings size={15} /> {s.settings}
           </button>
@@ -878,17 +924,25 @@ export const StartScreen = memo(function StartScreen({
 
         <div className="dash-top">
           <div className="dash-greeting-row">
-            {showCuteCats ? (
+            <button
+              type="button"
+              className="backstage-mobile-menu-btn"
+              onClick={() => setMobileRailOpen((v) => !v)}
+              aria-label="Open Dashboard Menu"
+            >
+              <MenuIcon size={17} />
+            </button>
+            {!cleanUi && showCuteCats ? (
               <WelcomeHeroCat
                 visible={showCuteCats}
                 themeAccent={themeAccent}
                 onHide={onToggleCuteCats}
               />
-            ) : (
+            ) : !cleanUi ? (
               <div className="dash-cute-badge" aria-hidden="true" title="Cozy NekoFolio Desk">
                 🌸
               </div>
-            )}
+            ) : null}
             <div>
               <h1 className="backstage-greeting">{getGreeting(uiLanguage)}</h1>
               <div className="dash-sub">
@@ -925,7 +979,24 @@ export const StartScreen = memo(function StartScreen({
           </div>
 
           <div className="dash-quick-actions">
-            {onChangeTheme && (
+            {onToggleCleanUi && (
+              <button
+                type="button"
+                className={`secondary-btn dash-clean-toggle-btn ${cleanUi ? "active" : ""}`}
+                onClick={onToggleCleanUi}
+                title="Switch between Clean Minimal UI and Full Cozy Studio UI"
+              >
+                <Sparkles size={13} />{" "}
+                {cleanUi
+                  ? uiLanguage === "my"
+                    ? "Clean UI ✓"
+                    : "Clean UI ✓"
+                  : uiLanguage === "my"
+                  ? "Clean UI"
+                  : "Clean UI"}
+              </button>
+            )}
+            {!cleanUi && onChangeTheme && (
               <div className="theme-quick-strip" title="Full-App Theme & Light/Dark Mode">
                 {(
                   [

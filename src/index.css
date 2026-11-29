@@ -18112,3 +18112,382 @@ select,
     margin-left: 0;
   }
 }
+
+/* ============================================================================
+   UPGRADED ZEN WRITING SANCTUARY (FULL CANVAS + AUTO-FADE HUD + SPOTLIGHT)
+   ============================================================================ */
+.nf-zen-hud {
+  position: fixed;
+  top: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 980;
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  max-width: min(94vw, 760px);
+  padding: 7px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: color-mix(in srgb, var(--bg-surface) 92%, transparent);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  box-shadow: 0 12px 32px rgba(15, 23, 42, 0.14);
+  font-size: 12px;
+  color: var(--text);
+  transition: opacity 0.45s ease, transform 0.25s ease;
+}
+
+.nf-zen-hud.is-faded {
+  opacity: 0.16;
+  transform: translateX(-50%) translateY(-4px);
+}
+
+.nf-zen-hud:hover,
+.nf-zen-hud:focus-within {
+  opacity: 1 !important;
+  transform: translateX(-50%) translateY(0) !important;
+}
+
+.nf-zen-title {
+  font-weight: 800;
+  max-width: 170px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.nf-zen-stat {
+  color: var(--text-muted);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.nf-zen-sep {
+  width: 1px;
+  height: 15px;
+  background: var(--border);
+}
+
+.nf-zen-btn {
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.nf-zen-btn.active {
+  background: var(--accent-soft);
+  color: var(--accent);
+  border-color: var(--accent);
+}
+
+.nf-zen-tones {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.nf-zen-tone-dot {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  border: 1.5px solid var(--border);
+  cursor: pointer;
+  padding: 0;
+}
+
+.nf-zen-tone-dot.active {
+  box-shadow: 0 0 0 2px var(--bg-surface), 0 0 0 4px var(--accent);
+}
+
+.nf-zen-exit-btn {
+  padding: 5px 11px;
+  border-radius: 999px;
+  border: none;
+  background: var(--accent);
+  color: #ffffff;
+  font-size: 11.5px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+[data-zen-mode="on"] .workspace.zen {
+  height: 100dvh;
+  padding-top: 42px;
+}
+
+[data-zen-mode="on"] .word-ribbon,
+[data-zen-mode="on"] .ruler-bar,
+[data-zen-mode="on"] .status-bar,
+[data-zen-mode="on"] .live-cat-dock,
+[data-zen-mode="on"] .tablet-quick-bar {
+  display: none !important;
+}
+
+[data-zen-mode="on"][data-zen-tone="cream"] .editor-scroll {
+  background: radial-gradient(circle at top, #f7f0e4 0%, #ede4d3 100%) !important;
+}
+[data-zen-mode="on"][data-zen-tone="cream"] .paper-page-sheet,
+[data-zen-mode="on"][data-zen-tone="cream"] .ProseMirror {
+  background: #fbf7ef !important;
+  color: #292524 !important;
+}
+
+[data-zen-mode="on"][data-zen-tone="sepia"] .editor-scroll {
+  background: radial-gradient(circle at top, #eadcc2 0%, #dfd0b2 100%) !important;
+}
+[data-zen-mode="on"][data-zen-tone="sepia"] .paper-page-sheet,
+[data-zen-mode="on"][data-zen-tone="sepia"] .ProseMirror {
+  background: #f5ebd6 !important;
+  color: #3b2f20 !important;
+}
+
+[data-zen-mode="on"][data-zen-tone="night"] .editor-scroll {
+  background: radial-gradient(circle at top, #0f172a 0%, #020617 100%) !important;
+}
+[data-zen-mode="on"][data-zen-tone="night"] .paper-page-sheet,
+[data-zen-mode="on"][data-zen-tone="night"] .ProseMirror {
+  background: #111827 !important;
+  color: #e5e7eb !important;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.55) !important;
+}
+
+[data-zen-mode="on"][data-zen-spotlight="on"] .ProseMirror > * {
+  opacity: 0.34;
+  transition: opacity 0.2s ease;
+}
+
+[data-zen-mode="on"][data-zen-spotlight="on"] .ProseMirror > *:hover,
+[data-zen-mode="on"][data-zen-spotlight="on"] .ProseMirror > *:focus-within,
+[data-zen-mode="on"][data-zen-spotlight="on"] .ProseMirror > .has-focus {
+  opacity: 1;
+}
+
+/* ============================================================================
+   CLEAN MINIMAL UI MODE (STARTSCREEN + MAIN EDITOR)
+   ============================================================================ */
+.top-clean-ui-btn.active,
+.dash-clean-toggle-btn.active {
+  background: var(--accent-soft) !important;
+  color: var(--accent) !important;
+  border-color: var(--accent) !important;
+  font-weight: 800;
+}
+
+[data-clean-ui="on"] .global-pride-strip,
+[data-clean-ui="on"] .nf-alpha-notice-strip,
+[data-clean-ui="on"] .nf-dash-alpha-pill,
+[data-clean-ui="on"] .dash-pride-mini-badge,
+[data-clean-ui="on"] .dash-inline-guide-pill,
+[data-clean-ui="on"] .dash-drop-strip,
+[data-clean-ui="on"] .nf-dash-support-grid,
+[data-clean-ui="on"] .live-cat-dock,
+[data-clean-ui="on"] .top-btn-cute-guide,
+[data-clean-ui="on"] .top-theme-select,
+[data-clean-ui="on"] .rail-showcase-cute,
+[data-clean-ui="on"] .rail-donate-cute {
+  display: none !important;
+}
+
+[data-clean-ui="on"] .backstage-rail {
+  background: var(--bg-surface) !important;
+  color: var(--text) !important;
+  border-right: 1px solid var(--border);
+  box-shadow: none !important;
+}
+
+[data-clean-ui="on"] .backstage-rail .rail-item {
+  color: var(--text-muted);
+}
+
+[data-clean-ui="on"] .backstage-rail .rail-item:hover,
+[data-clean-ui="on"] .backstage-rail .rail-item.active {
+  background: var(--accent-soft);
+  color: var(--accent);
+  box-shadow: none;
+}
+
+[data-clean-ui="on"] .backstage-rail .rail-sep {
+  background: var(--border);
+}
+
+[data-clean-ui="on"] .backstage-main {
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 28px 34px 48px;
+}
+
+[data-clean-ui="on"] .topbar {
+  box-shadow: none !important;
+  border-bottom: 1px solid var(--border);
+}
+
+[data-clean-ui="on"] .paper-page-sheet {
+  box-shadow: 0 2px 14px rgba(15, 23, 42, 0.06) !important;
+}
+
+/* ============================================================================
+   PERFORMANCE CONTAINMENT & ANDROID / PHONE / TABLET / WINDOWS UI POLISH
+   ============================================================================ */
+.paper-page-sheet,
+.backstage-main,
+.sidebar-scroll {
+  contain: layout style;
+}
+
+.backstage-mobile-menu-btn,
+.backstage-rail-close-btn {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--bg-surface);
+  color: var(--text);
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.backstage-rail-close-btn {
+  margin-left: auto;
+  background: rgba(255, 255, 255, 0.16);
+  border-color: rgba(255, 255, 255, 0.25);
+  color: inherit;
+  width: 30px;
+  height: 30px;
+}
+
+.backstage-rail-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 940;
+  background: rgba(15, 23, 42, 0.42);
+}
+
+/* Phone & Narrow Android/iOS StartScreen Drawer (Zero Squeezed Content!) */
+@media (max-width: 820px) {
+  .backstage-mobile-menu-btn,
+  .backstage-rail-close-btn {
+    display: inline-flex;
+  }
+
+  .backstage-rail {
+    position: fixed;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    z-index: 950;
+    width: min(82vw, 280px);
+    min-width: 0;
+    transform: translateX(-105%);
+    transition: transform 0.22s ease;
+  }
+
+  .backstage-rail.open {
+    transform: translateX(0);
+  }
+
+  .backstage-main {
+    width: 100%;
+    padding: 14px 14px 40px !important;
+  }
+
+  .dash-top {
+    flex-direction: column;
+    align-items: stretch !important;
+    gap: 10px;
+  }
+
+  .dash-quick-actions {
+    flex-wrap: wrap;
+    justify-content: flex-start;
+  }
+}
+
+/* Android Touch Ergonomics + Smooth GPU Scrolling */
+[data-host-os="android"] {
+  --font-sans: "InkwellUIMyanmarAuto", "Roboto", "Noto Sans Myanmar", "Pyidaungsu", "Padauk", sans-serif;
+  overscroll-behavior: contain;
+}
+
+[data-host-os="android"] button,
+[data-host-os="android"] select,
+[data-screen="phone"] .rail-item,
+[data-screen="tablet"] .rail-item {
+  min-height: 40px;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Soft Virtual Keyboard Open (Android & iOS Phones/Tablets): keep typing area clear! */
+[data-keyboard-open="on"] .app-shell {
+  height: var(--vv-height, 100dvh);
+}
+
+[data-keyboard-open="on"] .status-bar,
+[data-keyboard-open="on"] .live-cat-dock,
+[data-keyboard-open="on"] .floating-dock {
+  display: none !important;
+}
+
+[data-keyboard-open="on"] .nf-dictate-bar {
+  bottom: 10px;
+}
+
+/* Phone Editor Readability & Zero Horizontal Overflow */
+[data-screen="phone"] .editor-scroll {
+  padding: 10px 8px 96px !important;
+  overflow-x: hidden;
+}
+
+[data-screen="phone"] .paper-page-sheet {
+  width: 100% !important;
+  max-width: 100% !important;
+  min-height: 60dvh !important;
+  padding: 18px 14px !important;
+  border-radius: 12px !important;
+}
+
+[data-screen="phone"] .nf-zen-hud {
+  padding: 6px 10px;
+  gap: 5px;
+  font-size: 11px;
+}
+
+[data-screen="phone"] .nf-zen-title {
+  display: none;
+}
+
+/* Tablet / iPad Touch Comfort */
+[data-screen="tablet"] .word-ribbon {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+[data-screen="tablet"] .paper-page-sheet {
+  max-width: min(94vw, 820px);
+}
+
+/* Windows Laptop & Desktop Crisp Fluent Polish */
+[data-host-os="windows"] * {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(100, 116, 139, 0.4) transparent;
+}
+
+[data-host-os="windows"] .topbar,
+[data-host-os="windows"] .word-ribbon {
+  border-bottom-width: 1px;
+}
+
+[data-host-os="windows"][data-screen="laptop"] .ribbon-pill-btn {
+  padding: 4px 8px;
+  font-size: 11.5px;
+}

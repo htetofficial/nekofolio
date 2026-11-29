@@ -56,6 +56,7 @@ export function DictationBar({
   } | null>(null);
   const [caps, setCaps] = useState<DictationCapabilities | null>(null);
   const [interim, setInterim] = useState("");
+  const [statusNote, setStatusNote] = useState<string | null>(null);
   const [level, setLevel] = useState(0);
   const [voiceCommands, setVoiceCommands] = useState(true);
   const [showCommandsHelp, setShowCommandsHelp] = useState(false);
@@ -112,6 +113,7 @@ export function DictationBar({
     await sessionRef.current?.stop();
     setListening(false);
     setConnecting(false);
+    setStatusNote(null);
     setLevel(0);
     setInterim("");
   };
@@ -121,6 +123,7 @@ export function DictationBar({
       sessionRef.current = new DictationSession();
     }
     setError(null);
+    setStatusNote(null);
     setInterim("");
     setConnecting(true);
     setElapsedSec(0);
@@ -133,6 +136,7 @@ export function DictationBar({
         onReady: (info) => {
           setConnecting(false);
           setListening(true);
+          setStatusNote(null);
           setEngineInfo({ engine: info.engine, onDevice: info.onDevice });
         },
         onPartial: (text) => {
@@ -152,15 +156,20 @@ export function DictationBar({
         onLevel: (rms) => {
           setLevel(rms);
         },
+        onStatus: (note) => {
+          setStatusNote(note);
+        },
         onError: (msg, code) => {
           setConnecting(false);
           setListening(false);
+          setStatusNote(null);
           setLevel(0);
           setError({ msg, code });
         },
         onStopped: () => {
           setConnecting(false);
           setListening(false);
+          setStatusNote(null);
           setLevel(0);
           setInterim("");
         },
@@ -380,23 +389,42 @@ export function DictationBar({
         </div>
       )}
 
+      {/* Reconnecting / Status Pill */}
+      {statusNote && (
+        <div className="nf-dictate-interim-strip" role="status" aria-live="polite">
+          <span className="nf-dictate-interim-text">{statusNote}</span>
+        </div>
+      )}
+
       {/* Helpful Bilingual Error Banner */}
       {error && (
         <div className="nf-dictate-error-box" role="alert">
           <span>⚠️ {error.msg}</span>
-          {error.code === "unsupported_locale" && lang === "my-MM" && isTauriRuntime() && (
+          <div style={{ display: "inline-flex", gap: 6, flexWrap: "wrap" }}>
             <button
               type="button"
               className="nf-dictate-quick-switch"
               onClick={() => {
-                setLang("en-US");
                 setError(null);
-                void startSession("en-US");
+                void startSession(lang);
               }}
             >
-              🇺🇸 Switch to English (Offline ✓)
+              ↻ Retry
             </button>
-          )}
+            {error.code === "unsupported_locale" && lang === "my-MM" && isTauriRuntime() && (
+              <button
+                type="button"
+                className="nf-dictate-quick-switch"
+                onClick={() => {
+                  setLang("en-US");
+                  setError(null);
+                  void startSession("en-US");
+                }}
+              >
+                🇺🇸 Switch to English (Offline ✓)
+              </button>
+            )}
+          </div>
         </div>
       )}
     </div>

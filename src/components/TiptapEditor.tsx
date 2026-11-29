@@ -1390,6 +1390,7 @@ export function TiptapEditor({
       }
       syncTimerRef.current = window.setTimeout(() => {
         syncTimerRef.current = null;
+        if (ed.isDestroyed) return;
         const curHtml = ed.getHTML();
         let md = htmlToMarkdown(curHtml);
         md = applyAutoFormatString(md, settingsRef.current);
@@ -1404,12 +1405,18 @@ export function TiptapEditor({
         const s = settingsRef.current;
         if (s.preferences?.textPrediction !== false && ed.state.selection.empty) {
           const { from } = ed.state.selection;
+          const docSize = ed.state.doc.content.size;
           const beforeTxt = ed.state.doc.textBetween(Math.max(0, from - 40), from, " ");
-          setTextPrediction(
-            computeTextPrediction(beforeTxt, ed.getText(), s.customDictionary ?? [])
+          // Local 3,500-char context window instead of serializing the entire novel via ed.getText()!
+          const localCorpus = ed.state.doc.textBetween(
+            Math.max(0, from - 3500),
+            Math.min(docSize, from + 800),
+            " "
           );
+          const nextPred = computeTextPrediction(beforeTxt, localCorpus, s.customDictionary ?? []);
+          setTextPrediction((prev) => (prev === nextPred ? prev : nextPred));
         } else {
-          setTextPrediction(null);
+          setTextPrediction((prev) => (prev === null ? prev : null));
         }
 
         const styles = activeStylesRef.current;
@@ -1420,7 +1427,9 @@ export function TiptapEditor({
             node.type.name === "paragraph" ||
             node.type.name === "blockquote"
           ) {
-            const st = styles.find((x) => x.id === node.attrs?.styleId);
+            const st = node.attrs?.styleId
+              ? styles.find((x) => x.id === node.attrs.styleId)
+              : undefined;
             const lvl =
               node.attrs?.outlineLevel != null
                 ? Number(node.attrs.outlineLevel)
@@ -1429,33 +1438,41 @@ export function TiptapEditor({
                 : node.type.name === "heading"
                 ? Number(node.attrs?.level || 1)
                 : 0;
-            const txt = node.textContent.trim();
-            if (lvl > 0 && txt) {
-              chapters.push({
-                level: lvl,
-                text: txt,
-                pos,
-                styleId: st?.id ?? (node.type.name === "heading" ? `h${node.attrs?.level}` : undefined),
-                styleName: st?.name,
-              });
+            if (lvl > 0) {
+              const txt = node.textContent.trim();
+              if (txt) {
+                chapters.push({
+                  level: lvl,
+                  text: txt,
+                  pos,
+                  styleId: st?.id ?? (node.type.name === "heading" ? `h${node.attrs?.level}` : undefined),
+                  styleName: st?.name,
+                });
+              }
             }
           }
+          // Headings/paragraphs are top-level or inside blocks; don't recurse into inline text leaves
+          return node.type.name !== "paragraph" && node.type.name !== "heading";
         });
-        onSelCtxRef.current?.({
-          kind: ed.isActive("table")
-            ? "table"
-            : ed.isActive("blockquote")
-            ? "shape"
-            : "text",
-          hasSelection: !ed.state.selection.empty,
-          selectedText: ed.state.selection.empty
-            ? ""
-            : ed.state.doc.textBetween(ed.state.selection.from, ed.state.selection.to, " "),
-          inTable: ed.isActive("table"),
-          inBlockquote: ed.isActive("blockquote"),
-          headingsList: chapters,
-        });
-      }, 650);
+        const headingsSig = chapters.map((c) => `${c.level}:${c.pos}:${c.text.slice(0, 32)}`).join("|");
+        if (headingsSig !== lastSelCtxSigRef.current) {
+          lastSelCtxSigRef.current = headingsSig;
+          onSelCtxRef.current?.({
+            kind: ed.isActive("table")
+              ? "table"
+              : ed.isActive("blockquote")
+              ? "shape"
+              : "text",
+            hasSelection: !ed.state.selection.empty,
+            selectedText: ed.state.selection.empty
+              ? ""
+              : ed.state.doc.textBetween(ed.state.selection.from, ed.state.selection.to, " "),
+            inTable: ed.isActive("table"),
+            inBlockquote: ed.isActive("blockquote"),
+            headingsList: chapters,
+          });
+        }
+      }, 850);
     },
     onSelectionUpdate: ({ editor: ed }) => {
       if (rafTickRef.current === null) {
@@ -1554,7 +1571,24 @@ export function TiptapEditor({
           }
 
           if (empty || ctxMenuOpenRef.current) {
-            setMiniBarPos(null);
+            setMiniBarPos((prev) => (prev === null ? prev : null));
+            // Smooth Zen Typewriter Centering when enabled
+            if (document.documentElement.dataset.zenTypewriter === "on") {
+              try {
+                const coords = ed.view.coordsAtPos(from);
+                const scroller = ed.view.dom.closest(".editor-scroll") as HTMLElement | null;
+                if (scroller) {
+                  const rect = scroller.getBoundingClientRect();
+                  const targetY = rect.top + rect.height * 0.44;
+                  const delta = coords.top - targetY;
+                  if (Math.abs(delta) > 48) {
+                    scroller.scrollBy({ top: delta, behavior: "smooth" });
+                  }
+                }
+              } catch {
+                // ignore
+              }
+            }
             return;
           }
           try {
@@ -2550,7 +2584,7 @@ export function TiptapEditor({
     };
 
     const onInsertTextEvt = (e: Event) => {
-      if (!editor) return;
+      if (!editor || editor.isDestroyed) return;
       const snippet = (e as CustomEvent<string>).detail;
       if (!snippet) return;
       if (snippet === "\n\n") {
@@ -2560,7 +2594,10 @@ export function TiptapEditor({
       } else if (snippet.includes("\n")) {
         editor.chain().focus().insertContent(markdownToHtml(snippet)).run();
       } else {
-        editor.chain().focus().insertContent(snippet).run();
+        // Direct ProseMirror transaction preserves trailing spaces & Myanmar Unicode even if focus moved to DictationBar!
+        const { from, to } = editor.state.selection;
+        const tr = editor.state.tr.insertText(snippet, from, to).scrollIntoView();
+        editor.view.dispatch(tr);
       }
     };
 
@@ -3872,7 +3909,7 @@ export function TiptapEditor({
         paginationTimerRef.current = window.setTimeout(() => {
           paginationTimerRef.current = null;
           runNow();
-        }, 140);
+        }, 420);
       }
     },
     [recomputeLivePagination]
