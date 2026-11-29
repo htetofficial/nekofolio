@@ -1,9 +1,11 @@
 /* Offline Web Bundle Manager — Byte-level download progress + Cache API + SW persistence */
 
+export type OfflineGroupKey = "core" | "nlp" | "dictionary" | "fonts" | "neko" | "ocr" | "ai";
+
 export interface OfflineAssetEntry {
   url: string;
   bytes: number;
-  group: "core" | "nlp" | "dictionary" | "fonts" | "neko";
+  group: OfflineGroupKey;
   label: string;
 }
 
@@ -14,8 +16,6 @@ export interface OfflinePackManifest {
   totalFiles: number;
   assets: OfflineAssetEntry[];
 }
-
-export type OfflineGroupKey = "core" | "nlp" | "dictionary" | "fonts" | "neko";
 
 export interface GroupProgress {
   key: OfflineGroupKey;
@@ -153,6 +153,8 @@ function buildEmptyGroups(): Record<OfflineGroupKey, GroupProgress> {
     dictionary: mk("dictionary"),
     fonts: mk("fonts"),
     neko: mk("neko"),
+    ocr: mk("ocr"),
+    ai: mk("ai"),
   };
 }
 
@@ -347,20 +349,22 @@ export async function downloadAndCacheOfflineBundle(
   const startedAt = performance.now();
   let lastEmitAt = 0;
 
-  // Sort assets in nice presentation order: core -> fonts -> neko -> dictionary -> nlp
+  // Sort assets in nice presentation order: core -> fonts -> neko -> dictionary -> nlp -> ocr -> ai
   const groupOrder: Record<OfflineGroupKey, number> = {
     core: 0,
     fonts: 1,
     neko: 2,
     dictionary: 3,
     nlp: 4,
+    ocr: 5,
+    ai: 6,
   };
   const orderedAssets = [...manifest.assets].sort(
     (a, b) => groupOrder[a.group] - groupOrder[b.group] || a.bytes - b.bytes
   );
 
-  // Use bounded concurrency (3 parallel streams) for fast yet smooth progress
-  const CONCURRENCY = 3;
+  // Use bounded concurrency (4 parallel streams) for fast yet smooth progress across large offline packs
+  const CONCURRENCY = 4;
   let cursor = 0;
   let activeLabel = orderedAssets[0]?.label ?? "Preparing offline assets...";
   let activeGroup: OfflineGroupKey | null = orderedAssets[0]?.group ?? null;
@@ -378,6 +382,8 @@ export async function downloadAndCacheOfflineBundle(
       dictionary: { ...groups.dictionary },
       fonts: { ...groups.fonts },
       neko: { ...groups.neko },
+      ocr: { ...groups.ocr },
+      ai: { ...groups.ai },
     };
     emit({
       phase: "downloading",

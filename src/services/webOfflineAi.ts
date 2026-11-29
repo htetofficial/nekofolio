@@ -1,7 +1,12 @@
-/* 100% Offline Browser Editorial AI Engine (Chrome Prompt API when available + Local NLP/WordNet/Ornagai Engine) */
+/* 100% Offline Browser Neural & Editorial AI Engine
+ * Tier 1: Bundled SmolLM2-135M-Instruct (Q4_K_M GGUF) running locally via wllama (llama.cpp WASM) — 100% Cached Offline
+ * Tier 2: Chrome built-in on-device LanguageModel API (if available)
+ * Tier 3: Deterministic Offline Editorial Engine (Myanmar 68k Spell + WordNet/Ornagai + Paraphraser)
+ */
 import { paraphraseEnglishOffline, type ParaphraseMode } from "./englishParaphraser";
 import { checkMyanmarTextOffline } from "./myanmarSpellEngine";
 import { lookupWebDictionary } from "./webDictionary";
+import { withBase } from "./offlineWebPack";
 
 interface ChromeLanguageModelApi {
   availability?: () => Promise<string>;
@@ -9,6 +14,150 @@ interface ChromeLanguageModelApi {
     prompt: (text: string) => Promise<string>;
     destroy?: () => void;
   }>;
+}
+
+interface WllamaInstanceLike {
+  setCompat?: (compat: { wasm: string } | null) => void;
+  isModelLoaded?: () => boolean;
+  loadModel: (
+    blobs: Blob[],
+    params?: { n_ctx?: number; n_threads?: number; n_batch?: number }
+  ) => Promise<void>;
+  createChatCompletion: (options: {
+    messages: { role: "system" | "user" | "assistant"; content: string }[];
+    max_tokens?: number;
+    temperature?: number;
+    stream?: false;
+  }) => Promise<{
+    choices?: { message?: { content?: string } }[];
+  }>;
+}
+
+interface ShardedModelManifest {
+  id: string;
+  name: string;
+  totalBytes: number;
+  parts: { file: string; bytes: number }[];
+}
+
+let wllamaSingleton: WllamaInstanceLike | null = null;
+let wllamaLoadPromise: Promise<WllamaInstanceLike | null> | null = null;
+let wllamaDisabled = false;
+
+function resolveAbs(path: string): string {
+  return new URL(withBase(path), window.location.origin).href;
+}
+
+async function fetchCachedOrNetwork(relPath: string): Promise<Response | null> {
+  const url = withBase(relPath);
+  try {
+    if (typeof caches !== "undefined") {
+      const hit = await caches.match(url);
+      if (hit && hit.ok) return hit;
+    }
+    const resp = await fetch(url);
+    return resp.ok ? resp : null;
+  } catch {
+    return null;
+  }
+}
+
+async function ensureWebWllamaLoaded(): Promise<WllamaInstanceLike | null> {
+  if (wllamaDisabled || typeof window === "undefined") return null;
+  if (wllamaSingleton?.isModelLoaded?.()) return wllamaSingleton;
+  if (wllamaLoadPromise) return wllamaLoadPromise;
+
+  wllamaLoadPromise = (async () => {
+    try {
+      const manifestResp = await fetchCachedOrNetwork(
+        "offline-ai/models/smollm2-135m-q4km.manifest.json"
+      );
+      if (!manifestResp) return null;
+      const manifest = (await manifestResp.json()) as ShardedModelManifest;
+      if (!manifest?.parts?.length) return null;
+
+      // Dynamically import locally cached wllama v4 ESM bundle (zero CDN calls)
+      const moduleUrl = resolveAbs("offline-ai/wllama.mjs");
+      const wllamaMod = (await import(/* @vite-ignore */ moduleUrl)) as {
+        Wllama?: new (
+          paths: Record<string, string>,
+          config?: Record<string, unknown>
+        ) => WllamaInstanceLike;
+      };
+      if (!wllamaMod?.Wllama) return null;
+
+      const mainWasmUrl = resolveAbs("offline-ai/wllama.wasm");
+      const compatWasmUrl = resolveAbs("offline-ai/wllama-compat.wasm");
+
+      const instance = new wllamaMod.Wllama(
+        {
+          default: mainWasmUrl,
+          "single-thread/wllama.wasm": mainWasmUrl,
+          "multi-thread/wllama.wasm": mainWasmUrl,
+        },
+        {
+          allowOffline: true,
+          suppressNativeLog: true,
+        }
+      );
+      instance.setCompat?.({ wasm: compatWasmUrl });
+
+      // Assemble all cached GGUF shards into a single lazy zero-copy Blob
+      const partBlobs: Blob[] = [];
+      for (const part of manifest.parts) {
+        const resp = await fetchCachedOrNetwork(`offline-ai/models/${part.file}`);
+        if (!resp) return null;
+        partBlobs.push(await resp.blob());
+      }
+      const combinedGguf = new Blob(partBlobs, { type: "application/octet-stream" });
+
+      await instance.loadModel([combinedGguf], {
+        n_ctx: 2048,
+        n_threads: 1,
+        n_batch: 128,
+      });
+
+      wllamaSingleton = instance;
+      return instance;
+    } catch {
+      wllamaDisabled = true;
+      return null;
+    } finally {
+      wllamaLoadPromise = null;
+    }
+  })();
+
+  return wllamaLoadPromise;
+}
+
+async function tryBundledWllamaModel(
+  systemPrompt: string,
+  userPrompt: string,
+  maxTokens = 260
+): Promise<string | null> {
+  try {
+    const wllama = await ensureWebWllamaLoaded();
+    if (!wllama) return null;
+    const clippedUser = userPrompt.length > 2600 ? userPrompt.slice(0, 2600) : userPrompt;
+    const res = await wllama.createChatCompletion({
+      messages: [
+        {
+          role: "system",
+          content:
+            systemPrompt.trim() ||
+            "You are NekoFolio's concise offline writing assistant. Reply directly with clean, helpful prose.",
+        },
+        { role: "user", content: clippedUser },
+      ],
+      max_tokens: Math.min(320, Math.max(64, maxTokens)),
+      temperature: 0.45,
+      stream: false,
+    });
+    const out = res?.choices?.[0]?.message?.content?.trim();
+    return out && out.length > 2 ? out : null;
+  } catch {
+    return null;
+  }
 }
 
 async function tryBrowserNativeLanguageModel(
@@ -106,17 +255,25 @@ export async function runWebOfflineParaphrase(
 
 export async function runWebOfflineEditorialAi(
   systemPrompt: string,
-  userPrompt: string
+  userPrompt: string,
+  maxTokens = 260
 ): Promise<string> {
-  // 1. Prefer Chrome built-in on-device LanguageModel if available
-  const nativeLlm = await tryBrowserNativeLanguageModel(systemPrompt, userPrompt);
-  if (nativeLlm) return nativeLlm;
-
-  // 2. Deterministic 100% Offline Studio Editorial Engine (Grammar + Myanmar Spell + WordNet + Ornagai)
   const combined = `${systemPrompt}\n${userPrompt}`.toLowerCase();
   const body = extractBodyFromPrompt(userPrompt);
   const hasMyanmar = /[\u1000-\u109F]/.test(body);
 
+  // 1. Prefer Chrome built-in on-device LanguageModel if immediately ready
+  const nativeLlm = await tryBrowserNativeLanguageModel(systemPrompt, userPrompt);
+  if (nativeLlm) return nativeLlm;
+
+  // 2. For English / general writing tasks, run bundled SmolLM2-135M-Instruct GGUF (wllama WASM) 100% offline!
+  //    (For Burmese-heavy translation/spellfix, fall through to our dedicated Myanmar 68k + Ornagai 111k engine first.)
+  if (!hasMyanmar && !combined.includes("burmese") && !combined.includes("myanmar")) {
+    const wasmLlm = await tryBundledWllamaModel(systemPrompt, userPrompt, maxTokens);
+    if (wasmLlm) return wasmLlm;
+  }
+
+  // 3. Deterministic 100% Offline Studio Editorial Engine (Grammar + Myanmar Spell + WordNet + Ornagai)
   if (combined.includes("summar")) {
     return summarizeExtractive(body);
   }

@@ -12,7 +12,6 @@ import {
   DmgUpdateCheckerCard,
   SupportDonateCard,
 } from "./SupportAndUpdatePanels";
-import { WebDownloadHub } from "./WebDownloadHub";
 import { SUPPORT_MAILTO_URL } from "../services/updateChecker";
 
 export interface WebOfflinePortalProps {
@@ -55,18 +54,18 @@ const GROUP_META: {
   {
     key: "fonts",
     icon: "🔤",
-    en: "11 Myanmar Unicode & KaTeX Math Fonts",
-    my: "မြန်မာ Unicode ဖောင့် ၁၁ မျိုးနှင့် သင်္ချာဖောင့်များ",
-    descEn: "Pyidaungsu, Padauk, Noto Sans/Serif Myanmar, Myanmar3 + full KaTeX typography",
-    descMy: "Pyidaungsu, Padauk, Noto Sans/Serif Myanmar, Myanmar3 နှင့် KaTeX သင်္ချာဖောင့်များ",
+    en: "All 17 Publication & Myanmar Unicode Fonts",
+    my: "မြန်မာ Unicode နှင့် စာအုပ်ထုတ်ဝေရေး ဖောင့် ၁၇ မျိုး",
+    descEn: "Pyidaungsu, Padauk, Noto Myanmar, Myanmar3, EB Garamond, Lora, Inter, JetBrains Mono & KaTeX",
+    descMy: "Pyidaungsu, Padauk, Noto Myanmar, Myanmar3, EB Garamond, Lora, Inter, JetBrains Mono နှင့် KaTeX",
   },
   {
     key: "neko",
     icon: "🐱",
-    en: "14 Live Neko Voices & Offline Icons",
-    my: "Neko အသံဖိုင် ၁၄ မျိုးနှင့် Cute Assets များ",
-    descEn: "Interactive desk companion cat voice clips, app icons & PWA assets",
-    descMy: "စားပွဲတင် ကြောင်လေး၏ Neko အသံ ၁၄ မျိုး၊ Icon များနှင့် Offline App ဖိုင်များ",
+    en: "14 Live Neko Voices, Previews & PWA Assets",
+    my: "Neko အသံဖိုင် ၁၄ မျိုးနှင့် Offline Assets များ",
+    descEn: "Interactive desk cat voice clips, app screenshots, icons & standalone PWA assets",
+    descMy: "စားပွဲတင် ကြောင်လေး၏ Neko အသံ ၁၄ မျိုး၊ Screenshot များနှင့် Offline App ဖိုင်များ",
   },
   {
     key: "dictionary",
@@ -80,9 +79,25 @@ const GROUP_META: {
     key: "nlp",
     icon: "🛡️",
     en: "Harper WASM Grammar, Paraphraser & MY Spell",
-    my: "မြန်မာစာလုံးပေါင်းစစ်၊ Paraphraser နှင့် Grammar AI",
+    my: "မြန်မာစာလုံးပေါင်းစစ်၊ Paraphraser နှင့် Grammar",
     descEn: "68,506-word Myanmar lexicon, Zawgyi auto-fix, English Paraphraser & Harper WASM",
     descMy: "စကားလုံး ၆၈,၅၀၆ လုံးပါ မြန်မာစာလုံးပေါင်းစစ်၊ ဇော်ဂျီပြောင်းစနစ်၊ Paraphraser နှင့် Grammar",
+  },
+  {
+    key: "ocr",
+    icon: "🔍",
+    en: "Offline Myanmar + English OCR Engine (WASM)",
+    my: "မြန်မာ + အင်္ဂလိပ် ဓာတ်ပုံမှ စာဖတ် OCR စနစ်",
+    descEn: "Bundled Tesseract v7 WASM (Standard, SIMD & Relaxed-SIMD) + mya & eng traineddata",
+    descMy: "Tesseract v7 WASM + မြန်မာ (mya) နှင့် အင်္ဂလိပ် (eng) OCR မော်ဒယ်များ (ဓာတ်ပုံမှ Offline စာဖတ်နိုင်)",
+  },
+  {
+    key: "ai",
+    icon: "🧠",
+    en: "On-Device Local Neural AI (SmolLM2-135M GGUF)",
+    my: "Browser အတွင်း 100% Offline AI (SmolLM2-135M)",
+    descEn: "Real local SmolLM2-135M-Instruct Q4_K_M GGUF + llama.cpp WASM (Chrome, Safari, Mobile & Desktop)",
+    descMy: "SmolLM2-135M-Instruct GGUF မော်ဒယ်နှင့် llama.cpp WASM (အင်တာနက်/API Key မလိုဘဲ စက်ထဲတင် AI သုံးနိုင်)",
   },
 ];
 
@@ -277,8 +292,8 @@ const FAQ_ITEMS = [
   {
     qEn: "Why does NekoFolio show a 0% → 100% download screen first?",
     qMy: "ဘာကြောင့် Website ဝင်ဝင်ချင်း 0% → 100% ဒေါင်းလုဒ်မျက်နှာပြင် အရင်ပြတာလဲ?",
-    aEn: "Because NekoFolio is engineered to work 100% offline inside your browser with zero cloud servers. Downloading the editor, 11 Myanmar Unicode fonts, all 5 offline dictionaries (957,710 entries), 68,506-word Myanmar spellchecker, Harper WASM English grammar engine, and 14 Neko voices once guarantees that the app will open and run smoothly even in Airplane Mode.",
-    aMy: "NekoFolio ကို အင်တာနက်လုံးဝမလိုဘဲ Browser ထဲမှာ 100% Offline အသုံးပြုနိုင်အောင် တည်ဆောက်ထားသောကြောင့်ဖြစ်ပါသည်။ Editor၊ မြန်မာဖောင့် ၁၁ မျိုး၊ ဘာသာ ၅ မျိုး အဘိဓာန် (၉၅၇,၇၁၀ လုံး)၊ မြန်မာစာလုံးပေါင်းစစ်၊ Harper Grammar နှင့် Neko အသံ ၁၄ မျိုးအားလုံးကို တစ်ကြိမ်တည်း သိမ်းဆည်းပြီးသည်နှင့် လေယာဉ်ပေါ်မှာတောင် ချက်ချင်းဖွင့်သုံးနိုင်ပါသည်။",
+    aEn: "Because NekoFolio is engineered to work 100% offline inside your browser with zero cloud servers. Downloading the editor, all 17 publication & Myanmar Unicode fonts, all 5 offline dictionaries (957,710 entries), 68,506-word Myanmar spellchecker, Harper WASM English grammar, Offline Myanmar+English OCR WASM, on-device SmolLM2-135M GGUF neural AI, and 14 Neko voices once guarantees full studio power even in Airplane Mode.",
+    aMy: "NekoFolio ကို အင်တာနက်လုံးဝမလိုဘဲ Browser ထဲမှာ 100% Offline အသုံးပြုနိုင်အောင် တည်ဆောက်ထားသောကြောင့်ဖြစ်ပါသည်။ Editor၊ ဖောင့် ၁၇ မျိုး၊ ဘာသာ ၅ မျိုး အဘိဓာန် (၉၅၇,၇၁၀ လုံး)၊ မြန်မာစာလုံးပေါင်းစစ်၊ Harper Grammar၊ Offline မြန်မာ+အင်္ဂလိပ် OCR၊ Browser အတွင်း SmolLM2-135M Offline AI နှင့် Neko အသံ ၁၄ မျိုးအားလုံးကို တစ်ကြိမ်တည်း သိမ်းဆည်းပြီးသည်နှင့် လေယာဉ်ပေါ်မှာတောင် ချက်ချင်းဖွင့်သုံးနိုင်ပါသည်။",
   },
   {
     qEn: "Does it work on iPad, Android tablets, phones, Windows laptops, and Macs?",
@@ -451,6 +466,8 @@ function buildInitialProgress(): OfflineDownloadProgress {
       dictionary: emptyGroup("dictionary"),
       fonts: emptyGroup("fonts"),
       neko: emptyGroup("neko"),
+      ocr: emptyGroup("ocr"),
+      ai: emptyGroup("ai"),
     },
     version: "",
   };
@@ -604,14 +621,14 @@ export function WebOfflinePortal({
           setNekoBubble(
             "Connection paused — tap Resume Download to continue · အင်တာနက်လိုင်းပြတ်သွားပုံရတယ်၊ Retry နှိပ်ပြီး ဆက်ဒေါင်းနိုင်ပါတယ် 🐱"
           );
-        } else if (next.percent >= 70) {
+        } else if (next.percent >= 72) {
           setNekoMood("happy");
           setNekoBubble(
-            "Almost there! Caching 957,710 dictionary words & Harper WASM grammar · နီးနေပြီနော်! ဘာသာ ၅ မျိုး အဘိဓာန်နဲ့ Grammar တွေ သိမ်းနေပါပြီ ✨"
+            "Almost there! Caching Offline SmolLM2-135M Neural AI & Myanmar+English OCR WASM · နီးနေပြီနော်! Offline AI မော်ဒယ်နဲ့ OCR စနစ်တွေ သိမ်းနေပါပြီ 🧠✨"
           );
-        } else if (next.percent >= 25) {
+        } else if (next.percent >= 28) {
           setNekoBubble(
-            "Saving 11 Myanmar Unicode fonts & 14 Neko voice clips locally · မြန်မာဖောင့် ၁၁ မျိုးနဲ့ Neko အသံလေးတွေ သိမ်းနေတယ် 🎀"
+            "Saving 17 publication fonts, 957,710 dictionary words & 14 Neko voices locally · ဖောင့် ၁၇ မျိုး၊ ဘာသာ ၅ မျိုး အဘိဓာန်နဲ့ Neko အသံတွေ သိမ်းနေတယ် 🎀"
           );
         }
       },
@@ -737,9 +754,6 @@ export function WebOfflinePortal({
           </button>
           <button type="button" onClick={() => scrollTo("wop-compare")}>
             {lang === "my" ? "နှိုင်းယှဉ်ချက်" : "Compare"}
-          </button>
-          <button type="button" onClick={() => scrollTo("wop-downloads")}>
-            {lang === "my" ? "⬇ ဒေါင်းလုဒ်" : "⬇ Downloads"}
           </button>
           <button type="button" onClick={() => scrollTo("wop-faq")}>
             FAQ
@@ -901,19 +915,20 @@ export function WebOfflinePortal({
               <p className="wop-hero-desc">
                 Write books, academic papers, and Microsoft Word <strong>.docx</strong> documents
                 directly in your browser — on <strong>Windows, Mac, iPad, Android tablets, and phones</strong> — with
-                zero login, zero subscriptions, and zero cloud tracking. Download once (0% → 100%),
-                then turn off Wi-Fi and keep writing with offline Harper WASM grammar, English
-                paraphrasing, all 5 offline dictionaries (957,710 entries), and 68,506-word Myanmar spellchecking.
+                zero login, zero subscriptions, and zero cloud tracking. Download the complete offline
+                package once (0% → 100%), then turn off Wi-Fi and keep writing with{" "}
+                <strong>17 publication fonts</strong>, <strong>SmolLM2-135M on-device WASM AI</strong>,{" "}
+                <strong>Myanmar+English OCR</strong>, Harper WASM grammar, all 5 offline dictionaries
+                (957,710 entries), and 68,506-word Myanmar spellchecking.
               </p>
             )}
 
             {lang !== "en" && (
               <p className="wop-hero-desc wop-hero-desc-my">
-                မြန်မာဖောင့် ၁၁ မျိုး၊ ဘာသာ ၅ မျိုး Offline အဘိဓာန် ၉၅၇,၇၁၀ လုံး၊ မြန်မာစာလုံးပေါင်းစစ်
-                ၆၈,၅၀၆ လုံး၊ English Grammar / Paraphraser နှင့် Neko အသံ ၁၄ မျိုးအားလုံးကို
-                Browser ထဲ တစ်ခါတည်း အပြည့်အစုံ ဒေါင်းလုဒ်သိမ်းဆည်းပေးနေပါသည်။ 100% ပြည့်သည်နှင့်
-                အင်တာနက်ပိတ်ထားလည်း ဖုန်း၊ iPad၊ Tablet၊ Windows Laptop နှင့် Mac အားလုံးတွင်
-                အခမဲ့ Offline အသုံးပြုနိုင်ပါပြီ။
+                စာအုပ်ထုတ်ဝေရေးဖောင့် ၁၇ မျိုး၊ ဘာသာ ၅ မျိုး Offline အဘိဓာန် ၉၅၇,၇၁၀ လုံး၊ မြန်မာစာလုံးပေါင်းစစ်
+                ၆၈,၅၀၆ လုံး၊ မြန်မာ+အင်္ဂလိပ် Offline OCR၊ Browser အတွင်း SmolLM2-135M Offline AI၊
+                Harper Grammar နှင့် Neko အသံ ၁၄ မျိုးအားလုံးကို Browser Cache ထဲ တစ်ခါတည်း အပြည့်အစုံ
+                သိမ်းဆည်းပေးနေပါသည်။ 100% ပြည့်သည်နှင့် အင်တာနက်ပိတ်ထားလည်း အပြည့်အဝ Offline သုံးနိုင်ပါပြီ။
               </p>
             )}
 
@@ -1610,14 +1625,6 @@ export function WebOfflinePortal({
             ))}
           </div>
         </section>
-
-        {/* RICH WEB DOWNLOAD CENTER (APPS, 11 FONTS, 5 DICTS, TEMPLATES, NEKO VOICES) */}
-        <WebDownloadHub
-          lang={lang}
-          canInstallPwa={canInstallWebApp}
-          onInstallPwa={() => void handleInstallWebApp()}
-          githubReleaseUrl={GITHUB_RELEASE_URL}
-        />
 
         {/* MACOS .dmg VERSION UPDATE CHECKER + SUPPORT & DONATE (EMAIL INQUIRY) */}
         <section

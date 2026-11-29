@@ -14,7 +14,8 @@ import {
   Search,
   ExternalLink,
 } from "lucide-react";
-import { fetchUrlAsDocument, runTesseractOcr } from "../services/bridge";
+import { fetchUrlAsDocument, isTauriRuntime, runTesseractOcr } from "../services/bridge";
+import { runWebOfflineOcr } from "../services/webOfflineOcr";
 
 pdfjsLib.GlobalWorkerOptions.workerSrc = pdfWorkerUrl;
 
@@ -23,7 +24,10 @@ interface ToolsPanelProps {
 }
 
 export function ToolsPanel({ onInsertMarkdown }: ToolsPanelProps) {
+  const isDesktop = isTauriRuntime();
   const [imagePath, setImagePath] = useState("");
+  const [ocrFile, setOcrFile] = useState<File | null>(null);
+  const [ocrProgress, setOcrProgress] = useState<string>("");
   const [ocrLang, setOcrLang] = useState("mya+eng");
   const [ocrText, setOcrText] = useState("");
   const [ocrBusy, setOcrBusy] = useState(false);
@@ -126,16 +130,27 @@ export function ToolsPanel({ onInsertMarkdown }: ToolsPanelProps) {
   }, [pdfDoc, pageNum]);
 
   const handleOcr = async () => {
-    if (!imagePath.trim()) return;
+    if (!ocrFile && !imagePath.trim()) return;
     setOcrBusy(true);
     setOcrError(null);
+    setOcrProgress("");
     try {
-      const text = await runTesseractOcr(imagePath.trim(), ocrLang);
-      setOcrText(text);
+      if (ocrFile) {
+        const text = await runWebOfflineOcr(ocrFile, ocrLang, (status, pct) => {
+          setOcrProgress(`${status} (${pct}%)`);
+        });
+        setOcrText(text || "(No text detected in image)");
+      } else if (isDesktop) {
+        const text = await runTesseractOcr(imagePath.trim(), ocrLang);
+        setOcrText(text);
+      } else {
+        setOcrError("Please choose an image file or camera photo to run 100% Offline OCR.");
+      }
     } catch (err) {
       setOcrError(err instanceof Error ? err.message : "OCR failed");
     } finally {
       setOcrBusy(false);
+      setOcrProgress("");
     }
   };
 
@@ -160,19 +175,39 @@ export function ToolsPanel({ onInsertMarkdown }: ToolsPanelProps) {
       </div>
 
       <div className="ai-controls">
-        <label className="field-label">
-          Tesseract OCR (Bundled mya+eng)
+        <label className="secondary-btn pdf-upload-btn">
+          <FileUp size={14} />
+          <span>{ocrFile ? ocrFile.name : "Pick Image / Photo for Offline OCR…"}</span>
           <input
-            className="text-input"
-            type="text"
-            value={imagePath}
-            onChange={(e) => setImagePath(e.target.value)}
-            placeholder="/Users/htet/Desktop/page.png"
+            type="file"
+            accept="image/*"
+            onChange={(e) => {
+              const f = e.target.files?.[0] ?? null;
+              setOcrFile(f);
+              setOcrError(null);
+            }}
+            hidden
           />
         </label>
 
+        {isDesktop && (
+          <label className="field-label">
+            Or Desktop Image Path (Tesseract CLI)
+            <input
+              className="text-input"
+              type="text"
+              value={imagePath}
+              onChange={(e) => {
+                setImagePath(e.target.value);
+                if (e.target.value.trim()) setOcrFile(null);
+              }}
+              placeholder="/Users/htet/Desktop/page.png"
+            />
+          </label>
+        )}
+
         <label className="field-label">
-          OCR Language
+          OCR Language (100% Offline Cached)
           <select
             value={ocrLang}
             onChange={(e) => setOcrLang(e.target.value)}
@@ -187,9 +222,9 @@ export function ToolsPanel({ onInsertMarkdown }: ToolsPanelProps) {
           type="button"
           className="primary-btn"
           onClick={handleOcr}
-          disabled={ocrBusy || !imagePath.trim()}
+          disabled={ocrBusy || (!ocrFile && !imagePath.trim())}
         >
-          {ocrBusy ? "Scanning…" : "Extract Text (OCR)"}
+          {ocrBusy ? (ocrProgress || "Scanning offline…") : "Extract Text (100% Offline OCR)"}
         </button>
       </div>
 

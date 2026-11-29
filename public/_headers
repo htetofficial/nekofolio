@@ -20,4 +20,13 @@
   Cache-Control: public, max-age=31536000, immutable
 
 /offline-data/*
-  Cache-Control: public, max-age=86400
+  Cache-Control: public, max-age=604800
+
+/offline-ocr/*
+  Cache-Control: public, max-age=31536000, immutable
+
+/offline-ai/*
+  Cache-Control: public, max-age=31536000, immutable
+
+/offline-export/*
+  Cache-Control: public, max-age=604800

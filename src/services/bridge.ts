@@ -233,10 +233,10 @@ export async function checkSystemTools(): Promise<SystemToolsStatus> {
     ollama: false,
     pandoc: true, // Full 10-format Offline Browser Export Engine (DOCX/EPUB3/ODT/RTF/HTML5/LaTeX/XML/MD/TXT)
     typst: true,  // Print-to-PDF Engine
-    tesseract: false,
+    tesseract: true, // 100% Offline Tesseract.js v7 WASM OCR (mya+eng)
     git: true,    // Local IndexedDB Version History Snapshots
     wordcraft: false,
-    builtinAi: true, // Offline Browser AI (Chrome LanguageModel + WordNet/Ornagai/Spell Engine)
+    builtinAi: true, // 100% Offline Browser Neural AI (SmolLM2-135M GGUF WASM + Editorial NLP)
   };
 }
 
@@ -384,11 +384,16 @@ export async function ensureOllamaRunning(): Promise<"running" | "started" | "br
 
 export async function listSystemFonts(): Promise<string[]> {
   const bundled = [
+    "Pyidaungsu",
+    "Pyidaungsu Book",
     "Padauk",
     "Noto Sans Myanmar",
     "Noto Serif Myanmar",
     "Myanmar3",
-    "Pyidaungsu",
+    "EB Garamond",
+    "Lora",
+    "Inter",
+    "JetBrains Mono",
     "Charter",
     "Georgia",
   ];
@@ -877,7 +882,7 @@ export async function runBuiltinLocalAi(
   maxTokens = 320
 ): Promise<string> {
   if (!isTauriRuntime()) {
-    return await runWebOfflineEditorialAi(systemPrompt, userPrompt);
+    return await runWebOfflineEditorialAi(systemPrompt, userPrompt, maxTokens);
   }
   return await invoke<string>("run_builtin_local_ai", {
     systemPrompt,

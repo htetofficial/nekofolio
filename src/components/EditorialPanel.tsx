@@ -341,7 +341,7 @@ export function EditorialPanel({
                     {m.name === BUILTIN_MODEL_ID
                       ? isTauriRuntime()
                         ? "Built-in AI: SmolLM2-360M (219 MB Offline)"
-                        : "Built-in Offline Browser AI (WordNet + Ornagai + Spell)"
+                        : "Built-in Offline AI: SmolLM2-135M (Browser WASM + NLP)"
                       : m.name}
                   </option>
                 ))

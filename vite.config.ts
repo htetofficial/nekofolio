@@ -8,22 +8,54 @@ const host = process.env.TAURI_DEV_HOST;
 const rawBase = (process.env.VITE_BASE_PATH || "/").trim() || "/";
 const normalizedBase = rawBase === "/" ? "/" : `/${rawBase.replace(/^\/+|\/+$/g, "")}/`;
 
+type OfflineManifestGroup = "core" | "nlp" | "dictionary" | "fonts" | "neko" | "ocr" | "ai";
+
 function classifyOfflineAsset(relUrl: string): {
-  group: "core" | "nlp" | "dictionary" | "fonts" | "neko";
+  group: OfflineManifestGroup;
   label: string;
 } {
   const lower = relUrl.toLowerCase();
   const base = path.basename(relUrl);
+  if (lower.startsWith("offline-ai/")) {
+    return {
+      group: "ai",
+      label: lower.includes("smollm2")
+        ? `Offline Neural AI Model (${base})`
+        : `Offline llama.cpp WASM (${base})`,
+    };
+  }
+  if (lower.startsWith("offline-ocr/")) {
+    return {
+      group: "ocr",
+      label: lower.endsWith(".traineddata")
+        ? `Offline OCR Language (${base})`
+        : `Offline OCR WASM (${base})`,
+    };
+  }
   if (lower.startsWith("offline-data/")) {
     return {
       group: "dictionary",
       label: `Offline Dictionary (${base})`,
     };
   }
-  if (lower.startsWith("sounds/neko/") || lower.startsWith("icons/")) {
+  if (lower.startsWith("offline-export/")) {
+    return {
+      group: "core",
+      label: `Publishing Style (${base})`,
+    };
+  }
+  if (
+    lower.startsWith("sounds/neko/") ||
+    lower.startsWith("icons/") ||
+    lower.startsWith("screenshots/")
+  ) {
     return {
       group: "neko",
-      label: lower.includes("sounds/") ? `Neko Voice (${base})` : `App Icon (${base})`,
+      label: lower.includes("sounds/")
+        ? `Neko Voice (${base})`
+        : lower.includes("screenshots/")
+        ? `Studio Preview (${base})`
+        : `App Icon (${base})`,
     };
   }
   if (
@@ -64,6 +96,12 @@ function offlineManifestPlugin(baseUrl: string): Plugin {
     closeBundle() {
       const distDir = path.resolve(process.cwd(), "dist");
       if (!fs.existsSync(distDir)) return;
+
+      // Desktop Tauri bundles already ship native llama-cli + SmolLM2-360M in src-tauri/resources/models,
+      // so skip embedding the 128 MB browser WASM LLM shards into the native Rust binary.
+      if (process.env.TAURI_ENV_PLATFORM) {
+        fs.rmSync(path.join(distDir, "offline-ai"), { recursive: true, force: true });
+      }
 
       // Rewrite manifest.webmanifest to align id/start_url/scope/icons with deployment base path
       const webManifestPath = path.join(distDir, "manifest.webmanifest");
@@ -116,7 +154,7 @@ function offlineManifestPlugin(baseUrl: string): Plugin {
       const assets: {
         url: string;
         bytes: number;
-        group: "core" | "nlp" | "dictionary" | "fonts" | "neko";
+        group: OfflineManifestGroup;
         label: string;
       }[] = [];
 
@@ -131,7 +169,6 @@ function offlineManifestPlugin(baseUrl: string): Plugin {
             ent.name === ".DS_Store" ||
             ent.name === ".nojekyll" ||
             ent.name === "404.html" ||
-            ent.name === "screenshots" ||
             ent.name === "sw.js" ||
             ent.name === "offline-manifest.json" ||
             ent.name === "_headers" ||
