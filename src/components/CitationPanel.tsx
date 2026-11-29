@@ -158,8 +158,11 @@ export function CitationPanel({
       onUpdateCitations(merged);
       setStatusMsg(`Fetched & added DOI: ${item.title}`);
     } catch (err) {
+      const msg = err instanceof Error ? err.message : "";
       setError(
-        err instanceof Error ? err.message : "Could not fetch DOI from Crossref"
+        /load failed|failed to fetch|networkerror/i.test(msg)
+          ? "Crossref DOI server နှင့် ချိတ်ဆက်မရပါ (Offline ဖြစ်နေ သို့မဟုတ် ကွန်ရက်ပြတ်တောက်နေပါသည်)။"
+          : msg || "Could not fetch DOI from Crossref"
       );
     } finally {
       setFetchingDoi(false);

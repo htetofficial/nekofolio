@@ -272,12 +272,13 @@ export async function checkForDmgUpdate(options?: {
     saveCachedDmgUpdateCheck(result);
     return result;
   } catch (err) {
+    const rawMsg = err instanceof Error ? err.message : "";
     const msg =
-      err instanceof Error
-        ? err.name === "AbortError"
-          ? "Request timed out — please check your internet connection."
-          : err.message
-        : "Unable to reach GitHub Releases.";
+      err instanceof Error && err.name === "AbortError"
+        ? "Request timed out — please check your internet connection."
+        : /load failed|failed to fetch|networkerror/i.test(rawMsg)
+        ? "Cannot reach GitHub Releases right now (offline or VPN may be required in Myanmar)."
+        : rawMsg || "Unable to reach GitHub Releases.";
     return {
       status: "error",
       currentVersion: CURRENT_APP_VERSION,

@@ -1,7 +1,7 @@
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::fs;
-use std::io::{Read, Write};
+use std::io::{BufRead, BufReader, Read, Write};
 use std::net::{TcpListener, TcpStream};
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
@@ -10,6 +10,7 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use tauri::{Emitter, Manager};
 
 static SAY_CHILD: Mutex<Option<Child>> = Mutex::new(None);
+static OLLAMA_PULL_PID: Mutex<Option<u32>> = Mutex::new(None);
 static RESOURCE_DIR: OnceLock<PathBuf> = OnceLock::new();
 static ONLYOFFICE_FILES: OnceLock<Mutex<HashMap<String, Vec<u8>>>> = OnceLock::new();
 static ONLYOFFICE_PORT: OnceLock<u16> = OnceLock::new();
@@ -1362,6 +1363,7 @@ fn ensure_ollama_running() -> Result<String, String> {
 
     Command::new(ollama_bin)
         .arg("serve")
+        .env("OLLAMA_ORIGINS", "*")
         .stdin(Stdio::null())
         .stdout(Stdio::null())
         .stderr(Stdio::null())
@@ -1381,6 +1383,205 @@ fn ensure_ollama_running() -> Result<String, String> {
     }
 
     Err("Ollama started but is still warming up. Click Refresh in a moment.".to_string())
+}
+
+fn normalize_ollama_tag_rs(raw: &str) -> String {
+    let trimmed = raw.trim();
+    if trimmed.eq_ignore_ascii_case("hf.co/URajinda/ShweYon-Qwen-1.5B-GGUF")
+        || trimmed.eq_ignore_ascii_case("huggingface.co/URajinda/ShweYon-Qwen-1.5B-GGUF")
+    {
+        return "huggingface.co/URajinda/Qwen-1.5B-Burmese-SFT-GGUF".to_string();
+    }
+    if trimmed.len() >= 6 && trimmed[..6].eq_ignore_ascii_case("hf.co/") {
+        return format!("huggingface.co/{}", &trimmed[6..]);
+    }
+    trimmed.to_string()
+}
+
+#[tauri::command]
+async fn ollama_api_request(
+    endpoint: String,
+    method: String,
+    body_json: Option<String>,
+) -> Result<String, String> {
+    if !endpoint.starts_with("/api/") {
+        return Err("Invalid Ollama endpoint".to_string());
+    }
+    tauri::async_runtime::spawn_blocking(move || {
+        let url = format!("http://127.0.0.1:11434{}", endpoint);
+        let mut cmd = Command::new("/usr/bin/curl");
+        cmd.args(["-sS", "--max-time", "180", "-X", &method, "-w", "\n__HTTP_CODE__:%{http_code}"]);
+        if let Some(body) = body_json {
+            cmd.args(["-H", "Content-Type: application/json", "--data-raw", &body]);
+        }
+        cmd.arg(&url);
+        let out = cmd
+            .output()
+            .map_err(|e| format!("Could not reach local Ollama server: {}", e))?;
+        if !out.status.success() {
+            let stderr = String::from_utf8_lossy(&out.stderr).trim().to_string();
+            return Err(if stderr.is_empty() {
+                "Local Ollama server is not responding on 127.0.0.1:11434".to_string()
+            } else {
+                stderr
+            });
+        }
+        let raw = String::from_utf8_lossy(&out.stdout).to_string();
+        if let Some(pos) = raw.rfind("\n__HTTP_CODE__:") {
+            let body = raw[..pos].to_string();
+            let code_str = raw[pos + "\n__HTTP_CODE__:".len()..].trim();
+            let code: u16 = code_str.parse().unwrap_or(500);
+            if code >= 400 {
+                return Err(format!("Ollama error ({}): {}", code, body.trim()));
+            }
+            Ok(body)
+        } else {
+            Ok(raw)
+        }
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+fn run_ollama_pull_once(
+    app: &tauri::AppHandle,
+    model_tag: &str,
+    insecure: bool,
+) -> Result<(), String> {
+    let payload = serde_json::json!({
+        "name": model_tag,
+        "stream": true,
+        "insecure": insecure,
+    })
+    .to_string();
+
+    let mut child = Command::new("/usr/bin/curl")
+        .args([
+            "-sS",
+            "-N",
+            "--no-buffer",
+            "-X",
+            "POST",
+            "-H",
+            "Content-Type: application/json",
+            "--data-raw",
+            &payload,
+            "http://127.0.0.1:11434/api/pull",
+        ])
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .map_err(|e| format!("Failed to launch pull stream: {}", e))?;
+
+    if let Ok(mut pid_guard) = OLLAMA_PULL_PID.lock() {
+        *pid_guard = Some(child.id());
+    }
+
+    let stdout = child
+        .stdout
+        .take()
+        .ok_or_else(|| "Unable to capture Ollama pull stream".to_string())?;
+    let reader = BufReader::new(stdout);
+    let mut stream_err: Option<String> = None;
+
+    for line_res in reader.lines() {
+        let Ok(line) = line_res else { break };
+        let trimmed = line.trim();
+        if trimmed.is_empty() {
+            continue;
+        }
+        if let Ok(val) = serde_json::from_str::<serde_json::Value>(trimmed) {
+            if let Some(err_str) = val.get("error").and_then(|v| v.as_str()) {
+                stream_err = Some(err_str.to_string());
+                break;
+            }
+            let status = val
+                .get("status")
+                .and_then(|v| v.as_str())
+                .unwrap_or("Downloading…")
+                .to_string();
+            let total = val.get("total").and_then(|v| v.as_u64());
+            let completed = val.get("completed").and_then(|v| v.as_u64());
+            let percent = match (total, completed) {
+                (Some(t), Some(c)) if t > 0 => Some(((c as f64 / t as f64) * 100.0).round().min(100.0) as u64),
+                _ => None,
+            };
+            let _ = app.emit(
+                "ollama-pull-progress",
+                serde_json::json!({ "status": status, "percent": percent }),
+            );
+        }
+    }
+
+    let output = child.wait_with_output();
+    if let Ok(mut pid_guard) = OLLAMA_PULL_PID.lock() {
+        *pid_guard = None;
+    }
+
+    if let Some(err) = stream_err {
+        return Err(err);
+    }
+
+    match output {
+        Ok(out) if out.status.success() => Ok(()),
+        Ok(out) => {
+            let stderr = String::from_utf8_lossy(&out.stderr).trim().to_string();
+            if stderr.is_empty() {
+                Err("Download canceled or interrupted.".to_string())
+            } else {
+                Err(stderr)
+            }
+        }
+        Err(e) => Err(format!("Ollama pull failed: {}", e)),
+    }
+}
+
+#[tauri::command]
+async fn ollama_pull_model(
+    app: tauri::AppHandle,
+    model: String,
+    insecure: Option<bool>,
+) -> Result<String, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let _ = ensure_ollama_running();
+        let normalized = normalize_ollama_tag_rs(&model);
+        let initial_insecure = insecure.unwrap_or(false)
+            || normalized.starts_with("huggingface.co/")
+            || normalized.starts_with("hf.co/");
+        match run_ollama_pull_once(&app, &normalized, initial_insecure) {
+            Ok(()) => Ok(normalized),
+            Err(err)
+                if !initial_insecure
+                    && (err.contains("realm host")
+                        || err.contains("does not match original host")) =>
+            {
+                let _ = app.emit(
+                    "ollama-pull-progress",
+                    serde_json::json!({
+                        "status": "Retrying via canonical huggingface.co host…",
+                        "percent": 0
+                    }),
+                );
+                run_ollama_pull_once(&app, &normalized, true)?;
+                Ok(normalized)
+            }
+            Err(err) => Err(err),
+        }
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+#[tauri::command]
+fn ollama_cancel_pull() -> Result<(), String> {
+    if let Ok(mut guard) = OLLAMA_PULL_PID.lock() {
+        if let Some(pid) = guard.take() {
+            let _ = Command::new("/bin/kill")
+                .args(["-TERM", &pid.to_string()])
+                .status();
+        }
+    }
+    Ok(())
 }
 
 #[tauri::command]
@@ -3611,6 +3812,9 @@ pub fn run() {
             git_snapshot,
             run_tesseract_ocr,
             ensure_ollama_running,
+            ollama_api_request,
+            ollama_pull_model,
+            ollama_cancel_pull,
             run_builtin_local_ai,
             get_dictionary_status,
             lookup_dictionary,

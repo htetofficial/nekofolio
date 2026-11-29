@@ -14,11 +14,14 @@ import {
   CURATED_LOCAL_MODELS,
   deleteOllamaModel,
   fetchOllamaModels,
+  formatOllamaError,
+  normalizeOllamaModelTag,
   pullOllamaModel,
   runEditorialTask,
   type OllamaModel,
   type PullProgress,
 } from "../services/ollama";
+import { GITHUB_RELEASES_PAGE } from "../services/updateChecker";
 import { checkSystemTools, ensureOllamaRunning, isTauriRuntime } from "../services/bridge";
 import type { EditorialTask } from "../types/studio";
 
@@ -155,29 +158,37 @@ export function EditorialPanel({
   };
 
   const handlePull = async (tagToPull: string) => {
-    const cleanTag = tagToPull.trim();
+    const cleanTag = normalizeOllamaModelTag(tagToPull);
     if (!cleanTag || pulling) return;
+
+    if (!isTauriRuntime()) {
+      setError(formatOllamaError(new Error("Load failed")));
+      return;
+    }
+
+    if (cleanTag !== tagToPull.trim()) {
+      setDownloadTag(cleanTag);
+    }
 
     const controller = new AbortController();
     pullAbortRef.current = controller;
     setPulling(true);
     setError(null);
-    setPullProgress({ status: "Starting download…", percent: 0 });
+    setPullProgress({ status: "Starting Ollama & preparing download…", percent: 0 });
 
     try {
-      await pullOllamaModel(
+      await ensureOllamaRunning();
+      const installedTag = await pullOllamaModel(
         cleanTag,
         (p) => setPullProgress(p),
         controller.signal
       );
       await loadModels();
-      setSelectedModel(cleanTag);
-      setPullProgress({ status: `Ready: ${cleanTag}`, percent: 100 });
+      setSelectedModel(installedTag || cleanTag);
+      setPullProgress({ status: `Ready: ${installedTag || cleanTag}`, percent: 100 });
     } catch (err) {
       if ((err as Error).name !== "AbortError") {
-        setError(
-          err instanceof Error ? err.message : "Model download failed"
-        );
+        setError(formatOllamaError(err));
       }
       setPullProgress(null);
     } finally {
@@ -187,12 +198,12 @@ export function EditorialPanel({
   };
 
   const handleDeleteModel = async () => {
-    if (!selectedModel) return;
+    if (!selectedModel || !isTauriRuntime()) return;
     try {
       await deleteOllamaModel(selectedModel);
       await loadModels();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to delete model");
+      setError(formatOllamaError(err));
     }
   };
 
@@ -223,9 +234,30 @@ export function EditorialPanel({
         </div>
       </div>
 
-      {showDownloader && (
+      {showDownloader && !isTauriRuntime() && (
         <div className="model-manager">
-          <div className="mm-title">Download Local AI Model (Ollama)</div>
+          <div className="mm-title">✨ Built-in 100% Offline Browser AI Active</div>
+          <p className="mm-item-note" style={{ margin: "4px 0 8px", lineHeight: 1.5 }}>
+            Web App တွင် <strong>Built-in Offline Browser AI</strong> (WordNet + Ornagai + 68.5K Myanmar Spell + Chrome Prompt API) အသင့်ပါဝင်ပြီး ထပ်ဒေါင်းစရာမလိုဘဲ Offline သုံးနိုင်ပါသည်။
+          </p>
+          <p className="mm-item-note" style={{ margin: "0 0 10px", lineHeight: 1.5 }}>
+            Browser (HTTPS) လုံခြုံရေးစနစ်ကြောင့် local Ollama server (<code>127.0.0.1:11434</code>) သို့ တိုက်ရိုက်ဒေါင်း၍မရပါ — ကြီးမားသော Ollama GGUF Model များ (Qwen3, Sailor2 Burmese, Gemma3) ဒေါင်းသုံးလိုပါက macOS Desktop App (<code>.dmg</code>) ကို အသုံးပြုပါ။
+          </p>
+          <a
+            href={GITHUB_RELEASES_PAGE}
+            target="_blank"
+            rel="noreferrer"
+            className="primary-btn"
+            style={{ display: "inline-flex", alignItems: "center", gap: 6, textDecoration: "none" }}
+          >
+            <Download size={13} /> Download macOS Desktop App (.dmg)
+          </a>
+        </div>
+      )}
+
+      {showDownloader && isTauriRuntime() && (
+        <div className="model-manager">
+          <div className="mm-title">Download Local AI Model (Ollama · Desktop)</div>
           <div className="mm-list">
             {CURATED_LOCAL_MODELS.map((m) => (
               <button
@@ -248,7 +280,7 @@ export function EditorialPanel({
               type="text"
               value={downloadTag}
               onChange={(e) => setDownloadTag(e.target.value)}
-              placeholder="e.g. qwen3:1.7b"
+              placeholder="e.g. qwen3:1.7b or sailor2:1b"
               disabled={pulling}
             />
             {pulling ? (
@@ -293,7 +325,7 @@ export function EditorialPanel({
 
       <div className="ai-controls">
         <label className="field-label">
-          Local Model (Ollama)
+          {isTauriRuntime() ? "Local Model (Built-in / Ollama)" : "Offline AI Engine (Browser)"}
           <div className="mm-input-row">
             <select
               value={selectedModel}

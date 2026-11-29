@@ -1120,15 +1120,25 @@ export async function fetchUrlAsDocument(url: string): Promise<FetchedUrlDoc> {
   if (isTauriRuntime()) {
     return await invoke<FetchedUrlDoc>("fetch_url_document", { url });
   }
-  const resp = await fetch(url);
-  if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
-  const html = await resp.text();
-  const matchTitle = /<title[^>]*>([^<]+)<\/title>/i.exec(html);
-  return {
-    url,
-    title: matchTitle?.[1]?.trim() || "Imported Web Page",
-    html: html.replace(/[\s\S]*?<body[^>]*>/i, "").replace(/<\/body>[\s\S]*/i, ""),
-  };
+  try {
+    const resp = await fetch(url);
+    if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+    const html = await resp.text();
+    const matchTitle = /<title[^>]*>([^<]+)<\/title>/i.exec(html);
+    return {
+      url,
+      title: matchTitle?.[1]?.trim() || "Imported Web Page",
+      html: html.replace(/[\s\S]*?<body[^>]*>/i, "").replace(/<\/body>[\s\S]*/i, ""),
+    };
+  } catch (err) {
+    const raw = err instanceof Error ? err.message : String(err);
+    if (/load failed|failed to fetch|networkerror/i.test(raw)) {
+      throw new Error(
+        "Browser CORS လုံခြုံရေးကြောင့် ဤ Website ကို တိုက်ရိုက်မဖတ်နိုင်ပါ — စာသားကို Copy ကူးပြီး 'Create from Clipboard' သုံးပါ (သို့မဟုတ် macOS Desktop App ဖြင့် ဖွင့်ပါ)။"
+      );
+    }
+    throw err;
+  }
 }
 
 export async function getStorageOverview(): Promise<StorageOverviewInfo | null> {

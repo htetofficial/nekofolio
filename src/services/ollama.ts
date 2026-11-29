@@ -1,8 +1,10 @@
-import { runBuiltinLocalAi } from "./bridge";
+import { invoke } from "@tauri-apps/api/core";
+import { listen } from "@tauri-apps/api/event";
+import { isTauriRuntime, runBuiltinLocalAi } from "./bridge";
 import type { EditorialTask } from "../types/studio";
 
 export const BUILTIN_MODEL_ID = "builtin:smollm2-360m";
-const OLLAMA_BASE = "http://localhost:11434";
+const OLLAMA_BASE = "http://127.0.0.1:11434";
 
 export interface OllamaModel {
   name: string;
@@ -21,13 +23,19 @@ export const CURATED_LOCAL_MODELS: CuratedModel[] = [
     tag: "qwen3:0.6b",
     label: "Qwen3 0.6B",
     sizeLabel: "~484 MB",
-    note: "Fastest & lightest (M2 16GB friendly)",
+    note: "Fastest & lightest (M2/M3 friendly)",
   },
   {
     tag: "qwen3:1.7b",
     label: "Qwen3 1.7B",
     sizeLabel: "~1.28 GB",
     note: "Recommended for writing & Burmese–English",
+  },
+  {
+    tag: "sailor2:1b",
+    label: "Sailor2 1B (Myanmar / SEA)",
+    sizeLabel: "~1.1 GB",
+    note: "Official Ollama Southeast Asian & Burmese model (zero HF redirect)",
   },
   {
     tag: "gemma3:1b",
@@ -42,10 +50,10 @@ export const CURATED_LOCAL_MODELS: CuratedModel[] = [
     note: "Balanced lightweight English editing",
   },
   {
-    tag: "hf.co/URajinda/ShweYon-Qwen-1.5B-GGUF",
-    label: "ShweYon Qwen (Burmese)",
+    tag: "huggingface.co/URajinda/Qwen-1.5B-Burmese-SFT-GGUF",
+    label: "Qwen 1.5B Burmese SFT (HF)",
     sizeLabel: "~1.1 GB",
-    note: "Burmese-focused model via Hugging Face GGUF",
+    note: "Verified public Burmese fine-tuned GGUF via huggingface.co",
   },
 ];
 
@@ -54,8 +62,58 @@ export interface PullProgress {
   percent: number | null;
 }
 
-export async function pullOllamaModel(
-  model: string,
+/**
+ * Normalizes Hugging Face short-host tags (`hf.co/...`) to canonical `huggingface.co/...`
+ * so Ollama >= 0.6 / 0.20 does not fail with:
+ *   `pull model manifest: realm host "huggingface.co" does not match original host "hf.co"`
+ * Also migrates deprecated/removed `ShweYon-Qwen-1.5B-GGUF` (401) to the active public Burmese GGUF.
+ */
+export function normalizeOllamaModelTag(raw: string): string {
+  const trimmed = raw.trim();
+  if (
+    /^hf\.co\/URajinda\/ShweYon-Qwen-1\.5B-GGUF$/i.test(trimmed) ||
+    /^huggingface\.co\/URajinda\/ShweYon-Qwen-1\.5B-GGUF$/i.test(trimmed)
+  ) {
+    return "huggingface.co/URajinda/Qwen-1.5B-Burmese-SFT-GGUF";
+  }
+  if (/^hf\.co\//i.test(trimmed)) {
+    return `huggingface.co/${trimmed.slice(6)}`;
+  }
+  return trimmed;
+}
+
+export function formatOllamaError(err: unknown): string {
+  const raw = err instanceof Error ? err.message : String(err || "Unknown error");
+  const lower = raw.toLowerCase();
+
+  if (
+    lower.includes("load failed") ||
+    lower.includes("failed to fetch") ||
+    lower.includes("networkerror") ||
+    lower.includes("connection refused") ||
+    lower.includes("not responding") ||
+    lower.includes("could not connect")
+  ) {
+    if (!isTauriRuntime()) {
+      return "Web Browser (HTTPS) မှ local Ollama server သို့ တိုက်ရိုက်ချိတ်၍မရပါ — Built-in Offline Browser AI ကို အသုံးပြုပါ (သို့မဟုတ် Ollama Models ဒေါင်းရန် macOS Desktop App `.dmg` ကို အသုံးပြုပါ)။";
+    }
+    return "Local Ollama server (127.0.0.1:11434) နှင့် ချိတ်ဆက်မရပါ — Ollama app ကို ဖွင့်ထားပြီး ထပ်စမ်းကြည့်ပါ (သို့မဟုတ် Built-in SmolLM2-360M Offline AI ကို အသုံးပြုနိုင်ပါသည်)။";
+  }
+
+  if (lower.includes("realm host") || lower.includes("does not match original host")) {
+    return "Hugging Face redirect error (`hf.co` → `huggingface.co`) ဖြစ်ပေါ်နေပါသည် — Model tag ကို `huggingface.co/...` ဖြင့် ပြောင်းလဲ၍ ထပ်စမ်းကြည့်ပါ (သို့မဟုတ် `sailor2:1b` / `qwen3:1.7b` ကို ရွေးချယ်ပါ)။";
+  }
+
+  if (lower.includes("401") || lower.includes("unauthorized") || lower.includes("file does not exist")) {
+    return "ဤ Model repository သည် Hugging Face တွင် Private ဖြစ်နေ သို့မဟုတ် မရှိတော့ပါ — `sailor2:1b`, `qwen3:1.7b`, သို့မဟုတ် `huggingface.co/URajinda/Qwen-1.5B-Burmese-SFT-GGUF` ကို ရွေးချယ်ပါ။";
+  }
+
+  return raw;
+}
+
+async function pullOllamaOverHttp(
+  normalizedTag: string,
+  insecure: boolean,
   onProgress: (p: PullProgress) => void,
   signal?: AbortSignal
 ): Promise<void> {
@@ -63,11 +121,11 @@ export async function pullOllamaModel(
     method: "POST",
     headers: { "Content-Type": "application/json" },
     signal,
-    body: JSON.stringify({ name: model, stream: true }),
+    body: JSON.stringify({ name: normalizedTag, stream: true, insecure }),
   });
 
   if (!res.ok) {
-    throw new Error(`Failed to pull ${model}: ${res.status}`);
+    throw new Error(`Failed to pull ${normalizedTag}: HTTP ${res.status}`);
   }
   if (!res.body) return;
 
@@ -107,24 +165,113 @@ export async function pullOllamaModel(
   }
 }
 
-export async function deleteOllamaModel(model: string): Promise<void> {
-  const res = await fetch(`${OLLAMA_BASE}/api/delete`, {
-    method: "DELETE",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ name: model }),
+export async function pullOllamaModel(
+  model: string,
+  onProgress: (p: PullProgress) => void,
+  signal?: AbortSignal
+): Promise<string> {
+  const normalizedTag = normalizeOllamaModelTag(model);
+
+  if (!isTauriRuntime()) {
+    throw new Error(formatOllamaError(new Error("Load failed")));
+  }
+
+  // On macOS Desktop (Tauri), stream through native Rust curl proxy to bypass WKWebView CORS & IPv6 localhost issues
+  const unlisten = await listen<PullProgress>("ollama-pull-progress", (ev) => {
+    if (ev.payload) {
+      onProgress({
+        status: ev.payload.status || "Downloading…",
+        percent: typeof ev.payload.percent === "number" ? ev.payload.percent : null,
+      });
+    }
   });
-  if (!res.ok) {
-    throw new Error(`Failed to delete ${model}: ${res.status}`);
+
+  const onAbort = () => {
+    void invoke("ollama_cancel_pull").catch(() => undefined);
+  };
+  signal?.addEventListener("abort", onAbort);
+
+  try {
+    const finalTag = await invoke<string>("ollama_pull_model", {
+      model: normalizedTag,
+      insecure: normalizedTag.startsWith("huggingface.co/"),
+    });
+    return finalTag || normalizedTag;
+  } catch (err) {
+    // Fallback to direct HTTP only if command not registered (e.g. older binary)
+    const msg = err instanceof Error ? err.message : String(err);
+    if (msg.toLowerCase().includes("command ollama_pull_model not found")) {
+      const useInsecure = normalizedTag.startsWith("huggingface.co/");
+      try {
+        await pullOllamaOverHttp(normalizedTag, useInsecure, onProgress, signal);
+        return normalizedTag;
+      } catch (httpErr) {
+        const hm = httpErr instanceof Error ? httpErr.message : String(httpErr);
+        if (!useInsecure && (hm.includes("realm host") || hm.includes("does not match original host"))) {
+          await pullOllamaOverHttp(normalizedTag, true, onProgress, signal);
+          return normalizedTag;
+        }
+        throw new Error(formatOllamaError(httpErr));
+      }
+    }
+    throw new Error(formatOllamaError(err));
+  } finally {
+    signal?.removeEventListener("abort", onAbort);
+    unlisten();
+  }
+}
+
+export async function deleteOllamaModel(model: string): Promise<void> {
+  if (!isTauriRuntime()) {
+    throw new Error(formatOllamaError(new Error("Load failed")));
+  }
+  try {
+    await invoke<string>("ollama_api_request", {
+      endpoint: "/api/delete",
+      method: "DELETE",
+      bodyJson: JSON.stringify({ name: model }),
+    });
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : String(err);
+    if (msg.toLowerCase().includes("command ollama_api_request not found")) {
+      const res = await fetch(`${OLLAMA_BASE}/api/delete`, {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name: model }),
+      });
+      if (!res.ok) {
+        throw new Error(`Failed to delete ${model}: ${res.status}`);
+      }
+      return;
+    }
+    throw new Error(formatOllamaError(err));
   }
 }
 
 export async function fetchOllamaModels(): Promise<OllamaModel[]> {
-  const res = await fetch(`${OLLAMA_BASE}/api/tags`);
-  if (!res.ok) {
-    throw new Error(`Ollama server returned ${res.status}`);
+  if (!isTauriRuntime()) {
+    return [];
   }
-  const data = (await res.json()) as { models?: OllamaModel[] };
-  return data.models ?? [];
+  try {
+    const raw = await invoke<string>("ollama_api_request", {
+      endpoint: "/api/tags",
+      method: "GET",
+      bodyJson: null,
+    });
+    const data = JSON.parse(raw) as { models?: OllamaModel[] };
+    return data.models ?? [];
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : String(err);
+    if (msg.toLowerCase().includes("command ollama_api_request not found")) {
+      const res = await fetch(`${OLLAMA_BASE}/api/tags`);
+      if (!res.ok) {
+        throw new Error(`Ollama server returned ${res.status}`);
+      }
+      const data = (await res.json()) as { models?: OllamaModel[] };
+      return data.models ?? [];
+    }
+    throw new Error(formatOllamaError(err));
+  }
 }
 
 const TASK_PROMPTS: Record<EditorialTask, string> = {
@@ -206,7 +353,7 @@ export async function runEditorialTask(
 ): Promise<string> {
   const basePrompt = TASK_PROMPTS[task];
 
-  if (model === BUILTIN_MODEL_ID) {
+  if (model === BUILTIN_MODEL_ID || !isTauriRuntime()) {
     const boundedCtx = bookContext?.trim()
       ? sliceUtf8Bytes(bookContext.trim(), 900)
       : "";
@@ -254,25 +401,43 @@ export async function runEditorialTask(
       ? `Document:\n${text}\n\nQuestion: ${userQuestion.trim()}`
       : text;
 
-  const res = await fetch(`${OLLAMA_BASE}/api/chat`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    signal,
-    body: JSON.stringify({
-      model,
-      stream: false,
-      messages: [
-        { role: "system", content: systemPrompt },
-        { role: "user", content: userMessage },
-      ],
-    }),
+  const reqPayload = JSON.stringify({
+    model,
+    stream: false,
+    messages: [
+      { role: "system", content: systemPrompt },
+      { role: "user", content: userMessage },
+    ],
   });
 
-  if (!res.ok) {
-    const errText = await res.text();
-    throw new Error(`Ollama error (${res.status}): ${errText}`);
+  try {
+    const raw = await invoke<string>("ollama_api_request", {
+      endpoint: "/api/chat",
+      method: "POST",
+      bodyJson: reqPayload,
+    });
+    const data = JSON.parse(raw) as { message?: { content?: string } };
+    return data.message?.content?.trim() ?? "";
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : String(err);
+    if (msg.toLowerCase().includes("command ollama_api_request not found")) {
+      try {
+        const res = await fetch(`${OLLAMA_BASE}/api/chat`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          signal,
+          body: reqPayload,
+        });
+        if (!res.ok) {
+          const errText = await res.text();
+          throw new Error(`Ollama error (${res.status}): ${errText}`);
+        }
+        const data = (await res.json()) as { message?: { content?: string } };
+        return data.message?.content?.trim() ?? "";
+      } catch (httpErr) {
+        throw new Error(formatOllamaError(httpErr));
+      }
+    }
+    throw new Error(formatOllamaError(err));
   }
-
-  const data = (await res.json()) as { message?: { content?: string } };
-  return data.message?.content?.trim() ?? "";
 }

@@ -85,7 +85,12 @@ export function ToolsPanel({ onInsertMarkdown }: ToolsPanelProps) {
         }
       }
     } catch (err) {
-      setWebError(err instanceof Error ? err.message : "Web search unavailable offline");
+      const msg = err instanceof Error ? err.message : "";
+      setWebError(
+        /load failed|failed to fetch|networkerror/i.test(msg)
+          ? "Web search ချိတ်ဆက်မရပါ — Offline ဖြစ်နေ သို့မဟုတ် CORS ကန့်သတ်ထားပါသည် (အင်တာနက်ချိတ်ဆက်ပြီး ထပ်စမ်းကြည့်ပါ)။"
+          : msg || "Web search unavailable offline"
+      );
     } finally {
       setWebBusy(false);
     }
