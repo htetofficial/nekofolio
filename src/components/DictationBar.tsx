@@ -22,7 +22,7 @@ export interface DictationBarProps {
   open: boolean;
   autoStartSignal: number;
   initialLang?: DictationLangCode;
-  editorMode: "rich" | "markdown" | "docx";
+  editorMode: "rich" | "markdown" | "docx-render";
   onInsertDictatedText: (text: string) => void;
   onUndoLastDictated: () => void;
   onClose: () => void;
@@ -124,7 +124,7 @@ export function DictationBar({
     setInterim("");
     setConnecting(true);
     setElapsedSec(0);
-    playNekoSound("tap");
+    playNekoSound("wake");
 
     await sessionRef.current.start(
       targetLang,
@@ -354,7 +354,7 @@ export function DictationBar({
               : "🎙️ Speak naturally — words stream live into your cursor position…"}
           </span>
           {interim && <span className="nf-dictate-interim-text">{interim}</span>}
-          {editorMode === "docx" && (
+          {editorMode === "docx-render" && (
             <span className="nf-dictate-docx-warn">
               (Switch to Word or MD mode to insert dictated text directly)
             </span>
