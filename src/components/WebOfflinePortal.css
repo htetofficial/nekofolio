@@ -2124,3 +2124,273 @@ dialog.wop-lightbox-dialog::backdrop {
   color: var(--wop-muted);
   border-top: 1px solid var(--wop-border);
 }
+
+/* ============================================================================
+   MACOS .DMG UPDATE CHECKER & SUPPORT / DONATE SECTION (PORTAL)
+   ============================================================================ */
+.wop-support-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+}
+
+@media (max-width: 860px) {
+  .wop-support-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.wop-root .nf-update-card,
+.wop-root .nf-donate-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 20px;
+  border-radius: 20px;
+  border: 1.5px solid var(--wop-border);
+  background: var(--wop-surface-strong);
+  box-shadow: 0 10px 28px rgba(15, 23, 42, 0.06);
+  color: var(--wop-text);
+}
+
+.wop-root .nf-donate-card {
+  border-color: rgba(236, 72, 153, 0.34);
+  background: linear-gradient(135deg, rgba(253, 242, 248, 0.86), var(--wop-surface-strong));
+}
+
+.wop-palette-midnight .nf-donate-card {
+  border-color: rgba(244, 114, 182, 0.36);
+  background: linear-gradient(135deg, rgba(131, 24, 67, 0.24), var(--wop-surface-strong));
+}
+
+.wop-root .nf-update-head,
+.wop-root .nf-donate-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.wop-root .nf-donate-head {
+  justify-content: flex-start;
+}
+
+.wop-root .nf-donate-icon-badge {
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  background: linear-gradient(135deg, #ec4899, #f43f5e);
+  color: #ffffff;
+  box-shadow: 0 6px 16px rgba(236, 72, 153, 0.32);
+}
+
+.wop-root .nf-update-kicker,
+.wop-root .nf-donate-kicker {
+  display: block;
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--wop-accent);
+  margin-bottom: 3px;
+}
+
+.wop-root .nf-update-card h4,
+.wop-root .nf-donate-card h4 {
+  margin: 0;
+  font-size: 1.02rem;
+  font-weight: 800;
+  line-height: 1.35;
+}
+
+.wop-root .nf-update-check-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  border: 1.5px solid var(--wop-border);
+  background: var(--wop-surface);
+  color: var(--wop-text);
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 0.14s ease, border-color 0.14s ease;
+}
+
+.wop-root .nf-update-check-btn:hover:not(:disabled) {
+  transform: translateY(-1px);
+  border-color: var(--wop-accent);
+}
+
+.wop-root .nf-update-check-btn:disabled {
+  opacity: 0.7;
+  cursor: wait;
+}
+
+.wop-root .nf-update-meta-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  font-size: 0.82rem;
+  color: var(--wop-muted);
+}
+
+.wop-root .nf-update-meta-row strong {
+  color: var(--wop-text);
+}
+
+.wop-root .nf-update-status-box {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-top: 8px;
+  border-top: 1px solid var(--wop-border);
+}
+
+.wop-root .nf-update-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  align-self: flex-start;
+  padding: 4px 11px;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.wop-root .nf-update-badge.ok {
+  background: rgba(16, 185, 129, 0.14);
+  color: #047857;
+}
+
+.wop-palette-midnight .nf-update-badge.ok {
+  color: #6ee7b7;
+}
+
+.wop-root .nf-update-badge.update {
+  background: rgba(236, 72, 153, 0.16);
+  color: #be185d;
+}
+
+.wop-palette-midnight .nf-update-badge.update {
+  color: #f9a8d4;
+}
+
+.wop-root .nf-update-badge.offline,
+.wop-root .nf-update-badge.error {
+  background: rgba(245, 158, 11, 0.16);
+  color: #b45309;
+}
+
+.wop-palette-midnight .nf-update-badge.offline,
+.wop-palette-midnight .nf-update-badge.error {
+  color: #fcd34d;
+}
+
+.wop-root .nf-update-msg,
+.wop-root .nf-update-notes,
+.wop-root .nf-update-hint,
+.wop-root .nf-donate-copy {
+  margin: 0;
+  font-size: 0.84rem;
+  line-height: 1.58;
+  color: var(--wop-muted);
+}
+
+.wop-root .nf-update-notes {
+  padding: 8px 11px;
+  border-radius: 10px;
+  background: var(--wop-surface);
+  font-size: 0.78rem;
+}
+
+.wop-root .nf-update-actions,
+.wop-root .nf-donate-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.wop-root .nf-update-dl-btn,
+.wop-root .nf-donate-primary-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 9px 15px;
+  border-radius: 999px;
+  border: none;
+  background: linear-gradient(135deg, #ec4899, #8b5cf6);
+  color: #ffffff;
+  font-size: 0.82rem;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+  box-shadow: 0 8px 20px rgba(236, 72, 153, 0.25);
+  transition: transform 0.14s ease, filter 0.14s ease;
+}
+
+.wop-root .nf-update-dl-btn:hover,
+.wop-root .nf-donate-primary-btn:hover {
+  transform: translateY(-1px);
+  filter: brightness(1.06);
+}
+
+.wop-root .nf-update-link-btn,
+.wop-root .nf-donate-copy-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 13px;
+  border-radius: 999px;
+  border: 1.5px solid var(--wop-border);
+  background: var(--wop-surface);
+  color: var(--wop-text);
+  font-size: 0.8rem;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.wop-root .nf-donate-email-bar {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--wop-border);
+}
+
+.wop-root .nf-donate-email-text {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: var(--wop-text);
+}
+
+.wop-root .nf-donate-email-text code {
+  padding: 3px 9px;
+  border-radius: 8px;
+  background: var(--wop-surface);
+  border: 1px solid var(--wop-border);
+  font-size: 0.82rem;
+  word-break: break-all;
+}
+
+.nf-spin {
+  animation: nfSpin 0.9s linear infinite;
+}
+
+@keyframes nfSpin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}

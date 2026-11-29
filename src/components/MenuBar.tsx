@@ -40,6 +40,7 @@ import {
   Smartphone,
   Tablet,
   Laptop,
+  Download,
 } from "lucide-react";
 import { getUiStrings, type UiLang } from "../services/localization";
 import {
@@ -630,6 +631,26 @@ export function MenuBar({
                 <span className="m-left"><Globe size={14} /> 🌐 Official Website &amp; Offline Cache</span>
               </button>
             )}
+            <button
+              type="button"
+              role="menuitem"
+              onClick={() => {
+                setOpenMenu(null);
+                window.dispatchEvent(new CustomEvent("inkwell:open-dmg-update"));
+              }}
+            >
+              <span className="m-left"><Download size={14} /> 🔄 Check for New .dmg Update…</span>
+            </button>
+            <button
+              type="button"
+              role="menuitem"
+              onClick={() => {
+                setOpenMenu(null);
+                window.dispatchEvent(new CustomEvent("inkwell:open-support-donate"));
+              }}
+            >
+              <span className="m-left"><Heart size={14} /> 💝 Support &amp; Donate (Ask via Email)…</span>
+            </button>
             <button type="button" role="menuitem" onClick={() => run(onOpenAbout)}>
               <span className="m-left"><Heart size={14} /> About NekoFolio (Htet · 🏳️‍🌈)</span>
             </button>

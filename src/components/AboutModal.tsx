@@ -2,6 +2,7 @@ import { useRef, useState } from "react";
 import { X, Mail, MapPin, Heart, Sparkles, Copy, Check, Code2, BookOpen } from "lucide-react";
 import { RedWhiteStarFlagSvg } from "./SecretStarFlag";
 import { LesbianSunsetFlagSvg, TransgirlFlagSvg } from "./CuteLiveCats";
+import { DmgUpdateCheckerCard, SupportDonateCard } from "./SupportAndUpdatePanels";
 
 interface AboutModalProps {
   onClose: () => void;
@@ -177,6 +178,11 @@ export function AboutModal({ onClose, onApplyPrideTheme, onOpenShowcase }: About
               </button>
             </div>
           )}
+        </div>
+
+        <div className="about-update-support-wrap">
+          <DmgUpdateCheckerCard lang="bilingual" compact />
+          <SupportDonateCard lang="bilingual" compact />
         </div>
 
         <div className="about-stack-grid">

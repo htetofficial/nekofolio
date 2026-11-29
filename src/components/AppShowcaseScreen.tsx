@@ -37,6 +37,7 @@ import {
   X,
 } from "lucide-react";
 import { isTauriRuntime } from "../services/bridge";
+import { DmgUpdateCheckerCard, SupportDonateCard } from "./SupportAndUpdatePanels";
 import {
   CuteBlossomStarSvg,
   CuteErrorBunnySvg,
@@ -1881,7 +1882,7 @@ export function AppShowcaseScreen({
             <div className="sc-maker-card">
               <div className="pride-ribbon-bar" aria-hidden="true" />
               <div className="sc-maker-top">
-                <div className="sc-maker-avatar">I</div>
+                <div className="sc-maker-avatar">N</div>
                 <div>
                   <div className="sc-maker-name">
                     <strong>Developed by Htet</strong>
@@ -1918,6 +1919,11 @@ export function AppShowcaseScreen({
                 </button>
               </div>
             </div>
+          </div>
+
+          <div className="nf-dash-support-grid" style={{ marginTop: 18 }}>
+            <DmgUpdateCheckerCard lang={lang} compact />
+            <SupportDonateCard lang={lang} compact />
           </div>
         </section>
       </div>

@@ -1,5 +1,6 @@
 import { useMemo, useRef, useState } from "react";
 import { playNekoSound, syncNekoSoundPrefs } from "../services/nekoSound";
+import { DmgUpdateCheckerCard, SupportDonateCard } from "./SupportAndUpdatePanels";
 import {
   X,
   Settings as SettingsIcon,
@@ -848,6 +849,11 @@ export function SettingsModal({
                       {tools.git ? "Git OK" : "No Git"}
                     </strong>
                   </div>
+                </div>
+
+                <div style={{ display: "grid", gap: 12, marginBottom: 14 }}>
+                  <DmgUpdateCheckerCard lang={settings.uiLanguage} compact />
+                  <SupportDonateCard lang={settings.uiLanguage} compact />
                 </div>
               </>
             )}

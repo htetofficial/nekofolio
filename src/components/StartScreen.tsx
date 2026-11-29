@@ -59,6 +59,15 @@ import { WelcomeTutorialModal } from "./WelcomeTutorialModal";
 import { LesbianSunsetFlagSvg, TransgirlFlagSvg, WelcomeHeroCat } from "./CuteLiveCats";
 import { getUiStrings, type UiLang } from "../services/localization";
 import {
+  checkForDmgUpdate,
+  type DmgUpdateCheckResult,
+} from "../services/updateChecker";
+import {
+  DmgUpdateAvailableBanner,
+  DmgUpdateCheckerCard,
+  SupportDonateCard,
+} from "./SupportAndUpdatePanels";
+import {
   batchRenameDiskFiles,
   exportProjectDocToFile,
   getQuickAccessFolders,
@@ -479,10 +488,25 @@ export const StartScreen = memo(function StartScreen({
     setStorageInfo(info);
   }, []);
 
+  const [dmgUpdateBanner, setDmgUpdateBanner] = useState<DmgUpdateCheckResult | null>(null);
+  const [dmgBannerDismissed, setDmgBannerDismissed] = useState(false);
+
   useEffect(() => {
     void refreshQuickFolders();
     void refreshStorage();
   }, [refreshQuickFolders, refreshStorage]);
+
+  useEffect(() => {
+    let alive = true;
+    void checkForDmgUpdate({ force: false }).then((res) => {
+      if (alive && res.status === "update-available") {
+        setDmgUpdateBanner(res);
+      }
+    });
+    return () => {
+      alive = false;
+    };
+  }, []);
 
   useEffect(() => {
     if (section === "folders" && activeFolderPath) {
@@ -796,6 +820,24 @@ export const StartScreen = memo(function StartScreen({
                 : "🌸 About App & Compare"}
             </button>
           )}
+          <button
+            type="button"
+            className="rail-item"
+            onClick={() => window.dispatchEvent(new CustomEvent("inkwell:open-dmg-update"))}
+            title="Check GitHub Releases for a newer macOS .dmg installer"
+          >
+            <Download size={15} />{" "}
+            {uiLanguage === "my" ? ".dmg ဗားရှင်းသစ်စစ်ရန်" : "Check .dmg Update"}
+          </button>
+          <button
+            type="button"
+            className="rail-item rail-donate-cute"
+            onClick={() => window.dispatchEvent(new CustomEvent("inkwell:open-support-donate"))}
+            title="Support NekoFolio development — ask for donation details via Email"
+          >
+            <Heart size={15} />{" "}
+            {uiLanguage === "my" ? "💝 Support / ငွေအလှူခံ" : "💝 Support & Donate"}
+          </button>
           <button type="button" className="rail-item" onClick={onOpenSettings}>
             <Settings size={15} /> {s.settings}
           </button>
@@ -984,6 +1026,15 @@ export const StartScreen = memo(function StartScreen({
               <X size={13} />
             </button>
           </div>
+        )}
+
+        {/* AUTOMATIC NEW .dmg UPDATE BANNER (ONLY SHOWN WHEN NEWER .dmg EXISTS) */}
+        {dmgUpdateBanner && !dmgBannerDismissed && (
+          <DmgUpdateAvailableBanner
+            update={dmgUpdateBanner}
+            lang={uiLanguage}
+            onDismiss={() => setDmgBannerDismissed(true)}
+          />
         )}
 
         {/* ALPHA PREVIEW NOTICE */}
@@ -1285,6 +1336,12 @@ export const StartScreen = memo(function StartScreen({
                   </div>
                 ))}
               </div>
+            </div>
+
+            {/* MACOS .dmg VERSION CHECKER + SUPPORT / DONATE VIA EMAIL */}
+            <div className="nf-dash-support-grid">
+              <DmgUpdateCheckerCard lang={uiLanguage} compact />
+              <SupportDonateCard lang={uiLanguage} compact />
             </div>
           </>
         )}

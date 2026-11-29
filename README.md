@@ -68,7 +68,14 @@ When you visit the Website for the first time, **NekoFolio** displays a live **O
 - **✍️ Publishing & Academic Tools**: 14-tab Word Ribbon, 28 Built-in Styles (with double-click Style Studio), 22 Cover Pages, 24 Table Themes (per-table independent styling), Footnotes & Endnotes Studio, 3-Zone Header & Footer Studio, Custom Line Spacing, Watermarks, Text Wrapping, Drag-to-Move Shapes/Objects, Citation Manager, and 43 Keyboard & Trackpad Shortcuts.
 - **🌈 20 Curated Themes**: Including **Sakura Milk**, **Matcha Latte**, **Midnight Aurora**, **Transgirl Blossom 🏳️‍⚧️🎀**, **Lesbian Sunset 🧡🩷**, and **Pride 🏳️‍🌈**, all guarded for accessible contrast.
 - **🐱 Live Desk Companion Cats & 14 Neko Voices**: Toggleable animated desk cats with 14 offline Neko vocalizations, Zen Mode auto-silence, and volume controls.
-- **🍎 macOS Native Desktop Build (Tauri v2 + Rust)**: Bundles **Typst 0.15.1**, **Pandoc 3.14**, **WordCraft CLI**, **SmolLM2 GGUF Local AI**, native Finder Save/Save As, and local Git versioning. Download from **[GitHub Releases](https://github.com/htetofficial/nekofolio/releases/latest)**.
+- **🍎 macOS Native Desktop Build (Tauri v2 + Rust)**: Bundles **Typst 0.15.1**, **Pandoc 3.14**, **WordCraft CLI**, **SmolLM2 GGUF Local AI**, native Finder Save/Save As, local Git versioning, and a built-in **macOS `.dmg` Version Update Checker** (`Help → Check for New .dmg Update…`). Download from **[GitHub Releases](https://github.com/htetofficial/nekofolio/releases/latest)**.
+
+---
+
+## 💝 Support & Donate (ငွေအလှူခံ / Support ပေးရန်)
+
+- **မြန်မာ:** **NekoFolio** ကို လစဉ်ကြေးမရှိ၊ ကြော်ငြာမရှိဘဲ အခမဲ့ ဖန်တီးပေးထားပါသည်။ App ဆက်လက်ဖွံ့ဖြိုးတိုးတက်စေရန် စေတနာအလျောက် **ငွေအလှူ (Support)** ပံ့ပိုးလိုပါက **Email (`htethtet2025ideahub@gmail.com`)** မှတစ်ဆင့် လှမ်းမေးမြန်းနိုင်ပါသည် *(ပြည်တွင်း KPay / Wave / Bank သို့မဟုတ် နိုင်ငံတကာမှ လွှဲနိုင်မည့် အချက်အလက်များကို Email မှ ပြန်လည်ပေးပို့ပေးပါမည်)*။
+- **English:** **NekoFolio** is crafted independently and stays **100% free with zero ads or subscriptions**. If you would like to support ongoing development with a voluntary donation, please **email [`htethtet2025ideahub@gmail.com`](mailto:htethtet2025ideahub@gmail.com?subject=Support%20%2F%20Donate%20to%20NekoFolio)** to ask for donation details.
 
 ---
 

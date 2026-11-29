@@ -71,6 +71,7 @@ import { FloatingDock } from "./components/FloatingDock";
 import { ExportModal } from "./components/ExportModal";
 import { SettingsModal } from "./components/SettingsModal";
 import { AboutModal } from "./components/AboutModal";
+import { DmgUpdateAndSupportModal } from "./components/SupportAndUpdatePanels";
 import { AppShowcaseScreen } from "./components/AppShowcaseScreen";
 import {
   SECRET_FLAG_PIN_KEY,
@@ -318,6 +319,10 @@ export function App() {
   const [showSettings, setShowSettings] = useState(false);
   const [showShortcuts, setShowShortcuts] = useState(false);
   const [showAbout, setShowAbout] = useState(false);
+  const [updateSupportModal, setUpdateSupportModal] = useState<{
+    open: boolean;
+    tab: "update" | "donate";
+  }>({ open: false, tab: "update" });
   const [showShowcase, setShowShowcase] = useState(false);
   const [showSecretFlag, setShowSecretFlag] = useState(false);
   const [secretFlagPinned, setSecretFlagPinned] = useState<boolean>(() => {
@@ -336,6 +341,8 @@ export function App() {
       playNekoSound("surprise");
     };
     const onOpenShowcaseEvt = () => setShowShowcase(true);
+    const onOpenDmgUpdateEvt = () => setUpdateSupportModal({ open: true, tab: "update" });
+    const onOpenSupportDonateEvt = () => setUpdateSupportModal({ open: true, tab: "donate" });
     const onOpenLocalDocEvt = () => {
       openLocalDocRef.current();
     };
@@ -350,11 +357,15 @@ export function App() {
     };
     window.addEventListener("inkwell:secret-star-flag", onRevealFlag);
     window.addEventListener("inkwell:open-showcase", onOpenShowcaseEvt);
+    window.addEventListener("inkwell:open-dmg-update", onOpenDmgUpdateEvt);
+    window.addEventListener("inkwell:open-support-donate", onOpenSupportDonateEvt);
     window.addEventListener("inkwell:open-local-doc", onOpenLocalDocEvt);
     window.addEventListener("keydown", onSecretShortcut);
     return () => {
       window.removeEventListener("inkwell:secret-star-flag", onRevealFlag);
       window.removeEventListener("inkwell:open-showcase", onOpenShowcaseEvt);
+      window.removeEventListener("inkwell:open-dmg-update", onOpenDmgUpdateEvt);
+      window.removeEventListener("inkwell:open-support-donate", onOpenSupportDonateEvt);
       window.removeEventListener("inkwell:open-local-doc", onOpenLocalDocEvt);
       window.removeEventListener("keydown", onSecretShortcut);
     };
@@ -1842,6 +1853,12 @@ export function App() {
             }}
           />
         )}
+        <DmgUpdateAndSupportModal
+          open={updateSupportModal.open}
+          initialTab={updateSupportModal.tab}
+          lang={settings.uiLanguage}
+          onClose={() => setUpdateSupportModal((m) => ({ ...m, open: false }))}
+        />
         {showShowcase && (
           <AppShowcaseScreen
             uiLanguage={settings.uiLanguage}
@@ -2961,6 +2978,13 @@ export function App() {
           }}
         />
       )}
+
+      <DmgUpdateAndSupportModal
+        open={updateSupportModal.open}
+        initialTab={updateSupportModal.tab}
+        lang={settings.uiLanguage}
+        onClose={() => setUpdateSupportModal((m) => ({ ...m, open: false }))}
+      />
 
       {showShowcase && (
         <AppShowcaseScreen

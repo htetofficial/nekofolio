@@ -8,6 +8,11 @@ import {
   type OfflineGroupKey,
 } from "../services/offlineWebPack";
 import "./WebOfflinePortal.css";
+import {
+  DmgUpdateCheckerCard,
+  SupportDonateCard,
+} from "./SupportAndUpdatePanels";
+import { SUPPORT_MAILTO_URL } from "../services/updateChecker";
 
 export interface WebOfflinePortalProps {
   onLaunchStudio: () => void;
@@ -735,6 +740,9 @@ export function WebOfflinePortal({
           <button type="button" onClick={() => scrollTo("wop-faq")}>
             FAQ
           </button>
+          <button type="button" onClick={() => scrollTo("wop-support-updates")}>
+            {lang === "my" ? "💝 Support / အလှူ" : "💝 Support & .dmg"}
+          </button>
         </nav>
 
         <div className="wop-header-controls">
@@ -996,6 +1004,13 @@ export function WebOfflinePortal({
               <a href={GITHUB_REPO_URL} target="_blank" rel="noreferrer" className="wop-link-pill">
                 ⭐ {pick("GitHub Open Source", "GitHub Open Source")}
               </a>
+              <button
+                type="button"
+                className="wop-link-pill"
+                onClick={() => scrollTo("wop-support-updates")}
+              >
+                💝 {pick("Support / ငွေအလှူခံ", "Support & Donate")}
+              </button>
               <button
                 type="button"
                 className="wop-link-pill install-pill"
@@ -1592,6 +1607,38 @@ export function WebOfflinePortal({
           </div>
         </section>
 
+        {/* MACOS .dmg VERSION UPDATE CHECKER + SUPPORT & DONATE (EMAIL INQUIRY) */}
+        <section
+          id="wop-support-updates"
+          className="wop-section"
+          aria-label="macOS DMG Version Checker and Support Donations"
+        >
+          <div className="wop-sec-head">
+            <span className="wop-sec-kicker">
+              🍎 MACOS .DMG UPDATES &amp; 💝 COMMUNITY SUPPORT
+            </span>
+            <h2>
+              {pick(
+                "macOS .dmg ဗားရှင်းသစ် စစ်ဆေးရန် နှင့် NekoFolio ကို အလှူငွေဖြင့် Support ပံ့ပိုးရန်",
+                "Check Latest macOS .dmg Version & Support NekoFolio"
+              )}
+            </h2>
+            <p>
+              {lang === "my"
+                ? "macOS Apple Silicon (.dmg) ဗားရှင်းအသစ် ထွက်မထွက် တိုက်ရိုက်စစ်ဆေးနိုင်ပြီး NekoFolio ဆက်လက်တိုးတက်ရန် စေတနာအလျောက် Support ပေးလိုပါက Email မှတစ်ဆင့် လှမ်းမေးမြန်းနိုင်ပါသည်။"
+                : "Verify the latest Apple Silicon .dmg installer directly from GitHub Releases, or reach out via Email if you'd like to support NekoFolio's independent development."}
+            </p>
+          </div>
+
+          <div className="wop-support-grid">
+            <DmgUpdateCheckerCard
+              lang={lang === "bi" ? "bilingual" : lang}
+              autoCheckOnMount
+            />
+            <SupportDonateCard lang={lang === "bi" ? "bilingual" : lang} />
+          </div>
+        </section>
+
         {/* FINAL CONVERSION CTA BANNER */}
         <section className="wop-section wop-cta-banner" aria-label="Start Using NekoFolio">
           <div className="wop-cta-content">
@@ -1724,6 +1771,10 @@ export function WebOfflinePortal({
           <span>·</span>
           <a href={GITHUB_RELEASE_URL} target="_blank" rel="noreferrer">
             macOS Releases
+          </a>
+          <span>·</span>
+          <a href={SUPPORT_MAILTO_URL}>
+            💝 Support / Donate (Email)
           </a>
         </div>
       </footer>
