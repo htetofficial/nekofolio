@@ -49,7 +49,7 @@ export function AboutModal({ onClose, onApplyPrideTheme, onOpenShowcase }: About
         <div className="modal-header" style={{ paddingTop: 14 }}>
           <div className="ai-title">
             <Sparkles size={16} />
-            <span>About Inkwell Studio</span>
+            <span>About NekoFolio</span>
           </div>
           <button type="button" className="icon-btn" onClick={onClose}>
             <X size={16} />
@@ -60,13 +60,13 @@ export function AboutModal({ onClose, onApplyPrideTheme, onOpenShowcase }: About
           <div
             className="about-app-mark"
             onClick={handleSecretTap}
-            title="Inkwell Studio"
+            title="NekoFolio"
             style={{ cursor: "pointer" }}
           >
             <span>I</span>
           </div>
           <div>
-            <h2>Inkwell Studio</h2>
+            <h2>NekoFolio</h2>
             <p className="about-version">
               Version 0.1.0 · Bilingual Word Processor &amp; Book Publishing Studio (macOS Apple Silicon)
             </p>

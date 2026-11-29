@@ -537,7 +537,7 @@ const FEATURE_PILLARS: PillarDetail[] = [
     titleEn: "100% Offline Web App (PWA) & Adaptive Phone / iPad / Tablet / Windows / Mac Studio",
     titleMy: "100% Offline Web App (PWA) နှင့် ဖုန်း၊ iPad၊ Tablet၊ Windows Laptop နှင့် Desktop စနစ်",
     summaryEn:
-      "Hosted publicly on Vercel (inkwell-studio-ten.vercel.app — Myanmar No-VPN primary!), Cloudflare Pages (inkwell-studio-7xh.pages.dev), and GitHub Pages (htetofficial.github.io/inkwell-studio). First-time visitors get a live 0% → 100% byte-stream offline download console caching all 5 offline dictionaries (957,710 entries: EN↔MY, WordNet + Synonyms, Thai, Chinese, Japanese), 68,506-word Myanmar spellcheck, 11 fonts, Harper WASM grammar, 14 Neko voices, all 10 offline export formats (DOCX/PDF/EPUB3/ODT/RTF/HTML5/LaTeX/XML/MD/TXT), offline browser AI, Read Aloud TTS, and local version history into Service Worker + IndexedDB.",
+      "Hosted publicly on Vercel (inkwell-studio-ten.vercel.app — Myanmar No-VPN primary!), Cloudflare Pages (nekofolio.pages.dev), and GitHub Pages (htetofficial.github.io/nekofolio). First-time visitors get a live 0% → 100% byte-stream offline download console caching all 5 offline dictionaries (957,710 entries: EN↔MY, WordNet + Synonyms, Thai, Chinese, Japanese), 68,506-word Myanmar spellcheck, 11 fonts, Harper WASM grammar, 14 Neko voices, all 10 offline export formats (DOCX/PDF/EPUB3/ODT/RTF/HTML5/LaTeX/XML/MD/TXT), offline browser AI, Read Aloud TTS, and local version history into Service Worker + IndexedDB.",
     summaryMy:
       "မြန်မာနိုင်ငံမှ VPN မပါဘဲ တိုက်ရိုက်ဝင်သုံးနိုင်သော Vercel (inkwell-studio-ten.vercel.app) အပါအဝင် Cloudflare Pages နှင့် GitHub Pages ၃ နေရာလုံးတွင် တင်ထားသော အပြည့်အစုံ 100% Offline Web App (PWA) ဖြစ်ပါသည်။ ဘာသာ ၅ မျိုး Offline အဘိဓာန် ၉၅၇,၇၁၀ လုံး (EN↔MY, WordNet + Synonyms, TH, ZH, JA)၊ Export Format ၁၀ မျိုးလုံး (DOCX, PDF, EPUB3, ODT, RTF, HTML5, LaTeX, XML, MD, TXT)၊ Offline Browser AI၊ Read Aloud အသံဖတ်စနစ်၊ Local Version History နှင့် ဖုန်း/iPad/Tablet/Windows/Mac Adaptive Menu Bar များ အပြည့်အစုံပါဝင်သည်။",
     highlights: [
@@ -913,7 +913,7 @@ export function AppShowcaseScreen({
   };
 
   return (
-    <div className="showcase-screen" role="dialog" aria-label="About Inkwell Studio & Comparisons">
+    <div className="showcase-screen" role="dialog" aria-label="About NekoFolio & Comparisons">
       {/* Sticky Cute Pastel Top Nav */}
       <header className="showcase-topbar">
         <div className="showcase-top-left">
@@ -930,7 +930,7 @@ export function AppShowcaseScreen({
             </span>
           </button>
           <span className="showcase-brand-chip">
-            🌸 Inkwell Studio · Full Guide, UI &amp; Comparisons
+            🌸 NekoFolio · Full Guide, UI &amp; Comparisons
           </span>
         </div>
 
@@ -1020,13 +1020,13 @@ export function AppShowcaseScreen({
 
           <h1 className="showcase-hero-title">
             {lang === "my"
-              ? "Inkwell Studio — မြန်မာနှင့် နိုင်ငံတကာ စာရေးသူများအတွက် 100% Offline Web & Desktop စာစီစာရိုက် စတူဒီယို ✨"
-              : "Inkwell Studio — Your Cozy, 100% Offline Web & Desktop Word Processor for Global & Myanmar Writers ✨"}
+              ? "NekoFolio — မြန်မာနှင့် နိုင်ငံတကာ စာရေးသူများအတွက် 100% Offline Web & Desktop စာစီစာရိုက် စတူဒီယို ✨"
+              : "NekoFolio — Your Cozy, 100% Offline Web & Desktop Word Processor for Global & Myanmar Writers ✨"}
           </h1>
 
           {showMy && (
             <p className="showcase-hero-lead my">
-              <strong>Inkwell Studio</strong> သည် မြန်မာစာရေးသူများ၊ ကျောင်းသား/ကျောင်းသူများ၊ သုတေသီများ၊ ဘာသာပြန်သူများနှင့် စာအုပ်ထုတ်ဝေလိုသူများအတွက်
+              <strong>NekoFolio</strong> သည် မြန်မာစာရေးသူများ၊ ကျောင်းသား/ကျောင်းသူများ၊ သုတေသီများ၊ ဘာသာပြန်သူများနှင့် စာအုပ်ထုတ်ဝေလိုသူများအတွက်
               <strong> အင်တာနက်လုံးဝမလိုဘဲ (100% Offline)</strong> အသုံးပြုနိုင်အောင် အသေးစိတ် တည်ဆောက်ထားသော macOS စာစီစာရိုက်နှင့် ထုတ်ဝေရေး App တစ်ခုဖြစ်ပါသည်။
               <strong> မြန်မာစာလုံးပေါင်းစစ်စနစ် (68,506 words)</strong>၊ <strong>English Grammar + 3-Engine Paraphraser</strong>၊
               <strong> ဘာသာ ၅ မျိုး Offline အဘိဓာန် (300+ MB)</strong>၊ <strong>Local AI (SmolLM2 + Ollama)</strong>၊
@@ -1037,7 +1037,7 @@ export function AppShowcaseScreen({
 
           {showEn && (
             <p className="showcase-hero-lead en">
-              <strong>Inkwell Studio</strong> unites Microsoft Word–grade true pagination, Grammarly-grade offline English proofing,
+              <strong>NekoFolio</strong> unites Microsoft Word–grade true pagination, Grammarly-grade offline English proofing,
               QuillBot-style offline WordNet paraphrasing, 68,506-word Myanmar spelling &amp; Rabbit Zawgyi tools, 5 SQLite dictionaries,
               bundled Typst 0.15.1 &amp; Pandoc 3.14 book publishing, and joyful inclusive design (20 themes + optional Live Cute Cats &amp; 14 Neko voices)
               inside one private, zero-subscription macOS desktop studio.
@@ -1112,7 +1112,7 @@ export function AppShowcaseScreen({
             </h2>
             {showMy && (
               <p className="my">
-                Inkwell Studio ကို macOS Desktop App အနေနဲ့သာမက <strong>100% Offline Web App (PWA)</strong> အနေနဲ့
+                NekoFolio ကို macOS Desktop App အနေနဲ့သာမက <strong>100% Offline Web App (PWA)</strong> အနေနဲ့
                 မြန်မာနိုင်ငံမှ <strong>VPN မပါဘဲ တိုက်ရိုက်ဝင်သုံးနိုင်သော Vercel</strong> (<code>inkwell-studio-ten.vercel.app</code>)
                 နှင့် နိုင်ငံတကာ Mirror များဖြစ်သော <strong>Cloudflare Pages</strong>၊ <strong>GitHub Pages</strong> တို့တွင် အခမဲ့ တင်ပေးထားပါသည်။
                 Website ကို ပထမအကြိမ်ဖွင့်ချိန်တွင် <strong>0% → 100% Live Download Screen</strong> ဖြင့် ဖိုင် ၁၁၀ ခုလုံး
@@ -1152,7 +1152,7 @@ export function AppShowcaseScreen({
             </a>
 
             <a
-              href="https://inkwell-studio-7xh.pages.dev"
+              href="https://nekofolio.pages.dev"
               target="_blank"
               rel="noreferrer"
               className="sc-webapp-link-card cf"
@@ -1161,7 +1161,7 @@ export function AppShowcaseScreen({
                 <Sparkles size={17} />
                 <span className="sc-webapp-badge">Cloudflare Mirror</span>
               </div>
-              <strong>inkwell-studio-7xh.pages.dev</strong>
+              <strong>nekofolio.pages.dev</strong>
               <span>
                 {lang === "my"
                   ? "Cloudflare Global Edge Mirror (မြန်မာတွင် VPN လိုအပ်နိုင်)"
@@ -1170,7 +1170,7 @@ export function AppShowcaseScreen({
             </a>
 
             <a
-              href="https://htetofficial.github.io/inkwell-studio/"
+              href="https://htetofficial.github.io/nekofolio/"
               target="_blank"
               rel="noreferrer"
               className="sc-webapp-link-card"
@@ -1179,7 +1179,7 @@ export function AppShowcaseScreen({
                 <Globe size={17} />
                 <span className="sc-webapp-badge">GitHub Pages Mirror</span>
               </div>
-              <strong>htetofficial.github.io/inkwell-studio</strong>
+              <strong>htetofficial.github.io/nekofolio</strong>
               <span>
                 {lang === "my"
                   ? "GitHub Pages Mirror (မြန်မာတွင် VPN လိုအပ်နိုင်)"
@@ -1188,7 +1188,7 @@ export function AppShowcaseScreen({
             </a>
 
             <a
-              href="https://github.com/htetofficial/inkwell-studio"
+              href="https://github.com/htetofficial/nekofolio"
               target="_blank"
               rel="noreferrer"
               className="sc-webapp-link-card gh"
@@ -1197,7 +1197,7 @@ export function AppShowcaseScreen({
                 <BookOpen size={17} />
                 <span className="sc-webapp-badge">Public Source &amp; .dmg</span>
               </div>
-              <strong>github.com/htetofficial/inkwell-studio</strong>
+              <strong>github.com/htetofficial/nekofolio</strong>
               <span>
                 {lang === "my"
                   ? "Public Open-Source Repository နှင့် macOS .dmg Releases"
@@ -1281,8 +1281,8 @@ export function AppShowcaseScreen({
             <span className="sc-kicker">🖥️ INTERACTIVE UI &amp; WORKSPACE ARCHITECTURE GUIDE</span>
             <h2>
               {lang === "my"
-                ? "Inkwell Studio ၏ UI ဖွဲ့စည်းပုံနှင့် နေရာတစ်ခုချင်းစီ အသုံးပြုပုံ ရှင်းလင်းချက်"
-                : "Interactive UI Tour: Inside Every Zone of Inkwell Studio"}
+                ? "NekoFolio ၏ UI ဖွဲ့စည်းပုံနှင့် နေရာတစ်ခုချင်းစီ အသုံးပြုပုံ ရှင်းလင်းချက်"
+                : "Interactive UI Tour: Inside Every Zone of NekoFolio"}
             </h2>
             <p>
               {lang === "my"
@@ -1293,13 +1293,13 @@ export function AppShowcaseScreen({
 
           {/* Interactive Blueprint + Live Inspector Card */}
           <div className="sc-ui-tour-grid">
-            <div className="sc-ui-blueprint" role="region" aria-label="Interactive Inkwell UI Map">
+            <div className="sc-ui-blueprint" role="region" aria-label="Interactive NekoFolio UI Map">
               <div className="sc-bp-window-bar">
                 <span className="sc-bp-dot r" />
                 <span className="sc-bp-dot y" />
                 <span className="sc-bp-dot g" />
                 <span className="sc-bp-caption">
-                  Inkwell Studio Workspace Map — Click any zone ✨
+                  NekoFolio Workspace Map — Click any zone ✨
                 </span>
               </div>
 
@@ -1476,7 +1476,7 @@ export function AppShowcaseScreen({
         {/* SECTION 3: DEEP-DIVE 12 PILLARS */}
         <section className="showcase-section" id="sc-pillars">
           <div className="sc-section-head">
-            <span className="sc-kicker">✨ EVERYTHING INSIDE INKWELL STUDIO (12 ENGINES)</span>
+            <span className="sc-kicker">✨ EVERYTHING INSIDE NEKOFOLIO (12 ENGINES)</span>
             <h2>
               {lang === "my"
                 ? "App ထဲမှာ ဘာတွေပါဝင်ပြီး ဘယ်လိုအလုပ်လုပ်သလဲ? (အသေးစိတ် ၁၂ ကဏ္ဍ)"
@@ -1548,8 +1548,8 @@ export function AppShowcaseScreen({
             <span className="sc-kicker">📊 HONEST HEAD-TO-HEAD COMPARISON ({COMPARISON_ROWS.length} CRITERIA)</span>
             <h2>
               {lang === "my"
-                ? "Inkwell Studio နှင့် နာမည်ကြီး Word Processor များ နှိုင်းယှဉ်ချက်ဇယား"
-                : "How Inkwell Studio Compares Against Major Writing Apps"}
+                ? "NekoFolio နှင့် နာမည်ကြီး Word Processor များ နှိုင်းယှဉ်ချက်ဇယား"
+                : "How NekoFolio Compares Against Major Writing Apps"}
             </h2>
             <p>
               {lang === "my"
@@ -1563,7 +1563,7 @@ export function AppShowcaseScreen({
             <div className="sc-score-card is-winner">
               <div className="sc-score-top">
                 <span className="sc-score-name">
-                  <Crown size={14} /> Inkwell Studio
+                  <Crown size={14} /> NekoFolio
                 </span>
                 <strong>
                   {scorecards.inkwell.full}/{scorecards.inkwell.total}
@@ -1586,7 +1586,7 @@ export function AppShowcaseScreen({
                   onClick={() =>
                     setCompetitorView((cur) => (cur === comp.key ? "all" : comp.key))
                   }
-                  title={`Click to compare Inkwell Studio 1-vs-1 against ${comp.name}`}
+                  title={`Click to compare NekoFolio 1-vs-1 against ${comp.name}`}
                 >
                   <div className="sc-score-top">
                     <span className="sc-score-name">
@@ -1683,7 +1683,7 @@ export function AppShowcaseScreen({
                   </th>
                   <th className="col-inkwell">
                     <span className="cmp-th-winner">
-                      <Crown size={13} /> Inkwell Studio
+                      <Crown size={13} /> NekoFolio
                     </span>
                   </th>
                   {visibleCompetitors.map((comp) => (
@@ -1731,7 +1731,7 @@ export function AppShowcaseScreen({
             <h2>
               {lang === "my"
                 ? "ဘာကြောင့် App အများကြီး ဖွင့်ထားစရာမလိုတော့တာလဲ?"
-                : "Why Writers Switch from 5 Separate Tools to Inkwell Studio"}
+                : "Why Writers Switch from 5 Separate Tools to NekoFolio"}
             </h2>
           </div>
 
@@ -1739,18 +1739,18 @@ export function AppShowcaseScreen({
             <div className="sc-vs-card pink">
               <div className="sc-vs-head">
                 <ShieldCheck size={18} />
-                <strong>Inkwell Studio vs Grammarly + QuillBot</strong>
+                <strong>NekoFolio vs Grammarly + QuillBot</strong>
               </div>
               {showMy && (
                 <p className="my">
                   Grammarly Premium နဲ့ QuillBot Pro ကို တွဲသုံးရင် တစ်နှစ်ကို ဒေါ်လာရာချီကုန်ပြီး အင်တာနက်အမြဲလိုအပ်သလို ကိုယ့်စာတွေကို Cloud Server တွေဆီ ပို့ရပါတယ်။
-                  Inkwell Studio ထဲမှာတော့ <strong>Harper WASM + Hunspell + write-good + Ateeqq/Vamsi/RasaHQ Paraphraser + 52MB WordNet</strong> အားလုံး <strong>100% Offline နဲ့ အခမဲ့</strong> ပါဝင်ပြီးသားပါ။
+                  NekoFolio ထဲမှာတော့ <strong>Harper WASM + Hunspell + write-good + Ateeqq/Vamsi/RasaHQ Paraphraser + 52MB WordNet</strong> အားလုံး <strong>100% Offline နဲ့ အခမဲ့</strong> ပါဝင်ပြီးသားပါ။
                 </p>
               )}
               {showEn && (
                 <p className="en">
                   Grammarly + QuillBot require expensive subscriptions and upload every keystroke to cloud servers.
-                  Inkwell combines offline Harper grammar, Hunspell spelling, write-good clarity, and 3-engine WordNet paraphrasing right on your Mac with zero cloud dependency.
+                  NekoFolio combines offline Harper grammar, Hunspell spelling, write-good clarity, and 3-engine WordNet paraphrasing right on your Mac with zero cloud dependency.
                 </p>
               )}
             </div>
@@ -1758,18 +1758,18 @@ export function AppShowcaseScreen({
             <div className="sc-vs-card blue">
               <div className="sc-vs-head">
                 <Languages size={18} />
-                <strong>Inkwell Studio vs MS Word (for Myanmar Writers)</strong>
+                <strong>NekoFolio vs MS Word (for Myanmar Writers)</strong>
               </div>
               {showMy && (
                 <p className="my">
                   MS Word မှာ မြန်မာစာရိုက်တဲ့အခါ Font တွေမကိုက်တာ၊ စာလုံးပေါင်းမစစ်ပေးတာ၊ Zawgyi ဖိုင်တွေ ဖွင့်မရတာ၊ အင်္ဂလိပ်-မြန်မာ အဘိဓာန်ရှာဖို့ Browser ပြန်ထွက်ရတာတွေ ကြုံရတတ်ပါတယ်။
-                  Inkwell မှာတော့ <strong>Pyidaungsu Built-in Font + Auto Font Pairing + 68.5K mySpellChecker/mySpellCorrect + Rabbit Converter + Ornagai 70MB Dictionary</strong> အားလုံး တစ်စုတစ်စည်းတည်း ပါဝင်ပါတယ်။
+                  NekoFolio မှာတော့ <strong>Pyidaungsu Built-in Font + Auto Font Pairing + 68.5K mySpellChecker/mySpellCorrect + Rabbit Converter + Ornagai 70MB Dictionary</strong> အားလုံး တစ်စုတစ်စည်းတည်း ပါဝင်ပါတယ်။
                 </p>
               )}
               {showEn && (
                 <p className="en">
                   Standard word processors treat Burmese as an afterthought — broken line-heights, no spell checker, no Zawgyi converter, and no EN↔MY dictionary.
-                  Inkwell treats Myanmar Unicode as a first-class publishing language with built-in Pyidaungsu, automatic script-aware fonts, 68.5K spell checking, and offline Ornagai lookups.
+                  NekoFolio treats Myanmar Unicode as a first-class publishing language with built-in Pyidaungsu, automatic script-aware fonts, 68.5K spell checking, and offline Ornagai lookups.
                 </p>
               )}
             </div>
@@ -1777,7 +1777,7 @@ export function AppShowcaseScreen({
             <div className="sc-vs-card purple">
               <div className="sc-vs-head">
                 <BookOpen size={18} />
-                <strong>Inkwell Studio vs Scrivener + LaTeX + Browser Tabs</strong>
+                <strong>NekoFolio vs Scrivener + LaTeX + Browser Tabs</strong>
               </div>
               {showMy && (
                 <p className="my">

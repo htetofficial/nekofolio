@@ -299,7 +299,7 @@ export const HEADER_FOOTER_TEMPLATES: HeaderFooterPresetDef[] = [
       headerLeft: "🌸 {title}",
       headerCenter: "",
       headerRight: "✨ {author}",
-      footerLeft: "Made with Inkwell Studio",
+      footerLeft: "Made with NekoFolio",
       footerCenter: "✿ {page} / {pages} ✿",
       footerRight: "{date}",
       hfDividerStyle: "dashed",

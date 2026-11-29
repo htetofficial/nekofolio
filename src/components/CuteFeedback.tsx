@@ -96,7 +96,7 @@ interface CuteLoaderProps {
 
 export const CuteLoader = memo(function CuteLoader({
   message = "Preparing your cozy writing desk… ✨",
-  subMessage = "Inkwell Studio · Loading fonts, dictionaries & paper engine",
+  subMessage = "NekoFolio · Loading fonts, dictionaries & paper engine",
   compact = false,
 }: CuteLoaderProps) {
   return (
@@ -393,7 +393,7 @@ export const CuteWritingBuddy = memo(function CuteWritingBuddy({
         playNekoSound(pct >= 100 ? "celebrate" : "pet", { minGapMs: 160 });
         onCheerClick?.();
       }}
-      title="Inkwell Writing Buddy — Click for a gentle boost & cute mode toggle!"
+      title="NekoFolio Writing Buddy — Click for a gentle boost & cute mode toggle!"
     >
       <span className="cute-buddy-face" aria-hidden="true">
         {mood.face}

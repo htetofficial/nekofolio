@@ -62,12 +62,12 @@ function htmlToXhtmlSafe(html: string): string {
 export async function buildWebEpubBytes(
   markdownContent: string,
   title: string,
-  author = "Inkwell Studio Author"
+  author = "NekoFolio Author"
 ): Promise<Uint8Array> {
   const zip = new JSZip();
   const safeTitle = escapeXml(title || "Untitled Book");
   const safeAuthor = escapeXml(author || "Author");
-  const uid = `urn:uuid:inkwell-${Date.now()}`;
+  const uid = `urn:uuid:nekofolio-${Date.now()}`;
   const modified = new Date().toISOString().replace(/\.\d+Z$/, "Z");
   const bodyXhtml = htmlToXhtmlSafe(markdownToHtml(markdownContent));
 
@@ -260,7 +260,7 @@ export function buildWebLatexString(markdownContent: string, title: string): str
 \\usepackage{fontspec}
 \\usepackage[margin=25mm]{geometry}
 \\setmainfont{Pyidaungsu}
-\\title{${escapeLatex(title || "Inkwell Studio Document")}}
+\\title{${escapeLatex(title || "NekoFolio Document")}}
 \\date{\\today}
 \\begin{document}
 \\maketitle
@@ -281,7 +281,7 @@ export function buildWebDocBookXml(markdownContent: string, title: string): stri
   return `<?xml version="1.0" encoding="UTF-8"?>
 <article xmlns="http://docbook.org/ns/docbook" version="5.0" xml:lang="my">
   <info>
-    <title>${escapeXml(title || "Inkwell Studio Document")}</title>
+    <title>${escapeXml(title || "NekoFolio Document")}</title>
   </info>
   <section>
     <title>${escapeXml(title || "Content")}</title>
@@ -296,7 +296,7 @@ export function buildStandaloneWebHtml(
   title: string,
   options?: ExportPdfOptions
 ): string {
-  const safeTitle = escapeXml(title || "Inkwell Studio Document");
+  const safeTitle = escapeXml(title || "NekoFolio Document");
   const htmlBody = markdownToHtml(markdownContent);
   const pageSize = options?.paperSize === "us-letter" ? "letter" : "A4";
   const orient = options?.orientation === "landscape" ? "landscape" : "portrait";
@@ -360,7 +360,7 @@ export async function exportInBrowserAllFormats(
   format: ExportFormat,
   options?: ExportPdfOptions
 ): Promise<string> {
-  const safeBase = (outputFilename || "Inkwell_Document").replace(/[<>:"/\\|?*]+/g, "_");
+  const safeBase = (outputFilename || "NekoFolio_Document").replace(/[<>:"/\\|?*]+/g, "_");
 
   if (format === "pdf") {
     const htmlDoc = buildStandaloneWebHtml(markdownContent, safeBase, options);

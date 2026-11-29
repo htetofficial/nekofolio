@@ -25,10 +25,10 @@ interface BeforeInstallPromptEvent extends Event {
 }
 
 const VERCEL_URL = "https://inkwell-studio-ten.vercel.app";
-const GITHUB_REPO_URL = "https://github.com/htetofficial/inkwell-studio";
-const GITHUB_RELEASE_URL = "https://github.com/htetofficial/inkwell-studio/releases/latest";
-const GITHUB_PAGES_URL = "https://htetofficial.github.io/inkwell-studio/";
-const CLOUDFLARE_URL = "https://inkwell-studio-7xh.pages.dev";
+const GITHUB_REPO_URL = "https://github.com/htetofficial/nekofolio";
+const GITHUB_RELEASE_URL = "https://github.com/htetofficial/nekofolio/releases/latest";
+const GITHUB_PAGES_URL = "https://htetofficial.github.io/nekofolio/";
+const CLOUDFLARE_URL = "https://nekofolio.pages.dev";
 
 const GROUP_META: {
   key: OfflineGroupKey;
@@ -263,25 +263,25 @@ const COMPARE_ROWS = [
 
 const FAQ_ITEMS = [
   {
-    qEn: "How can Myanmar users open Inkwell Studio without a VPN?",
+    qEn: "How can Myanmar users open NekoFolio without a VPN?",
     qMy: "မြန်မာနိုင်ငံမှ VPN မပါဘဲ ဘယ် Link နဲ့ တိုက်ရိုက်ဝင်သုံးနိုင်မလဲ?",
-    aEn: "Use our primary Vercel domain: inkwell-studio-ten.vercel.app — it loads directly in Myanmar with no VPN needed! Once the 0% → 100% offline cache finishes, you can even turn off mobile data or Wi-Fi completely. Cloudflare Pages (inkwell-studio-7xh.pages.dev) and GitHub Pages (htetofficial.github.io/inkwell-studio) remain available as global mirrors.",
+    aEn: "Use our primary Vercel domain: inkwell-studio-ten.vercel.app — it loads directly in Myanmar with no VPN needed! Once the 0% → 100% offline cache finishes, you can even turn off mobile data or Wi-Fi completely. Cloudflare Pages (nekofolio.pages.dev) and GitHub Pages (htetofficial.github.io/nekofolio) remain available as global mirrors.",
     aMy: "မြန်မာနိုင်ငံမှ VPN မလိုဘဲ တိုက်ရိုက်ဝင်သုံးရန် inkwell-studio-ten.vercel.app (Vercel) ကို အသုံးပြုပါ။ ပထမအကြိမ် 0% → 100% ဒေါင်းပြီးသည်နှင့် နောက်ပိုင်းတွင် အင်တာနက်လုံးဝမဖွင့်ဘဲ Offline သုံးနိုင်ပါသည်။ Cloudflare Pages နှင့် GitHub Pages တို့ကိုမူ နိုင်ငံတကာ Mirror များအဖြစ် ထားရှိပေးထားပါသည်။",
   },
   {
-    qEn: "Why does Inkwell Studio show a 0% → 100% download screen first?",
+    qEn: "Why does NekoFolio show a 0% → 100% download screen first?",
     qMy: "ဘာကြောင့် Website ဝင်ဝင်ချင်း 0% → 100% ဒေါင်းလုဒ်မျက်နှာပြင် အရင်ပြတာလဲ?",
-    aEn: "Because Inkwell Studio is engineered to work 100% offline inside your browser with zero cloud servers. Downloading the editor, 11 Myanmar Unicode fonts, all 5 offline dictionaries (957,710 entries), 68,506-word Myanmar spellchecker, Harper WASM English grammar engine, and 14 Neko voices once guarantees that the app will open and run smoothly even in Airplane Mode.",
-    aMy: "Inkwell Studio ကို အင်တာနက်လုံးဝမလိုဘဲ Browser ထဲမှာ 100% Offline အသုံးပြုနိုင်အောင် တည်ဆောက်ထားသောကြောင့်ဖြစ်ပါသည်။ Editor၊ မြန်မာဖောင့် ၁၁ မျိုး၊ ဘာသာ ၅ မျိုး အဘိဓာန် (၉၅၇,၇၁၀ လုံး)၊ မြန်မာစာလုံးပေါင်းစစ်၊ Harper Grammar နှင့် Neko အသံ ၁၄ မျိုးအားလုံးကို တစ်ကြိမ်တည်း သိမ်းဆည်းပြီးသည်နှင့် လေယာဉ်ပေါ်မှာတောင် ချက်ချင်းဖွင့်သုံးနိုင်ပါသည်။",
+    aEn: "Because NekoFolio is engineered to work 100% offline inside your browser with zero cloud servers. Downloading the editor, 11 Myanmar Unicode fonts, all 5 offline dictionaries (957,710 entries), 68,506-word Myanmar spellchecker, Harper WASM English grammar engine, and 14 Neko voices once guarantees that the app will open and run smoothly even in Airplane Mode.",
+    aMy: "NekoFolio ကို အင်တာနက်လုံးဝမလိုဘဲ Browser ထဲမှာ 100% Offline အသုံးပြုနိုင်အောင် တည်ဆောက်ထားသောကြောင့်ဖြစ်ပါသည်။ Editor၊ မြန်မာဖောင့် ၁၁ မျိုး၊ ဘာသာ ၅ မျိုး အဘိဓာန် (၉၅၇,၇၁၀ လုံး)၊ မြန်မာစာလုံးပေါင်းစစ်၊ Harper Grammar နှင့် Neko အသံ ၁၄ မျိုးအားလုံးကို တစ်ကြိမ်တည်း သိမ်းဆည်းပြီးသည်နှင့် လေယာဉ်ပေါ်မှာတောင် ချက်ချင်းဖွင့်သုံးနိုင်ပါသည်။",
   },
   {
     qEn: "Does it work on iPad, Android tablets, phones, Windows laptops, and Macs?",
     qMy: "iPad, Android Tablet, ဖုန်း, Windows Laptop နှင့် Mac တွေအားလုံးမှာ သုံးလို့ရလား?",
-    aEn: "Yes! Inkwell Studio detects your screen and OS automatically: phones get a thumb-friendly Bottom Sheet for File/Edit/Insert/View/Tools/Help menus; iPads and tablets get a 44px touch-optimized bar and overlay drawers; Windows laptops & desktops get native Ctrl+S / Ctrl+Shift+S shortcuts; and macOS users can run either the Web App or the native .dmg desktop studio.",
+    aEn: "Yes! NekoFolio detects your screen and OS automatically: phones get a thumb-friendly Bottom Sheet for File/Edit/Insert/View/Tools/Help menus; iPads and tablets get a 44px touch-optimized bar and overlay drawers; Windows laptops & desktops get native Ctrl+S / Ctrl+Shift+S shortcuts; and macOS users can run either the Web App or the native .dmg desktop studio.",
     aMy: "အားလုံးမှာ အပြည့်အဝ အသုံးပြုနိုင်ပါသည်။ ဖုန်းတွင် Bottom Sheet Menu၊ iPad/Tablet တွင် 44px Touch Bar၊ Windows Laptop/Desktop တွင် Ctrl+S Shortcut များအဖြစ် အလိုအလျောက် ပြောင်းလဲပေးပြီး Mac တွင် Web App ရော Native Desktop App ပါ သုံးနိုင်ပါသည်။",
   },
   {
-    qEn: "Can international writers use Inkwell Studio purely in English?",
+    qEn: "Can international writers use NekoFolio purely in English?",
     qMy: "နိုင်ငံတကာမှ အင်္ဂလိပ်စာရေးသူများအတွက်ရော အဆင်ပြေပါသလား?",
     aEn: "Absolutely. Switch the UI to pure English anytime with one click. You get true MS Word-style A4/Letter/Book pagination, 28 styles, 22 cover pages, 24 table themes, Footnotes/Endnotes, BibTeX/CSL citations, KaTeX math, offline Harper WASM grammar checking, an offline English Paraphraser, and lossless .docx / HTML / Markdown / Print-to-PDF export.",
     aMy: "အလွန်အဆင်ပြေပါသည်။ UI ကို English သီးသန့် တစ်ချက်နှိပ်ပြောင်းနိုင်ပြီး MS Word စတိုင် A4/Letter/Book စာမျက်နှာစနစ်၊ Style ၂၈ မျိုး၊ Offline Harper English Grammar၊ Offline English Paraphraser၊ Citations၊ KaTeX နှင့် .docx / PDF ထုတ်ယူမှုများ အစုံအလင်ပါဝင်ပါသည်။",
@@ -293,16 +293,16 @@ const FAQ_ITEMS = [
     aMy: "မည်သည့် Server သို့မျှ လုံးဝမပို့ပါ။ သင်ရေးသားသော စာမူများနှင့် Backup များအားလုံးသည် သင့်စက်ထဲရှိ IndexedDB တွင်သာ သိမ်းဆည်းထားပြီး .docx, .html, .md, PDF ဖိုင်များအဖြစ် အချိန်မရွေး သိမ်းထုတ်နိုင်ပါသည်။",
   },
   {
-    qEn: "How do I install Inkwell Studio as a standalone app on Windows, iPad, or Android?",
+    qEn: "How do I install NekoFolio as a standalone app on Windows, iPad, or Android?",
     qMy: "Windows, iPad, Android တွေမှာ App အစစ်လို ဘယ်လို Install လုပ်မလဲ?",
-    aEn: "In Chrome or Edge on Windows/Android, click the 'Install Offline App' button (or the install icon in the address bar). On iPad/iPhone Safari, tap Share → 'Add to Home Screen'. Inkwell Studio launches full-screen like a native app and works offline.",
+    aEn: "In Chrome or Edge on Windows/Android, click the 'Install Offline App' button (or the install icon in the address bar). On iPad/iPhone Safari, tap Share → 'Add to Home Screen'. NekoFolio launches full-screen like a native app and works offline.",
     aMy: "Windows/Android ရှိ Chrome/Edge တွင် 'Install Offline App' ခလုတ် (သို့မဟုတ် Address bar မှ Install icon) ကိုနှိပ်ပါ။ iPad/iPhone Safari တွင် Share → 'Add to Home Screen' နှိပ်ရုံဖြင့် App အစစ်လို မျက်နှာပြင်အပြည့် Offline ဖွင့်သုံးနိုင်ပါသည်။",
   },
   {
-    qEn: "Is Inkwell Studio open source? Can I inspect or contribute to the code?",
+    qEn: "Is NekoFolio open source? Can I inspect or contribute to the code?",
     qMy: "Open Source ဖြစ်ပါသလား? Source Code ကို ကြည့်လို့ရလား?",
-    aEn: "Yes! The full public repository is hosted on GitHub (github.com/htetofficial/inkwell-studio) and deployed transparently to Vercel (Myanmar No-VPN primary: inkwell-studio-ten.vercel.app), Cloudflare Pages, and GitHub Pages.",
-    aMy: "ဟုတ်ကဲ့! Public Repository အဖြစ် GitHub (github.com/htetofficial/inkwell-studio) တွင် အပြည့်အစုံ တင်ထားပြီး Vercel (မြန်မာနိုင်ငံ VPN မလိုဘဲ တိုက်ရိုက်ဝင်နိုင်)၊ Cloudflare Pages နှင့် GitHub Pages ၃ နေရာလုံးမှ အသုံးပြုနိုင်ပါသည်။",
+    aEn: "Yes! The full public repository is hosted on GitHub (github.com/htetofficial/nekofolio) and deployed transparently to Vercel (Myanmar No-VPN primary: inkwell-studio-ten.vercel.app), Cloudflare Pages, and GitHub Pages.",
+    aMy: "ဟုတ်ကဲ့! Public Repository အဖြစ် GitHub (github.com/htetofficial/nekofolio) တွင် အပြည့်အစုံ တင်ထားပြီး Vercel (မြန်မာနိုင်ငံ VPN မလိုဘဲ တိုက်ရိုက်ဝင်နိုင်)၊ Cloudflare Pages နှင့် GitHub Pages ၃ နေရာလုံးမှ အသုံးပြုနိုင်ပါသည်။",
   },
 ];
 
@@ -437,7 +437,7 @@ function buildInitialProgress(): OfflineDownloadProgress {
     completedFiles: 0,
     totalFiles: 0,
     speedBytesPerSec: 0,
-    currentFileLabel: "Preparing Inkwell Studio offline package...",
+    currentFileLabel: "Preparing NekoFolio offline package...",
     currentGroup: null,
     groups: {
       core: emptyGroup("core"),
@@ -468,7 +468,7 @@ export function WebOfflinePortal({
   );
   const [nekoMood, setNekoMood] = useState<"idle" | "happy" | "celebrate">("idle");
   const [nekoBubble, setNekoBubble] = useState<string>(
-    "Nyaa~ Explore Inkwell Studio while your 100% offline workspace caches! · ဒေါင်းနေတုန်း App အကြောင်း ဖတ်ကြည့်လို့ရတယ်နော် 🐾"
+    "Nyaa~ Explore NekoFolio while your 100% offline workspace caches! · ဒေါင်းနေတုန်း App အကြောင်း ဖတ်ကြည့်လို့ရတယ်နော် 🐾"
   );
   const [installStatus, setInstallStatus] = useState<string>("");
   const [installBusy, setInstallBusy] = useState<boolean>(false);
@@ -630,7 +630,7 @@ export function WebOfflinePortal({
       const navInstall = (navigator as unknown as { install?: () => Promise<void> }).install;
       if (typeof navInstall === "function") {
         await navInstall.call(navigator);
-        setInstallStatus(pick("App ကို ထည့်သွင်းပြီးပါပြီ!", "Inkwell Studio was installed or opened."));
+        setInstallStatus(pick("App ကို ထည့်သွင်းပြီးပါပြီ!", "NekoFolio was installed or opened."));
         setCanInstallWebApp(false);
       } else if (deferredPromptRef.current) {
         const promptEvent = deferredPromptRef.current;
@@ -678,7 +678,7 @@ export function WebOfflinePortal({
 
   const statusAnnouncement =
     progress.phase === "ready"
-      ? "Inkwell Studio offline download complete: 100 percent ready to use offline."
+      ? "NekoFolio offline download complete: 100 percent ready to use offline."
       : progress.phase === "error"
       ? `Download paused with error: ${progress.errorMessage || "Network error"}`
       : progress.phase === "verifying"
@@ -699,13 +699,13 @@ export function WebOfflinePortal({
         <div className="wop-brand">
           <img
             src={withBase("icons/icon-192.png")}
-            alt="Inkwell Studio"
+            alt="NekoFolio"
             className="wop-brand-icon"
             width={36}
             height={36}
           />
           <div>
-            <div className="wop-brand-name">Inkwell Studio</div>
+            <div className="wop-brand-name">NekoFolio</div>
             <div className="wop-brand-sub">
               {lang === "my"
                 ? "100% Offline မြန်မာ-အင်္ဂလိပ် စာစီစာရိုက်စနစ်"
@@ -902,7 +902,7 @@ export function WebOfflinePortal({
                 className="wop-neko-avatar-btn"
                 onClick={handlePlayNekoPreview}
                 title="Pet Neko & preview offline voice!"
-                aria-label="Pet Inkwell Neko companion"
+                aria-label="Pet NekoFolio Companion companion"
               >
                 <svg viewBox="0 0 96 96" className="wop-neko-svg" aria-hidden="true">
                   <defs>
@@ -945,7 +945,7 @@ export function WebOfflinePortal({
               </button>
               <div className="wop-neko-bubble-body">
                 <div className="wop-neko-title">
-                  <span>🐱 Inkwell Neko Companion</span>
+                  <span>🐱 NekoFolio Companion Companion</span>
                   <button
                     type="button"
                     className="wop-neko-voice-btn"
@@ -1114,10 +1114,10 @@ export function WebOfflinePortal({
                   <>
                     <span aria-hidden="true">✨</span>
                     {lang === "my"
-                      ? "Inkwell Studio ကို ဖွင့်မည် (100% Offline Ready)"
+                      ? "NekoFolio ကို ဖွင့်မည် (100% Offline Ready)"
                       : lang === "en"
-                      ? "Launch Inkwell Studio (100% Offline Ready)"
-                      : "Launch Inkwell Studio · စတင်အသုံးပြုမည် (100% Offline ✓)"}
+                      ? "Launch NekoFolio (100% Offline Ready)"
+                      : "Launch NekoFolio · စတင်အသုံးပြုမည် (100% Offline ✓)"}
                   </>
                 ) : (
                   <>
@@ -1136,7 +1136,7 @@ export function WebOfflinePortal({
                       ✅{" "}
                       {lang === "my"
                         ? "အခု Wi-Fi / Mobile Data ပိတ်လိုက်လည်း 100% Offline သုံးနိုင်ပါပြီ။"
-                        : "Turn off Wi-Fi anytime — Inkwell Studio launches and works 100% offline."}
+                        : "Turn off Wi-Fi anytime — NekoFolio launches and works 100% offline."}
                     </span>
                     <button
                       type="button"
@@ -1170,7 +1170,7 @@ export function WebOfflinePortal({
           <div className="wop-sec-head">
             <span className="wop-sec-kicker">REAL APP SCREENSHOTS · ACTUAL STUDIO UI</span>
             <h2 id="wop-shots-heading">
-              {pick("Inkwell Studio တကယ့် App မျက်နှာပြင်ပုံများ", "See Inkwell Studio in Action")}
+              {pick("NekoFolio တကယ့် App မျက်နှာပြင်ပုံများ", "See NekoFolio in Action")}
             </h2>
             <p className="wop-sec-lead">
               {lang === "my"
@@ -1269,7 +1269,7 @@ export function WebOfflinePortal({
           <div className="wop-sec-head">
             <span className="wop-sec-kicker">INTERACTIVE WORKSPACE PREVIEW</span>
             <h2 id="wop-preview-heading">
-              {pick("Studio အတွင်းပိုင်း ဘယ်လိုပုံစံရှိသလဲ?", "Peek Inside Inkwell Studio")}
+              {pick("Studio အတွင်းပိုင်း ဘယ်လိုပုံစံရှိသလဲ?", "Peek Inside NekoFolio")}
             </h2>
             <p className="wop-sec-lead">
               {lang === "my"
@@ -1330,7 +1330,7 @@ export function WebOfflinePortal({
                 </div>
                 <div className="wop-mock-paper">
                   <div className="wop-mock-hf">
-                    <span>Inkwell Studio Manuscript</span>
+                    <span>NekoFolio Manuscript</span>
                     <span>Page 1 · စာမျက်နှာ ၁</span>
                   </div>
                   <h3>Chapter 1: Stories Without Borders</h3>
@@ -1450,7 +1450,7 @@ export function WebOfflinePortal({
             <p className="wop-sec-lead">
               {lang === "my"
                 ? "File, Edit, Insert, View, Tools, Help Menu Bar နှင့် Editor Layout သည် သင်သုံးနေသော စက်အမျိုးအစားအလိုက် အလိုအလျောက် အဆင်ပြေဆုံးပုံစံသို့ ပြောင်းလဲပေးပါသည်။"
-                : "From thumb-friendly mobile Bottom Sheet menus to 44px iPad touch bars and Windows Ctrl+S desktop ribbons, Inkwell Studio reshapes itself cleanly for every device."}
+                : "From thumb-friendly mobile Bottom Sheet menus to 44px iPad touch bars and Windows Ctrl+S desktop ribbons, NekoFolio reshapes itself cleanly for every device."}
             </p>
           </div>
 
@@ -1476,7 +1476,7 @@ export function WebOfflinePortal({
           <div className="wop-sec-head">
             <span className="wop-sec-kicker">HONEST SIDE-BY-SIDE COMPARISON</span>
             <h2 id="wop-compare-heading">
-              {pick("အခြား Word Processor များနှင့် နှိုင်းယှဉ်ချက်", "How Inkwell Studio Compares Worldwide")}
+              {pick("အခြား Word Processor များနှင့် နှိုင်းယှဉ်ချက်", "How NekoFolio Compares Worldwide")}
             </h2>
           </div>
 
@@ -1485,7 +1485,7 @@ export function WebOfflinePortal({
               <thead>
                 <tr>
                   <th>{lang === "my" ? "လုပ်ဆောင်ချက်" : "Capability"}</th>
-                  <th className="wop-winner-col">👑 Inkwell Studio</th>
+                  <th className="wop-winner-col">👑 NekoFolio</th>
                   <th>Word Web</th>
                   <th>Google Docs</th>
                   <th>Apple Pages</th>
@@ -1563,7 +1563,7 @@ export function WebOfflinePortal({
         </section>
 
         {/* FINAL CONVERSION CTA BANNER */}
-        <section className="wop-section wop-cta-banner" aria-label="Start Using Inkwell Studio">
+        <section className="wop-section wop-cta-banner" aria-label="Start Using NekoFolio">
           <div className="wop-cta-content">
             <h2>
               {pick(
@@ -1586,7 +1586,7 @@ export function WebOfflinePortal({
                 }}
               >
                 {isReady
-                  ? `✨ ${lang === "my" ? "Inkwell Studio ဖွင့်မည် (Offline ✓)" : "Open Inkwell Studio Now (100% Offline)"}`
+                  ? `✨ ${lang === "my" ? "NekoFolio ဖွင့်မည် (Offline ✓)" : "Open NekoFolio Now (100% Offline)"}`
                   : `⬇ ${lang === "my" ? `ဒေါင်းနေဆဲ — ${roundedPct}%` : `Downloading Offline Pack — ${roundedPct}%`}`}
               </button>
               <a href={GITHUB_REPO_URL} target="_blank" rel="noreferrer" className="wop-link-pill">
@@ -1670,7 +1670,7 @@ export function WebOfflinePortal({
 
       <footer className="wop-footer">
         <div>
-          <strong>Inkwell Studio</strong> ·{" "}
+          <strong>NekoFolio</strong> ·{" "}
           {lang === "my"
             ? "မြန်မာနှင့် နိုင်ငံတကာ စာရေးသူများအတွက် Htet (She/Her) မှ ဖန်တီးထားပါသည် 🎀🐱🏳️‍⚧️"
             : "Crafted in Myanmar for global & bilingual writers by Htet (She/Her) 🎀🐱🏳️‍⚧️"}

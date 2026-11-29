@@ -624,7 +624,7 @@ export function HelpModal({
     <div className="modal-backdrop" onClick={onClose}>
       <div className="modal-card" style={{ width: 500, maxWidth: "94vw" }} onClick={(e) => e.stopPropagation()}>
         <div className="modal-header">
-          <h3><HelpCircle size={15} /> Inkwell Studio Help Center &amp; Tutorials</h3>
+          <h3><HelpCircle size={15} /> NekoFolio Help Center &amp; Tutorials</h3>
           <button type="button" className="icon-btn" onClick={onClose}>
             <X size={15} />
           </button>

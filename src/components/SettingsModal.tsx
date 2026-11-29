@@ -365,7 +365,7 @@ export function SettingsModal({
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = "inkwell-studio-settings.json";
+    a.download = "nekofolio-settings.json";
     a.click();
     URL.revokeObjectURL(url);
     setStatusBanner("Exported settings & profiles to JSON.");
@@ -404,7 +404,7 @@ export function SettingsModal({
     return item.options ?? [];
   };
 
-  const customWords = settings.customDictionary ?? ["Pyidaungsu", "Inkwell", "Myanmar"];
+  const customWords = settings.customDictionary ?? ["Pyidaungsu", "NekoFolio", "Myanmar"];
   const catById = useMemo(
     () => new Map(SETTINGS_CATEGORIES.map((c) => [c.id, c])),
     []
@@ -809,7 +809,7 @@ export function SettingsModal({
                     <Heart size={18} className="about-heart" />
                   </div>
                   <p className="about-inclusive-note" style={{ marginTop: 8 }}>
-                    Inkwell Studio is crafted in Myanmar with pride and inclusive representation
+                    NekoFolio is crafted in Myanmar with pride and inclusive representation
                     for all communities including LGBTQIA+ writers and creators 🏳️‍🌈 🏳️‍⚧️.
                   </p>
                 </div>
@@ -819,7 +819,7 @@ export function SettingsModal({
                     <span>
                       <Cpu size={12} /> Application Version
                     </span>
-                    <strong>Inkwell Studio v0.1.0 (Apple Silicon)</strong>
+                    <strong>NekoFolio v0.1.0 (Apple Silicon)</strong>
                   </div>
                   <div>
                     <span>Built-in Offline AI (SmolLM2-360M · 8192 ctx)</span>

@@ -1,6 +1,7 @@
-/* Inkwell Studio — Offline-First PWA Service Worker (Subpath & Root Compatible) */
+/* NekoFolio — Offline-First PWA Service Worker (Subpath & Root Compatible) */
 const BASE = new URL("./", self.location.href).pathname;
-const CACHE_PREFIX = "inkwell-studio-offline-";
+const CACHE_PREFIX = "nekofolio-offline-";
+const LEGACY_CACHE_PREFIX = "inkwell-studio-offline-";
 let activeCacheName = `${CACHE_PREFIX}current`;
 
 self.addEventListener("install", (event) => {
@@ -22,6 +23,12 @@ self.addEventListener("activate", (event) => {
       if (matching.length > 0) {
         activeCacheName = matching[matching.length - 1];
       }
+      // Clean up legacy Inkwell Studio caches after rebrand to NekoFolio
+      await Promise.all(
+        keys
+          .filter((k) => k.startsWith(LEGACY_CACHE_PREFIX))
+          .map((k) => caches.delete(k))
+      );
       await self.clients.claim();
     })()
   );
@@ -35,7 +42,11 @@ self.addEventListener("message", (event) => {
       caches.keys().then((keys) =>
         Promise.all(
           keys
-            .filter((k) => k.startsWith(CACHE_PREFIX) && k !== activeCacheName)
+            .filter(
+              (k) =>
+                (k.startsWith(CACHE_PREFIX) && k !== activeCacheName) ||
+                k.startsWith(LEGACY_CACHE_PREFIX)
+            )
             .map((k) => caches.delete(k))
         )
       )
@@ -46,7 +57,7 @@ self.addEventListener("message", (event) => {
   }
 });
 
-async function matchAcrossInkwellCaches(request) {
+async function matchAcrossNekoFolioCaches(request) {
   const exact = await caches.match(request, { ignoreSearch: false });
   if (exact) return exact;
   const noQuery = await caches.match(request, { ignoreSearch: true });
@@ -73,7 +84,7 @@ self.addEventListener("fetch", (event) => {
           }
           return res;
         })
-        .catch(() => matchAcrossInkwellCaches(req))
+        .catch(() => matchAcrossNekoFolioCaches(req))
     );
     return;
   }
@@ -84,8 +95,8 @@ self.addEventListener("fetch", (event) => {
       (async () => {
         const indexReq = new Request(`${BASE}index.html`);
         const cachedIndex =
-          (await matchAcrossInkwellCaches(indexReq)) ||
-          (await matchAcrossInkwellCaches(new Request(BASE)));
+          (await matchAcrossNekoFolioCaches(indexReq)) ||
+          (await matchAcrossNekoFolioCaches(new Request(BASE)));
         if (cachedIndex) {
           fetch(req)
             .then((res) => {
@@ -111,7 +122,7 @@ self.addEventListener("fetch", (event) => {
           return fresh;
         } catch {
           return new Response(
-            "<!doctype html><html><body style='font-family:sans-serif;padding:40px;text-align:center'><h2>Inkwell Studio is offline</h2><p>Connect once to finish caching the offline studio bundle.</p></body></html>",
+            "<!doctype html><html><body style='font-family:sans-serif;padding:40px;text-align:center'><h2>NekoFolio is offline</h2><p>Connect once to finish caching the offline studio bundle.</p></body></html>",
             { headers: { "Content-Type": "text/html; charset=utf-8" }, status: 503 }
           );
         }
@@ -123,7 +134,7 @@ self.addEventListener("fetch", (event) => {
   // Static assets, WASM, fonts, audio, dictionary packs: Cache-First with network fill
   event.respondWith(
     (async () => {
-      const cached = await matchAcrossInkwellCaches(req);
+      const cached = await matchAcrossNekoFolioCaches(req);
       if (cached) return cached;
       try {
         const res = await fetch(req);

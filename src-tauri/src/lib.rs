@@ -167,7 +167,7 @@ fn resolve_bin(name: &str) -> Option<PathBuf> {
 
 fn default_workspace_dir() -> Result<PathBuf, String> {
     let home = std::env::var("HOME").map_err(|e| e.to_string())?;
-    let dir = PathBuf::from(home).join("Documents").join("InkwellStudio");
+    let dir = PathBuf::from(home).join("Documents").join("NekoFolio");
     if !dir.exists() {
         fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
     }
@@ -3035,7 +3035,7 @@ fn register_macos_file_associations() -> Result<String, String> {
         }
     }
     let Some(app_bundle) = bundle_path else {
-        return Ok("File associations active inside Inkwell Studio.app bundle (Info.plist). Build/open the .app to register with macOS Finder Open With.".to_string());
+        return Ok("File associations active inside NekoFolio.app bundle (Info.plist). Build/open the .app to register with macOS Finder Open With.".to_string());
     };
     let lsreg = PathBuf::from(
         "/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister",
@@ -3063,7 +3063,7 @@ async fn get_quick_access_folders() -> Result<Vec<QuickFolderInfo>, String> {
         let home = PathBuf::from(std::env::var("HOME").map_err(|e| e.to_string())?);
         let workspace = default_workspace_dir()?;
         let candidates = [
-            ("workspace", "Inkwell Workspace", workspace.join("documents")),
+            ("workspace", "NekoFolio Workspace", workspace.join("documents")),
             ("desktop", "Desktop", home.join("Desktop")),
             ("documents", "Documents", home.join("Documents")),
             ("downloads", "Downloads", home.join("Downloads")),
@@ -3487,7 +3487,7 @@ async fn fetch_url_document(url: String) -> Result<FetchedUrlDoc, String> {
                 "5242880",
                 "-sS",
                 "-A",
-                "InkwellStudio/0.1",
+                "NekoFolio/0.1",
                 &trimmed,
             ])
             .output()

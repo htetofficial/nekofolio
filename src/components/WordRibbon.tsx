@@ -3104,7 +3104,7 @@ export const WordRibbon = memo(function WordRibbon({
                 className="ribbon-pill-btn"
                 onClick={onOpenAbout}
               >
-                About Inkwell Studio (Htet · 🏳️‍🌈)
+                About NekoFolio (Htet · 🏳️‍🌈)
               </button>
             </div>
             <div className="rg-label">Support &amp; Learning</div>

@@ -204,7 +204,7 @@ const DEFAULT_SETTINGS: StudioSettings = {
   autoGrammarCheck: true,
   defaultAuthor: "Author",
   onlyofficeUrl: "http://localhost:8080",
-  customDictionary: ["Pyidaungsu", "Inkwell", "Myanmar"],
+  customDictionary: ["Pyidaungsu", "NekoFolio", "Myanmar"],
   favoriteSettingKeys: [],
   changedSettingKeys: [],
   preferences: buildDefaultPreferences(),
@@ -1513,7 +1513,7 @@ export function App() {
     return (
       <div className="loading-screen">
         <CuteLoader
-          message="Preparing your cozy Inkwell desk… ✨"
+          message="Preparing your cozy NekoFolio desk… ✨"
           subMessage="Loading Pyidaungsu typography, offline dictionaries & publishing engine"
         />
       </div>
@@ -2093,7 +2093,7 @@ export function App() {
               type="button"
               className="top-btn top-web-portal-btn"
               onClick={() => window.dispatchEvent(new CustomEvent("inkwell:open-web-portal"))}
-              title="Open Inkwell Studio Website & Offline Cache Status"
+              title="Open NekoFolio Website & Offline Cache Status"
               style={{ fontWeight: 700 }}
             >
               🌐 <span className="top-lbl-xs">Offline Web</span>
@@ -2214,7 +2214,7 @@ export function App() {
             type="button"
             className="top-btn top-btn-cute-guide"
             onClick={() => setShowShowcase(true)}
-            title="🌸 Full Cute Guide About Inkwell Studio & Comparisons"
+            title="🌸 Full Cute Guide About NekoFolio & Comparisons"
           >
             <span aria-hidden="true">🌸</span> <span className="top-lbl-sm">Guide</span>
           </button>

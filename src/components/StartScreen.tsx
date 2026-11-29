@@ -700,7 +700,7 @@ export const StartScreen = memo(function StartScreen({
         <div className="rail-head">
           <div className="rail-brand" onClick={handleSecretBrandTap} style={{ cursor: "pointer" }}>
             <Sparkles size={16} />
-            <span>Inkwell Studio</span>
+            <span>NekoFolio</span>
           </div>
 
           <button
@@ -787,7 +787,7 @@ export const StartScreen = memo(function StartScreen({
               type="button"
               className="rail-item rail-showcase-cute"
               onClick={onOpenShowcase}
-              title="Detailed Guide About Inkwell Studio & Comparisons"
+              title="Detailed Guide About NekoFolio & Comparisons"
             >
               <Sparkles size={15} />{" "}
               {uiLanguage === "my"
@@ -842,7 +842,7 @@ export const StartScreen = memo(function StartScreen({
                 onHide={onToggleCuteCats}
               />
             ) : (
-              <div className="dash-cute-badge" aria-hidden="true" title="Cozy Inkwell Desk">
+              <div className="dash-cute-badge" aria-hidden="true" title="Cozy NekoFolio Desk">
                 🌸
               </div>
             )}
@@ -1601,7 +1601,7 @@ export const StartScreen = memo(function StartScreen({
             </div>
 
             {!storageInfo ? (
-              <p className="empty-hint">Storage telemetry reads local workspace inside Inkwell Studio desktop app.</p>
+              <p className="empty-hint">Storage telemetry reads local workspace inside NekoFolio desktop app.</p>
             ) : (
               <div className="storage-card-stack">
                 <div className="insight-card">

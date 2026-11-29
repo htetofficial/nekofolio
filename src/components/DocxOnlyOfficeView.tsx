@@ -150,7 +150,7 @@ export function DocxOnlyOfficeView({
     try {
       if (!isTauriRuntime()) {
         throw new Error(
-          "Localhost .docx bridge requires Inkwell Studio macOS Desktop App."
+          "Localhost .docx bridge requires NekoFolio macOS Desktop App."
         );
       }
       const { b64 } = await getActiveDocxBytesAndB64();
@@ -388,7 +388,7 @@ export function DocxOnlyOfficeView({
                     lang: "en",
                     callbackUrl: `${ooDocUrl.split("/docx/")[0]}/callback`,
                     user: {
-                      id: "inkwell-user",
+                      id: "nekofolio-user",
                       name: authorName || "Author",
                     },
                   },

@@ -608,7 +608,7 @@ export async function pickAndImportDocument(): Promise<ImportedDocResult | null>
         });
       } else if (isOleDoc) {
         window.alert(
-          "Legacy .doc files require the macOS desktop app (Inkwell Studio.app)."
+          "Legacy .doc files require the macOS desktop app (NekoFolio.app)."
         );
         resolve(null);
       } else if (file.name.toLowerCase().endsWith(".html")) {
@@ -743,7 +743,7 @@ export async function wordcraftRenderPage(
   sourcePath?: string
 ): Promise<string> {
   if (!isTauriRuntime()) {
-    throw new Error("wordcraft-cli native rendering runs in Inkwell Studio desktop app.");
+    throw new Error("wordcraft-cli native rendering runs in NekoFolio desktop app.");
   }
   return await invoke<string>("wordcraft_render_page_png", {
     docxBase64: docxBase64 ?? null,
@@ -945,7 +945,7 @@ export async function runBatchConversion(
   outputDir: string
 ): Promise<string[]> {
   if (!isTauriRuntime()) {
-    throw new Error("Batch conversion runs in Inkwell Studio macOS Desktop App.");
+    throw new Error("Batch conversion runs in NekoFolio macOS Desktop App.");
   }
   return await invoke<string[]>("batch_convert_files", {
     inputPaths,
@@ -968,7 +968,7 @@ export async function importDocumentFromPath(
   filePath: string
 ): Promise<ImportedFileResult> {
   if (!isTauriRuntime()) {
-    throw new Error("Direct path import runs in Inkwell Studio macOS Desktop App.");
+    throw new Error("Direct path import runs in NekoFolio macOS Desktop App.");
   }
   const res = await invoke<{
     title: string;
@@ -1067,7 +1067,7 @@ export async function batchRenameDiskFiles(
   ops: BatchRenameOps
 ): Promise<RenameResultEntry[]> {
   if (!isTauriRuntime()) {
-    throw new Error("Renaming files on disk runs inside Inkwell Studio desktop app.");
+    throw new Error("Renaming files on disk runs inside NekoFolio desktop app.");
   }
   return await invoke<RenameResultEntry[]>("batch_rename_disk_files", { paths, ops });
 }

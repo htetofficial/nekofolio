@@ -130,7 +130,7 @@ export const START_TEMPLATES: TemplateDef[] = [
     enableCover: true,
     coverStyle: "gold-foil",
     coverSubtitle: "A Bilingual Literary Novel & Collected Essays",
-    coverAffiliation: "Inkwell Independent Press · Yangon",
+    coverAffiliation: "NekoFolio Independent Press · Yangon",
     coverEdition: "First Print Edition",
     paperSize: "iso-a5",
     fileFormat: "docx",
@@ -206,7 +206,7 @@ export const START_TEMPLATES: TemplateDef[] = [
     paperSize: "iso-a4",
     fileFormat: "docx",
     markdown:
-      "# Htet (She/Her) · Senior Publishing Engineer & Author\n\n*Yangon, Myanmar · htethtet2025ideahub@gmail.com · Portfolio & Publications*\n\n## Profile Summary\n\nHuman-centered software designer and bilingual writer building offline-first word processing tools, Myanmar NLP proofing pipelines, and accessible digital books.\n\n## Professional Experience\n\n**Lead Creator · Inkwell Studio** *(2025 – Present)*\n- Architected macOS desktop word processor supporting `.docx`, `.odt`, `.rtf`, OOXML pagination, and 5 SQLite FTS5 dictionaries.\n- Authored bilingual guides bridging English academic citations and Pyidaungsu Unicode typesetting.\n\n## Publications & Selected Projects\n\n- *Designing Humane Typography for Burmese Scripts* (2026)\n\n## Technical & Editorial Skills\n\nTypeScript · React · Rust / Tauri · OOXML · Typst · Editorial Direction · LGBTQIA+ Advocacy",
+      "# Htet (She/Her) · Senior Publishing Engineer & Author\n\n*Yangon, Myanmar · htethtet2025ideahub@gmail.com · Portfolio & Publications*\n\n## Profile Summary\n\nHuman-centered software designer and bilingual writer building offline-first word processing tools, Myanmar NLP proofing pipelines, and accessible digital books.\n\n## Professional Experience\n\n**Lead Creator · NekoFolio** *(2025 – Present)*\n- Architected macOS desktop word processor supporting `.docx`, `.odt`, `.rtf`, OOXML pagination, and 5 SQLite FTS5 dictionaries.\n- Authored bilingual guides bridging English academic citations and Pyidaungsu Unicode typesetting.\n\n## Publications & Selected Projects\n\n- *Designing Humane Typography for Burmese Scripts* (2026)\n\n## Technical & Editorial Skills\n\nTypeScript · React · Rust / Tauri · OOXML · Typst · Editorial Direction · LGBTQIA+ Advocacy",
   },
   {
     id: "letter",
@@ -235,7 +235,7 @@ export const START_TEMPLATES: TemplateDef[] = [
     paperSize: "iso-a4",
     fileFormat: "docx",
     markdown:
-      "# Inkwell Dispatch · Monthly Newsletter\n\n*Volume 4, Issue 11 · November 2026*\n\n## Headline: Offline Dictionaries Expand Across 5 Languages\n\nWriters can now search over 240,000 entries offline across Myanmar-English, WordNet synonyms, Thai, Mandarin, and Japanese with one right-click.\n\n> “Access to knowledge should never depend on an expensive cloud subscription.”\n\n## Community Spotlight & Calendar\n\n- **Dec 3:** Bilingual Essay Formatting Workshop\n- **Dec 14:** Winter Pride Literary Reading",
+      "# NekoFolio Dispatch · Monthly Newsletter\n\n*Volume 4, Issue 11 · November 2026*\n\n## Headline: Offline Dictionaries Expand Across 5 Languages\n\nWriters can now search over 240,000 entries offline across Myanmar-English, WordNet synonyms, Thai, Mandarin, and Japanese with one right-click.\n\n> “Access to knowledge should never depend on an expensive cloud subscription.”\n\n## Community Spotlight & Calendar\n\n- **Dec 3:** Bilingual Essay Formatting Workshop\n- **Dec 14:** Winter Pride Literary Reading",
   },
   {
     id: "magazine",
@@ -317,7 +317,7 @@ export const START_TEMPLATES: TemplateDef[] = [
     orientation: "landscape",
     fileFormat: "docx",
     markdown:
-      "**Return Address:**  \nInkwell Studio Editorial Desk  \nYangon 11181, Myanmar\n\n---\n\n**Addressed To:**  \nArchival Review Committee  \nDepartment of Comparative Literature",
+      "**Return Address:**  \nNekoFolio Editorial Desk  \nYangon 11181, Myanmar\n\n---\n\n**Addressed To:**  \nArchival Review Committee  \nDepartment of Comparative Literature",
   },
   {
     id: "opendocument-odt",
@@ -331,6 +331,6 @@ export const START_TEMPLATES: TemplateDef[] = [
     paperSize: "iso-a4",
     fileFormat: "odt",
     markdown:
-      "# OpenDocument Standards Publication Report\n\nCreated natively for open-access archival workflows using `.odt` compatibility.\n\n## Interoperability Matrix\n\n- Opens seamlessly in Inkwell Studio, LibreOffice Writer, Collabora, and Wordcraft.\n- Preserves structured headings, Unicode normalization (NFC), and citations.",
+      "# OpenDocument Standards Publication Report\n\nCreated natively for open-access archival workflows using `.odt` compatibility.\n\n## Interoperability Matrix\n\n- Opens seamlessly in NekoFolio, LibreOffice Writer, Collabora, and Wordcraft.\n- Preserves structured headings, Unicode normalization (NFC), and citations.",
   },
 ];

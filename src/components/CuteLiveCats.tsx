@@ -211,7 +211,7 @@ export const DeskCompanionCat = memo(function DeskCompanionCat({
         type="button"
         className="live-cat-btn"
         onClick={handlePet}
-        title="Click to pet Inkwell Kitty 🐱 (Purr & encouragement!)"
+        title="Click to pet NekoFolio Kitty 🐱 (Purr & encouragement!)"
       >
         <svg viewBox="0 0 96 86" width="76" height="68" className="live-cat-svg" aria-hidden="true">
           {/* Wagging tail */}

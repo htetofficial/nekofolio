@@ -268,7 +268,7 @@ export async function lintEnglishBlocksForEditor(
   // Add built-in domain/Myanmar scholarly vocabulary so we never falsely underline common terms
   for (const builtin of [
     "myanmar", "burmese", "pyidaungsu", "padauk", "yangon", "mandalay",
-    "bagan", "ayeyarwady", "irrawaddy", "inkwell", "docx", "odt", "epub",
+    "bagan", "ayeyarwady", "irrawaddy", "nekofolio", "inkwell", "docx", "odt", "epub",
     "typst", "pandoc", "katex", "unicode", "zawgyi", "pali", "rakhine",
     "shan", "kachin", "karen", "kayin", "mon", "chin", "bamar", "htet",
     "lgbtqia", "wordcraft", "iconify", "harper", "hunspell",

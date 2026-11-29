@@ -39,10 +39,10 @@ const SLIDES: TutorialSlide[] = [
       "Blank DOCX, ODT (OpenDocument), RTF (Rich Text), TXT (Plain Text), Markdown (.md), HTML (.html) နှင့် Template ဖိုင် (.dotx, .ott) များအပြင် Clipboard, URL လင့်ခ်နှင့် ရှိပြီးသားဖိုင်များမှ အသစ်တိုက်ရိုက်ဖန်တီးနိုင်ပါသည်။",
     tipsEn: [
       "Save or Batch Export cleanly powered by bundled wordcraft-cli 0.18.1.",
-      "Double-click files in macOS Finder or use Right Click → Open With → Inkwell Studio.",
+      "Double-click files in macOS Finder or use Right Click → Open With → NekoFolio.",
     ],
     tipsMy: [
-      "macOS Finder ထဲတွင် ဖိုင်ပေါ် Right-Click နှိပ်၍ Open With → Inkwell Studio ဖြင့် တိုက်ရိုက်ဖွင့်နိုင်ပါသည်။",
+      "macOS Finder ထဲတွင် ဖိုင်ပေါ် Right-Click နှိပ်၍ Open With → NekoFolio ဖြင့် တိုက်ရိုက်ဖွင့်နိုင်ပါသည်။",
       "Multi-select ဖြင့် ဖိုင်အများအပြားကို တစ်ပြိုင်နက် Batch Rename နှင့် Batch Export လုပ်နိုင်ပါသည်။",
     ],
   },
@@ -75,7 +75,7 @@ const SLIDES: TutorialSlide[] = [
     bodyMy:
       "စာအုပ်နှင့် စာတမ်းမျက်နှာဖုံး ဒီဇိုင်း ၂၀ မျိုးထဲမှ ရွေးချယ်ပြီး ခေါင်းစဉ်၊ စာရေးသူ (Pronouns)၊ ဌာန/ထုတ်ဝေသူ၊ Edition နှင့် အရောင်များကို စိတ်ကြိုက်ပြင်ဆင်နိုင်ပါသည်။",
     tipsEn: [
-      "Create and modify custom Heading styles — Inkwell automatically builds Chapters from your Headings.",
+      "Create and modify custom Heading styles — NekoFolio automatically builds Chapters from your Headings.",
       "Includes inclusive Pride Spectrum 🏳️‍🌈 and Pastel Horizon 🏳️‍⚧️ themes crafted by Htet.",
     ],
     tipsMy: [
@@ -129,7 +129,7 @@ const SLIDES: TutorialSlide[] = [
     bodyMy:
       "Desktop, Documents, Downloads နှင့် စိတ်ကြိုက် Folder များကို Start Screen မှ တိုက်ရိုက်ဝင်ကြည့်နိုင်ပြီး Document Statistics နှင့် Storage Overview တို့ကို စောင့်ကြည့်နိုင်ပါသည်။",
     tipsEn: [
-      "Drag & drop local files anywhere onto Inkwell Studio to open them immediately.",
+      "Drag & drop local files anywhere onto NekoFolio to open them immediately.",
     ],
     tipsMy: [
       "Finder မှ ဖိုင်များကို App ထဲသို့ ဆွဲထည့်ရုံဖြင့် ချက်ချင်း ဖွင့်လှစ်တည်းဖြတ်နိုင်ပါသည်။",
@@ -165,7 +165,7 @@ export function WelcomeTutorialModal({
           <div className="ai-title">
             <Sparkles size={16} />
             <span>
-              {isMy ? "Inkwell Studio အသုံးပြုနည်း လမ်းညွှန်" : "Welcome to Inkwell Studio"}
+              {isMy ? "NekoFolio အသုံးပြုနည်း လမ်းညွှန်" : "Welcome to NekoFolio"}
             </span>
           </div>
           <div style={{ display: "flex", gap: 6, alignItems: "center" }}>

@@ -1,4 +1,4 @@
-name: Deploy Inkwell Studio to GitHub Pages
+name: Deploy NekoFolio to GitHub Pages
 
 on:
   push:
@@ -37,7 +37,7 @@ jobs:
 
       - name: Build 100% Offline PWA for GitHub Pages
         env:
-          VITE_BASE_PATH: /inkwell-studio/
+          VITE_BASE_PATH: /nekofolio/
         run: pnpm build
 
       - name: Setup GitHub Pages

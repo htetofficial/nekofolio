@@ -631,10 +631,10 @@ export function MenuBar({
               </button>
             )}
             <button type="button" role="menuitem" onClick={() => run(onOpenAbout)}>
-              <span className="m-left"><Heart size={14} /> About Inkwell Studio (Htet · 🏳️‍🌈)</span>
+              <span className="m-left"><Heart size={14} /> About NekoFolio (Htet · 🏳️‍🌈)</span>
             </button>
             <div className="menu-info">
-              Inkwell Studio v0.1.0 · Myanmar 🎀
+              NekoFolio v0.1.0 · Myanmar 🎀
               <br />
               Developer: Htet (She/Her) · Web + Desktop
             </div>

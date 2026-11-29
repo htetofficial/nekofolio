@@ -95,7 +95,7 @@ export interface UiStrings {
 }
 
 const EN_STRINGS: UiStrings = {
-  appName: "Inkwell Studio",
+  appName: "NekoFolio",
   greetingMorning: "Good morning",
   greetingAfternoon: "Good afternoon",
   greetingEvening: "Good evening",
@@ -189,7 +189,7 @@ const EN_STRINGS: UiStrings = {
 };
 
 const MY_STRINGS: UiStrings = {
-  appName: "Inkwell Studio",
+  appName: "NekoFolio",
   greetingMorning: "မင်္ဂလာနံနက်ခင်းပါ",
   greetingAfternoon: "မင်္ဂလာနေ့လယ်ခင်းပါ",
   greetingEvening: "မင်္ဂလာညနေခင်းပါ",

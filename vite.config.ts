@@ -53,13 +53,13 @@ function classifyOfflineAsset(relUrl: string): {
   }
   return {
     group: "core",
-    label: base === "index.html" ? "Inkwell Studio Core Shell" : `Studio Engine (${base})`,
+    label: base === "index.html" ? "NekoFolio Core Shell" : `Studio Engine (${base})`,
   };
 }
 
 function offlineManifestPlugin(baseUrl: string): Plugin {
   return {
-    name: "inkwell-offline-manifest",
+    name: "nekofolio-offline-manifest",
     apply: "build",
     closeBundle() {
       const distDir = path.resolve(process.cwd(), "dist");
@@ -88,7 +88,7 @@ function offlineManifestPlugin(baseUrl: string): Plugin {
         }
       }
 
-      // When deployed under a subpath (e.g. GitHub Pages /inkwell-studio/), rewrite CSS /fonts/
+      // When deployed under a subpath (e.g. GitHub Pages /nekofolio/), rewrite CSS /fonts/
       // URLs and emit .nojekyll + 404.html SPA fallback
       if (baseUrl !== "/") {
         const assetsDir = path.join(distDir, "assets");
@@ -175,7 +175,7 @@ function offlineManifestPlugin(baseUrl: string): Plugin {
         "utf-8"
       );
       console.log(
-        `[inkwell-offline-manifest] Generated offline-manifest.json (base=${baseUrl}, ${assets.length} files, ${(
+        `[nekofolio-offline-manifest] Generated offline-manifest.json (base=${baseUrl}, ${assets.length} files, ${(
           totalBytes /
           (1024 * 1024)
         ).toFixed(2)} MB, v=${manifest.version})`

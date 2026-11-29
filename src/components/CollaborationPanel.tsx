@@ -15,7 +15,7 @@ export function CollaborationPanel({
   onApplyMarkdown,
 }: CollaborationPanelProps) {
   const [serverUrl, setServerUrl] = useState("ws://localhost:1234");
-  const [roomName, setRoomName] = useState(`inkwell-${docId}`);
+  const [roomName, setRoomName] = useState(`nekofolio-${docId}`);
   const [status, setStatus] = useState<"disconnected" | "connecting" | "connected">(
     "disconnected"
   );
@@ -33,7 +33,7 @@ export function CollaborationPanel({
   };
 
   useEffect(() => {
-    setRoomName(`inkwell-${docId}`);
+    setRoomName(`nekofolio-${docId}`);
     return () => {
       disconnect();
     };
@@ -76,7 +76,7 @@ export function CollaborationPanel({
     setStatus("connecting");
     const provider = new HocuspocusProvider({
       url: serverUrl.trim(),
-      name: roomName.trim() || `inkwell-${docId}`,
+      name: roomName.trim() || `nekofolio-${docId}`,
       document: ydoc,
       onConnect: () => {
         setStatus("connected");

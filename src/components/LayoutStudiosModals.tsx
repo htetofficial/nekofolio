@@ -674,7 +674,7 @@ const WATERMARK_PRESETS = [
   { label: "မူကြမ်း", text: "မူကြမ်း", color: "#7c3aed", angle: -35 },
   { label: "လျှို့ဝှက်", text: "လျှို့ဝှက်", color: "#be123c", angle: -40 },
   { label: "မိတ္တူမကူးရ", text: "မိတ္တူမကူးရ", color: "#0f766e", angle: -40 },
-  { label: "🌸 Original", text: "🌸 Inkwell Original", color: "#db2777", angle: -30 },
+  { label: "🌸 Original", text: "🌸 NekoFolio Original", color: "#db2777", angle: -30 },
 ];
 
 export function WatermarkStudioModal({

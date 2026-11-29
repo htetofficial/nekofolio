@@ -6140,7 +6140,7 @@ export function TiptapEditor({
                         <span className="wdc-dot y" />
                         <span className="wdc-dot g" />
                         <span className="wdc-url">
-                          inkwell.local/{docTitle.toLowerCase().replace(/\s+/g, "-")}
+                          nekofolio.local/{docTitle.toLowerCase().replace(/\s+/g, "-")}
                         </span>
                       </div>
                     )}
@@ -6464,7 +6464,7 @@ export function TiptapEditor({
               ];
               emitCuteToast(
                 "info",
-                "Inkwell Kitty Cheer 🐱✨",
+                "NekoFolio Kitty Cheer 🐱✨",
                 cheers[words % cheers.length]
               );
             }}
@@ -6959,7 +6959,7 @@ export function TiptapEditor({
                       ? "100% Offline · Ornagai EN↔MY · WordNet · Multilingual"
                       : lookupDialog.kind === "synonyms"
                       ? "Offline Open English WordNet Thesaurus"
-                      : "Inkwell Studio Inspector"}
+                      : "NekoFolio Inspector"}
                   </small>
                 </div>
               </div>

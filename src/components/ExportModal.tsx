@@ -833,7 +833,7 @@ export function ExportModal({
                     type="text"
                     value={project.publisher ?? ""}
                     onChange={(e) => onUpdateProjectMeta({ publisher: e.target.value })}
-                    placeholder="Inkwell Press"
+                    placeholder="NekoFolio Press"
                   />
                 </label>
               </div>

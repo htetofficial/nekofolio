@@ -1,12 +1,12 @@
 [package]
-name = "inkwell-studio"
+name = "nekofolio"
 version = "0.1.0"
-description = "Advanced Writing & Publishing Studio for macOS"
-authors = ["Inkwell Studio"]
+description = "NekoFolio — Offline Bilingual Writing & Publishing Studio for macOS"
+authors = ["NekoFolio"]
 edition = "2021"
 
 [lib]
-name = "inkwell_studio_lib"
+name = "nekofolio_lib"
 crate-type = ["staticlib", "cdylib", "rlib"]
 
 [build-dependencies]

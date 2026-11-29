@@ -58,11 +58,11 @@ export const SETTINGS_CATEGORIES: SettingCategoryDef[] = [
     title: "1. General",
     subtitle: "Application startup, files, windows & measurements",
     items: [
-      { key: "startupBehavior", label: "Startup Behavior", description: "Choose what opens when Inkwell Studio launches.", type: "select", defaultValue: "home", recommended: true, options: [{ value: "home", label: "Home Dashboard" }, { value: "new", label: "New Blank Document" }, { value: "recent", label: "Most Recent Document" }] },
+      { key: "startupBehavior", label: "Startup Behavior", description: "Choose what opens when NekoFolio launches.", type: "select", defaultValue: "home", recommended: true, options: [{ value: "home", label: "Home Dashboard" }, { value: "new", label: "New Blank Document" }, { value: "recent", label: "Most Recent Document" }] },
       { key: "defaultWindow", label: "Default Window Size", description: "Initial window geometry on desktop startup.", type: "segmented", defaultValue: "normal", options: [{ value: "normal", label: "Normal" }, { value: "maximized", label: "Maximized" }, { value: "last", label: "Last Size" }] },
       { key: "startPage", label: "Start Page Mode", description: "Landing screen view when opening app.", type: "radio", defaultValue: "home", options: [{ value: "home", label: "Home & Templates" }, { value: "blank", label: "Blank Document" }] },
-      { key: "showStartScreenOnLaunch", label: "Welcome Screen on Startup", description: "Show dashboard & 13 templates when opening Inkwell Studio.", type: "toggle", defaultValue: true, binding: "settings", recommended: true },
-      { key: "defaultSaveFolder", label: "Default Save Location", description: "Local folder used for new manuscripts & backups.", type: "folder", defaultValue: "~/Documents/InkwellStudio", desktopOnly: true },
+      { key: "showStartScreenOnLaunch", label: "Welcome Screen on Startup", description: "Show dashboard & 13 templates when opening NekoFolio.", type: "toggle", defaultValue: true, binding: "settings", recommended: true },
+      { key: "defaultSaveFolder", label: "Default Save Location", description: "Local folder used for new manuscripts & backups.", type: "folder", defaultValue: "~/Documents/NekoFolio", desktopOnly: true },
       { key: "defaultFileFormat", label: "Default File Format", description: "Preferred document export/save format.", type: "select", defaultValue: "docx", recommended: true, options: [{ value: "docx", label: "DOCX (Microsoft Word)" }, { value: "odt", label: "ODT (OpenDocument)" }, { value: "rtf", label: "RTF (Rich Text)" }, { value: "md", label: "Markdown (.md)" }] },
       { key: "defaultDocName", label: "Default Document Name Pattern", description: "Naming pattern for newly created files.", type: "text", defaultValue: "Untitled Document" },
       { key: "recentFilesCount", label: "Recently Opened Files Limit", description: "Maximum recent files retained in Home Dashboard.", type: "select", defaultValue: "20", options: [{ value: "5", label: "5 files" }, { value: "10", label: "10 files" }, { value: "20", label: "20 files" }, { value: "50", label: "50 files" }] },
@@ -78,7 +78,7 @@ export const SETTINGS_CATEGORIES: SettingCategoryDef[] = [
       { key: "restorePreviousSession", label: "Restore Previous Session", description: "Automatically reopen last session if closed unexpectedly.", type: "toggle", defaultValue: true },
       { key: "tipsAndTutorials", label: "Tips & Tutorials", description: "Show contextual feature tips inside panels.", type: "toggle", defaultValue: true },
       { key: "defaultTemplateName", label: "Default New Document Template", description: "Template applied when pressing Cmd+N.", type: "text", defaultValue: "Blank Document" },
-      { key: "defaultStartupWorkspace", label: "Default Startup Workspace", description: "Workspace directory loaded automatically.", type: "text", defaultValue: "InkwellStudio" },
+      { key: "defaultStartupWorkspace", label: "Default Startup Workspace", description: "Workspace directory loaded automatically.", type: "text", defaultValue: "NekoFolio" },
       { key: "rememberLastFolder", label: "Remember Last Opened Folder", description: "Open file picker in last used folder.", type: "toggle", defaultValue: true, desktopOnly: true },
       { key: "rememberWindowPos", label: "Remember Window Position", description: "Restore exact window frame between launches.", type: "toggle", defaultValue: true, desktopOnly: true },
       { key: "openExternalInNewTab", label: "Open External Docs in New Tab", description: "Open imported .docx/.odt files inside a fresh tab.", type: "toggle", defaultValue: true },
@@ -125,7 +125,7 @@ export const SETTINGS_CATEGORIES: SettingCategoryDef[] = [
       },
       { key: "cuteMode", label: "Cute & Feminine Aesthetic Mode 🎀", description: "Soft pastel pill details, delicate sparkles & playful bouncy micro-animations.", type: "toggle", defaultValue: false, recommended: true },
       { key: "showCuteCats", label: "Animated Live Cute Cats 🐱", description: "Show adorable animated desk & welcome screen kittens (click to pet, or hide anytime).", type: "toggle", defaultValue: true, recommended: true },
-      { key: "nekoSoundsEnabled", label: "Neko Cute Sound Effects 🐱🔊", description: "Play gentle Nyaa~ cat voices when petting Inkwell Kitty, reaching writing goals, saving, or inserting stickers (silent in Zen Mode).", type: "toggle", defaultValue: true, recommended: true },
+      { key: "nekoSoundsEnabled", label: "Neko Cute Sound Effects 🐱🔊", description: "Play gentle Nyaa~ cat voices when petting NekoFolio Kitty, reaching writing goals, saving, or inserting stickers (silent in Zen Mode).", type: "toggle", defaultValue: true, recommended: true },
       { key: "nekoSoundVolume", label: "Neko Sound Volume", description: "Adjust the volume of Neko meow & purr effects.", type: "slider", defaultValue: 58, min: 0, max: 100, step: 5, unit: "%" },
       { key: "testNekoSoundBtn", label: "Preview Neko Voice", description: "Play a random cute Nyaa~ sound from the bundled offline Neko pack.", type: "action", defaultValue: "", actionLabel: "Play Nyaa~ 🐱🔊" },
       { key: "displayLayoutMode", label: "Adaptive Display Screen Mode", description: "Automatically adapt layout & File/Edit/Insert menus to your device (Phone Bottom Sheet, iPad/Tablet Touch, Windows Laptop, Desktop, Ultrawide).", type: "select", defaultValue: "auto", recommended: true, options: [{ value: "auto", label: "Auto-Adapt to Device Screen" }, { value: "phone", label: "Phone Compact UI (Bottom-Sheet Menu)" }, { value: "tablet", label: "iPad / Tablet Touch UI (44px Targets)" }, { value: "compact", label: "Compact / Split Screen" }, { value: "laptop", label: "Laptop / Windows (13\"–14\")" }, { value: "desktop", label: "Desktop Studio (Win / Mac)" }, { value: "ultrawide", label: "Ultrawide / Studio Display" }] },
@@ -236,7 +236,7 @@ export const SETTINGS_CATEGORIES: SettingCategoryDef[] = [
       { key: "backupVersionsKeep", label: "Number of Backup Versions Kept", description: "Rolling snapshots preserved in Backups folder.", type: "number", defaultValue: 25, min: 5, max: 100, step: 5 },
       { key: "saveBackupSameFolder", label: "Save Backup Copy Next to Source", description: "Keep .bak snapshot alongside imported files.", type: "toggle", defaultValue: false },
       { key: "duplicateFileHandling", label: "Duplicate Filename Handling", description: "Behavior when saving to existing path.", type: "select", defaultValue: "ask", options: [{ value: "ask", label: "Ask Before Overwrite" }, { value: "increment", label: "Auto Append (1), (2)" }, { value: "overwrite", label: "Overwrite Directly" }] },
-      { key: "externalFileWatch", label: "Detect External File Changes", description: "Alert if linked file changes outside Inkwell Studio.", type: "toggle", defaultValue: true },
+      { key: "externalFileWatch", label: "Detect External File Changes", description: "Alert if linked file changes outside NekoFolio.", type: "toggle", defaultValue: true },
       { key: "pdfExportQuality", label: "PDF Export Quality", description: "DPI & raster quality for Print/Typst PDFs.", type: "select", defaultValue: "print", options: [{ value: "screen", label: "Screen (150 DPI)" }, { value: "print", label: "Print-Ready (300 DPI)" }, { value: "press", label: "Press High-Res (600 DPI)" }] },
       { key: "embedFontsExport", label: "Embed Fonts in DOCX / PDF", description: "Include font metadata cleanly in exported files.", type: "toggle", defaultValue: true },
       { key: "pdfASupport", label: "Archival PDF/A Compliance Mode", description: "Conform output toward archival standards when using Typst.", type: "toggle", defaultValue: false },
@@ -352,7 +352,7 @@ export const SETTINGS_CATEGORIES: SettingCategoryDef[] = [
     title: "12. Storage & Sync",
     subtitle: "Workspace folder, Cloud sync providers, Cache & Auto Backup",
     items: [
-      { key: "cloudProvider", label: "Cloud Sync Target", description: "Folder/cloud storage destination for manuscripts.", type: "select", defaultValue: "local", options: [{ value: "local", label: "Local Disk Only (~/Documents/InkwellStudio)" }, { value: "icloud", label: "iCloud Drive Folder" }, { value: "gdrive", label: "Google Drive Folder" }, { value: "webdav", label: "WebDAV Server" }] },
+      { key: "cloudProvider", label: "Cloud Sync Target", description: "Folder/cloud storage destination for manuscripts.", type: "select", defaultValue: "local", options: [{ value: "local", label: "Local Disk Only (~/Documents/NekoFolio)" }, { value: "icloud", label: "iCloud Drive Folder" }, { value: "gdrive", label: "Google Drive Folder" }, { value: "webdav", label: "WebDAV Server" }] },
       { key: "autoSyncEnabled", label: "Automatic Sync & Git Snapshots", description: "Save clean version snapshots automatically.", type: "toggle", defaultValue: true },
       { key: "syncConflictRule", label: "Sync Conflict Resolution", description: "How conflicting concurrent edits are merged.", type: "select", defaultValue: "crdt", options: [{ value: "crdt", label: "Automatic Yjs CRDT Merge" }, { value: "keep-both", label: "Keep Both Copies" }] },
       { key: "clearCacheBtn", label: "Clear Local Render & Index Cache", description: "Remove temporary preview caches without touching manuscripts.", type: "action", defaultValue: "", actionLabel: "Clear Caches" },
@@ -452,7 +452,7 @@ export const SETTINGS_CATEGORIES: SettingCategoryDef[] = [
     title: "21. About & Support",
     subtitle: "Developer Htet (She/Her) · Myanmar · Diagnostics & Open-source Stack",
     items: [
-      { key: "aboutNotes", label: "Open About Inkwell Studio", description: "Developer: Htet (She/Her) · htethtet2025ideahub@gmail.com · Myanmar.", type: "action", defaultValue: "", actionLabel: "Open About", recommended: true },
+      { key: "aboutNotes", label: "Open About NekoFolio", description: "Developer: Htet (She/Her) · htethtet2025ideahub@gmail.com · Myanmar.", type: "action", defaultValue: "", actionLabel: "Open About", recommended: true },
     ],
   },
   {
@@ -461,7 +461,7 @@ export const SETTINGS_CATEGORIES: SettingCategoryDef[] = [
     subtitle: "Academic, Thesis, Book, Business & Custom Template Settings",
     items: [
       { key: "defaultTemplateCategory", label: "Default Gallery Filter", description: "Category highlighted in Dashboard Templates.", type: "select", defaultValue: "all", options: [{ value: "all", label: "All Categories" }, { value: "academic", label: "Academic & Thesis" }, { value: "book", label: "Books & Literature" }, { value: "business", label: "Business & Reports" }] },
-      { key: "templateFolder", label: "Custom Templates Folder", description: "Directory scanned for custom template packs.", type: "folder", defaultValue: "~/Documents/InkwellStudio/templates", desktopOnly: true },
+      { key: "templateFolder", label: "Custom Templates Folder", description: "Directory scanned for custom template packs.", type: "folder", defaultValue: "~/Documents/NekoFolio/templates", desktopOnly: true },
     ],
   },
   {

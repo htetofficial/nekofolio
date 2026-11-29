@@ -44,7 +44,7 @@ export interface OfflineDownloadProgress {
 }
 
 const OFFLINE_READY_STORAGE_KEY = "inkwell_web_offline_ready_v1";
-const CACHE_PREFIX = "inkwell-studio-offline-";
+const CACHE_PREFIX = "nekofolio-offline-";
 
 export const APP_BASE = (
   ((import.meta as unknown as { env?: { BASE_URL?: string } }).env?.BASE_URL || "/")
@@ -213,7 +213,7 @@ export function formatBytes(bytes: number): string {
 }
 
 /**
- * Downloads and caches 100% of Inkwell Studio's offline bundle into Cache API
+ * Downloads and caches 100% of NekoFolio's offline bundle into Cache API
  * with true ReadableStream byte-by-byte progress updates.
  */
 export async function downloadAndCacheOfflineBundle(
@@ -231,7 +231,7 @@ export async function downloadAndCacheOfflineBundle(
     completedFiles: 0,
     totalFiles: 0,
     speedBytesPerSec: 0,
-    currentFileLabel: "Connecting to Inkwell Studio offline manifest...",
+    currentFileLabel: "Connecting to NekoFolio offline manifest...",
     currentGroup: null,
     groups: groupsInit,
     version: "",
