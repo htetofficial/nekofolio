@@ -11,6 +11,7 @@ use tauri::{Emitter, Manager};
 
 static SAY_CHILD: Mutex<Option<Child>> = Mutex::new(None);
 static OLLAMA_PULL_PID: Mutex<Option<u32>> = Mutex::new(None);
+static DICTATE_CHILD_PID: Mutex<Option<u32>> = Mutex::new(None);
 static RESOURCE_DIR: OnceLock<PathBuf> = OnceLock::new();
 static ONLYOFFICE_FILES: OnceLock<Mutex<HashMap<String, Vec<u8>>>> = OnceLock::new();
 static ONLYOFFICE_PORT: OnceLock<u16> = OnceLock::new();
@@ -1581,6 +1582,137 @@ fn ollama_cancel_pull() -> Result<(), String> {
                 .status();
         }
     }
+    Ok(())
+}
+
+fn resolve_dictate_bin() -> Option<PathBuf> {
+    if let Some(res_dir) = RESOURCE_DIR.get() {
+        let candidates = [
+            res_dir.join("resources").join("bin").join("nekofolio-dictate"),
+            res_dir.join("bin").join("nekofolio-dictate"),
+        ];
+        for c in candidates {
+            if c.exists() {
+                return Some(c);
+            }
+        }
+    }
+    let dev_candidates = [
+        PathBuf::from("src-tauri/resources/bin/nekofolio-dictate"),
+        PathBuf::from("resources/bin/nekofolio-dictate"),
+    ];
+    for c in dev_candidates {
+        if c.exists() {
+            return Some(c);
+        }
+    }
+    resolve_bin("nekofolio-dictate")
+}
+
+#[tauri::command]
+async fn dictate_capabilities() -> Result<serde_json::Value, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let Some(bin) = resolve_dictate_bin() else {
+            return Ok(serde_json::json!({
+                "available": false,
+                "locales": [],
+                "reason": "Native macOS speech helper binary not found."
+            }));
+        };
+        let out = Command::new(&bin)
+            .arg("--list-locales")
+            .output()
+            .map_err(|e| format!("Failed to inspect speech locales: {}", e))?;
+        let stdout = String::from_utf8_lossy(&out.stdout);
+        for line in stdout.lines() {
+            if let Ok(v) = serde_json::from_str::<serde_json::Value>(line.trim()) {
+                if v.get("type").and_then(|t| t.as_str()) == Some("locales") {
+                    return Ok(serde_json::json!({
+                        "available": true,
+                        "locales": v.get("locales").cloned().unwrap_or(serde_json::json!([])),
+                    }));
+                }
+            }
+        }
+        Ok(serde_json::json!({
+            "available": true,
+            "locales": [],
+        }))
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+#[tauri::command]
+fn stop_native_dictation() -> Result<(), String> {
+    if let Ok(mut guard) = DICTATE_CHILD_PID.lock() {
+        if let Some(pid) = guard.take() {
+            // SIGINT asks nekofolio-dictate to flush any pending words before exiting
+            let _ = Command::new("/bin/kill")
+                .args(["-INT", &pid.to_string()])
+                .status();
+        }
+    }
+    Ok(())
+}
+
+#[tauri::command]
+async fn start_native_dictation(
+    app: tauri::AppHandle,
+    locale: String,
+    prefer_offline: Option<bool>,
+) -> Result<(), String> {
+    let _ = stop_native_dictation();
+    let Some(bin) = resolve_dictate_bin() else {
+        return Err("Native macOS dictation helper (nekofolio-dictate) is not bundled.".to_string());
+    };
+    let offline_flag = if prefer_offline.unwrap_or(true) {
+        "true"
+    } else {
+        "false"
+    };
+
+    let mut child = Command::new(&bin)
+        .args(["--locale", &locale, "--offline", offline_flag])
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .map_err(|e| format!("Failed to launch native speech recognizer: {}", e))?;
+
+    let pid = child.id();
+    if let Ok(mut guard) = DICTATE_CHILD_PID.lock() {
+        *guard = Some(pid);
+    }
+
+    let stdout = child
+        .stdout
+        .take()
+        .ok_or_else(|| "Unable to read native speech stream".to_string())?;
+
+    std::thread::spawn(move || {
+        let reader = BufReader::new(stdout);
+        for line_res in reader.lines() {
+            let Ok(line) = line_res else { break };
+            let trimmed = line.trim();
+            if trimmed.is_empty() {
+                continue;
+            }
+            if let Ok(val) = serde_json::from_str::<serde_json::Value>(trimmed) {
+                let _ = app.emit("nekofolio-dictate-event", val);
+            }
+        }
+        let _ = child.wait();
+        if let Ok(mut guard) = DICTATE_CHILD_PID.lock() {
+            if *guard == Some(pid) {
+                *guard = None;
+            }
+        }
+        let _ = app.emit(
+            "nekofolio-dictate-event",
+            serde_json::json!({ "type": "stopped" }),
+        );
+    });
+
     Ok(())
 }
 
@@ -3815,6 +3947,9 @@ pub fn run() {
             ollama_api_request,
             ollama_pull_model,
             ollama_cancel_pull,
+            dictate_capabilities,
+            start_native_dictation,
+            stop_native_dictation,
             run_builtin_local_ai,
             get_dictionary_status,
             lookup_dictionary,

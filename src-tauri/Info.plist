@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>NSMicrophoneUsageDescription</key>
+  <string>NekoFolio uses your microphone for live Voice Dictation (Speech-to-Text) directly inside your documents.</string>
+  <key>NSSpeechRecognitionUsageDescription</key>
+  <string>NekoFolio uses macOS On-Device Speech Recognition to transcribe your voice into text privately inside your manuscripts.</string>
+</dict>
+</plist>

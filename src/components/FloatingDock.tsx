@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import {
   Mic,
   MicOff,
@@ -33,17 +33,6 @@ interface FloatingDockProps {
   onAppendText: (text: string) => void;
 }
 
-interface SpeechRecognitionInstance {
-  lang: string;
-  continuous: boolean;
-  interimResults: boolean;
-  onresult: ((e: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null;
-  onerror: (() => void) | null;
-  onend: (() => void) | null;
-  start: () => void;
-  stop: () => void;
-}
-
 export function FloatingDock({
   markdown,
   dailyGoal,
@@ -58,14 +47,12 @@ export function FloatingDock({
   onToggleInlineGrammar,
   onOpenTocStudio,
   onOpenStickers,
-  onAppendText,
 }: FloatingDockProps) {
   const [minimized, setMinimized] = useState(false);
   const [editingGoal, setEditingGoal] = useState(false);
   const [speaking, setSpeaking] = useState(false);
   const [listening, setListening] = useState(false);
   const [voiceLang, setVoiceLang] = useState<"my-MM" | "en-US">("my-MM");
-  const recRef = useRef<SpeechRecognitionInstance | null>(null);
 
   const wordCount = markdown.trim()
     ? markdown.trim().split(/\s+/).filter(Boolean).length
@@ -75,10 +62,15 @@ export function FloatingDock({
   const goalReached = wordCount >= dailyGoal && dailyGoal > 0;
 
   useEffect(() => {
+    const onDictateState = (e: Event) => {
+      const detail = (e as CustomEvent<{ listening?: boolean }>).detail;
+      setListening(Boolean(detail?.listening));
+    };
+    window.addEventListener("inkwell:dictate-state", onDictateState);
     return () => {
+      window.removeEventListener("inkwell:dictate-state", onDictateState);
       void stopSpeakingNative();
       window.speechSynthesis?.cancel();
-      recRef.current?.stop();
     };
   }, []);
 
@@ -111,35 +103,7 @@ export function FloatingDock({
   };
 
   const toggleDictation = () => {
-    const win = window as unknown as {
-      SpeechRecognition?: new () => SpeechRecognitionInstance;
-      webkitSpeechRecognition?: new () => SpeechRecognitionInstance;
-    };
-    const SR = win.SpeechRecognition || win.webkitSpeechRecognition;
-    if (!SR) return;
-
-    if (listening) {
-      recRef.current?.stop();
-      setListening(false);
-      return;
-    }
-
-    const rec = new SR();
-    rec.lang = voiceLang;
-    rec.continuous = true;
-    rec.interimResults = false;
-    rec.onresult = (event) => {
-      const last = event.results[event.results.length - 1];
-      const transcript = last?.[0]?.transcript?.trim();
-      if (transcript) {
-        onAppendText(` ${transcript}`);
-      }
-    };
-    rec.onerror = () => setListening(false);
-    rec.onend = () => setListening(false);
-    recRef.current = rec;
-    setListening(true);
-    rec.start();
+    window.dispatchEvent(new CustomEvent("inkwell:toggle-dictate"));
   };
 
   const radius = 9;

@@ -17832,3 +17832,283 @@ select,
     transform: rotate(360deg);
   }
 }
+
+/* ============================================================================
+   LIVE VOICE DICTATION / SPEECH-TO-TEXT FLOATING STUDIO BAR
+   ============================================================================ */
+.ribbon-dictate-btn {
+  border-color: color-mix(in srgb, #ec4899 35%, var(--border)) !important;
+  color: var(--accent) !important;
+  font-weight: 700 !important;
+}
+
+.nf-dictate-bar {
+  position: fixed;
+  left: 50%;
+  bottom: 78px;
+  transform: translateX(-50%);
+  z-index: 960;
+  width: min(94vw, 760px);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 14px;
+  border-radius: 18px;
+  border: 1.5px solid var(--border);
+  background: color-mix(in srgb, var(--bg-surface) 96%, transparent);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  box-shadow: 0 18px 44px rgba(15, 23, 42, 0.22);
+  color: var(--text);
+}
+
+.nf-dictate-bar.is-listening {
+  border-color: rgba(239, 68, 68, 0.55);
+  box-shadow: 0 18px 44px rgba(239, 68, 68, 0.18), 0 0 0 3px rgba(239, 68, 68, 0.12);
+}
+
+.nf-dictate-main-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.nf-dictate-mic-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 14px;
+  border-radius: 999px;
+  border: none;
+  background: linear-gradient(135deg, #ec4899, #8b5cf6);
+  color: #ffffff;
+  font-size: 12.5px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: transform 0.14s ease, box-shadow 0.14s ease;
+}
+
+.nf-dictate-mic-btn:hover {
+  transform: translateY(-1px);
+}
+
+.nf-dictate-mic-btn.active {
+  background: linear-gradient(135deg, #ef4444, #dc2626);
+  animation: nfMicPulse 1.5s ease-in-out infinite;
+}
+
+@keyframes nfMicPulse {
+  0%, 100% {
+    box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.45);
+  }
+  50% {
+    box-shadow: 0 0 0 8px rgba(239, 68, 68, 0);
+  }
+}
+
+.nf-dictate-wave {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  height: 24px;
+  padding: 0 6px;
+}
+
+.nf-dictate-wave-bar {
+  width: 3px;
+  border-radius: 999px;
+  background: var(--text-muted);
+  opacity: 0.4;
+  transition: height 0.08s ease;
+}
+
+.nf-dictate-wave.active .nf-dictate-wave-bar {
+  background: linear-gradient(180deg, #f43f5e, #ec4899);
+  opacity: 1;
+}
+
+.nf-dictate-lang-select {
+  padding: 6px 10px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--bg-elevated, var(--bg-surface));
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 700;
+  max-width: 230px;
+}
+
+.nf-dictate-status-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11.5px;
+  font-weight: 700;
+}
+
+.nf-dictate-live-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #ef4444;
+  animation: nfMicPulse 1.2s ease-in-out infinite;
+}
+
+.nf-dictate-timer {
+  font-variant-numeric: tabular-nums;
+  color: #ef4444;
+}
+
+.nf-dictate-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  border: 1px solid var(--border);
+}
+
+.nf-dictate-chip.offline {
+  background: rgba(16, 185, 129, 0.14);
+  color: #047857;
+  border-color: rgba(16, 185, 129, 0.35);
+}
+
+.dark .nf-dictate-chip.offline {
+  color: #6ee7b7;
+}
+
+.nf-dictate-chip.web {
+  background: rgba(59, 130, 246, 0.14);
+  color: #1d4ed8;
+  border-color: rgba(59, 130, 246, 0.35);
+}
+
+.dark .nf-dictate-chip.web {
+  color: #93c5fd;
+}
+
+.nf-dictate-chip.count {
+  background: var(--accent-soft);
+  color: var(--accent);
+  border-color: transparent;
+}
+
+.nf-dictate-controls {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.nf-dictate-mini-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 9px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--bg-surface);
+  color: var(--text-muted);
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.nf-dictate-mini-btn.active {
+  background: var(--accent-soft);
+  color: var(--accent);
+  border-color: var(--accent);
+}
+
+.nf-dictate-interim-strip {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 7px 11px;
+  border-radius: 11px;
+  background: var(--bg-subtle, rgba(148, 163, 184, 0.11));
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+
+.nf-dictate-interim-label {
+  color: var(--text-muted);
+  font-size: 11.5px;
+  font-weight: 700;
+}
+
+.nf-dictate-interim-text {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.nf-dictate-docx-warn {
+  color: #b45309;
+  font-size: 11.5px;
+}
+
+.nf-dictate-help-box {
+  display: grid;
+  gap: 4px;
+  padding: 8px 11px;
+  border-radius: 11px;
+  background: var(--bg-subtle, rgba(148, 163, 184, 0.11));
+  font-size: 11.5px;
+  line-height: 1.55;
+  color: var(--text-muted);
+}
+
+.nf-dictate-help-box code {
+  padding: 1px 5px;
+  border-radius: 5px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  color: var(--text);
+  font-weight: 700;
+}
+
+.nf-dictate-error-box {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 8px 11px;
+  border-radius: 11px;
+  background: rgba(245, 158, 11, 0.16);
+  border: 1px solid rgba(245, 158, 11, 0.42);
+  color: #92400e;
+  font-size: 12px;
+  line-height: 1.48;
+}
+
+.dark .nf-dictate-error-box {
+  background: rgba(120, 53, 15, 0.38);
+  color: #fde68a;
+}
+
+.nf-dictate-quick-switch {
+  padding: 5px 11px;
+  border-radius: 999px;
+  border: none;
+  background: #f59e0b;
+  color: #ffffff;
+  font-size: 11.5px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+@media (max-width: 720px) {
+  .nf-dictate-bar {
+    bottom: 92px;
+    padding: 9px 11px;
+  }
+  .nf-dictate-controls {
+    margin-left: 0;
+  }
+}

@@ -41,6 +41,7 @@ import {
   Tablet,
   Laptop,
   Download,
+  Mic,
 } from "lucide-react";
 import { getUiStrings, type UiLang } from "../services/localization";
 import {
@@ -579,6 +580,17 @@ export function MenuBar({
               onClick={() => run(() => onOpenPanel("paraphrase"))}
             >
               <span className="m-left"><Repeat2 size={14} /> Offline English Paraphraser</span>
+            </button>
+            <button
+              type="button"
+              role="menuitem"
+              onClick={() => {
+                setOpenMenu(null);
+                window.dispatchEvent(new CustomEvent("inkwell:toggle-dictate"));
+              }}
+            >
+              <span className="m-left"><Mic size={14} /> 🎙️ Dictate (Speech-to-Text)</span>
+              {kbd("⌥⌘D")}
             </button>
             <button type="button" role="menuitem" onClick={() => run(() => onOpenPanel("ai"))}>
               <span className="m-left"><Sparkles size={14} /> AI Editorial Workspace</span>

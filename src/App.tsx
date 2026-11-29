@@ -72,6 +72,7 @@ import { ExportModal } from "./components/ExportModal";
 import { SettingsModal } from "./components/SettingsModal";
 import { AboutModal } from "./components/AboutModal";
 import { DmgUpdateAndSupportModal } from "./components/SupportAndUpdatePanels";
+import { DictationBar } from "./components/DictationBar";
 import { AppShowcaseScreen } from "./components/AppShowcaseScreen";
 import {
   SECRET_FLAG_PIN_KEY,
@@ -323,6 +324,8 @@ export function App() {
     open: boolean;
     tab: "update" | "donate";
   }>({ open: false, tab: "update" });
+  const [dictateOpen, setDictateOpen] = useState(false);
+  const [dictateSignal, setDictateSignal] = useState(0);
   const [showShowcase, setShowShowcase] = useState(false);
   const [showSecretFlag, setShowSecretFlag] = useState(false);
   const [secretFlagPinned, setSecretFlagPinned] = useState<boolean>(() => {
@@ -343,6 +346,11 @@ export function App() {
     const onOpenShowcaseEvt = () => setShowShowcase(true);
     const onOpenDmgUpdateEvt = () => setUpdateSupportModal({ open: true, tab: "update" });
     const onOpenSupportDonateEvt = () => setUpdateSupportModal({ open: true, tab: "donate" });
+    const onToggleDictateEvt = () => {
+      setShowStartScreen(false);
+      setDictateOpen(true);
+      setDictateSignal((n) => n + 1);
+    };
     const onOpenLocalDocEvt = () => {
       openLocalDocRef.current();
     };
@@ -354,11 +362,18 @@ export function App() {
           return !v;
         });
       }
+      if ((e.metaKey || e.ctrlKey) && e.altKey && (e.code === "KeyD" || e.key.toLowerCase() === "d")) {
+        e.preventDefault();
+        setShowStartScreen(false);
+        setDictateOpen(true);
+        setDictateSignal((n) => n + 1);
+      }
     };
     window.addEventListener("inkwell:secret-star-flag", onRevealFlag);
     window.addEventListener("inkwell:open-showcase", onOpenShowcaseEvt);
     window.addEventListener("inkwell:open-dmg-update", onOpenDmgUpdateEvt);
     window.addEventListener("inkwell:open-support-donate", onOpenSupportDonateEvt);
+    window.addEventListener("inkwell:toggle-dictate", onToggleDictateEvt);
     window.addEventListener("inkwell:open-local-doc", onOpenLocalDocEvt);
     window.addEventListener("keydown", onSecretShortcut);
     return () => {
@@ -366,6 +381,7 @@ export function App() {
       window.removeEventListener("inkwell:open-showcase", onOpenShowcaseEvt);
       window.removeEventListener("inkwell:open-dmg-update", onOpenDmgUpdateEvt);
       window.removeEventListener("inkwell:open-support-donate", onOpenSupportDonateEvt);
+      window.removeEventListener("inkwell:toggle-dictate", onToggleDictateEvt);
       window.removeEventListener("inkwell:open-local-doc", onOpenLocalDocEvt);
       window.removeEventListener("keydown", onSecretShortcut);
     };
@@ -2928,6 +2944,31 @@ export function App() {
           }}
         />
       )}
+
+      <DictationBar
+        open={dictateOpen}
+        autoStartSignal={dictateSignal}
+        initialLang={settings.dictationLang}
+        editorMode={editorMode}
+        onInsertDictatedText={(text) => {
+          if (editorMode === "rich") {
+            window.dispatchEvent(
+              new CustomEvent("inkwell:insert-text", { detail: text })
+            );
+          } else if (editorMode === "markdown") {
+            updateDoc(activeDoc.id, {
+              markdown: `${activeDoc.markdown}${text}`,
+              richHtml: undefined,
+            });
+          }
+        }}
+        onUndoLastDictated={() => {
+          if (editorMode === "rich") {
+            window.dispatchEvent(new CustomEvent("inkwell:dictate-undo"));
+          }
+        }}
+        onClose={() => setDictateOpen(false)}
+      />
       {cuteToast && (
         <CuteToastBanner toast={cuteToast} onDismiss={() => setCuteToast(null)} />
       )}

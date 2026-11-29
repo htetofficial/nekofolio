@@ -2553,11 +2553,20 @@ export function TiptapEditor({
       if (!editor) return;
       const snippet = (e as CustomEvent<string>).detail;
       if (!snippet) return;
-      if (snippet.includes("\n")) {
+      if (snippet === "\n\n") {
+        editor.chain().focus().splitBlock().run();
+      } else if (snippet === "\n") {
+        editor.chain().focus().setHardBreak().run();
+      } else if (snippet.includes("\n")) {
         editor.chain().focus().insertContent(markdownToHtml(snippet)).run();
       } else {
         editor.chain().focus().insertContent(snippet).run();
       }
+    };
+
+    const onDictateUndoEvt = () => {
+      if (!editor || editor.isDestroyed) return;
+      editor.chain().focus().undo().run();
     };
 
     const onReplaceSelectionEvt = (e: Event) => {
@@ -2584,6 +2593,7 @@ export function TiptapEditor({
     window.addEventListener("inkwell:jump-page", onJumpPageEvt);
     window.addEventListener("inkwell:replace-all", onReplaceAllEvt);
     window.addEventListener("inkwell:insert-text", onInsertTextEvt);
+    window.addEventListener("inkwell:dictate-undo", onDictateUndoEvt);
     window.addEventListener("inkwell:replace-selection", onReplaceSelectionEvt);
     window.addEventListener("inkwell:insert-page-break", onInsertPageBreakEvt);
     return () => {
@@ -2594,6 +2604,7 @@ export function TiptapEditor({
       window.removeEventListener("inkwell:jump-page", onJumpPageEvt);
       window.removeEventListener("inkwell:replace-all", onReplaceAllEvt);
       window.removeEventListener("inkwell:insert-text", onInsertTextEvt);
+      window.removeEventListener("inkwell:dictate-undo", onDictateUndoEvt);
       window.removeEventListener("inkwell:replace-selection", onReplaceSelectionEvt);
       window.removeEventListener("inkwell:insert-page-break", onInsertPageBreakEvt);
     };

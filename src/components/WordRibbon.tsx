@@ -102,6 +102,7 @@ import {
   BookMarked,
   SlidersHorizontal,
   Languages,
+  Mic,
 } from "lucide-react";
 import type {
   DocumentStyleDef,
@@ -1555,6 +1556,14 @@ export const WordRibbon = memo(function WordRibbon({
                   </button>
                   <button
                     type="button"
+                    className="ribbon-pill-btn ribbon-dictate-btn"
+                    onClick={() => window.dispatchEvent(new CustomEvent("inkwell:toggle-dictate"))}
+                    title="Live Voice Dictation / Speech-to-Text (⌥⌘D)"
+                  >
+                    <Mic size={12} /> Dictate
+                  </button>
+                  <button
+                    type="button"
                     className="ribbon-pill-btn"
                     onClick={onAutoFormatDoc}
                     title="Run AutoFormat (Smart Quotes, Dashes, Fractions, AutoCap)"
@@ -2743,6 +2752,14 @@ export const WordRibbon = memo(function WordRibbon({
                   onClick={onOpenCompare}
                 >
                   Compare
+                </button>
+                <button
+                  type="button"
+                  className="ribbon-pill-btn ribbon-dictate-btn"
+                  onClick={() => window.dispatchEvent(new CustomEvent("inkwell:toggle-dictate"))}
+                  title="Live Voice Dictation / Speech-to-Text (⌥⌘D)"
+                >
+                  <Mic size={13} /> Dictate
                 </button>
                 <button
                   type="button"
