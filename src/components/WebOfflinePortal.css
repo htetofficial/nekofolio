@@ -1763,3 +1763,273 @@ progress.wop-progress-bar::-moz-progress-bar {
   width: auto;
   padding: 13px 22px;
 }
+
+
+/* ============================================================================
+   REAL APP SCREENSHOTS GALLERY & NATIVE <DIALOG> LIGHTBOX
+   ============================================================================ */
+
+.wop-shots-stage-card {
+  background: var(--wop-surface);
+  border: 1.5px solid var(--wop-border);
+  border-radius: 24px;
+  padding: clamp(14px, 2.2vw, 22px);
+  box-shadow: var(--wop-shadow);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.wop-shots-stage-media {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: color-mix(in srgb, var(--wop-accent) 6%, var(--wop-surface-strong));
+  border: 1px solid var(--wop-border);
+  border-radius: 18px;
+  padding: clamp(8px, 1.5vw, 16px);
+  overflow: hidden;
+}
+
+.wop-shot-zoom-trigger {
+  position: relative;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  cursor: zoom-in;
+  display: block;
+  max-width: 100%;
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.wop-shot-main-img {
+  display: block;
+  width: auto;
+  max-width: 100%;
+  max-height: 540px;
+  height: auto;
+  object-fit: contain;
+  border-radius: 12px;
+  box-shadow: 0 18px 44px rgba(15, 23, 42, 0.18);
+}
+
+.wop-shot-zoom-badge {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.78);
+  color: #ffffff;
+  font-size: 0.76rem;
+  font-weight: 800;
+  backdrop-filter: blur(8px);
+}
+
+.wop-shot-nav {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 4;
+  width: 40px;
+  height: 40px;
+  border-radius: 999px;
+  border: 1px solid var(--wop-border);
+  background: var(--wop-surface-strong);
+  color: var(--wop-text);
+  font-size: 1.5rem;
+  line-height: 1;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  box-shadow: 0 8px 20px rgba(15, 23, 42, 0.18);
+  transition: transform 0.16s ease, border-color 0.16s ease;
+}
+
+.wop-shot-nav:hover {
+  border-color: var(--wop-accent);
+  color: var(--wop-accent);
+  transform: translateY(-50%) scale(1.06);
+}
+
+.wop-shot-nav.prev {
+  left: 12px;
+}
+
+.wop-shot-nav.next {
+  right: 12px;
+}
+
+.wop-shots-stage-caption {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 0 4px;
+}
+
+.wop-shots-cap-head h3 {
+  margin: 4px 0 0;
+  font-size: 1.08rem;
+  font-weight: 900;
+}
+
+.wop-shots-stage-caption p {
+  margin: 0;
+  font-size: 0.86rem;
+  color: var(--wop-muted);
+}
+
+.wop-shot-tag {
+  display: inline-block;
+  font-size: 0.7rem;
+  font-weight: 900;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--wop-accent) 14%, transparent);
+  color: var(--wop-accent);
+}
+
+.wop-shots-strip {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 8px;
+}
+
+@media (max-width: 900px) {
+  .wop-shots-strip {
+    display: flex;
+    overflow-x: auto;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+  .wop-shots-strip::-webkit-scrollbar {
+    display: none;
+  }
+  .wop-shot-thumb {
+    flex: 0 0 124px;
+  }
+}
+
+.wop-shot-thumb {
+  border: 1.5px solid var(--wop-border);
+  background: var(--wop-surface-strong);
+  color: var(--wop-muted);
+  border-radius: 12px;
+  padding: 5px;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  text-align: center;
+  transition: border-color 0.16s ease, transform 0.16s ease;
+}
+
+.wop-shot-thumb:hover {
+  border-color: var(--wop-accent);
+  transform: translateY(-2px);
+}
+
+.wop-shot-thumb.active {
+  border-color: var(--wop-accent);
+  color: var(--wop-accent);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--wop-accent) 26%, transparent);
+}
+
+.wop-shot-thumb img {
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  object-fit: cover;
+  border-radius: 8px;
+  display: block;
+}
+
+.wop-shot-thumb span {
+  font-size: 0.69rem;
+  font-weight: 800;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Native <dialog closedby="any"> Fullscreen Lightbox */
+dialog.wop-lightbox-dialog {
+  width: min(1080px, 94vw);
+  max-height: 92dvh;
+  padding: 0;
+  border: 1.5px solid var(--wop-border);
+  border-radius: 22px;
+  background: var(--wop-surface-strong);
+  color: var(--wop-text);
+  box-shadow: 0 28px 80px rgba(15, 23, 42, 0.45);
+  overflow: hidden;
+}
+
+dialog.wop-lightbox-dialog::backdrop {
+  background-color: rgba(15, 23, 42, 0.72);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+
+.wop-lightbox-inner {
+  display: flex;
+  flex-direction: column;
+  max-height: 92dvh;
+}
+
+.wop-lightbox-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--wop-border);
+}
+
+.wop-lightbox-head h2 {
+  margin: 4px 0 0;
+  font-size: 1rem;
+  font-weight: 900;
+}
+
+.wop-lightbox-close {
+  border: 1px solid var(--wop-border);
+  background: var(--wop-surface);
+  color: var(--wop-text);
+  border-radius: 10px;
+  padding: 7px 14px;
+  font-size: 0.82rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.wop-lightbox-img-wrap {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  place-items: center;
+  padding: 14px 54px;
+  background: color-mix(in srgb, var(--wop-accent) 5%, var(--wop-surface));
+  overflow: auto;
+}
+
+.wop-lightbox-img-wrap img {
+  max-width: 100%;
+  max-height: 70dvh;
+  width: auto;
+  height: auto;
+  object-fit: contain;
+  border-radius: 12px;
+}
+
+.wop-lightbox-cap {
+  margin: 0;
+  padding: 12px 18px 16px;
+  font-size: 0.85rem;
+  color: var(--wop-muted);
+  border-top: 1px solid var(--wop-border);
+}

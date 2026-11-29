@@ -131,6 +131,7 @@ function offlineManifestPlugin(baseUrl: string): Plugin {
             ent.name === ".DS_Store" ||
             ent.name === ".nojekyll" ||
             ent.name === "404.html" ||
+            ent.name === "screenshots" ||
             ent.name === "sw.js" ||
             ent.name === "offline-manifest.json" ||
             ent.name === "_headers" ||

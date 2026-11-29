@@ -13,8 +13,33 @@
 
 - **🐙 GitHub Pages Website:** **[https://htetofficial.github.io/inkwell-studio/](https://htetofficial.github.io/inkwell-studio/)**
 - **☁️ Cloudflare Pages Web App:** **[https://inkwell-studio-7xh.pages.dev](https://inkwell-studio-7xh.pages.dev)**
+- **🍎 macOS Desktop Installer (Apple Silicon `.dmg`):** **[Download `Inkwell-Studio_0.1.0_aarch64.dmg`](https://github.com/htetofficial/inkwell-studio/releases/download/v0.1.0/Inkwell-Studio_0.1.0_aarch64.dmg)**
 
-When you visit the Website for the first time, Inkwell Studio displays a live **Offline Download Progress Screen (`0% → 100%`)** alongside an interactive guide explaining the Studio. Once all 5 offline packs reach **100%**, everything is stored inside your browser's **Service Worker Cache + IndexedDB** — you can turn off Wi-Fi / Mobile Data and continue writing completely offline:
+---
+
+## 📸 Screenshots
+
+<p align="center">
+  <img src="public/screenshots/01-dashboard-start.jpg" alt="Inkwell Studio Start Screen Dashboard" width="100%" />
+  <br />
+  <em>Start Screen Dashboard — 20 Instant Themes, Quick Formats (.docx/.odt/.rtf/.txt/.md/.html), Quick Access Folders &amp; Templates</em>
+</p>
+
+| Writing Desk (14-Tab Word Ribbon + Live Neko) | 284-Page Novel Proofing (78,449 Words + Inline Spell/Grammar) |
+| :---: | :---: |
+| ![Inkwell Studio Writing Desk](public/screenshots/02-writing-studio.jpg) | ![284-Page Novel Proofing](public/screenshots/03-novel-proofing.jpg) |
+
+| 5-Language Offline Dictionary (957,710 Entries + Synonyms) | Floating Quick-Format, Lookup & Paraphrase Bar |
+| :---: | :---: |
+| ![Offline 5-Language Dictionary](public/screenshots/04-offline-dictionary.jpg) | ![Floating Selection Toolbar](public/screenshots/05-selection-toolbar.jpg) |
+
+| 30-Category Settings & 20 Visual Themes (Matcha Milk) | Cozy Kitty Startup Splash |
+| :---: | :---: |
+| ![Studio Settings & Themes](public/screenshots/06-settings-themes.jpg) | ![Cozy Startup Splash](public/screenshots/07-cozy-splash.png) |
+
+---
+
+When you visit the Website for the first time, Inkwell Studio displays a live **Offline Download Progress Screen (`0% → 100%`)** alongside real screenshots and an interactive guide explaining the Studio. Once all 5 offline packs reach **100%**, everything is stored inside your browser's **Service Worker Cache + IndexedDB** — you can turn off Wi-Fi / Mobile Data and continue writing completely offline:
 
 1. **Core Studio & Word/MD Editor** (Tiptap + CodeMirror, paginated A4/Book layout, 28 styles, 20 themes, **all 10 real offline export formats**: `.docx`, `.pdf`, `.epub`, `.html`, `.odt`, `.rtf`, `.tex`, `.md`, `.txt`, `.xml`)
 2. **11 Myanmar Unicode & Math Fonts** (Pyidaungsu, Padauk, Noto Sans/Serif Myanmar, Myanmar3 + KaTeX)

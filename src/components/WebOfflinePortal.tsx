@@ -306,6 +306,112 @@ const NEKO_PREVIEW_CLIPS = [
   withBase("sounds/neko/neko-celebrate.mp3"),
 ];
 
+interface AppScreenshotItem {
+  id: string;
+  src: string;
+  width: number;
+  height: number;
+  tag: string;
+  titleEn: string;
+  titleMy: string;
+  captionEn: string;
+  captionMy: string;
+}
+
+const APP_SCREENSHOTS: AppScreenshotItem[] = [
+  {
+    id: "dashboard",
+    src: withBase("screenshots/01-dashboard-start.jpg"),
+    width: 1024,
+    height: 600,
+    tag: "Start Dashboard",
+    titleEn: "Cozy Start Dashboard & 20 Instant Themes",
+    titleMy: "Start Screen Dashboard နှင့် Theme ၂၀ မျိုး",
+    captionEn:
+      "Greeting banner with 1-click theme palette switcher, create DOCX/ODT/RTF/TXT/MD/HTML documents, Quick Access folders, live word stats, and curated templates.",
+    captionMy:
+      "Theme ၂၀ မျိုး တစ်ချက်နှိပ်ပြောင်းနိုင်ပြီး DOCX/ODT/RTF/TXT/MD/HTML စာရွက်အသစ်ဖန်တီးမှု၊ Quick Access Folders၊ စာရင်းအင်းနှင့် Template များ တစ်နေရာတည်း စုစည်းထားသည်။",
+  },
+  {
+    id: "studio",
+    src: withBase("screenshots/02-writing-studio.jpg"),
+    width: 1024,
+    height: 600,
+    tag: "Writing Desk",
+    titleEn: "Full 14-Tab Word Ribbon, Pyidaungsu & Live Neko",
+    titleMy: "14-Tab Word Ribbon၊ Pyidaungsu ဖောင့်နှင့် Live Neko ကြောင်လေး",
+    captionEn:
+      "Familiar Microsoft Word ribbon layout with multi-document tabs, Pyidaungsu Myanmar font built-in, A4 paginated canvas, centimeter ruler, and live animated desk cat.",
+    captionMy:
+      "MS Word ပုံစံ 14-Tab Ribbon၊ Document Tabs၊ Pyidaungsu မြန်မာဖောင့်အသင့်ပါဝင်သော A4 စာမျက်နှာနှင့် ချစ်စရာ Live Neko ကြောင်လေးတို့ဖြင့် သပ်ရပ်စွာ ရေးသားနိုင်သည်။",
+  },
+  {
+    id: "proofing",
+    src: withBase("screenshots/03-novel-proofing.jpg"),
+    width: 1024,
+    height: 598,
+    tag: "284-Page Novel",
+    titleEn: "78,449-Word Book Performance + Inline Spell & Grammar",
+    titleMy: "စာမျက်နှာ ၂၈၄ မျက်နှာ (စကားလုံး ၇၈,၄၄၉) နှင့် Inline Spell/Grammar",
+    captionEn:
+      "Effortlessly handles full-length novels with real-time color-coded Red Spell, Blue Grammar, and Purple Style underlines plus Tab-to-Complete suggestions.",
+    captionMy:
+      "စာမျက်နှာ ရာချီရှိသော ဝတ္ထုကြီးများကိုပင် ချောမွေ့စွာ ဖွင့်ရေးနိုင်ပြီး အနီ (Spell)၊ အပြာ (Grammar)၊ ခရမ်း (Style) မျဉ်းတွန့်များဖြင့် တိုက်ရိုက်စစ်ဆေးပေးသည်။",
+  },
+  {
+    id: "dictionary",
+    src: withBase("screenshots/04-offline-dictionary.jpg"),
+    width: 912,
+    height: 1024,
+    tag: "5-Lang Dictionary",
+    titleEn: "957,710-Entry Offline Dictionary + Myanmar Meaning & Synonyms",
+    titleMy: "ဘာသာ ၅ မျိုး Offline အဘိဓာန် (မြန်မာအဓိပ္ပာယ် + IPA + Synonyms)",
+    captionEn:
+      "Instant offline lookups across Ornagai EN↔MY, Open English WordNet, Thai, Chinese & Japanese — complete with pronunciation, highlighted examples, and 1-click synonyms.",
+    captionMy:
+      "Ornagai EN↔MY, WordNet, ထိုင်း၊ တရုတ်၊ ဂျပန် အဘိဓာန် ၅ မျိုးလုံးကို IPA အသံထွက်၊ မြန်မာအသံထွက်၊ ဥပမာစာကြောင်းနှင့် Synonyms များပါ အင်တာနက်မလိုဘဲ ရှာဖွေနိုင်သည်။",
+  },
+  {
+    id: "toolbar",
+    src: withBase("screenshots/05-selection-toolbar.jpg"),
+    width: 1006,
+    height: 808,
+    tag: "Quick Bubble Bar",
+    titleEn: "Floating Selection Bar: Format, Lookup, Read Aloud & Rewrite",
+    titleMy: "စာသားရွေးလိုက်တာနဲ့ ပေါ်လာသော Floating Quick Bar",
+    captionEn:
+      "Highlight any word or sentence to apply styles, text colors, instant dictionary lookup, voice read-aloud, review comments, offline paraphrasing, or AI polish.",
+    captionMy:
+      "စာသားကို Select လုပ်လိုက်ရုံဖြင့် Bold/Italic/Color ပြောင်းခြင်း၊ အဘိဓာန်ရှာခြင်း၊ အသံဖတ်ပြခြင်း၊ Comment မှတ်ခြင်း၊ Paraphrase နှင့် AI ပြင်ဆင်ခြင်းတို့ ချက်ချင်းလုပ်နိုင်သည်။",
+  },
+  {
+    id: "settings",
+    src: withBase("screenshots/06-settings-themes.jpg"),
+    width: 1024,
+    height: 578,
+    tag: "Settings & Themes",
+    titleEn: "30-Category Preferences & Visual Theme Gallery (Matcha Milk)",
+    titleMy: "Settings အမျိုးအစား ၃၀ နှင့် Theme Gallery (Matcha Milk)",
+    captionEn:
+      "Customize every detail across 30 organized categories with live visual theme swatches, quick presets (Coquette, Matcha Cozy, Academic Pro, Night Focus), and JSON export.",
+    captionMy:
+      "Quick Presets များနှင့် Visual Theme ၂၀ မျိုးကို တစ်ချက်နှိပ် Live ပြောင်းလဲနိုင်သော သပ်ရပ်လွယ်ကူသည့် Studio Settings မျက်နှာပြင်။",
+  },
+  {
+    id: "splash",
+    src: withBase("screenshots/07-cozy-splash.png"),
+    width: 1024,
+    height: 598,
+    tag: "Cozy Splash",
+    titleEn: "Adorable Cozy Kitty Startup Experience",
+    titleMy: "ချစ်စရာ Neko Splash Loading မျက်နှာပြင်",
+    captionEn:
+      "Every detail — from startup loading to writing goals and error recovery — is designed to feel calm, joyful, and welcoming.",
+    captionMy:
+      "App စဖွင့်ချိန်မှစ၍ စာရေးနေစဉ်တစ်လျှောက်လုံး စိတ်ချမ်းသာပျော်ရွှင်ဖွယ်ကောင်းအောင် ချစ်စရာ Animation လေးများဖြင့် ဖန်တီးထားပါသည်။",
+  },
+];
+
 function buildInitialProgress(): OfflineDownloadProgress {
   const emptyGroup = (key: OfflineGroupKey) => ({
     key,
@@ -345,6 +451,8 @@ export function WebOfflinePortal({
   const [lang, setLang] = useState<PortalLang>("bi");
   const [palette, setPalette] = useState<PortalPalette>("sakura");
   const [previewTab, setPreviewTab] = useState<PreviewTab>("editor");
+  const [activeShotIdx, setActiveShotIdx] = useState<number>(0);
+  const [lightboxIdx, setLightboxIdx] = useState<number | null>(null);
   const [motionPaused, setMotionPaused] = useState(false);
   const [allFaqExpanded, setAllFaqExpanded] = useState(false);
   const [progress, setProgress] = useState<OfflineDownloadProgress>(buildInitialProgress);
@@ -364,6 +472,7 @@ export function WebOfflinePortal({
   const deferredPromptRef = useRef<BeforeInstallPromptEvent | null>(null);
   const progressRingRef = useRef<HTMLProgressElement | null>(null);
   const faqSectionRef = useRef<HTMLElement | null>(null);
+  const lightboxDialogRef = useRef<HTMLDialogElement | null>(null);
   const abortRef = useRef<AbortController | null>(null);
   const audioIdxRef = useRef(0);
   const lastStoredRecord = getStoredOfflineReady();
@@ -405,6 +514,42 @@ export function WebOfflinePortal({
       el.style.setProperty("--value", String(Math.round(progress.percent)));
     }
   }, [progress.percent]);
+
+  // Native <dialog closedby="any"> lightbox lifecycle + mandatory Safari light-dismiss fallback
+  useEffect(() => {
+    const dialog = lightboxDialogRef.current;
+    if (!dialog) return;
+    if (lightboxIdx !== null) {
+      if (!dialog.open) dialog.showModal();
+    } else if (dialog.open) {
+      dialog.close();
+    }
+  }, [lightboxIdx]);
+
+  useEffect(() => {
+    const dialog = lightboxDialogRef.current;
+    if (!dialog) return;
+    const onClose = () => setLightboxIdx(null);
+    dialog.addEventListener("close", onClose);
+
+    // Safari fallback for browsers without native closedBy support (modern-web-guidance: light-dismiss-a-dialog)
+    const onBackdropClick = (event: MouseEvent) => {
+      if ("closedBy" in HTMLDialogElement.prototype) return;
+      if (event.target !== dialog) return;
+      const rect = dialog.getBoundingClientRect();
+      const inside =
+        rect.top <= event.clientY &&
+        event.clientY <= rect.top + rect.height &&
+        rect.left <= event.clientX &&
+        event.clientX <= rect.left + rect.width;
+      if (!inside) dialog.close();
+    };
+    dialog.addEventListener("click", onBackdropClick);
+    return () => {
+      dialog.removeEventListener("close", onClose);
+      dialog.removeEventListener("click", onBackdropClick);
+    };
+  }, []);
 
   // Keep Expand/Collapse All button synced when individual FAQ <details> toggle
   useEffect(() => {
@@ -566,8 +711,8 @@ export function WebOfflinePortal({
 
         {/* Website Section Navigation Links */}
         <nav className="wop-nav-links" aria-label="Website Sections">
-          <button type="button" onClick={() => scrollTo("wop-preview")}>
-            {lang === "my" ? "UI နမူနာ" : "Preview"}
+          <button type="button" onClick={() => scrollTo("wop-screenshots")}>
+            {lang === "my" ? "📸 ပုံများ" : "📸 Screenshots"}
           </button>
           <button type="button" onClick={() => scrollTo("wop-audience")}>
             {lang === "my" ? "ဘယ်သူတွေအတွက်လဲ" : "For Writers"}
@@ -1006,6 +1151,109 @@ export function WebOfflinePortal({
           </div>
         </section>
 
+        {/* REAL APP SCREENSHOTS GALLERY (RIGHT AT WEBSITE ENTRY) */}
+        <section
+          className="wop-section wop-shots-section"
+          id="wop-screenshots"
+          aria-labelledby="wop-shots-heading"
+        >
+          <div className="wop-sec-head">
+            <span className="wop-sec-kicker">REAL APP SCREENSHOTS · ACTUAL STUDIO UI</span>
+            <h2 id="wop-shots-heading">
+              {pick("Inkwell Studio တကယ့် App မျက်နှာပြင်ပုံများ", "See Inkwell Studio in Action")}
+            </h2>
+            <p className="wop-sec-lead">
+              {lang === "my"
+                ? "ပုံတစ်ပုံချင်းစီကို နှိပ်ကြည့်နိုင်ပြီး ချဲ့ကြည့်ရန် Fullscreen နှိပ်နိုင်ပါသည်။"
+                : "Browse all 7 real screenshots of the Start Dashboard, Word Ribbon, 284-page proofing, 5-language offline dictionary, floating toolbar, and 20 themes."}
+            </p>
+          </div>
+
+          {(() => {
+            const shot = APP_SCREENSHOTS[activeShotIdx] ?? APP_SCREENSHOTS[0];
+            return (
+              <div className="wop-shots-stage-card">
+                <div className="wop-shots-stage-media">
+                  <button
+                    type="button"
+                    className="wop-shot-nav prev"
+                    onClick={() =>
+                      setActiveShotIdx(
+                        (i) => (i - 1 + APP_SCREENSHOTS.length) % APP_SCREENSHOTS.length
+                      )
+                    }
+                    aria-label="Previous screenshot"
+                  >
+                    ‹
+                  </button>
+
+                  <button
+                    type="button"
+                    className="wop-shot-zoom-trigger"
+                    onClick={() => setLightboxIdx(activeShotIdx)}
+                    aria-label={`Open ${shot.titleEn} fullscreen`}
+                  >
+                    <img
+                      src={shot.src}
+                      alt={shot.titleEn}
+                      width={shot.width}
+                      height={shot.height}
+                      fetchPriority={activeShotIdx === 0 ? "high" : undefined}
+                      className="wop-shot-main-img"
+                    />
+                    <span className="wop-shot-zoom-badge">🔍 Fullscreen</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    className="wop-shot-nav next"
+                    onClick={() =>
+                      setActiveShotIdx((i) => (i + 1) % APP_SCREENSHOTS.length)
+                    }
+                    aria-label="Next screenshot"
+                  >
+                    ›
+                  </button>
+                </div>
+
+                <div className="wop-shots-stage-caption">
+                  <div className="wop-shots-cap-head">
+                    <span className="wop-shot-tag">
+                      {activeShotIdx + 1} / {APP_SCREENSHOTS.length} · {shot.tag}
+                    </span>
+                    <h3>{lang === "my" ? shot.titleMy : shot.titleEn}</h3>
+                    {lang === "bi" && <div className="wop-feature-sub">{shot.titleMy}</div>}
+                  </div>
+                  <p>{lang === "my" ? shot.captionMy : shot.captionEn}</p>
+                </div>
+
+                {/* 7-Screenshot Filmstrip */}
+                <div className="wop-shots-strip" role="tablist" aria-label="Select screenshot">
+                  {APP_SCREENSHOTS.map((item, idx) => (
+                    <button
+                      key={item.id}
+                      type="button"
+                      role="tab"
+                      aria-selected={activeShotIdx === idx}
+                      className={`wop-shot-thumb ${activeShotIdx === idx ? "active" : ""}`}
+                      onClick={() => setActiveShotIdx(idx)}
+                    >
+                      <img
+                        src={item.src}
+                        alt={item.tag}
+                        width={item.width}
+                        height={item.height}
+                        loading="lazy"
+                      />
+                      <span>{item.tag}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            );
+          })()}
+        </section>
+
         {/* INTERACTIVE MINIATURE STUDIO SHOWCASE */}
         <section className="wop-section" id="wop-preview" aria-labelledby="wop-preview-heading">
           <div className="wop-sec-head">
@@ -1341,6 +1589,74 @@ export function WebOfflinePortal({
           </div>
         </section>
       </main>
+
+      {/* Native Light-Dismiss Fullscreen Screenshot Lightbox (modern-web-guidance: light-dismiss-a-dialog) */}
+      <dialog
+        ref={lightboxDialogRef}
+        className="wop-lightbox-dialog"
+        aria-labelledby="wop-lightbox-title"
+        {...({ closedby: "any" } as Record<string, string>)}
+      >
+        {lightboxIdx !== null && APP_SCREENSHOTS[lightboxIdx] && (
+          <div className="wop-lightbox-inner">
+            <div className="wop-lightbox-head">
+              <div>
+                <span className="wop-shot-tag">
+                  {lightboxIdx + 1} / {APP_SCREENSHOTS.length} · {APP_SCREENSHOTS[lightboxIdx].tag}
+                </span>
+                <h2 id="wop-lightbox-title">
+                  {lang === "my"
+                    ? APP_SCREENSHOTS[lightboxIdx].titleMy
+                    : APP_SCREENSHOTS[lightboxIdx].titleEn}
+                </h2>
+              </div>
+              <form method="dialog">
+                <button type="submit" className="wop-lightbox-close" aria-label="Close fullscreen preview">
+                  ✕ Close
+                </button>
+              </form>
+            </div>
+
+            <div className="wop-lightbox-img-wrap">
+              <button
+                type="button"
+                className="wop-shot-nav prev"
+                onClick={() =>
+                  setLightboxIdx((i) =>
+                    i === null ? 0 : (i - 1 + APP_SCREENSHOTS.length) % APP_SCREENSHOTS.length
+                  )
+                }
+                aria-label="Previous screenshot"
+              >
+                ‹
+              </button>
+              <img
+                src={APP_SCREENSHOTS[lightboxIdx].src}
+                alt={APP_SCREENSHOTS[lightboxIdx].titleEn}
+                width={APP_SCREENSHOTS[lightboxIdx].width}
+                height={APP_SCREENSHOTS[lightboxIdx].height}
+                fetchPriority="low"
+              />
+              <button
+                type="button"
+                className="wop-shot-nav next"
+                onClick={() =>
+                  setLightboxIdx((i) => (i === null ? 0 : (i + 1) % APP_SCREENSHOTS.length))
+                }
+                aria-label="Next screenshot"
+              >
+                ›
+              </button>
+            </div>
+
+            <p className="wop-lightbox-cap">
+              {lang === "my"
+                ? APP_SCREENSHOTS[lightboxIdx].captionMy
+                : APP_SCREENSHOTS[lightboxIdx].captionEn}
+            </p>
+          </div>
+        )}
+      </dialog>
 
       <footer className="wop-footer">
         <div>
