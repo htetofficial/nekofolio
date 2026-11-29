@@ -17250,15 +17250,25 @@ select,
    ============================================================================ */
 .sc-webapp-links-grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px;
   margin-top: 14px;
 }
 
-@media (max-width: 820px) {
+@media (max-width: 720px) {
   .sc-webapp-links-grid {
     grid-template-columns: 1fr;
   }
+}
+
+.sc-webapp-link-card.vercel {
+  border-color: color-mix(in srgb, var(--accent) 55%, var(--border));
+  background: color-mix(in srgb, var(--accent-soft) 36%, var(--bg-surface));
+}
+
+.sc-webapp-badge-primary {
+  background: var(--accent) !important;
+  color: #ffffff !important;
 }
 
 .sc-webapp-link-card {

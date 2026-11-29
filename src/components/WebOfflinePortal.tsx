@@ -24,6 +24,7 @@ interface BeforeInstallPromptEvent extends Event {
   userChoice: Promise<{ outcome: "accepted" | "dismissed" }>;
 }
 
+const VERCEL_URL = "https://inkwell-studio-ten.vercel.app";
 const GITHUB_REPO_URL = "https://github.com/htetofficial/inkwell-studio";
 const GITHUB_RELEASE_URL = "https://github.com/htetofficial/inkwell-studio/releases/latest";
 const GITHUB_PAGES_URL = "https://htetofficial.github.io/inkwell-studio/";
@@ -262,10 +263,16 @@ const COMPARE_ROWS = [
 
 const FAQ_ITEMS = [
   {
+    qEn: "How can Myanmar users open Inkwell Studio without a VPN?",
+    qMy: "မြန်မာနိုင်ငံမှ VPN မပါဘဲ ဘယ် Link နဲ့ တိုက်ရိုက်ဝင်သုံးနိုင်မလဲ?",
+    aEn: "Use our primary Vercel domain: inkwell-studio-ten.vercel.app — it loads directly in Myanmar with no VPN needed! Once the 0% → 100% offline cache finishes, you can even turn off mobile data or Wi-Fi completely. Cloudflare Pages (inkwell-studio-7xh.pages.dev) and GitHub Pages (htetofficial.github.io/inkwell-studio) remain available as global mirrors.",
+    aMy: "မြန်မာနိုင်ငံမှ VPN မလိုဘဲ တိုက်ရိုက်ဝင်သုံးရန် inkwell-studio-ten.vercel.app (Vercel) ကို အသုံးပြုပါ။ ပထမအကြိမ် 0% → 100% ဒေါင်းပြီးသည်နှင့် နောက်ပိုင်းတွင် အင်တာနက်လုံးဝမဖွင့်ဘဲ Offline သုံးနိုင်ပါသည်။ Cloudflare Pages နှင့် GitHub Pages တို့ကိုမူ နိုင်ငံတကာ Mirror များအဖြစ် ထားရှိပေးထားပါသည်။",
+  },
+  {
     qEn: "Why does Inkwell Studio show a 0% → 100% download screen first?",
     qMy: "ဘာကြောင့် Website ဝင်ဝင်ချင်း 0% → 100% ဒေါင်းလုဒ်မျက်နှာပြင် အရင်ပြတာလဲ?",
-    aEn: "Because Inkwell Studio is engineered to work 100% offline inside your browser with zero cloud servers. Downloading the editor, 11 Myanmar Unicode fonts, 111,232-entry dictionary, 68,506-word Myanmar spellchecker, Harper WASM English grammar engine, and 14 Neko voices once (~22 MB transferred) guarantees that the app will open and run smoothly even in Airplane Mode.",
-    aMy: "Inkwell Studio ကို အင်တာနက်လုံးဝမလိုဘဲ Browser ထဲမှာ 100% Offline အသုံးပြုနိုင်အောင် တည်ဆောက်ထားသောကြောင့်ဖြစ်ပါသည်။ Editor၊ မြန်မာဖောင့် ၁၁ မျိုး၊ အဘိဓာန် ၁၁၁,၂၃၂ လုံး၊ မြန်မာစာလုံးပေါင်းစစ်၊ Harper Grammar နှင့် Neko အသံ ၁၄ မျိုးအားလုံးကို တစ်ကြိမ်တည်း သိမ်းဆည်းပြီးသည်နှင့် လေယာဉ်ပေါ်မှာတောင် ချက်ချင်းဖွင့်သုံးနိုင်ပါသည်။",
+    aEn: "Because Inkwell Studio is engineered to work 100% offline inside your browser with zero cloud servers. Downloading the editor, 11 Myanmar Unicode fonts, all 5 offline dictionaries (957,710 entries), 68,506-word Myanmar spellchecker, Harper WASM English grammar engine, and 14 Neko voices once guarantees that the app will open and run smoothly even in Airplane Mode.",
+    aMy: "Inkwell Studio ကို အင်တာနက်လုံးဝမလိုဘဲ Browser ထဲမှာ 100% Offline အသုံးပြုနိုင်အောင် တည်ဆောက်ထားသောကြောင့်ဖြစ်ပါသည်။ Editor၊ မြန်မာဖောင့် ၁၁ မျိုး၊ ဘာသာ ၅ မျိုး အဘိဓာန် (၉၅၇,၇၁၀ လုံး)၊ မြန်မာစာလုံးပေါင်းစစ်၊ Harper Grammar နှင့် Neko အသံ ၁၄ မျိုးအားလုံးကို တစ်ကြိမ်တည်း သိမ်းဆည်းပြီးသည်နှင့် လေယာဉ်ပေါ်မှာတောင် ချက်ချင်းဖွင့်သုံးနိုင်ပါသည်။",
   },
   {
     qEn: "Does it work on iPad, Android tablets, phones, Windows laptops, and Macs?",
@@ -294,8 +301,8 @@ const FAQ_ITEMS = [
   {
     qEn: "Is Inkwell Studio open source? Can I inspect or contribute to the code?",
     qMy: "Open Source ဖြစ်ပါသလား? Source Code ကို ကြည့်လို့ရလား?",
-    aEn: "Yes! The full public repository is hosted on GitHub (github.com/htetofficial/inkwell-studio) and deployed transparently to both GitHub Pages and Cloudflare Pages.",
-    aMy: "ဟုတ်ကဲ့! Public Repository အဖြစ် GitHub (github.com/htetofficial/inkwell-studio) တွင် အပြည့်အစုံ တင်ထားပြီး GitHub Pages နှင့် Cloudflare Pages နှစ်နေရာလုံးမှ တိုက်ရိုက်အသုံးပြုနိုင်ပါသည်။",
+    aEn: "Yes! The full public repository is hosted on GitHub (github.com/htetofficial/inkwell-studio) and deployed transparently to Vercel (Myanmar No-VPN primary: inkwell-studio-ten.vercel.app), Cloudflare Pages, and GitHub Pages.",
+    aMy: "ဟုတ်ကဲ့! Public Repository အဖြစ် GitHub (github.com/htetofficial/inkwell-studio) တွင် အပြည့်အစုံ တင်ထားပြီး Vercel (မြန်မာနိုင်ငံ VPN မလိုဘဲ တိုက်ရိုက်ဝင်နိုင်)၊ Cloudflare Pages နှင့် GitHub Pages ၃ နေရာလုံးမှ အသုံးပြုနိုင်ပါသည်။",
   },
 ];
 
@@ -594,7 +601,7 @@ export function WebOfflinePortal({
         } else if (next.percent >= 70) {
           setNekoMood("happy");
           setNekoBubble(
-            "Almost there! Caching 111,232 dictionary words & Harper WASM grammar · နီးနေပြီနော်! အဘိဓာန်နဲ့ Grammar တွေ သိမ်းနေပါပြီ ✨"
+            "Almost there! Caching 957,710 dictionary words & Harper WASM grammar · နီးနေပြီနော်! ဘာသာ ၅ မျိုး အဘိဓာန်နဲ့ Grammar တွေ သိမ်းနေပါပြီ ✨"
           );
         } else if (next.percent >= 25) {
           setNekoBubble(
@@ -817,6 +824,9 @@ export function WebOfflinePortal({
                 🌍 {pick("အခမဲ့ · 100% Offline PWA", "Free Forever · 100% Offline Studio")}
               </span>
               <span className="wop-pill-badge soft">
+                🇲🇲 {pick("မြန်မာ VPN မလို (Vercel)", "Myanmar No-VPN Ready")}
+              </span>
+              <span className="wop-pill-badge soft">
                 📱 Phone · iPad · Windows · Mac · Linux
               </span>
             </div>
@@ -851,13 +861,13 @@ export function WebOfflinePortal({
                 directly in your browser — on <strong>Windows, Mac, iPad, Android tablets, and phones</strong> — with
                 zero login, zero subscriptions, and zero cloud tracking. Download once (0% → 100%),
                 then turn off Wi-Fi and keep writing with offline Harper WASM grammar, English
-                paraphrasing, 111,232-word dictionary, and 68,506-word Myanmar spellchecking.
+                paraphrasing, all 5 offline dictionaries (957,710 entries), and 68,506-word Myanmar spellchecking.
               </p>
             )}
 
             {lang !== "en" && (
               <p className="wop-hero-desc wop-hero-desc-my">
-                မြန်မာဖောင့် ၁၁ မျိုး၊ စကားလုံး ၁၁၁,၂၃၂ လုံးပါ အဘိဓာန်၊ မြန်မာစာလုံးပေါင်းစစ်
+                မြန်မာဖောင့် ၁၁ မျိုး၊ ဘာသာ ၅ မျိုး Offline အဘိဓာန် ၉၅၇,၇၁၀ လုံး၊ မြန်မာစာလုံးပေါင်းစစ်
                 ၆၈,၅၀၆ လုံး၊ English Grammar / Paraphraser နှင့် Neko အသံ ၁၄ မျိုးအားလုံးကို
                 Browser ထဲ တစ်ခါတည်း အပြည့်အစုံ ဒေါင်းလုဒ်သိမ်းဆည်းပေးနေပါသည်။ 100% ပြည့်သည်နှင့်
                 အင်တာနက်ပိတ်ထားလည်း ဖုန်း၊ iPad၊ Tablet၊ Windows Laptop နှင့် Mac အားလုံးတွင်
@@ -1666,16 +1676,20 @@ export function WebOfflinePortal({
             : "Crafted in Myanmar for global & bilingual writers by Htet (She/Her) 🎀🐱🏳️‍⚧️"}
         </div>
         <div className="wop-footer-links">
-          <a href={GITHUB_REPO_URL} target="_blank" rel="noreferrer">
-            GitHub Repo
-          </a>
-          <span>·</span>
-          <a href={GITHUB_PAGES_URL} target="_blank" rel="noreferrer">
-            GitHub Pages
+          <a href={VERCEL_URL} target="_blank" rel="noreferrer">
+            🇲🇲 Vercel (No-VPN)
           </a>
           <span>·</span>
           <a href={CLOUDFLARE_URL} target="_blank" rel="noreferrer">
-            Cloudflare Web App
+            Cloudflare Mirror
+          </a>
+          <span>·</span>
+          <a href={GITHUB_PAGES_URL} target="_blank" rel="noreferrer">
+            GitHub Pages Mirror
+          </a>
+          <span>·</span>
+          <a href={GITHUB_REPO_URL} target="_blank" rel="noreferrer">
+            GitHub Repo
           </a>
           <span>·</span>
           <a href={GITHUB_RELEASE_URL} target="_blank" rel="noreferrer">

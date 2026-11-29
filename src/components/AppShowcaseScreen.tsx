@@ -537,9 +537,9 @@ const FEATURE_PILLARS: PillarDetail[] = [
     titleEn: "100% Offline Web App (PWA) & Adaptive Phone / iPad / Tablet / Windows / Mac Studio",
     titleMy: "100% Offline Web App (PWA) နှင့် ဖုန်း၊ iPad၊ Tablet၊ Windows Laptop နှင့် Desktop စနစ်",
     summaryEn:
-      "Hosted publicly on GitHub Pages (htetofficial.github.io/inkwell-studio) and Cloudflare Pages (inkwell-studio-7xh.pages.dev). First-time visitors get a live 0% → 100% byte-stream offline download console caching all 5 offline dictionaries (957,710 entries: EN↔MY, WordNet + Synonyms, Thai, Chinese, Japanese), 68,506-word Myanmar spellcheck, 11 fonts, Harper WASM grammar, 14 Neko voices, all 10 offline export formats (DOCX/PDF/EPUB3/ODT/RTF/HTML5/LaTeX/XML/MD/TXT), offline browser AI, Read Aloud TTS, and local version history into Service Worker + IndexedDB.",
+      "Hosted publicly on Vercel (inkwell-studio-ten.vercel.app — Myanmar No-VPN primary!), Cloudflare Pages (inkwell-studio-7xh.pages.dev), and GitHub Pages (htetofficial.github.io/inkwell-studio). First-time visitors get a live 0% → 100% byte-stream offline download console caching all 5 offline dictionaries (957,710 entries: EN↔MY, WordNet + Synonyms, Thai, Chinese, Japanese), 68,506-word Myanmar spellcheck, 11 fonts, Harper WASM grammar, 14 Neko voices, all 10 offline export formats (DOCX/PDF/EPUB3/ODT/RTF/HTML5/LaTeX/XML/MD/TXT), offline browser AI, Read Aloud TTS, and local version history into Service Worker + IndexedDB.",
     summaryMy:
-      "GitHub Pages နှင့် Cloudflare Pages နှစ်နေရာလုံးတွင် တင်ထားသော အပြည့်အစုံ 100% Offline Web App (PWA) ဖြစ်ပါသည်။ ဘာသာ ၅ မျိုး Offline အဘိဓာန် ၉၅၇,၇၁၀ လုံး (EN↔MY, WordNet + Synonyms, TH, ZH, JA)၊ Export Format ၁၀ မျိုးလုံး (DOCX, PDF, EPUB3, ODT, RTF, HTML5, LaTeX, XML, MD, TXT)၊ Offline Browser AI၊ Read Aloud အသံဖတ်စနစ်၊ Local Version History နှင့် ဖုန်း/iPad/Tablet/Windows/Mac Adaptive Menu Bar များ အပြည့်အစုံပါဝင်သည်။",
+      "မြန်မာနိုင်ငံမှ VPN မပါဘဲ တိုက်ရိုက်ဝင်သုံးနိုင်သော Vercel (inkwell-studio-ten.vercel.app) အပါအဝင် Cloudflare Pages နှင့် GitHub Pages ၃ နေရာလုံးတွင် တင်ထားသော အပြည့်အစုံ 100% Offline Web App (PWA) ဖြစ်ပါသည်။ ဘာသာ ၅ မျိုး Offline အဘိဓာန် ၉၅၇,၇၁၀ လုံး (EN↔MY, WordNet + Synonyms, TH, ZH, JA)၊ Export Format ၁၀ မျိုးလုံး (DOCX, PDF, EPUB3, ODT, RTF, HTML5, LaTeX, XML, MD, TXT)၊ Offline Browser AI၊ Read Aloud အသံဖတ်စနစ်၊ Local Version History နှင့် ဖုန်း/iPad/Tablet/Windows/Mac Adaptive Menu Bar များ အပြည့်အစုံပါဝင်သည်။",
     highlights: [
       "All 5 Offline Dictionaries (957,710 Entries) + WordNet Synonyms right inside Browser",
       "All 10 Offline Export Formats (DOCX, PDF, EPUB3, ODT, RTF, HTML5, LaTeX, XML, MD, TXT)",
@@ -787,8 +787,8 @@ const COMPARISON_ROWS: ComparisonRow[] = [
     id: "web-pwa",
     category: "ui-privacy",
     icon: "🌐",
-    featureEn: "100% Offline Browser Web App (PWA · Zero Login · GitHub + Cloudflare)",
-    featureMy: "Browser ထဲမှာ အကောင့်မလို 100% Offline သုံးနိုင်သော Web App (PWA)",
+    featureEn: "100% Offline Browser Web App (PWA · Zero Login · Vercel No-VPN + Mirrors)",
+    featureMy: "Browser ထဲမှာ အကောင့်မလို / မြန်မာ VPN မလို (Vercel) 100% Offline Web App",
     inkwell: { status: "yes", label: "100% Offline Web PWA" },
     msWord: { status: "no", label: "Online + Login Only" },
     googleDocs: { status: "partial", label: "Chrome Ext + Login" },
@@ -1107,23 +1107,25 @@ export function AppShowcaseScreen({
             <span className="sc-kicker">🌐 OFFICIAL OFFLINE WEB APP (PWA) &amp; CROSS-DEVICE STUDIO</span>
             <h2>
               {lang === "my"
-                ? "Browser ထဲမှာတင် 100% Offline သုံးနိုင်သော Web App နှင့် စက်အားလုံးအတွက် Adaptive UI"
-                : "100% Offline Web App (GitHub Pages + Cloudflare) & Every-Device Comfort"}
+                ? "Browser ထဲမှာတင် 100% Offline သုံးနိုင်သော Web App (မြန်မာ VPN မလို Vercel ပါဝင်)"
+                : "100% Offline Web App (Vercel Myanmar No-VPN + Global Mirrors) & Every-Device Comfort"}
             </h2>
             {showMy && (
               <p className="my">
                 Inkwell Studio ကို macOS Desktop App အနေနဲ့သာမက <strong>100% Offline Web App (PWA)</strong> အနေနဲ့
-                <strong> GitHub Pages</strong> နှင့် <strong>Cloudflare Pages</strong> နှစ်နေရာလုံးမှာ အခမဲ့ တင်ပေးထားပါသည်။
-                Website ကို ပထမအကြိမ်ဖွင့်ချိန်တွင် <strong>0% → 100% Live Download Screen</strong> ဖြင့် ဖိုင် ၁၀၆ ခုလုံး
-                (၁၁၁,၂၃၂ လုံးပါ Ornagai EN↔MY အဘိဓာန်၊ ၆၈,၅၀၆ လုံးပါ မြန်မာစာလုံးပေါင်းစစ်၊ မြန်မာဖောင့် ၁၁ မျိုး၊ Harper WASM Grammar နှင့် Neko အသံ ၁၄ မျိုး)
+                မြန်မာနိုင်ငံမှ <strong>VPN မပါဘဲ တိုက်ရိုက်ဝင်သုံးနိုင်သော Vercel</strong> (<code>inkwell-studio-ten.vercel.app</code>)
+                နှင့် နိုင်ငံတကာ Mirror များဖြစ်သော <strong>Cloudflare Pages</strong>၊ <strong>GitHub Pages</strong> တို့တွင် အခမဲ့ တင်ပေးထားပါသည်။
+                Website ကို ပထမအကြိမ်ဖွင့်ချိန်တွင် <strong>0% → 100% Live Download Screen</strong> ဖြင့် ဖိုင် ၁၁၀ ခုလုံး
+                (ဘာသာ ၅ မျိုး Offline အဘိဓာန် ၉၅၇,၇၁၀ လုံး၊ ၆၈,၅၀၆ လုံးပါ မြန်မာစာလုံးပေါင်းစစ်၊ မြန်မာဖောင့် ၁၁ မျိုး၊ Harper WASM Grammar နှင့် Neko အသံ ၁၄ မျိုး)
                 ကို Browser Service Worker Cache ထဲ အပြီးသိမ်းဆည်းပေးပြီး 100% ပြည့်သည်နှင့် အင်တာနက်လုံးဝပိတ်ထားလည်း အပြည့်အဝ Offline သုံးနိုင်ပါသည်။
               </p>
             )}
             {showEn && (
               <p className="en">
-                Available globally via <strong>GitHub Pages</strong> and <strong>Cloudflare Pages</strong> with zero login.
-                First-time visitors see a transparent <strong>0% → 100% Offline Download Gate</strong> that caches all 106 assets
-                (editor engine, 11 Myanmar Unicode fonts, 111,232-entry compressed EN↔MY dictionary, 68,506-word Myanmar lexicon,
+                Available in Myanmar with <strong>zero VPN via Vercel</strong> (<code>inkwell-studio-ten.vercel.app</code>)
+                and globally via <strong>Cloudflare Pages</strong> &amp; <strong>GitHub Pages</strong> with zero login.
+                First-time visitors see a transparent <strong>0% → 100% Offline Download Gate</strong> that caches all 110 assets
+                (editor engine, 11 Myanmar Unicode fonts, all 5 offline dictionaries totaling 957,710 entries, 68,506-word Myanmar lexicon,
                 Harper WASM grammar, and 14 Neko voices) locally via Service Worker + IndexedDB — unlocking true Airplane-Mode writing
                 on phones, iPads, Android tablets, Windows laptops, desktops, Linux, and Macs.
               </p>
@@ -1132,20 +1134,20 @@ export function AppShowcaseScreen({
 
           <div className="sc-webapp-links-grid">
             <a
-              href="https://htetofficial.github.io/inkwell-studio/"
+              href="https://inkwell-studio-ten.vercel.app"
               target="_blank"
               rel="noreferrer"
-              className="sc-webapp-link-card"
+              className="sc-webapp-link-card vercel"
             >
               <div className="sc-webapp-link-top">
                 <Globe size={17} />
-                <span className="sc-webapp-badge">GitHub Pages</span>
+                <span className="sc-webapp-badge sc-webapp-badge-primary">🇲🇲 Myanmar No-VPN · Vercel</span>
               </div>
-              <strong>htetofficial.github.io/inkwell-studio</strong>
+              <strong>inkwell-studio-ten.vercel.app</strong>
               <span>
                 {lang === "my"
-                  ? "တရားဝင် GitHub Website (0% → 100% Offline PWA)"
-                  : "Official GitHub Pages Website · Auto-deployed from main"}
+                  ? "မြန်မာနိုင်ငံမှ VPN မပါဘဲ တိုက်ရိုက်ဝင်သုံးနိုင်သော အဓိက Web App"
+                  : "Primary Web App · Works directly in Myanmar without VPN"}
               </span>
             </a>
 
@@ -1157,13 +1159,31 @@ export function AppShowcaseScreen({
             >
               <div className="sc-webapp-link-top">
                 <Sparkles size={17} />
-                <span className="sc-webapp-badge">Cloudflare Edge</span>
+                <span className="sc-webapp-badge">Cloudflare Mirror</span>
               </div>
               <strong>inkwell-studio-7xh.pages.dev</strong>
               <span>
                 {lang === "my"
-                  ? "Cloudflare Global CDN မြန်နှုန်းမြင့် Web App"
-                  : "Global Cloudflare Pages Edge CDN · Fast Offline Sync"}
+                  ? "Cloudflare Global Edge Mirror (မြန်မာတွင် VPN လိုအပ်နိုင်)"
+                  : "Global Cloudflare Pages Edge CDN Mirror"}
+              </span>
+            </a>
+
+            <a
+              href="https://htetofficial.github.io/inkwell-studio/"
+              target="_blank"
+              rel="noreferrer"
+              className="sc-webapp-link-card"
+            >
+              <div className="sc-webapp-link-top">
+                <Globe size={17} />
+                <span className="sc-webapp-badge">GitHub Pages Mirror</span>
+              </div>
+              <strong>htetofficial.github.io/inkwell-studio</strong>
+              <span>
+                {lang === "my"
+                  ? "GitHub Pages Mirror (မြန်မာတွင် VPN လိုအပ်နိုင်)"
+                  : "Official GitHub Pages Mirror · Auto-deployed from main"}
               </span>
             </a>
 
@@ -1175,12 +1195,12 @@ export function AppShowcaseScreen({
             >
               <div className="sc-webapp-link-top">
                 <BookOpen size={17} />
-                <span className="sc-webapp-badge">Public Source</span>
+                <span className="sc-webapp-badge">Public Source &amp; .dmg</span>
               </div>
               <strong>github.com/htetofficial/inkwell-studio</strong>
               <span>
                 {lang === "my"
-                  ? "Public Open-Source Repository နှင့် Releases"
+                  ? "Public Open-Source Repository နှင့် macOS .dmg Releases"
                   : "Public Open-Source Codebase, Issues & macOS Releases"}
               </span>
             </a>

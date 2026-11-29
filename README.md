@@ -2,8 +2,9 @@
 
 **100% Offline-First Bilingual Myanmar (မြန်မာ) & English Word Processor, Book Publishing Studio, Dictionary & Live Neko Workspace**
 
-[![GitHub Pages](https://img.shields.io/badge/GitHub%20Website%20(Offline%20PWA)-htetofficial.github.io%2Finkwell--studio-24292F?logo=github&logoColor=white)](https://htetofficial.github.io/inkwell-studio/)
-[![Cloudflare Web App](https://img.shields.io/badge/Cloudflare%20Web%20App%20(Offline%20PWA)-inkwell--studio--7xh.pages.dev-F38020?logo=cloudflarepages&logoColor=white)](https://inkwell-studio-7xh.pages.dev)
+[![Vercel Web App (Myanmar No-VPN)](https://img.shields.io/badge/Vercel%20Web%20App%20(🇲🇲%20No--VPN)-inkwell--studio--ten.vercel.app-000000?logo=vercel&logoColor=white)](https://inkwell-studio-ten.vercel.app)
+[![Cloudflare Web App](https://img.shields.io/badge/Cloudflare%20Web%20App%20(Mirror)-inkwell--studio--7xh.pages.dev-F38020?logo=cloudflarepages&logoColor=white)](https://inkwell-studio-7xh.pages.dev)
+[![GitHub Pages](https://img.shields.io/badge/GitHub%20Website%20(Mirror)-htetofficial.github.io%2Finkwell--studio-24292F?logo=github&logoColor=white)](https://htetofficial.github.io/inkwell-studio/)
 [![macOS Release](https://img.shields.io/badge/macOS%20Desktop%20App-Releases-000000?logo=apple&logoColor=white)](https://github.com/htetofficial/inkwell-studio/releases/latest)
 [![License](https://img.shields.io/badge/Open%20Source-Public%20Repo-ec4899)](#)
 
@@ -11,8 +12,9 @@
 
 ## 🌐 Live 100% Offline Web App & Website
 
-- **🐙 GitHub Pages Website:** **[https://htetofficial.github.io/inkwell-studio/](https://htetofficial.github.io/inkwell-studio/)**
-- **☁️ Cloudflare Pages Web App:** **[https://inkwell-studio-7xh.pages.dev](https://inkwell-studio-7xh.pages.dev)**
+- **🇲🇲 Primary Web App — Myanmar No-VPN (Vercel):** **[https://inkwell-studio-ten.vercel.app](https://inkwell-studio-ten.vercel.app)** — *မြန်မာနိုင်ငံမှ VPN မပါဘဲ တိုက်ရိုက်ဝင်သုံးနိုင်သည် (Direct access in Myanmar without VPN · 100% Offline PWA)*
+- **☁️ Global Mirror (Cloudflare Pages):** **[https://inkwell-studio-7xh.pages.dev](https://inkwell-studio-7xh.pages.dev)** *(VPN may be required in Myanmar)*
+- **🐙 Global Mirror (GitHub Pages):** **[https://htetofficial.github.io/inkwell-studio/](https://htetofficial.github.io/inkwell-studio/)** *(VPN may be required in Myanmar)*
 - **🍎 macOS Desktop Installer (Apple Silicon `.dmg`):** **[Download `Inkwell-Studio_0.1.0_aarch64.dmg`](https://github.com/htetofficial/inkwell-studio/releases/download/v0.1.0/Inkwell-Studio_0.1.0_aarch64.dmg)**
 
 ---
@@ -52,9 +54,9 @@ When you visit the Website for the first time, Inkwell Studio displays a live **
 ## ✨ Key Highlights
 
 - **🇲🇲 Built for Myanmar & Bilingual Writers**: 68,506-word Myanmar lexicon spellchecker, Zawgyi → Unicode auto-repair, Pyidaungsu/Padauk/Noto Sans/Serif auto-font pairing, and Burmese/English/Bilingual UI switching.
-- **📖 Offline Dictionaries**:
-  - **Web App**: 111,232-entry Ornagai English ↔ Myanmar offline dictionary (`ornagai-en-my.tsv.gz`).
-  - **macOS Desktop App**: 5 full SQLite FTS5 dictionaries (300+ MB: Ornagai EN↔MY, OEWN WordNet, Volubilis TH↔EN, CC-CEDICT ZH↔EN, EDICT2 JA↔EN).
+- **📖 Offline Dictionaries (All 5 Languages — 957,710 Entries)**:
+  - **Web App**: All 5 compressed offline dictionaries (`957,710` entries: Ornagai EN↔MY, Open English WordNet + Synonyms, Volubilis TH↔EN, CC-CEDICT ZH↔EN, EDICT2 JA↔EN) cached locally inside your browser.
+  - **macOS Desktop App**: 5 full native SQLite FTS5 dictionaries (300+ MB: Ornagai EN↔MY, OEWN WordNet, Volubilis TH↔EN, CC-CEDICT ZH↔EN, EDICT2 JA↔EN).
 - **✍️ Publishing & Academic Tools**: 14-tab Word Ribbon, 28 Built-in Styles (with double-click Style Studio), 22 Cover Pages, 24 Table Themes (per-table independent styling), Footnotes & Endnotes Studio, 3-Zone Header & Footer Studio, Custom Line Spacing, Watermarks, Text Wrapping, Drag-to-Move Shapes/Objects, Citation Manager, and 43 Keyboard & Trackpad Shortcuts.
 - **🌈 20 Curated Themes**: Including **Sakura Milk**, **Matcha Latte**, **Midnight Aurora**, **Transgirl Blossom 🏳️‍⚧️🎀**, **Lesbian Sunset 🧡🩷**, and **Pride 🏳️‍🌈**, all guarded for accessible contrast.
 - **🐱 Live Desk Companion Cats & 14 Neko Voices**: Toggleable animated desk cats with 14 offline Neko vocalizations, Zen Mode auto-silence, and volume controls.
