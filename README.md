@@ -2,11 +2,19 @@
 
 **100% Offline-First Bilingual Myanmar (မြန်မာ) & English Word Processor, Book Publishing Studio, Dictionary & Live Neko Workspace**
 
+[![Status: Alpha](https://img.shields.io/badge/Status-Alpha%20v0.1.0--alpha%20(Work%20in%20Progress)-f59e0b)](#)
 [![Vercel Web App (Myanmar No-VPN)](https://img.shields.io/badge/Vercel%20Web%20App%20(🇲🇲%20No--VPN)-inkwell--studio--ten.vercel.app-000000?logo=vercel&logoColor=white)](https://inkwell-studio-ten.vercel.app)
 [![Cloudflare Web App](https://img.shields.io/badge/Cloudflare%20Web%20App%20(Mirror)-nekofolio.pages.dev-F38020?logo=cloudflarepages&logoColor=white)](https://nekofolio.pages.dev)
 [![GitHub Pages](https://img.shields.io/badge/GitHub%20Website%20(Mirror)-htetofficial.github.io%2Fnekofolio-24292F?logo=github&logoColor=white)](https://htetofficial.github.io/nekofolio/)
-[![macOS Release](https://img.shields.io/badge/macOS%20Desktop%20App-Releases-000000?logo=apple&logoColor=white)](https://github.com/htetofficial/nekofolio/releases/latest)
+[![macOS Release](https://img.shields.io/badge/macOS%20Desktop%20App-Alpha%20Releases-000000?logo=apple&logoColor=white)](https://github.com/htetofficial/nekofolio/releases/latest)
 [![License](https://img.shields.io/badge/Open%20Source-Public%20Repo-ec4899)](#)
+
+> [!NOTE]
+> **🧪 Early Alpha Version (`v0.1.0-alpha`) — Work in Progress / မပြည့်စုံသေးသော စမ်းသပ်အဆင့်**
+>
+> **English:** NekoFolio is currently in **Alpha** and still actively under development. It is not yet complete — minor bugs, layout quirks, or unfinished features may still appear. Please keep exported backups (`.docx` / `.md`) of important work and report issues or ideas via [GitHub Issues](https://github.com/htetofficial/nekofolio/issues).
+>
+> **မြန်မာ:** NekoFolio သည် လက်ရှိတွင် **Alpha စမ်းသပ်ဗားရှင်း (`v0.1.0-alpha`)** အဆင့်သာဖြစ်ပြီး အပြည့်အစုံ မပြီးပြတ်သေးပါ။ တည်ဆောက်ပြုပြင်နေဆဲဖြစ်၍ မပြည့်စုံသေးသော အပိုင်းများနှင့် Error အသေးစားများ ရှိနိုင်ပါသဖြင့် အရေးကြီးစာဖိုင်များကို Backup/Export ပုံမှန်သိမ်းထားပေးပြီး အကြံပြုချက်များ ပေးပို့နိုင်ပါသည်။
 
 ---
 

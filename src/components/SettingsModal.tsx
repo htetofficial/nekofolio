@@ -819,7 +819,7 @@ export function SettingsModal({
                     <span>
                       <Cpu size={12} /> Application Version
                     </span>
-                    <strong>NekoFolio v0.1.0 (Apple Silicon)</strong>
+                    <strong>NekoFolio v0.1.0-alpha (Early Preview · Work in Progress)</strong>
                   </div>
                   <div>
                     <span>Built-in Offline AI (SmolLM2-360M · 8192 ctx)</span>

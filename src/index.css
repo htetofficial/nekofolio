@@ -17362,3 +17362,111 @@ select,
   color: var(--text-muted);
   line-height: 1.55;
 }
+
+/* ============================================================================
+   NEKOFOLIO ALPHA VERSION BADGES & TRANSPARENT NOTICES (LIGHT + DARK)
+   ============================================================================ */
+.nf-alpha-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  background: rgba(245, 158, 11, 0.2);
+  color: #b45309;
+  border: 1px solid rgba(245, 158, 11, 0.45);
+  vertical-align: middle;
+}
+
+.backstage-rail .nf-alpha-pill {
+  background: rgba(255, 255, 255, 0.22);
+  color: #ffffff;
+  border-color: rgba(255, 255, 255, 0.45);
+}
+
+.nf-alpha-pill.solid {
+  background: #f59e0b;
+  color: #ffffff;
+  border-color: transparent;
+  flex: 0 0 auto;
+}
+
+.nf-dash-alpha-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  margin-left: 6px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  background: rgba(245, 158, 11, 0.14);
+  color: #b45309;
+  border: 1px solid rgba(245, 158, 11, 0.38);
+}
+
+.nf-alpha-notice-strip {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 9px;
+  padding: 8px 13px;
+  margin-bottom: 10px;
+  border-radius: 12px;
+  border: 1px solid rgba(245, 158, 11, 0.36);
+  background: rgba(254, 243, 199, 0.52);
+  color: #78350f;
+  font-size: 12px;
+  line-height: 1.48;
+}
+
+.about-pill.alpha-pill {
+  background: rgba(245, 158, 11, 0.16);
+  color: #b45309;
+  border: 1px solid rgba(245, 158, 11, 0.4);
+}
+
+.about-alpha-note,
+.sc-alpha-notice {
+  padding: 12px 15px;
+  margin: 12px 0;
+  border-radius: 14px;
+  border: 1.5px solid rgba(245, 158, 11, 0.42);
+  background: rgba(254, 243, 199, 0.56);
+  color: #78350f;
+  font-size: 12.5px;
+  line-height: 1.55;
+  text-align: left;
+}
+
+.about-alpha-note strong,
+.sc-alpha-notice strong {
+  display: block;
+  margin-bottom: 4px;
+  font-size: 13px;
+}
+
+.about-alpha-note p,
+.sc-alpha-notice p {
+  margin: 4px 0 0;
+}
+
+.dark .nf-alpha-pill,
+.dark .nf-dash-alpha-pill,
+.dark .about-pill.alpha-pill {
+  background: rgba(245, 158, 11, 0.2);
+  color: #fcd34d;
+  border-color: rgba(251, 191, 36, 0.45);
+}
+
+.dark .nf-alpha-notice-strip,
+.dark .about-alpha-note,
+.dark .sc-alpha-notice {
+  background: rgba(120, 53, 15, 0.34);
+  border-color: rgba(251, 191, 36, 0.42);
+  color: #fef3c7;
+}

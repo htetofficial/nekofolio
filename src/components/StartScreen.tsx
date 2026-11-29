@@ -701,6 +701,7 @@ export const StartScreen = memo(function StartScreen({
           <div className="rail-brand" onClick={handleSecretBrandTap} style={{ cursor: "pointer" }}>
             <Sparkles size={16} />
             <span>NekoFolio</span>
+            <span className="nf-alpha-pill" title="Early Alpha Preview — Work in Progress">ALPHA</span>
           </div>
 
           <button
@@ -851,6 +852,14 @@ export const StartScreen = memo(function StartScreen({
               <div className="dash-sub">
                 {project.title} · {docStats.totalCount} documents · {docStats.totalWords.toLocaleString()} words · ✨ Cozy Offline Studio
                 <span
+                  className="nf-dash-alpha-pill"
+                  title="Alpha Preview v0.1.0-alpha — Work in Progress (Not yet complete)"
+                  onClick={onOpenAbout}
+                  style={{ cursor: "pointer" }}
+                >
+                  🧪 {uiLanguage === "my" ? "Alpha v0.1.0 · စမ်းသပ်အဆင့်" : "Alpha v0.1.0 · Work in Progress"}
+                </span>
+                <span
                   className="dash-pride-mini-badge"
                   title="Affirming Transgirl & Lesbian Creative Space"
                   onClick={onOpenAbout}
@@ -976,6 +985,18 @@ export const StartScreen = memo(function StartScreen({
             </button>
           </div>
         )}
+
+        {/* ALPHA PREVIEW NOTICE */}
+        <div className="nf-alpha-notice-strip" role="note">
+          <span className="nf-alpha-pill solid">🧪 ALPHA v0.1.0-alpha</span>
+          <span>
+            {uiLanguage === "my"
+              ? "တည်ဆောက်နေဆဲ စမ်းသပ်ဗားရှင်းဖြစ်ပြီး အပြည့်အစုံ မပြီးပြတ်သေးပါ — အရေးကြီးစာဖိုင်များကို .docx / .md ဖြင့် Backup ပုံမှန်သိမ်းထားပေးပါ။"
+              : uiLanguage === "en"
+              ? "Early Alpha preview (work in progress, not yet complete) — minor bugs may exist; please export regular backups of important documents."
+              : "Early Alpha Preview (Work in Progress) · စမ်းသပ်ဗားရှင်းဖြစ်ပြီး အပြည့်အစုံ မပြီးပြတ်သေးပါ — အရေးကြီးစာဖိုင်များကို Backup/Export ပုံမှန်သိမ်းပေးပါ။"}
+          </span>
+        </div>
 
         {/* DROPZONE HINT */}
         <div className="dash-drop-strip">

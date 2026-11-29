@@ -634,9 +634,9 @@ export function MenuBar({
               <span className="m-left"><Heart size={14} /> About NekoFolio (Htet · 🏳️‍🌈)</span>
             </button>
             <div className="menu-info">
-              NekoFolio v0.1.0 · Myanmar 🎀
+              NekoFolio v0.1.0-alpha (Preview) · Myanmar 🎀
               <br />
-              Developer: Htet (She/Her) · Web + Desktop
+              Early Alpha · Work in Progress · Htet (She/Her)
             </div>
           </>
         );

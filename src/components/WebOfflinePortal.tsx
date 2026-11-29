@@ -705,7 +705,9 @@ export function WebOfflinePortal({
             height={36}
           />
           <div>
-            <div className="wop-brand-name">NekoFolio</div>
+            <div className="wop-brand-name">
+              NekoFolio <span className="wop-alpha-tag">ALPHA</span>
+            </div>
             <div className="wop-brand-sub">
               {lang === "my"
                 ? "100% Offline မြန်မာ-အင်္ဂလိပ် စာစီစာရိုက်စနစ်"
@@ -816,10 +818,38 @@ export function WebOfflinePortal({
       </header>
 
       <main className="wop-main">
+        {/* TRANSPARENT ALPHA VERSION NOTICE */}
+        <aside className="wop-alpha-banner" role="note" aria-label="Alpha Version Notice">
+          <span className="wop-alpha-banner-pill">🧪 ALPHA v0.1.0-alpha</span>
+          <div className="wop-alpha-banner-copy">
+            {lang !== "my" && (
+              <p>
+                <strong>Early Alpha Preview (Work in Progress):</strong> NekoFolio is actively being
+                built and is not yet feature-complete — minor bugs or unfinished edges may occur.
+                Please export backups of important manuscripts and share feedback on{" "}
+                <a href={`${GITHUB_REPO_URL}/issues`} target="_blank" rel="noreferrer">
+                  GitHub Issues
+                </a>
+                .
+              </p>
+            )}
+            {lang !== "en" && (
+              <p className="wop-alpha-banner-my">
+                <strong>Alpha စမ်းသပ်ဗားရှင်း (တည်ဆောက်နေဆဲ):</strong> NekoFolio သည် အစောပိုင်း Alpha
+                အဆင့်သာဖြစ်ပြီး အပြည့်အစုံ မပြီးပြတ်သေးပါ။ မပြည့်စုံသေးသော အပိုင်းများနှင့် Error
+                အသေးစားများ ရှိနိုင်ပါသဖြင့် အရေးကြီးစာဖိုင်များကို Backup / Export ပုံမှန်သိမ်းထားပေးပါ။
+              </p>
+            )}
+          </div>
+        </aside>
+
         {/* HERO + LIVE OFFLINE DOWNLOAD GATE */}
         <section className="wop-hero-grid" aria-label="Hero and Offline Download">
           <div className="wop-hero-copy">
             <div className="wop-badge-row">
+              <span className="wop-pill-badge wop-pill-alpha">
+                🧪 {pick("Alpha စမ်းသပ်အဆင့် · v0.1.0-alpha", "Alpha Preview · Work in Progress")}
+              </span>
               <span className="wop-pill-badge">
                 🌍 {pick("အခမဲ့ · 100% Offline PWA", "Free Forever · 100% Offline Studio")}
               </span>
@@ -1670,10 +1700,10 @@ export function WebOfflinePortal({
 
       <footer className="wop-footer">
         <div>
-          <strong>NekoFolio</strong> ·{" "}
+          <strong>NekoFolio</strong> <span className="wop-alpha-tag">v0.1.0-alpha</span> ·{" "}
           {lang === "my"
-            ? "မြန်မာနှင့် နိုင်ငံတကာ စာရေးသူများအတွက် Htet (She/Her) မှ ဖန်တီးထားပါသည် 🎀🐱🏳️‍⚧️"
-            : "Crafted in Myanmar for global & bilingual writers by Htet (She/Her) 🎀🐱🏳️‍⚧️"}
+            ? "Alpha စမ်းသပ်ဗားရှင်း (တည်ဆောက်နေဆဲ) · Htet (She/Her) မှ မြန်မာနှင့် နိုင်ငံတကာအတွက် ဖန်တီးထားပါသည် 🎀🐱🏳️‍⚧️"
+            : "Early Alpha Preview (Work in Progress) · Crafted in Myanmar by Htet (She/Her) 🎀🐱🏳️‍⚧️"}
         </div>
         <div className="wop-footer-links">
           <a href={VERCEL_URL} target="_blank" rel="noreferrer">

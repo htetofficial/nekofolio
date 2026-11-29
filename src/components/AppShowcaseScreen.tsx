@@ -1015,7 +1015,7 @@ export function AppShowcaseScreen({
           </div>
 
           <div className="showcase-hero-badge">
-            🎀 Web Offline PWA (GitHub + Cloudflare) &amp; macOS Desktop · Phone, iPad, Tablet, Windows &amp; Mac
+            🧪 Alpha Preview (v0.1.0-alpha · Work in Progress) · Web Offline PWA (Vercel No-VPN + Cloudflare + GitHub) &amp; macOS Desktop
           </div>
 
           <h1 className="showcase-hero-title">
@@ -1043,6 +1043,24 @@ export function AppShowcaseScreen({
               inside one private, zero-subscription macOS desktop studio.
             </p>
           )}
+
+          <div className="sc-alpha-notice" role="note">
+            <strong>🧪 Alpha Version Notice (v0.1.0-alpha — Work in Progress)</strong>
+            {showMy && (
+              <p className="my">
+                NekoFolio သည် လက်ရှိတွင် <strong>Alpha စမ်းသပ်ဗားရှင်း</strong> အဆင့်သာဖြစ်ပြီး အပြည့်အစုံ မပြီးပြတ်သေးပါ။
+                Feature အသစ်များနှင့် UI/Export ပြုပြင်မှုများ ဆက်တိုက်ထည့်သွင်းနေဆဲဖြစ်သောကြောင့် အရေးကြီးစာမူများကို
+                <code>.docx</code> / <code>.md</code> ဖြင့် Backup ပုံမှန်သိမ်းထားပေးပါ။
+              </p>
+            )}
+            {showEn && (
+              <p className="en">
+                NekoFolio is currently an early <strong>Alpha preview</strong> and is not yet feature-complete.
+                Expect ongoing improvements and occasional rough edges — please keep regular exported backups
+                of important manuscripts and share feedback on GitHub.
+              </p>
+            )}
+          </div>
 
           {/* Key Verified Stats Strip */}
           <div className="showcase-stats-grid">
