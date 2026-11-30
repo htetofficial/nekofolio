@@ -1,0 +1,81 @@
+# Contributing to NekoFolio
+
+Thank you for your interest in contributing to **NekoFolio** — a free, 100% offline-first bilingual Myanmar (မြန်မာ) & English word processor and book publishing studio!
+
+NekoFolio ကို ပိုမိုကောင်းမွန်စေရန် Bug Report တင်ခြင်း၊ မြန်မာဘာသာပြန် ညှိနှိုင်းပေးခြင်း၊ အဘိဓာန်နှင့် စာလုံးပေါင်းတိကျမှု စစ်ဆေးပေးခြင်း သို့မဟုတ် Code PR ပို့ခြင်းဖြင့် ပါဝင်ကူညီနိုင်ပါသည်။
+
+---
+
+## 1. Ways to Contribute
+
+- **Report Bugs & UI Issues**: Open a [GitHub Issue](https://github.com/htetofficial/nekofolio/issues) with steps to reproduce, OS/browser version, and screenshots.
+- **Linguistic & Academic Accuracy**: Flag inaccurate Myanmar spellcheck suggestions, Zawgyi edge cases, WordNet cross-sense synonym mismatches, or academic/legal definition errors.
+- **Documentation & Translations**: Improve bilingual Myanmar + English labels, FAQ entries, and guides.
+- **Code & Architecture**: Submit clean, focused Pull Requests for bug fixes, performance improvements, or roadmap milestones.
+
+---
+
+## 2. Local Development Setup
+
+### Prerequisites
+- **Node.js 20+** and **`pnpm`**
+- *(Optional, for macOS Desktop Tauri build)* **Rust (`rustup`)**, Xcode Command Line Tools, and Tauri v2 CLI
+
+### Quick Start (Web App)
+```bash
+git clone https://github.com/htetofficial/nekofolio.git
+cd nekofolio
+pnpm install
+pnpm dev
+```
+
+### Build & Verify Web Production Bundle
+```bash
+pnpm build       # Runs `tsc && vite build` + generates v2 Smart Delta offline-manifest.json
+pnpm preview     # Serves production dist/ locally (required to test Service Worker v2)
+```
+
+### Verify Rust Desktop Backend
+```bash
+cd src-tauri
+cargo check
+```
+
+To build a full macOS `.dmg` locally, place optional desktop binaries/models/dictionaries in `src-tauri/resources/` (see [src-tauri/resources/README.md](./src-tauri/resources/README.md)), then run:
+```bash
+pnpm tauri build --bundles dmg,app
+```
+
+---
+
+## 3. Coding & Architecture Guidelines
+
+1. **Preserve 100% Offline-First Guarantee**: Never add required external CDN fonts, scripts, analytics, or network calls that break Airplane Mode.
+2. **Keep Main Thread Responsive (500-Page Target)**:
+   - Run heavy dictionary indexing, spellchecking, and NLP work inside Web Workers (`src/workers/`) or Rust `spawn_blocking`.
+   - Use ProseMirror JSON (`pmJson`) as the canonical editing model (`src/editor-core/documentModel.ts`); derive HTML/Markdown lazily on demand.
+   - Persist documents incrementally via Dexie v4 (`src/persistence/incrementalStore.ts`) — never write full manuscripts synchronously to `localStorage`.
+3. **Linguistic & Cultural Respect**:
+   - Canonicalize Myanmar Unicode (`NFC` + `\u1037\u103A` → `\u103A\u1037`) so Keyman, macOS Myanmar QWERTY, Gboard, and Frozen Keyboard inputs behave identically.
+   - Keep WordNet synonyms strictly disambiguated by `synsetId` and separate archaic/restricted senses from modern academic usage.
+4. **License Hygiene**:
+   - Do **not** add datasets or binaries without clear, verified open licenses.
+   - Update [THIRD_PARTY_NOTICES.md](./THIRD_PARTY_NOTICES.md) whenever adding a new bundled asset, font, dictionary, model, or dependency.
+5. **Cloudflare Pages 25 MiB File Limit**:
+   - Keep every individual asset under `dist/` strictly `< 25 MiB` (shard larger AI models under `public/offline-ai/`).
+
+---
+
+## 4. Pull Request Checklist
+
+- [ ] `pnpm build` (`tsc && vite build`) passes with zero TypeScript errors
+- [ ] `cd src-tauri && cargo check` passes (if Rust files were touched)
+- [ ] Tested in Light & Dark themes and responsive Desktop/Mobile viewports
+- [ ] No API keys, tokens, or personal data committed
+- [ ] Updated [CHANGELOG.md](./CHANGELOG.md) and [THIRD_PARTY_NOTICES.md](./THIRD_PARTY_NOTICES.md) if applicable
+
+---
+
+## 5. Community Standards
+
+NekoFolio is an **inclusive, welcoming community** built in Myanmar for writers of all backgrounds, identities, and languages. Harassment, hate speech, or discrimination of any kind is strictly not tolerated.

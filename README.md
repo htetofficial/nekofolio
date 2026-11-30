@@ -1,29 +1,42 @@
 # NekoFolio
 
-**100% Offline-First Bilingual Myanmar (မြန်မာ) & English Word Processor, Book Publishing Studio, Dictionary & Live Neko Workspace**
+**100% Offline-First Bilingual Myanmar (မြန်မာ) & English Word Processor, Book Publishing Studio, Academic Research Workspace & Live Neko Companion**
 
-[![Status: Alpha](https://img.shields.io/badge/Status-Alpha%20v0.1.0--alpha%20(Work%20in%20Progress)-f59e0b)](#)
+[![Status: Alpha](https://img.shields.io/badge/Status-Alpha%20v0.2.0--alpha%20(Work%20in%20Progress)-f59e0b)](#)
+[![License: Apache-2.0](https://img.shields.io/badge/License-Apache%202.0-7162D9)](./LICENSE)
 [![Vercel Web App (Myanmar No-VPN)](https://img.shields.io/badge/Vercel%20Web%20App%20(🇲🇲%20No--VPN)-inkwell--studio--ten.vercel.app-000000?logo=vercel&logoColor=white)](https://inkwell-studio-ten.vercel.app)
 [![Cloudflare Web App](https://img.shields.io/badge/Cloudflare%20Web%20App%20(Mirror)-nekofolio.pages.dev-F38020?logo=cloudflarepages&logoColor=white)](https://nekofolio.pages.dev)
 [![GitHub Pages](https://img.shields.io/badge/GitHub%20Website%20(Mirror)-htetofficial.github.io%2Fnekofolio-24292F?logo=github&logoColor=white)](https://htetofficial.github.io/nekofolio/)
-[![macOS Release](https://img.shields.io/badge/macOS%20Desktop%20App-Alpha%20Releases-000000?logo=apple&logoColor=white)](https://github.com/htetofficial/nekofolio/releases/latest)
-[![License](https://img.shields.io/badge/Open%20Source-Public%20Repo-ec4899)](#)
+[![macOS Release](https://img.shields.io/badge/macOS%20Desktop-v0.2.0--alpha%20.dmg-000000?logo=apple&logoColor=white)](https://github.com/htetofficial/nekofolio/releases)
 
 > [!NOTE]
-> **🧪 Early Alpha Version (`v0.1.0-alpha`) — Work in Progress / မပြည့်စုံသေးသော စမ်းသပ်အဆင့်**
+> **🧪 Alpha Preview (`v0.2.0-alpha`) — Work in Progress / စမ်းသပ်အဆင့်**
 >
-> **English:** NekoFolio is currently in **Alpha** and still actively under development. It is not yet complete — minor bugs, layout quirks, or unfinished features may still appear. Please keep exported backups (`.docx` / `.md`) of important work and report issues or ideas via [GitHub Issues](https://github.com/htetofficial/nekofolio/issues).
+> **English:** NekoFolio is actively being developed and is still in **Alpha**. Minor bugs or unfinished edges may occur — please keep exported backups (`.docx` / `.nekofolio.json`) of important manuscripts and share feedback on [GitHub Issues](https://github.com/htetofficial/nekofolio/issues).
 >
-> **မြန်မာ:** NekoFolio သည် လက်ရှိတွင် **Alpha စမ်းသပ်ဗားရှင်း (`v0.1.0-alpha`)** အဆင့်သာဖြစ်ပြီး အပြည့်အစုံ မပြီးပြတ်သေးပါ။ တည်ဆောက်ပြုပြင်နေဆဲဖြစ်၍ မပြည့်စုံသေးသော အပိုင်းများနှင့် Error အသေးစားများ ရှိနိုင်ပါသဖြင့် အရေးကြီးစာဖိုင်များကို Backup/Export ပုံမှန်သိမ်းထားပေးပြီး အကြံပြုချက်များ ပေးပို့နိုင်ပါသည်။
+> **မြန်မာ:** NekoFolio သည် လက်ရှိတွင် **Alpha စမ်းသပ်ဗားရှင်း (`v0.2.0-alpha`)** အဆင့်သာဖြစ်ပြီး တည်ဆောက်တိုးချဲ့နေဆဲဖြစ်ပါသည်။ အရေးကြီးစာဖိုင်များကို `.docx` သို့မဟုတ် `.nekofolio.json` Backup ပုံမှန်သိမ်းထားပေးပြီး အကြံပြုချက်များ ပေးပို့နိုင်ပါသည်။
 
 ---
 
-## 🌐 Live 100% Offline Web App & Website
+## 🌐 Live 100% Offline Web App & Desktop Downloads
 
-- **🇲🇲 Primary Web App — Myanmar No-VPN (Vercel):** **[https://inkwell-studio-ten.vercel.app](https://inkwell-studio-ten.vercel.app)** — *မြန်မာနိုင်ငံမှ VPN မပါဘဲ တိုက်ရိုက်ဝင်သုံးနိုင်သည် (Direct access in Myanmar without VPN · 100% Offline PWA)*
+- **🇲🇲 Primary Web App — Myanmar No-VPN (Vercel):** **[https://inkwell-studio-ten.vercel.app](https://inkwell-studio-ten.vercel.app)** — *မြန်မာနိုင်ငံမှ VPN မပါဘဲ တိုက်ရိုက်ဝင်သုံးနိုင်သည် (Smart Delta Offline PWA v2)*
 - **☁️ Global Mirror (Cloudflare Pages):** **[https://nekofolio.pages.dev](https://nekofolio.pages.dev)** *(VPN may be required in Myanmar)*
 - **🐙 Global Mirror (GitHub Pages):** **[https://htetofficial.github.io/nekofolio/](https://htetofficial.github.io/nekofolio/)** *(VPN may be required in Myanmar)*
-- **🍎 macOS Desktop Installer (Apple Silicon `.dmg`):** **[Download `NekoFolio_0.1.0_aarch64.dmg`](https://github.com/htetofficial/nekofolio/releases/latest)**
+- **🍎 macOS Desktop Installers (Apple Silicon `.dmg`):**
+  - Latest: **[Download `NekoFolio_0.2.0_aarch64.dmg` (`v0.2.0-alpha`)](https://github.com/htetofficial/nekofolio/releases/tag/v0.2.0)**
+  - Previous Releases Archive (Preserved): **[All Releases (`v0.1.0-alpha`, `v0.2.0-alpha`)](https://github.com/htetofficial/nekofolio/releases)**
+
+---
+
+## ⚡ Smart Delta Resumable Offline System (New in `v0.2.0-alpha`)
+
+NekoFolio keeps its **Full Offline Studio identity** while making downloads fast, gentle on bandwidth, and non-blocking:
+
+1. **Editor Ready First (~17.5 MB Tier 1)**: Writing unlocks **immediately** as soon as Core Editor + all 17 publication & Myanmar Unicode fonts finish caching — no waiting for heavy models before typing!
+2. **Background Auto-Sync (Tier 2 & Tier 3)**: All 5 offline dictionaries (`957,710` entries), Myanmar 68.5k spellcheck, Harper WASM grammar, 14 Neko voices, Tesseract v7 Myanmar+English OCR, and SmolLM2-135M GGUF Local AI finish silently in the background (with Data Saver awareness).
+3. **Download Once · Delta-Only Updates (~98% Bandwidth Saved)**: Every file is tracked by SHA-256 hash inside one persistent cache (`nekofolio-smart-assets-v2`). Future updates fetch **only changed files (~2–3 MB)** instead of re-downloading 236 MB!
+4. **100% Resumable & Auto-Updating**: Interrupted downloads resume exactly where they stopped (never restarting from 0%), and Service Worker v2.0.0 guarantees cached users automatically receive new builds via a 1-click Reload notice.
 
 ---
 
@@ -32,73 +45,81 @@
 <p align="center">
   <img src="public/screenshots/01-dashboard-start.jpg" alt="NekoFolio Start Screen Dashboard" width="100%" />
   <br />
-  <em>Start Screen Dashboard — 20 Instant Themes, Quick Formats (.docx/.odt/.rtf/.txt/.md/.html), Quick Access Folders &amp; Templates</em>
+  <em>Start Screen Dashboard — 20 Instant Themes, Quick Formats (.docx/.odt/.rtf/.txt/.md/.html), Clean Minimal UI &amp; Templates</em>
 </p>
 
 | Writing Desk (14-Tab Word Ribbon + Live Neko) | 284-Page Novel Proofing (78,449 Words + Inline Spell/Grammar) |
 | :---: | :---: |
 | ![NekoFolio Writing Desk](public/screenshots/02-writing-studio.jpg) | ![284-Page Novel Proofing](public/screenshots/03-novel-proofing.jpg) |
 
-| 5-Language Offline Dictionary (957,710 Entries + Synonyms) | Floating Quick-Format, Lookup & Paraphrase Bar |
+| 5-Language Offline Dictionary (Sense-Disambiguated Synonyms) | Floating Quick-Format, Lookup & Paraphrase Bar |
 | :---: | :---: |
 | ![Offline 5-Language Dictionary](public/screenshots/04-offline-dictionary.jpg) | ![Floating Selection Toolbar](public/screenshots/05-selection-toolbar.jpg) |
 
-| 30-Category Settings & 20 Visual Themes (Matcha Milk) | Cozy Kitty Startup Splash |
+| Settings & Visual Themes | Cozy Kitty Startup Splash |
 | :---: | :---: |
 | ![Studio Settings & Themes](public/screenshots/06-settings-themes.jpg) | ![Cozy Startup Splash](public/screenshots/07-cozy-splash.png) |
 
 ---
 
-When you visit the Website for the first time, **NekoFolio** displays a live **Offline Download Progress Screen (`0% → 100%`)** alongside real screenshots and an interactive guide explaining the Studio. Once all 5 offline packs reach **100%**, everything is stored inside your browser's **Service Worker Cache + IndexedDB** — you can turn off Wi-Fi / Mobile Data and continue writing completely offline:
+## ✨ Key Highlights (`v0.2.0-alpha`)
 
-1. **Core Studio & Word/MD Editor** (Tiptap + CodeMirror, paginated A4/Book layout, 28 styles, 20 themes, **all 10 real offline export formats**: `.docx`, `.pdf`, `.epub`, `.html`, `.odt`, `.rtf`, `.tex`, `.md`, `.txt`, `.xml`)
-2. **11 Myanmar Unicode & Math Fonts** (Pyidaungsu, Padauk, Noto Sans/Serif Myanmar, Myanmar3 + KaTeX)
-3. **14 Studio-Normalized Live Neko Voice Clips & Icons**
-4. **All 5 Offline Dictionaries (957,710 Entries!)** — Ornagai EN↔MY, Open English WordNet (+ Synonyms), Volubilis TH↔EN, CC-CEDICT ZH↔EN, and EDICT2 JA↔EN
-5. **Myanmar 68,506-Word Spellchecker, Zawgyi Auto-Repair, Offline Browser AI Assistant, 3-Engine WordNet Paraphraser, Harper WASM Grammar, Browser Read Aloud TTS & Local Version History**
-
----
-
-## ✨ Key Highlights
-
-- **🇲🇲 Built for Myanmar & Bilingual Writers**: 68,506-word Myanmar lexicon spellchecker, Zawgyi → Unicode auto-repair, Pyidaungsu/Padauk/Noto Sans/Serif auto-font pairing, and Burmese/English/Bilingual UI switching.
-- **📖 Offline Dictionaries (All 5 Languages — 957,710 Entries)**:
-  - **Web App**: All 5 compressed offline dictionaries (`957,710` entries: Ornagai EN↔MY, Open English WordNet + Synonyms, Volubilis TH↔EN, CC-CEDICT ZH↔EN, EDICT2 JA↔EN) cached locally inside your browser.
-  - **macOS Desktop App**: 5 full native SQLite FTS5 dictionaries (300+ MB: Ornagai EN↔MY, OEWN WordNet, Volubilis TH↔EN, CC-CEDICT ZH↔EN, EDICT2 JA↔EN).
-- **✍️ Publishing & Academic Tools**: 14-tab Word Ribbon, 28 Built-in Styles (with double-click Style Studio), 22 Cover Pages, 24 Table Themes (per-table independent styling), Footnotes & Endnotes Studio, 3-Zone Header & Footer Studio, Custom Line Spacing, Watermarks, Text Wrapping, Drag-to-Move Shapes/Objects, Citation Manager, and 43 Keyboard & Trackpad Shortcuts.
-- **🌈 20 Curated Themes**: Including **Sakura Milk**, **Matcha Latte**, **Midnight Aurora**, **Transgirl Blossom 🏳️‍⚧️🎀**, **Lesbian Sunset 🧡🩷**, and **Pride 🏳️‍🌈**, all guarded for accessible contrast.
-- **🐱 Live Desk Companion Cats & 14 Neko Voices**: Toggleable animated desk cats with 14 offline Neko vocalizations, Zen Mode auto-silence, and volume controls.
-- **🍎 macOS Native Desktop Build (Tauri v2 + Rust)**: Bundles **Typst 0.15.1**, **Pandoc 3.14**, **WordCraft CLI**, **SmolLM2 GGUF Local AI**, native Finder Save/Save As, local Git versioning, and a built-in **macOS `.dmg` Version Update Checker** (`Help → Check for New .dmg Update…`). Download from **[GitHub Releases](https://github.com/htetofficial/nekofolio/releases/latest)**.
+- **🇲🇲 Myanmar Language Engine (ICU `Intl.Segmenter("my")` + 68.5k Lexicon)**: Browser-native ICU Myanmar word & sentence segmentation for accurate bilingual word counts, canonical Myanmar Unicode combining normalization, 68,506-word spellcheck, Zawgyi → Unicode auto-repair, and 17 bundled publication & Myanmar Unicode fonts (`Pyidaungsu`, `Padauk`, `Noto Myanmar`, `Myanmar3`, `EB Garamond`, `Lora`, `Inter`, `JetBrains Mono`, `KaTeX`).
+- **📖 5-Language Offline Dictionaries (`957,710` Entries) with WordNet Synset Disambiguation**:
+  - Ornagai EN↔MY, Open English WordNet 2025+, Volubilis TH↔EN, CC-CEDICT ZH↔EN, and EDICT2 JA↔EN.
+  - Synonyms are strictly separated by WordNet word sense (`synsetId`), isolating archaic/historical senses from modern academic usage, with UN-aligned legal precision in academic examples.
+- **🚀 500-Page Manuscript Performance Architecture**: ProseMirror JSON-first model, Incremental Pagination (`WeakMap` + prefix reuse), CSS `content-visibility` virtualization, off-main-thread Dictionary & Proofing Web Workers, Dexie v4 incremental IndexedDB saves, and live **Core Web Vitals (`INP`, `LCP`, `CLS`, `FCP`)** Benchmark Inspector.
+- **🎓 Academic Research & Publishing Studio**:
+  - 14-tab Word Ribbon, 28 Styles, 22 Cover Pages, 24 Table Themes, Footnotes & Endnotes, 3-Zone Headers & Footers, KaTeX Math, and 10 offline export formats (`.docx`, `.pdf`, `.epub`, `.odt`, `.rtf`, `.tex`, `.html`, `.md`, `.txt`, `.xml`).
+  - **Offline EPUB 3.3 6-Point Validator** runs automatically on every `.epub` export.
+  - **Zotero 7 Local API (`127.0.0.1:23119`)** sync, Crossref DOI lookup, APA/Chicago/MLA/IEEE/Vancouver/Harvard CSL styles, and native offline `.ris` / `.bib` / `.csl.json` import & export.
+- **⚙️ Redesigned 10-Category Settings**: Native `<dialog closedby="any">`, bilingual Myanmar+English `MiniSearch`, Visual Theme Preview Cards vs Workspace Profiles, Undo Last Change, Deep Links (`#setting=<key>`), Safe Mode, and optional **View → Show Margin Guides** toggle.
+- **🧠 Local Offline AI, OCR & Speech Dictation**: Bundled `SmolLM2-135M` (Web `wllama`) / `SmolLM2-360M` (macOS `llama.cpp`), Tesseract v7 Myanmar+English OCR WASM, and Speech-to-Text dictation.
+- **🌈 Inclusive, Adaptive & Joyful**: 20 accessible themes (including Coquette, Matcha, Midnight Aurora, Pride 🏳️‍🌈, Transgirl Blossom 🏳️‍⚧️), optional Clean Minimal UI, adaptive Phone / Tablet / Windows / macOS layouts, and animated Neko desk companion (14 offline voices).
 
 ---
 
-## 💝 Support & Donate (ငွေအလှူခံ / Support ပေးရန်)
+## 📚 Project Documentation
 
-- **မြန်မာ:** **NekoFolio** ကို လစဉ်ကြေးမရှိ၊ ကြော်ငြာမရှိဘဲ အခမဲ့ ဖန်တီးပေးထားပါသည်။ App ဆက်လက်ဖွံ့ဖြိုးတိုးတက်စေရန် စေတနာအလျောက် **ငွေအလှူ (Support)** ပံ့ပိုးလိုပါက **Email (`htethtet2025ideahub@gmail.com`)** မှတစ်ဆင့် လှမ်းမေးမြန်းနိုင်ပါသည် *(ပြည်တွင်း KPay / Wave / Bank သို့မဟုတ် နိုင်ငံတကာမှ လွှဲနိုင်မည့် အချက်အလက်များကို Email မှ ပြန်လည်ပေးပို့ပေးပါမည်)*။
-- **English:** **NekoFolio** is crafted independently and stays **100% free with zero ads or subscriptions**. If you would like to support ongoing development with a voluntary donation, please **email [`htethtet2025ideahub@gmail.com`](mailto:htethtet2025ideahub@gmail.com?subject=Support%20%2F%20Donate%20to%20NekoFolio)** to ask for donation details.
+| Document | Purpose |
+| --- | --- |
+| **[LICENSE](./LICENSE)** | Apache License 2.0 for NekoFolio's original source code |
+| **[THIRD_PARTY_NOTICES.md](./THIRD_PARTY_NOTICES.md)** | Complete license audit & attributions for bundled binaries (Pandoc GPL-2.0+, Typst, llama.cpp), fonts (SIL OFL), dictionaries (CC BY / CC BY-SA), and AI/OCR models |
+| **[PRIVACY.md](./PRIVACY.md)** | 100% Local-First Privacy Policy & transparent list of optional network actions |
+| **[ARCHITECTURE.md](./ARCHITECTURE.md)** | Modular system design (ProseMirror JSON, Incremental Pagination, Workers, Smart Delta PWA v2, Rust Desktop) |
+| **[ROADMAP.md](./ROADMAP.md)** | Shipped features & future milestones (`Paged.js`, `Typst.ts`, `Foliate.js`, `OpenOOXML`, Windows/Linux builds) |
+| **[CHANGELOG.md](./CHANGELOG.md)** | Detailed release notes per version |
+| **[CONTRIBUTING.md](./CONTRIBUTING.md)** | Developer setup, PR checklist & Myanmar linguistic accuracy guidelines |
+| **[SECURITY.md](./SECURITY.md)** | Private security reporting & local-first security boundaries |
+
+---
+
+## 💝 Support, Donate & Share NekoFolio (အလှူခံနှင့် မျှဝေပေးရန်)
+
+NekoFolio is built independently in Myanmar by **Htet (She/Her)** and stays **100% Free, Ad-Free, Zero Subscription, and Zero Login**.
+
+- **Why voluntary support helps (လိုအပ်ချက်များ)**:
+  - 🌐 **Web Hosting & Bandwidth** for Myanmar No-VPN access and offline AI/OCR/font delivery
+  - 🍎 **Apple Developer Account (\$99/year) & Windows Code Signing** to notarize official desktop installers
+  - 💻 **Cross-Device Testing Hardware** (macOS, Windows, Android phones & tablets)
+  - 📚 **Myanmar NLP, Dictionaries & Book Publishing Templates**
+- **How to donate (Email မှ လှမ်းမေးမြန်းရန်)**: Email **[`htethtet2025ideahub@gmail.com`](mailto:htethtet2025ideahub@gmail.com?subject=Support%20%2F%20Donate%20to%20NekoFolio)** for KBZPay / WavePay / Bank / International transfer details.
+- **Can't donate? Share & Spread the Word! (မျှဝေ/ကြော်ငြာပေးခြင်းဖြင့် ကူညီနိုင်ပါသည် 📣)**: Share NekoFolio on Facebook, Telegram, Messenger, or with students, writers & book clubs — and ⭐ star this repository on GitHub!
 
 ---
 
 ## 🛠️ Local Development & Build
 
-### Prerequisites
-- Node.js 20+ & `pnpm`
-- (Optional, for Desktop build) Rust toolchain + Tauri v2 CLI
-
-### Run Web App Locally
 ```bash
+# 1. Install dependencies & run Web dev server
 pnpm install
 pnpm dev
-```
 
-### Build Production Web Bundle (with `offline-manifest.json` + PWA Service Worker)
-```bash
+# 2. Build production Web PWA (generates v2 Smart Delta offline-manifest.json)
 pnpm build
 pnpm preview
-```
 
-### Build macOS Desktop App
-Place optional desktop binaries/models/dictionaries in `src-tauri/resources/` (see [src-tauri/resources/README.md](src-tauri/resources/README.md)), then run:
-```bash
+# 3. Build macOS Desktop App (.dmg + .app)
+# (Place optional binaries/models/dicts in src-tauri/resources/ — see src-tauri/resources/README.md)
 pnpm tauri build --bundles dmg,app
 ```
