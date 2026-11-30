@@ -27,6 +27,8 @@ import {
   Globe,
   BookOpen,
   Maximize2,
+  Minimize2,
+  HelpCircle,
   ZoomIn,
   ZoomOut,
   ChevronDown,
@@ -76,6 +78,7 @@ import {
   ExtendedTableCell,
   ExtendedTableHeader,
   ExtendedTextStyle,
+  FindHighlightExtension,
   InlineCitationMark,
   InlineGrammarExtension,
   inlineGrammarKey,
@@ -113,6 +116,7 @@ import { ReadingComfortPopover } from "./ReadingComfortPopover";
 import { TocStudioModal, type TocHeadingEntry } from "./TocStudioModal";
 import { DictionaryCardItem } from "./DictionaryCardView";
 import { CuteEmptyState, CuteWritingBuddy, emitCuteToast } from "./CuteFeedback";
+import { FindReplaceStudio } from "./FindReplaceStudio";
 import {
   applyAutoFormatString,
   computeTextPrediction,
@@ -225,6 +229,9 @@ interface TiptapEditorProps {
   onOpenInspector?: () => void;
   onOpenShortcuts?: () => void;
   onOpenAbout?: () => void;
+  isFullDisplay?: boolean;
+  onToggleFullDisplay?: () => void;
+  onOpenDeviceGuide?: () => void;
 }
 
 export function TiptapEditor({
@@ -270,6 +277,9 @@ export function TiptapEditor({
   onOpenInspector,
   onOpenShortcuts,
   onOpenAbout,
+  isFullDisplay = false,
+  onToggleFullDisplay,
+  onOpenDeviceGuide,
 }: TiptapEditorProps) {
   const activeStyles = useMemo(() => ensureValidStyleList(docStyles), [docStyles]);
   const activeStylesRef = useRef(activeStyles);
@@ -482,9 +492,8 @@ export function TiptapEditor({
   } | null>(null);
 
   const [showFind, setShowFind] = useState(false);
-  const [findQuery, setFindQuery] = useState("");
-  const [replaceQuery, setReplaceQuery] = useState("");
-  const [caseSensitive, setCaseSensitive] = useState(false);
+  const [findReplaceExpanded, setFindReplaceExpanded] = useState(false);
+  const [findSeedQuery, setFindSeedQuery] = useState("");
 
   const [miniBarPos, setMiniBarPos] = useState<{ top: number; left: number } | null>(
     null
@@ -573,6 +582,7 @@ export function TiptapEditor({
       InlineCitationMark,
       SectionBreakNode,
       LivePaginationExtension,
+      FindHighlightExtension,
       StyleHighlightExtension,
       ReadingFocusExtension,
       InlineGrammarExtension,
@@ -1478,6 +1488,9 @@ export function TiptapEditor({
         case "find":
           setShowFind((s) => !s);
           break;
+        case "findOpen":
+          setShowFind(true);
+          break;
         case "print":
           window.print();
           break;
@@ -2009,7 +2022,26 @@ export function TiptapEditor({
       // Core Navigation & Print
       if (!e.altKey && !e.shiftKey && k === "f") {
         e.preventDefault();
-        setShowFind((s) => !s);
+        const sel = editor?.state.selection;
+        const seed =
+          editor && sel && !sel.empty
+            ? editor.state.doc.textBetween(sel.from, sel.to, " ").trim()
+            : "";
+        if (seed) setFindSeedQuery(seed);
+        setFindReplaceExpanded(false);
+        setShowFind(true);
+        return;
+      }
+      if (!e.altKey && k === "h") {
+        e.preventDefault();
+        const sel = editor?.state.selection;
+        const seed =
+          editor && sel && !sel.empty
+            ? editor.state.doc.textBetween(sel.from, sel.to, " ").trim()
+            : "";
+        if (seed) setFindSeedQuery(seed);
+        setFindReplaceExpanded(true);
+        setShowFind(true);
         return;
       }
       if (!e.altKey && !e.shiftKey && k === "g") {
@@ -2395,45 +2427,6 @@ export function TiptapEditor({
       synonyms: [],
       body: "No offline synonyms found in WordNet for this word.",
     });
-  };
-
-  const handleFindNext = () => {
-    if (!findQuery) return;
-    const docText = editor.getText();
-    const hay = caseSensitive ? docText : docText.toLowerCase();
-    const needle = caseSensitive ? findQuery : findQuery.toLowerCase();
-    const idx = hay.indexOf(needle);
-    if (idx >= 0) {
-      let pos = 1;
-      let seen = 0;
-      editor.state.doc.descendants((node, nodePos) => {
-        if (seen > idx) return false;
-        if (node.isText && node.text) {
-          const start = seen;
-          const end = seen + node.text.length;
-          if (idx >= start && idx < end) {
-            pos = nodePos + (idx - start);
-            return false;
-          }
-          seen = end;
-        } else if (node.isBlock && nodePos > 0) {
-          seen += 1;
-        }
-        return true;
-      });
-      editor
-        .chain()
-        .focus()
-        .setTextSelection({ from: pos, to: pos + findQuery.length })
-        .run();
-    }
-  };
-
-  const handleReplaceAll = () => {
-    if (!findQuery) return;
-    const flags = caseSensitive ? "g" : "gi";
-    const escaped = findQuery.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-    onChangeMarkdown(markdown.replace(new RegExp(escaped, flags), replaceQuery));
   };
 
   const handleApplyTableStyle = (styleId: TableStylePreset) => {
@@ -4263,54 +4256,14 @@ export function TiptapEditor({
         </div>
       )}
 
-      {showFind && (
-        <div className="find-bar">
-          <input
-            className="text-input"
-            type="text"
-            value={findQuery}
-            onChange={(e) => setFindQuery(e.target.value)}
-            placeholder="Find text…"
-            onKeyDown={(e) => e.key === "Enter" && handleFindNext()}
-          />
-          <input
-            className="text-input"
-            type="text"
-            value={replaceQuery}
-            onChange={(e) => setReplaceQuery(e.target.value)}
-            placeholder="Replace with…"
-          />
-          <label className="case-check">
-            <input
-              type="checkbox"
-              checked={caseSensitive}
-              onChange={(e) => setCaseSensitive(e.target.checked)}
-            />
-            Aa
-          </label>
-          <button
-            type="button"
-            className="ribbon-pill-btn"
-            onClick={handleFindNext}
-          >
-            Find
-          </button>
-          <button
-            type="button"
-            className="ribbon-pill-btn"
-            onClick={handleReplaceAll}
-          >
-            Replace All
-          </button>
-          <button
-            type="button"
-            className="icon-btn"
-            onClick={() => setShowFind(false)}
-          >
-            <X size={14} />
-          </button>
-        </div>
-      )}
+      <FindReplaceStudio
+        editor={editor}
+        open={showFind}
+        initialReplaceExpanded={findReplaceExpanded}
+        initialQuery={findSeedQuery}
+        onClose={() => setShowFind(false)}
+        onOpenFormatFindReplace={() => setShowFindReplaceFmt(true)}
+      />
 
       {settings.showRuler && layout.viewMode === "print" && (() => {
         const paperCm = Math.max(8, Math.round((pageGeom.pageWidthPx / 96) * 2.54));
@@ -6056,9 +6009,11 @@ export function TiptapEditor({
             {hasA11yIssue ? "⚠ A11y" : "✓ A11y OK"}
           </button>
           <span className="ws-sep">|</span>
-          <span
-            className="ws-save-dot"
+          <button
+            type="button"
+            className="ws-btn ws-save-pill"
             onClick={() => {
+              onSaveFile?.();
               secretTapRef.current += 1;
               if (secretTapTimerRef.current !== null) window.clearTimeout(secretTapTimerRef.current);
               secretTapTimerRef.current = window.setTimeout(() => {
@@ -6069,10 +6024,10 @@ export function TiptapEditor({
                 window.dispatchEvent(new CustomEvent("inkwell:secret-star-flag"));
               }
             }}
-            style={{ cursor: "default" }}
+            title="Save Document Now (⌘S / Ctrl+S)"
           >
-            {saving ? "Saving…" : "Saved"}
-          </span>
+            {saving ? "Saving…" : "Save"}
+          </button>
           {secretFlagPinned && (
             <button
               type="button"
@@ -6141,10 +6096,27 @@ export function TiptapEditor({
             type="button"
             className={`ws-icon ${zenMode ? "active" : ""}`}
             onClick={onToggleZen}
-            title="Focus Mode"
+            title="Zen Writing Mode (Calm Focus)"
+            aria-label="Toggle Zen Mode"
           >
             <Maximize2 size={13} />
           </button>
+          {onToggleFullDisplay && (
+            <button
+              type="button"
+              className={`ws-icon ws-fullscreen-btn ${isFullDisplay ? "active" : ""}`}
+              onClick={onToggleFullDisplay}
+              title={
+                isFullDisplay
+                  ? "Exit Full Display (Esc)"
+                  : "Full Display — Request Browser / Device Fullscreen (F11)"
+              }
+              aria-label={isFullDisplay ? "Exit Full Display" : "Enter Full Display"}
+              aria-pressed={isFullDisplay}
+            >
+              {isFullDisplay ? <Minimize2 size={13} /> : <Scan size={13} />}
+            </button>
+          )}
           <button
             type="button"
             className={`ws-icon ${layout.multiplePages ? "active" : ""}`}
@@ -6155,19 +6127,16 @@ export function TiptapEditor({
           >
             <Columns2 size={13} />
           </button>
-          <button
-            type="button"
-            className="ws-icon"
-            onClick={() => {
-              const availW = canvasRef.current ? canvasRef.current.clientWidth - 64 : 840;
-              const fitPct = Math.max(50, Math.min(180, Math.round((availW / pageGeom.pageWidthPx) * 100)));
-              onChangeLayout({ viewMode: "print", multiplePages: false });
-              setZoom(fitPct);
-            }}
-            title="Fit Page Width to Window"
-          >
-            <Scan size={13} />
-          </button>
+          {onOpenDeviceGuide && (
+            <button
+              type="button"
+              className="ws-btn ws-guide-btn"
+              onClick={onOpenDeviceGuide}
+              title="User Guide for This Device · သင့်စက်အတွက် အသုံးပြုနည်း"
+            >
+              <HelpCircle size={12} /> Guide
+            </button>
+          )}
           <span className="ws-sep">|</span>
           <button
             type="button"

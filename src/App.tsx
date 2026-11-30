@@ -23,6 +23,8 @@ import {
   AlertTriangle,
   Languages,
   Repeat2,
+  Minimize2,
+  Scan,
 } from "lucide-react";
 import { listen } from "@tauri-apps/api/event";
 import { getCurrentWebview } from "@tauri-apps/api/webview";
@@ -105,6 +107,9 @@ const AppShowcaseScreen = lazy(() =>
 );
 const CodeMirrorEditor = lazy(() =>
   import("./components/CodeMirrorEditor").then((m) => ({ default: m.CodeMirrorEditor }))
+);
+const DeviceGuideModal = lazy(() =>
+  import("./components/DeviceGuideModal").then((m) => ({ default: m.DeviceGuideModal }))
 );
 import {
   SECRET_FLAG_PIN_KEY,
@@ -354,8 +359,114 @@ export function App() {
   const [zenTypewriter, setZenTypewriter] = useState(true);
   const [zenSpotlight, setZenSpotlight] = useState(false);
   const [zenTone, setZenTone] = useState<"cream" | "white" | "sepia" | "night">("cream");
+  const [zenWidth, setZenWidth] = useState<"narrow" | "book" | "wide">("book");
   const [zenTypingFade, setZenTypingFade] = useState(false);
   const zenFadeTimerRef = useRef<number | null>(null);
+  const [fullDisplay, setFullDisplay] = useState(false);
+  const [fullDisplayFade, setFullDisplayFade] = useState(false);
+  const fullDisplayFadeRef = useRef<number | null>(null);
+  const wasNativeFsRef = useRef(false);
+  const [showDeviceGuide, setShowDeviceGuide] = useState(false);
+
+  const getBrowserFullscreenEl = useCallback(() => {
+    if (typeof document === "undefined") return null;
+    const doc = document as Document & { webkitFullscreenElement?: Element | null };
+    return doc.fullscreenElement ?? doc.webkitFullscreenElement ?? null;
+  }, []);
+
+  const enterFullDisplay = useCallback(async () => {
+    if (isTauriRuntime()) {
+      try {
+        const { getCurrentWindow } = await import("@tauri-apps/api/window");
+        await getCurrentWindow().setFullscreen(true);
+      } catch {
+        // Fallback to immersive CSS fullscreen
+      }
+      wasNativeFsRef.current = false;
+      setFullDisplay(true);
+      setFullDisplayFade(false);
+      return;
+    }
+
+    const root = document.documentElement as HTMLElement & {
+      webkitRequestFullscreen?: () => Promise<void> | void;
+    };
+    let nativeSucceeded = false;
+    if (typeof root.requestFullscreen === "function") {
+      try {
+        await root.requestFullscreen({ navigationUI: "hide" } as FullscreenOptions);
+        nativeSucceeded = true;
+      } catch {
+        try {
+          await root.requestFullscreen();
+          nativeSucceeded = true;
+        } catch {
+          nativeSucceeded = false;
+        }
+      }
+    } else if (typeof root.webkitRequestFullscreen === "function") {
+      try {
+        await Promise.resolve(root.webkitRequestFullscreen());
+        nativeSucceeded = true;
+      } catch {
+        nativeSucceeded = false;
+      }
+    }
+
+    wasNativeFsRef.current = nativeSucceeded;
+    setFullDisplay(true);
+    setFullDisplayFade(false);
+    if (!nativeSucceeded) {
+      const isIosPhone = /\biPhone\b/i.test(navigator.userAgent || "");
+      emitCuteToast(
+        "info",
+        "Full Display Mode Active ⛶",
+        isIosPhone
+          ? "iPhone Safari restricts browser fullscreen — immersive display is active! Use Share → Add to Home Screen for edge-to-edge full screen."
+          : "Immersive Full Display active. Tap 'Exit Full Display' or press Esc anytime."
+      );
+    }
+  }, []);
+
+  const exitFullDisplay = useCallback(async () => {
+    wasNativeFsRef.current = false;
+    if (isTauriRuntime()) {
+      try {
+        const { getCurrentWindow } = await import("@tauri-apps/api/window");
+        await getCurrentWindow().setFullscreen(false);
+      } catch {
+        // ignore
+      }
+    } else if (getBrowserFullscreenEl()) {
+      const doc = document as Document & {
+        webkitExitFullscreen?: () => Promise<void> | void;
+      };
+      try {
+        if (typeof doc.exitFullscreen === "function") {
+          await doc.exitFullscreen();
+        } else if (typeof doc.webkitExitFullscreen === "function") {
+          await Promise.resolve(doc.webkitExitFullscreen());
+        }
+      } catch {
+        // ignore
+      }
+    }
+    setFullDisplay(false);
+    setFullDisplayFade(false);
+  }, [getBrowserFullscreenEl]);
+
+  const toggleFullDisplay = useCallback(async () => {
+    if (fullDisplay) {
+      await exitFullDisplay();
+    } else {
+      await enterFullDisplay();
+    }
+  }, [fullDisplay, enterFullDisplay, exitFullDisplay]);
+
+  const toggleFullDisplayRef = useRef<() => void>(() => undefined);
+  toggleFullDisplayRef.current = () => {
+    void toggleFullDisplay();
+  };
 
   const cleanUi = Boolean(settings.preferences?.cleanUi);
   const toggleCleanUi = useCallback(() => {
@@ -397,12 +508,13 @@ export function App() {
     document.documentElement.dataset.zenTypewriter = zenMode && zenTypewriter ? "on" : "off";
     document.documentElement.dataset.zenSpotlight = zenMode && zenSpotlight ? "on" : "off";
     document.documentElement.dataset.zenTone = zenMode ? zenTone : "";
+    document.documentElement.dataset.zenWidth = zenMode ? zenWidth : "";
     if (!zenMode) {
       setZenTypingFade(false);
       return;
     }
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
+      if (e.key === "Escape" && !e.defaultPrevented) {
         setZenMode(false);
         return;
       }
@@ -420,7 +532,72 @@ export function App() {
       window.removeEventListener("mousemove", onMove);
       if (zenFadeTimerRef.current !== null) window.clearTimeout(zenFadeTimerRef.current);
     };
-  }, [zenMode, zenTypewriter, zenSpotlight, zenTone]);
+  }, [zenMode, zenTypewriter, zenSpotlight, zenTone, zenWidth]);
+
+  // Sync True Full Display (Browser / OS Fullscreen API + immersive fallback + graceful auto-fade exit pill)
+  useEffect(() => {
+    document.documentElement.dataset.fullDisplay = fullDisplay ? "on" : "off";
+  }, [fullDisplay]);
+
+  useEffect(() => {
+    const onFsChange = () => {
+      const fsEl = getBrowserFullscreenEl();
+      if (fsEl) {
+        wasNativeFsRef.current = true;
+        setFullDisplay(true);
+      } else if (wasNativeFsRef.current) {
+        wasNativeFsRef.current = false;
+        setFullDisplay(false);
+      }
+    };
+    const onFsShortcut = (e: KeyboardEvent) => {
+      if (e.key === "F11") {
+        e.preventDefault();
+        toggleFullDisplayRef.current();
+        return;
+      }
+      if ((e.metaKey || e.ctrlKey) && e.shiftKey && !e.altKey && e.key.toLowerCase() === "f") {
+        e.preventDefault();
+        toggleFullDisplayRef.current();
+      }
+    };
+    document.addEventListener("fullscreenchange", onFsChange);
+    document.addEventListener("webkitfullscreenchange", onFsChange as EventListener);
+    window.addEventListener("keydown", onFsShortcut);
+    return () => {
+      document.removeEventListener("fullscreenchange", onFsChange);
+      document.removeEventListener("webkitfullscreenchange", onFsChange as EventListener);
+      window.removeEventListener("keydown", onFsShortcut);
+    };
+  }, [getBrowserFullscreenEl]);
+
+  useEffect(() => {
+    if (!fullDisplay) {
+      setFullDisplayFade(false);
+      return;
+    }
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && !e.defaultPrevented && !zenMode && !showDeviceGuide) {
+        void exitFullDisplay();
+        return;
+      }
+      if (!e.metaKey && !e.ctrlKey && !e.altKey && e.key.length === 1) {
+        setFullDisplayFade(true);
+        if (fullDisplayFadeRef.current !== null) window.clearTimeout(fullDisplayFadeRef.current);
+        fullDisplayFadeRef.current = window.setTimeout(() => setFullDisplayFade(false), 2600);
+      }
+    };
+    const onReveal = () => setFullDisplayFade(false);
+    window.addEventListener("keydown", onKey);
+    window.addEventListener("mousemove", onReveal, { passive: true });
+    window.addEventListener("touchstart", onReveal, { passive: true });
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      window.removeEventListener("mousemove", onReveal);
+      window.removeEventListener("touchstart", onReveal);
+      if (fullDisplayFadeRef.current !== null) window.clearTimeout(fullDisplayFadeRef.current);
+    };
+  }, [fullDisplay, zenMode, showDeviceGuide, exitFullDisplay]);
   const [showExport, setShowExport] = useState(false);
   const [showSaveAs, setShowSaveAs] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
@@ -451,6 +628,8 @@ export function App() {
       playNekoSound("surprise");
     };
     const onOpenShowcaseEvt = () => setShowShowcase(true);
+    const onOpenDeviceGuideEvt = () => setShowDeviceGuide(true);
+    const onToggleFullDisplayEvt = () => toggleFullDisplayRef.current();
     const onOpenDmgUpdateEvt = () => setUpdateSupportModal({ open: true, tab: "update" });
     const onOpenSupportDonateEvt = () => setUpdateSupportModal({ open: true, tab: "donate" });
     const onToggleDictateEvt = () => {
@@ -478,6 +657,8 @@ export function App() {
     };
     window.addEventListener("inkwell:secret-star-flag", onRevealFlag);
     window.addEventListener("inkwell:open-showcase", onOpenShowcaseEvt);
+    window.addEventListener("inkwell:open-device-guide", onOpenDeviceGuideEvt);
+    window.addEventListener("inkwell:toggle-full-display", onToggleFullDisplayEvt);
     window.addEventListener("inkwell:open-dmg-update", onOpenDmgUpdateEvt);
     window.addEventListener("inkwell:open-support-donate", onOpenSupportDonateEvt);
     window.addEventListener("inkwell:toggle-dictate", onToggleDictateEvt);
@@ -509,6 +690,8 @@ export function App() {
     return () => {
       window.removeEventListener("inkwell:secret-star-flag", onRevealFlag);
       window.removeEventListener("inkwell:open-showcase", onOpenShowcaseEvt);
+      window.removeEventListener("inkwell:open-device-guide", onOpenDeviceGuideEvt);
+      window.removeEventListener("inkwell:toggle-full-display", onToggleFullDisplayEvt);
       window.removeEventListener("inkwell:open-dmg-update", onOpenDmgUpdateEvt);
       window.removeEventListener("inkwell:open-support-donate", onOpenSupportDonateEvt);
       window.removeEventListener("inkwell:toggle-dictate", onToggleDictateEvt);
@@ -2141,6 +2324,31 @@ export function App() {
             />
           </OptionalPanelBoundary>
         )}
+        {showDeviceGuide && (
+          <OptionalPanelBoundary name="Device User Guide">
+            <DeviceGuideModal
+              open={showDeviceGuide}
+              metrics={displayMetrics}
+              onClose={() => setShowDeviceGuide(false)}
+              onTryFindReplace={() => {
+                setShowStartScreen(false);
+                setEditorMode("rich");
+                window.setTimeout(() => {
+                  window.dispatchEvent(new CustomEvent("inkwell:edit", { detail: "findOpen" }));
+                }, 80);
+              }}
+              onTryZenMode={() => {
+                setShowStartScreen(false);
+                setZenMode(true);
+              }}
+              onTryFullDisplay={() => {
+                setShowStartScreen(false);
+                void enterFullDisplay();
+              }}
+              onOpenSettings={handleOpenSettings}
+            />
+          </OptionalPanelBoundary>
+        )}
         {showSecretFlag && (
           <SecretStarFlagSurprise
             pinned={secretFlagPinned}
@@ -2254,17 +2462,42 @@ export function App() {
           className={`nf-zen-hud ${zenTypingFade ? "is-faded" : ""}`}
           role="toolbar"
           aria-label="Zen Writing Sanctuary Controls"
+          onClick={() => setZenTypingFade(false)}
         >
           <span className="nf-zen-title" title={activeDoc.title}>
             🧘 {activeDoc.title || "Untitled"}
           </span>
-          <span className="nf-zen-stat">{activeWords.toLocaleString()}w</span>
+          <span className="nf-zen-stat" title="Word count & estimated reading time">
+            {activeWords.toLocaleString()}w · ~{Math.max(1, Math.round(activeWords / 200))}m
+          </span>
+          <span className="nf-zen-sep" />
+          <div className="nf-zen-seg" role="group" aria-label="Zen Reading Width">
+            {(
+              [
+                ["narrow", "Narrow"],
+                ["book", "Book"],
+                ["wide", "Wide"],
+              ] as const
+            ).map(([wId, wLabel]) => (
+              <button
+                key={wId}
+                type="button"
+                className={`nf-zen-seg-btn ${zenWidth === wId ? "active" : ""}`}
+                onClick={() => setZenWidth(wId)}
+                title={`${wLabel} reading column`}
+                aria-pressed={zenWidth === wId}
+              >
+                {wLabel}
+              </button>
+            ))}
+          </div>
           <span className="nf-zen-sep" />
           <button
             type="button"
             className={`nf-zen-btn ${zenTypewriter ? "active" : ""}`}
             onClick={() => setZenTypewriter((v) => !v)}
             title="Keep typing line vertically centered (Typewriter Mode)"
+            aria-pressed={zenTypewriter}
           >
             Typewriter
           </button>
@@ -2273,6 +2506,7 @@ export function App() {
             className={`nf-zen-btn ${zenSpotlight ? "active" : ""}`}
             onClick={() => setZenSpotlight((v) => !v)}
             title="Dim surrounding paragraphs so active text stands out"
+            aria-pressed={zenSpotlight}
           >
             Focus
           </button>
@@ -2293,6 +2527,7 @@ export function App() {
                 onClick={() => setZenTone(id)}
                 title={lbl}
                 aria-label={lbl}
+                aria-pressed={zenTone === id}
               />
             ))}
           </div>
@@ -2306,11 +2541,45 @@ export function App() {
           </button>
           <button
             type="button"
+            className={`nf-zen-btn ${fullDisplay ? "active" : ""}`}
+            onClick={() => void toggleFullDisplay()}
+            title={fullDisplay ? "Exit Full Display (Esc)" : "Enter Full Display (F11)"}
+            aria-pressed={fullDisplay}
+          >
+            {fullDisplay ? <Minimize2 size={12} /> : <Scan size={12} />}{" "}
+            {fullDisplay ? "Exit Full" : "Full"}
+          </button>
+          <button
+            type="button"
             className="nf-zen-exit-btn"
-            onClick={() => setZenMode(false)}
+            onClick={() => {
+              setZenMode(false);
+              if (fullDisplay) void exitFullDisplay();
+            }}
             title="Exit Zen Mode (Esc)"
           >
             ✕ Exit Zen
+          </button>
+        </div>
+      )}
+
+      {fullDisplay && !zenMode && (
+        <div
+          className={`nf-fulldisplay-exit-pill ${fullDisplayFade ? "is-faded" : ""}`}
+          role="region"
+          aria-label="Full Display Controls"
+        >
+          <span className="nf-fd-dot" aria-hidden="true" />
+          <span className="nf-fd-label">Full Display</span>
+          <button
+            type="button"
+            className="nf-fd-exit-btn"
+            onClick={() => void exitFullDisplay()}
+            title="Exit Full Display (Esc)"
+          >
+            <Minimize2 size={13} />
+            <span>Exit Full Display · ထွက်မည်</span>
+            <kbd>Esc</kbd>
           </button>
         </div>
       )}
@@ -2365,6 +2634,7 @@ export function App() {
               (settings.preferences?.displayLayoutMode || "auto") as DisplayLayoutModePref
             }
             screenProfile={displayMetrics.profile}
+            isFullDisplay={fullDisplay}
             onNewChapter={() => handleAddDoc("chapter")}
             onOpenNewDocHub={() => setShowNewDocModal(true)}
             onNewNote={() => handleAddDoc("note")}
@@ -2374,6 +2644,7 @@ export function App() {
             onOpenExport={() => setShowExport(true)}
             onToggleSidebar={handleToggleSidebar}
             onToggleZen={handleToggleZen}
+            onToggleFullDisplay={() => void toggleFullDisplay()}
             onToggleMode={() =>
               setEditorMode((m) => (m === "rich" ? "markdown" : "rich"))
             }
@@ -2445,6 +2716,7 @@ export function App() {
             onOpenPanel={handleOpenPanel}
             onOpenSettings={handleOpenSettings}
             onOpenTutorial={() => setShowTutorial(true)}
+            onOpenDeviceGuide={() => setShowDeviceGuide(true)}
             onOpenShortcuts={() => setShowShortcuts(true)}
             onOpenAbout={() => setShowAbout(true)}
             onOpenShowcase={() => setShowShowcase(true)}
@@ -2889,6 +3161,9 @@ export function App() {
               onChangeComments={handleChangeActiveComments}
               onToggleSidebar={handleToggleSidebar}
               onToggleZen={handleToggleZen}
+              isFullDisplay={fullDisplay}
+              onToggleFullDisplay={() => void toggleFullDisplay()}
+              onOpenDeviceGuide={() => setShowDeviceGuide(true)}
               onOpenSettings={handleOpenSettings}
               onOpenPanel={handleOpenPanel}
               onSelectionContextChange={(next) =>
@@ -3526,6 +3801,24 @@ export function App() {
 
       {showShortcuts && (
         <ShortcutsStudioModal onClose={() => setShowShortcuts(false)} />
+      )}
+      {showDeviceGuide && (
+        <OptionalPanelBoundary name="Device User Guide">
+          <DeviceGuideModal
+            open={showDeviceGuide}
+            metrics={displayMetrics}
+            onClose={() => setShowDeviceGuide(false)}
+            onTryFindReplace={() => {
+              setEditorMode("rich");
+              window.setTimeout(() => {
+                window.dispatchEvent(new CustomEvent("inkwell:edit", { detail: "findOpen" }));
+              }, 60);
+            }}
+            onTryZenMode={() => setZenMode(true)}
+            onTryFullDisplay={() => void enterFullDisplay()}
+            onOpenSettings={handleOpenSettings}
+          />
+        </OptionalPanelBoundary>
       )}
       {inputCtxMenu && (
         <div

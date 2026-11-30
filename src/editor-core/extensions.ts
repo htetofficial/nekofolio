@@ -19,6 +19,7 @@ export interface LivePageBreakMeta {
 
 export const livePaginationKey = new PluginKey<DecorationSet>("livePagination");
 export const styleHighlightKey = new PluginKey<DecorationSet>("styleHighlight");
+export const findHighlightKey = new PluginKey<DecorationSet>("findHighlight");
 export const readingFocusKey = new PluginKey("readingFocus");
 export const inlineGrammarKey = new PluginKey<DecorationSet>("inlineGrammar");
 
@@ -231,6 +232,54 @@ function createLastPageSpacerDom(heightPx: number): HTMLElement {
   el.style.height = `${Math.max(0, Math.round(heightPx))}px`;
   return el;
 }
+
+export interface FindHighlightMeta {
+  matches: Array<{ from: number; to: number }>;
+  activeIndex: number;
+}
+
+export const FindHighlightExtension = Extension.create({
+  name: "findHighlight",
+  addProseMirrorPlugins() {
+    return [
+      new Plugin({
+        key: findHighlightKey,
+        state: {
+          init: () => DecorationSet.empty,
+          apply(tr, prev) {
+            const meta = tr.getMeta(findHighlightKey) as FindHighlightMeta | null | undefined;
+            if (meta !== undefined) {
+              if (!meta || meta.matches.length === 0) return DecorationSet.empty;
+              const docSize = tr.doc.content.size;
+              const decos: Decoration[] = [];
+              // Cap decorations at 600 so 500-page books stay 60fps even on "e" searches
+              const limit = Math.min(meta.matches.length, 600);
+              for (let i = 0; i < limit; i++) {
+                const m = meta.matches[i];
+                const a = Math.max(0, Math.min(docSize, m.from));
+                const b = Math.max(a, Math.min(docSize, m.to));
+                if (b > a) {
+                  decos.push(
+                    Decoration.inline(a, b, {
+                      class: i === meta.activeIndex ? "pm-find-match pm-find-match-active" : "pm-find-match",
+                    })
+                  );
+                }
+              }
+              return DecorationSet.create(tr.doc, decos);
+            }
+            return tr.docChanged ? prev.map(tr.mapping, tr.doc) : prev;
+          },
+        },
+        props: {
+          decorations(state) {
+            return findHighlightKey.getState(state);
+          },
+        },
+      }),
+    ];
+  },
+});
 
 export const StyleHighlightExtension = Extension.create({
   name: "styleHighlight",

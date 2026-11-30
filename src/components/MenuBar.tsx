@@ -18,6 +18,9 @@ import {
   PanelLeft,
   Code2,
   Maximize2,
+  Minimize2,
+  Scan,
+  Compass,
   Sparkles,
   ShieldCheck,
   BookMarked,
@@ -62,6 +65,7 @@ interface MenuBarProps {
   inlineGrammarOn?: boolean;
   displayLayoutMode?: DisplayLayoutModePref;
   screenProfile?: DisplayScreenProfile;
+  isFullDisplay?: boolean;
   onNewChapter: () => void;
   onOpenNewDocHub?: () => void;
   onNewNote: () => void;
@@ -71,6 +75,7 @@ interface MenuBarProps {
   onOpenExport: () => void;
   onToggleSidebar: () => void;
   onToggleZen: () => void;
+  onToggleFullDisplay?: () => void;
   onToggleMode: () => void;
   onToggleFloatingDock?: () => void;
   onToggleTextBoundaries?: () => void;
@@ -83,6 +88,7 @@ interface MenuBarProps {
   onOpenPanel: (tab: "format" | "ai" | "paraphrase" | "grammar" | "dictionary" | "citations" | "collab" | "tools") => void;
   onOpenSettings: () => void;
   onOpenTutorial?: () => void;
+  onOpenDeviceGuide?: () => void;
   onOpenShortcuts: () => void;
   onOpenAbout: () => void;
   onOpenShowcase?: () => void;
@@ -104,6 +110,7 @@ export function MenuBar({
   inlineGrammarOn = true,
   displayLayoutMode = "auto",
   screenProfile,
+  isFullDisplay = false,
   onNewChapter,
   onOpenNewDocHub,
   onNewNote,
@@ -113,6 +120,7 @@ export function MenuBar({
   onOpenExport,
   onToggleSidebar,
   onToggleZen,
+  onToggleFullDisplay,
   onToggleMode,
   onToggleFloatingDock,
   onToggleTextBoundaries,
@@ -125,6 +133,7 @@ export function MenuBar({
   onOpenPanel,
   onOpenSettings,
   onOpenTutorial,
+  onOpenDeviceGuide,
   onOpenShortcuts,
   onOpenAbout,
   onOpenShowcase,
@@ -500,6 +509,15 @@ export function MenuBar({
             <button type="button" role="menuitem" onClick={() => run(onToggleZen)}>
               <span className="m-left"><Maximize2 size={14} /> Toggle Zen Focus Mode</span>
             </button>
+            {onToggleFullDisplay && (
+              <button type="button" role="menuitem" onClick={() => run(onToggleFullDisplay)}>
+                <span className="m-left">
+                  {isFullDisplay ? <Minimize2 size={14} /> : <Scan size={14} />}{" "}
+                  {isFullDisplay ? "Exit Full Display · မျက်နှာပြင်အပြည့်မှ ထွက်မည်" : "Full Display · မျက်နှာပြင်အပြည့်"}
+                </span>
+                {kbd("⇧⌘F")}
+              </button>
+            )}
             {onToggleTextBoundaries && (
               <button type="button" role="menuitem" onClick={() => run(onToggleTextBoundaries)}>
                 <span className="m-left">
@@ -647,6 +665,13 @@ export function MenuBar({
       case "help":
         return (
           <>
+            {onOpenDeviceGuide && (
+              <button type="button" role="menuitem" onClick={() => run(onOpenDeviceGuide)}>
+                <span className="m-left">
+                  <Compass size={14} /> User Guide for This Device · သင့်စက်အတွက် လမ်းညွှန်
+                </span>
+              </button>
+            )}
             {onOpenTutorial && (
               <button type="button" role="menuitem" onClick={() => run(onOpenTutorial)}>
                 <span className="m-left"><HelpCircle size={14} /> {s.welcomeTutorial}</span>
@@ -755,6 +780,16 @@ export function MenuBar({
                 <button type="button" onClick={() => run(onToggleZen)}>
                   🧘 Zen
                 </button>
+                {onToggleFullDisplay && (
+                  <button type="button" onClick={() => run(onToggleFullDisplay)}>
+                    {isFullDisplay ? "↙ Exit Full" : "⛶ Full Display"}
+                  </button>
+                )}
+                {onOpenDeviceGuide && (
+                  <button type="button" onClick={() => run(onOpenDeviceGuide)}>
+                    🧭 This Device
+                  </button>
+                )}
                 {onToggleCleanUi && (
                   <button type="button" onClick={() => run(onToggleCleanUi)}>
                     ✨ {cleanUi ? "Clean ✓" : "Clean UI"}

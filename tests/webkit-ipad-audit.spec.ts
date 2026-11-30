@@ -612,9 +612,14 @@ test.describe("NekoFolio Safari & iPad 7th Gen Production Audit", () => {
     const pageErrors: string[] = [];
     page.on("pageerror", (e) => pageErrors.push(e.message));
 
-    // Prevent background 184-file offline manifest sync during this pure UI/layout test
-    await page.route("**/offline-manifest.json*", (route) => route.abort());
-    await page.route("**/sw.js*", (route) => route.abort());
+    // Prevent background 185-file offline manifest sync during this pure UI/layout test
+    // (Use fulfill 404 rather than abort to keep WebKit NetworkProcess teardown instant)
+    await page.route("**/offline-manifest.json*", (route) =>
+      route.fulfill({ status: 404, contentType: "application/json", body: "{}" })
+    );
+    await page.route("**/sw.js*", (route) =>
+      route.fulfill({ status: 404, contentType: "application/javascript", body: "" })
+    );
 
     // Start in iPad 7th Gen Landscape (1080x810) — exact orientation from real user report!
     await page.setViewportSize({ width: 1080, height: 810 });
@@ -730,5 +735,191 @@ test.describe("NekoFolio Safari & iPad 7th Gen Production Audit", () => {
     expect(proCheck.orientation).toBe("landscape");
 
     expect(pageErrors).toEqual([]);
+    await page.unrouteAll({ behavior: "ignoreErrors" });
+    await page.goto("about:blank");
+  });
+
+  test("11. Supercharged Find & Replace Studio, Rich Web Status Bar, Calm Zen Mode, Full Display Exit Pill & Device-Aware Guide", async ({
+    page,
+  }, testInfo) => {
+    const pageErrors: string[] = [];
+    page.on("pageerror", (e) => pageErrors.push(e.message));
+
+    // Return instant 404 for heavy manifest/SW during this focused UI & interaction test
+    await page.route("**/offline-manifest.json*", (route) =>
+      route.fulfill({ status: 404, contentType: "application/json", body: "{}" })
+    );
+    await page.route("**/sw.js*", (route) =>
+      route.fulfill({ status: 404, contentType: "application/javascript", body: "" })
+    );
+
+    const isIpad = testInfo.project.name === "webkit-ipad-gen7";
+    const shotDir = process.env.CAPTURE_AUDIT_SHOTS_DIR || "";
+    const tag = isIpad ? "ipad" : "desktop";
+
+    if (isIpad) {
+      await page.setViewportSize({ width: 1080, height: 810 });
+    } else {
+      await page.setViewportSize({ width: 1366, height: 840 });
+    }
+
+    await page.goto("/", { waitUntil: "domcontentloaded" });
+    const editor = await openCoreEditorFromPortal(page);
+
+    // Seed bilingual English + Myanmar text with repeated words
+    await editor.click();
+    await page.keyboard.press("Meta+a");
+    await page.keyboard.type(
+      "NekoFolio studio writing. Studio craft helps Myanmar မြန်မာ authors write clean studio drafts."
+    );
+    await page.waitForTimeout(200);
+
+    // 1. Verify Rich Single-Row Web Status Bar (matches macOS screenshot tools on Web!)
+    const statusBar = page.locator(".word-statusbar");
+    await expect(statusBar).toBeVisible();
+    const statusBox = await statusBar.boundingBox();
+    expect(statusBox).not.toBeNull();
+    if (statusBox) {
+      // Must remain ONE crisp single-row bar (never wrapping onto 2 rows under Floating Dock!)
+      expect(statusBox.height).toBeLessThanOrEqual(42);
+    }
+    await expect(statusBar.locator(".ws-page-pill")).toBeVisible();
+    await expect(statusBar.locator(".ws-lint-pill")).toBeVisible();
+    await expect(statusBar.locator(".cute-buddy-pill")).toBeVisible();
+    await expect(statusBar.locator(".ws-save-pill")).toBeVisible();
+    await expect(statusBar.locator(".ws-fullscreen-btn")).toBeVisible();
+    await expect(statusBar.locator(".ws-guide-btn")).toBeVisible();
+
+    // 2. Supercharged Find & Replace Studio (live inline highlights + Regex + Atomic Replace All + Undo)
+    await page.keyboard.press("Meta+f");
+    const findStudio = page.locator(".nf-find-studio");
+    await expect(findStudio).toBeVisible({ timeout: 5000 });
+
+    const findInput = findStudio.locator('input[aria-label="Find query"]');
+    await findInput.fill("studio");
+    await page.waitForTimeout(200);
+
+    // Inline ProseMirror match highlights rendered live in the document!
+    const matchCount = await page.locator(".pm-find-match").count();
+    expect(matchCount).toBeGreaterThanOrEqual(3);
+    await expect(page.locator(".pm-find-match-active")).toHaveCount(1);
+    await expect(findStudio.locator(".nf-fs-count")).toContainText("1 / 3");
+
+    // Expand Replace row & open Match List preview
+    await findStudio.locator('button[aria-label="Toggle Replace row"]').click();
+    await findStudio.locator('button[aria-label="Toggle match list"]').click();
+    await expect(findStudio.locator(".nf-fs-results")).toBeVisible();
+    await expect(findStudio.locator(".nf-fs-res-item")).toHaveCount(3);
+
+    if (shotDir) {
+      await page.screenshot({ path: `${shotDir}/01-find-studio-${tag}.png` });
+    }
+
+    // Preserve Case + Replace All in ONE atomic undoable ProseMirror transaction
+    await findStudio.locator('button:has-text("AB→ab")').click();
+    await findStudio.locator('input[aria-label="Replace with"]').fill("atelier");
+    await findStudio.locator('button:has-text("All (3)")').click();
+    await page.waitForTimeout(200);
+
+    await expect(editor).toContainText("NekoFolio atelier writing. Atelier craft helps");
+    await expect(editor).toContainText("clean atelier drafts.");
+
+    // Single-step Undo restores all 3 occurrences cleanly!
+    await findStudio.locator('button[aria-label="Undo replace"]').click();
+    await page.waitForTimeout(200);
+    await expect(editor).toContainText("NekoFolio studio writing. Studio craft helps");
+
+    // Close Find Studio cleanly
+    await findStudio.locator('button[aria-label="Close Find and Replace"]').click();
+    await expect(findStudio).toBeHidden();
+
+    // 3. Calm, Uncluttered Zen Mode (verifies ribbon, ruler, statusbar, tabs ALL hide cleanly!)
+    await statusBar.locator('button[aria-label="Toggle Zen Mode"]').click();
+    await page.waitForTimeout(250);
+
+    const zenState = await page.evaluate(() => {
+      const hidden = (sel: string) => {
+        const el = document.querySelector<HTMLElement>(sel);
+        return !el || getComputedStyle(el).display === "none";
+      };
+      return {
+        zenAttr: document.documentElement.dataset.zenMode,
+        zenWidth: document.documentElement.dataset.zenWidth,
+        ribbonHidden: hidden(".ribbon-wrap"),
+        rulerHidden: hidden(".page-ruler"),
+        statusHidden: hidden(".word-statusbar"),
+        tabsHidden: hidden(".doc-tabs-bar"),
+        topbarHidden: hidden(".topbar"),
+      };
+    });
+
+    expect(zenState.zenAttr).toBe("on");
+    expect(zenState.zenWidth).toBe("book");
+    expect(zenState.ribbonHidden).toBe(true);
+    expect(zenState.rulerHidden).toBe(true);
+    expect(zenState.statusHidden).toBe(true);
+    expect(zenState.tabsHidden).toBe(true);
+    expect(zenState.topbarHidden).toBe(true);
+
+    const zenHud = page.locator(".nf-zen-hud");
+    await expect(zenHud).toBeVisible();
+    await zenHud.locator('button:has-text("Narrow")').click();
+    await expect.poll(() => page.evaluate(() => document.documentElement.dataset.zenWidth)).toBe("narrow");
+    await zenHud.locator('button[aria-label="Book Sepia"]').click();
+    await expect.poll(() => page.evaluate(() => document.documentElement.dataset.zenTone)).toBe("sepia");
+
+    if (shotDir) {
+      await page.screenshot({ path: `${shotDir}/02-zen-mode-${tag}.png` });
+    }
+
+    // Exit Zen Mode
+    await zenHud.locator(".nf-zen-exit-btn").click();
+    await expect(zenHud).toBeHidden();
+    await expect(statusBar).toBeVisible();
+
+    // 4. True Full Display + Gorgeous Floating Exit Pill
+    await statusBar.locator(".ws-fullscreen-btn").click();
+    await page.waitForTimeout(250);
+
+    await expect
+      .poll(() => page.evaluate(() => document.documentElement.dataset.fullDisplay))
+      .toBe("on");
+    const exitPill = page.locator(".nf-fulldisplay-exit-pill");
+    await expect(exitPill).toBeVisible();
+    await expect(exitPill).toContainText("Exit Full Display");
+
+    if (shotDir) {
+      await page.screenshot({ path: `${shotDir}/03-full-display-${tag}.png` });
+    }
+
+    await exitPill.locator(".nf-fd-exit-btn").click();
+    await expect(exitPill).toBeHidden();
+    await expect
+      .poll(() => page.evaluate(() => document.documentElement.dataset.fullDisplay))
+      .toBe("off");
+
+    // 5. Device-Aware User Guide Modal (detects iPad vs Mac Web + bilingual switcher + preview tabs)
+    await statusBar.locator(".ws-guide-btn").click();
+    const guideDialog = page.locator("dialog.nf-device-guide-dialog");
+    await expect(guideDialog).toBeVisible({ timeout: 8000 });
+    await expect(guideDialog.locator(".nf-dg-detect-banner")).toContainText(
+      isIpad ? /Apple iPad/i : /Mac/i
+    );
+
+    if (shotDir) {
+      await page.screenshot({ path: `${shotDir}/04-device-guide-${tag}.png` });
+    }
+
+    // Switch preview tab to Windows and language to Myanmar, then back
+    await guideDialog.locator('button[role="tab"]:has-text("Windows")').click();
+    await expect(guideDialog).toContainText(/Windows/i);
+    await guideDialog.locator('.nf-dg-lang-seg button:has-text("မြန်မာ")').click();
+    await expect(guideDialog).toContainText("လမ်းညွှန်");
+    await guideDialog.locator("button.nf-dg-close-btn").click();
+    await expect(guideDialog).toBeHidden();
+
+    expect(pageErrors).toEqual([]);
+    await page.unrouteAll({ behavior: "ignoreErrors" });
+    await page.goto("about:blank");
   });
 });

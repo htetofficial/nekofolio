@@ -35,6 +35,7 @@ import {
   ClipboardPaste,
   Globe,
   HelpCircle,
+  Compass,
   Languages,
   FileEdit,
   Download,
@@ -829,6 +830,20 @@ export const StartScreen = memo(function StartScreen({
           </button>
           <button type="button" className="rail-item" onClick={() => setShowTutorial(true)}>
             <HelpCircle size={15} /> {s.welcomeTutorial}
+          </button>
+          <button
+            type="button"
+            className="rail-item"
+            onClick={() => {
+              setMobileRailOpen(false);
+              window.dispatchEvent(new CustomEvent("inkwell:open-device-guide"));
+            }}
+            title="Auto-detected User Guide tailored for your current device"
+          >
+            <Compass size={15} />{" "}
+            {uiLanguage === "my"
+              ? "သင့်စက်အတွက် လမ်းညွှန်"
+              : "User Guide for This Device"}
           </button>
         </nav>
 
