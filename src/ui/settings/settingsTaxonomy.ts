@@ -38,8 +38,8 @@ export const MAIN_SETTINGS_CATEGORIES: MainCategoryDef[] = [
   },
   {
     id: "appearance",
-    titleEn: "Appearance & Personalization",
-    titleMy: "အသွင်အပြင်နှင့် Theme များ",
+    titleEn: "Appearance & Themes",
+    titleMy: "အသွင်အပြင်နှင့် Theme",
     subtitleEn: "Theme preview cards, workspace profiles, colors, Neko companion & motion",
     subtitleMy: "Theme နမူနာကတ်များ၊ Workspace Profiles၊ အရောင်နှင့် Neko ကြောင်လေး",
     iconBg: "#D65F99",
@@ -56,7 +56,7 @@ export const MAIN_SETTINGS_CATEGORIES: MainCategoryDef[] = [
   },
   {
     id: "language_ai",
-    titleEn: "Language, Dictionary & AI",
+    titleEn: "Language, Dict & AI",
     titleMy: "ဘာသာစကား၊ အဘိဓာန်နှင့် AI",
     subtitleEn: "Myanmar NLP, custom dictionary, grammar, speech dictation & local AI",
     subtitleMy: "မြန်မာစာလုံးပေါင်းစစ်၊ အဘိဓာန် ၅ မျိုး၊ အသံဖြင့်စာရိုက်နှင့် Local AI",
@@ -65,7 +65,7 @@ export const MAIN_SETTINGS_CATEGORIES: MainCategoryDef[] = [
   },
   {
     id: "documents",
-    titleEn: "Documents & Publishing",
+    titleEn: "Documents & Export",
     titleMy: "စာတမ်းနှင့် စာအုပ်ထုတ်ဝေရေး",
     subtitleEn: "Files, page layout, DOCX, PDF, EPUB, citations & templates",
     subtitleMy: "ဖိုင်ပုံစံ၊ စာမျက်နှာအရွယ်အစား၊ DOCX/PDF/EPUB၊ ကိုးကားချက်နှင့် Templates",
@@ -74,10 +74,10 @@ export const MAIN_SETTINGS_CATEGORIES: MainCategoryDef[] = [
   },
   {
     id: "offline_storage",
-    titleEn: "Offline, Storage & Backup",
+    titleEn: "Offline & Backup",
     titleMy: "Offline၊ သိုလှောင်မှုနှင့် Backup",
-    subtitleEn: "Offline studio resources, automatic setup, autosave, backup & privacy",
-    subtitleMy: "Offline ဖိုင်များ၊ အလိုအလျောက်သိမ်းဆည်းမှု၊ Backup နှင့် လုံခြုံရေး",
+    subtitleEn: "Smart delta offline cache, automatic setup, autosave, backup & privacy",
+    subtitleMy: "Smart Offline စနစ်၊ အလိုအလျောက်သိမ်းဆည်းမှု၊ Backup နှင့် လုံခြုံရေး",
     iconBg: "#0D9488",
     subcategoryIds: ["storage", "privacy"],
   },
@@ -92,7 +92,7 @@ export const MAIN_SETTINGS_CATEGORIES: MainCategoryDef[] = [
   },
   {
     id: "shortcuts",
-    titleEn: "Keyboard Shortcuts",
+    titleEn: "Shortcuts & Gestures",
     titleMy: "ဖြတ်လမ်းခလုတ်များ",
     subtitleEn: "Keyboard, trackpad gestures, custom shortcuts & macros",
     subtitleMy: "ကီးဘုတ်နှင့် Trackpad ဖြတ်လမ်းခလုတ်များ",
@@ -102,7 +102,7 @@ export const MAIN_SETTINGS_CATEGORIES: MainCategoryDef[] = [
   {
     id: "advanced",
     titleEn: "Advanced",
-    titleMy: "အဆင့်မြင့်",
+    titleMy: "အဆင့်မြင့် နှင့် Reset",
     subtitleEn: "Performance, 500-page benchmarks, Safe Mode, developer tools & reset",
     subtitleMy: "စွမ်းဆောင်ရည်၊ Safe Mode၊ Developer Tools နှင့် Reset & Recovery",
     iconBg: "#475569",
@@ -111,9 +111,9 @@ export const MAIN_SETTINGS_CATEGORIES: MainCategoryDef[] = [
   {
     id: "about_support",
     titleEn: "About & Support",
-    titleMy: "အကြောင်းအရာနှင့် ပံ့ပိုးမှု",
-    subtitleEn: "Version, credits, inclusive identity, .dmg updates & community support",
-    subtitleMy: "ဗားရှင်း၊ ဖန်တီးသူ၊ .dmg အသစ်စစ်ဆေးမှုနှင့် အလှူငွေပံ့ပိုးမှု",
+    titleMy: "အကြောင်းအရာနှင့် အလှူခံ",
+    subtitleEn: "Version, credits, inclusive identity, .dmg updates, donations & share",
+    subtitleMy: "ဗားရှင်း၊ ဖန်တီးသူ၊ .dmg အသစ်စစ်ဆေးမှု၊ အလှူငွေပံ့ပိုးမှုနှင့် မျှဝေရန်",
     iconBg: "#D94C62",
     subcategoryIds: ["about", "updates"],
   },

@@ -1,25 +1,33 @@
 /* Dedicated Offline, Storage & Backup Settings Panel
  * Follows Apple System Settings + Windows 11 Fluent progressive disclosure:
- * Casual users see a calm "Offline studio ready" summary + Automatic Setup + Maintenance buttons;
- * Power users can expand "Advanced resource management" via native <details>.
+ * - Calm "Offline studio ready" status hero + Live Smart Delta & Resumable sync visibility
+ * - 1-click Update Ready reload when a newer web build's tiny delta finished caching
+ * - Automatic Smart Setup (Download once · Delta-only updates · Resumable · Editor-first)
+ * - Maintenance & Recovery (Check Smart Delta Update / Back up all documents / Restore backup)
+ * - Collapsible <details> Advanced Resource Management
  */
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   CheckCircle2,
   Download,
   HardDrive,
   RefreshCw,
   ShieldCheck,
+  Sparkles,
   Trash2,
   Upload,
   Wrench,
 } from "lucide-react";
 import { isTauriRuntime } from "../../services/bridge";
 import {
-  downloadAndCacheOfflineBundle,
+  applyPendingAppUpdate,
   formatBytes,
+  getLatestOfflineProgress,
   getStoredOfflineReady,
   purgeOfflineCaches,
+  startSmartOfflineSync,
+  subscribeOfflineProgress,
+  type OfflineDownloadProgress,
 } from "../../services/offlineWebPack";
 import type { BookProject, SystemToolsStatus } from "../../types/studio";
 import { downloadEmergencyProjectBackup } from "../../persistence/incrementalStore";
@@ -39,37 +47,56 @@ export function OfflineStoragePanel({
 }: OfflineStoragePanelProps) {
   const isDesktop = isTauriRuntime();
   const [cachedInfo, setCachedInfo] = useState(() => getStoredOfflineReady());
+  const [liveSync, setLiveSync] = useState<OfflineDownloadProgress>(() =>
+    getLatestOfflineProgress()
+  );
   const [repairBusy, setRepairBusy] = useState(false);
-  const [repairPct, setRepairPct] = useState<number | null>(null);
   const restoreInputRef = useRef<HTMLInputElement | null>(null);
 
-  const isOfflineReady = isDesktop || Boolean(cachedInfo);
+  useEffect(() => {
+    if (isDesktop) return;
+    return subscribeOfflineProgress((p) => {
+      setLiveSync(p);
+      if (p.phase === "ready") {
+        setCachedInfo(getStoredOfflineReady());
+      }
+    });
+  }, [isDesktop]);
 
-  const handleCheckAndRepair = async (force = false) => {
+  const isOfflineReady =
+    isDesktop ||
+    (liveSync.phase === "ready" && liveSync.percent >= 100) ||
+    Boolean(cachedInfo);
+  const isSyncingNow = !isDesktop && (liveSync.phase === "downloading" || repairBusy);
+
+  const handleSmartCheckAndRepair = async (force = false, includeHeavy = false) => {
     if (isDesktop) {
       onStatusMessage("macOS Desktop offline bundle verified — all native engines ready ✓");
       return;
     }
     setRepairBusy(true);
-    setRepairPct(0);
     try {
-      const res = await downloadAndCacheOfflineBundle(
-        (p) => {
-          setRepairPct(Math.round(p.percent));
-        },
-        { forceRedownload: force }
-      );
+      const res = await startSmartOfflineSync({
+        forceRedownload: force,
+        includeHeavyOnSaveData: includeHeavy,
+        background: true,
+      });
       setCachedInfo(getStoredOfflineReady());
-      if (res.phase === "ready") {
+      if (res.updateReadyToReload) {
         onStatusMessage(
-          `Offline resources verified (${res.totalFiles} files · ${formatBytes(res.totalBytes)}) ✓`
+          `New build cached via Smart Delta (${formatBytes(res.deltaBytesTotal)} downloaded · saved ${formatBytes(res.reusedBytes)}). Click Reload to apply!`
+        );
+      } else if (res.phase === "ready") {
+        onStatusMessage(
+          res.reusedBytes > 0
+            ? `Smart Delta verified (${res.totalFiles} files · saved ${formatBytes(res.reusedBytes)} bandwidth) ✓`
+            : `Offline resources verified (${res.totalFiles} files · ${formatBytes(res.totalBytes)}) ✓`
         );
       } else {
-        onStatusMessage(res.errorMessage || "Could not verify offline resources while offline.");
+        onStatusMessage(res.errorMessage || "Offline check paused — progress saved for resume.");
       }
     } finally {
       setRepairBusy(false);
-      setRepairPct(null);
     }
   };
 
@@ -109,17 +136,41 @@ export function OfflineStoragePanel({
     e.target.value = "";
   };
 
+  const groupReady = (key: keyof OfflineDownloadProgress["groups"]) =>
+    isDesktop || isOfflineReady || liveSync.groups[key]?.status === "done";
+
   const resourceRows = [
-    { label: "Writing & publishing tools", sub: "DOCX, PDF, EPUB, 28 Styles, KaTeX", ready: true },
-    { label: "Myanmar & publication fonts", sub: "17 local Unicode & book fonts (Pyidaungsu, Padauk, Lora, EB Garamond)", ready: true },
-    { label: "Multilingual dictionaries", sub: "5 offline packs · 957,710 entries (EN↔MY, WordNet, TH, ZH, JA)", ready: true },
-    { label: "Spelling & grammar", sub: "Harper WASM + Myanmar 68,506-word SymSpell (Off-main-thread Worker)", ready: true },
     {
-      label: "Local AI, OCR & Neko companion",
+      label: "Writing & publishing tools (Tier 1)",
+      sub: "DOCX, PDF, EPUB, 28 Styles, KaTeX — unlocks writing immediately",
+      ready: groupReady("core"),
+      pct: liveSync.groups.core?.percent ?? 100,
+    },
+    {
+      label: "Myanmar & publication fonts (Tier 1)",
+      sub: "17 local Unicode & book fonts (Pyidaungsu, Padauk, Lora, EB Garamond)",
+      ready: groupReady("fonts"),
+      pct: liveSync.groups.fonts?.percent ?? 100,
+    },
+    {
+      label: "Multilingual dictionaries (Tier 2)",
+      sub: "5 offline packs · 957,710 entries (EN↔MY, WordNet, TH, ZH, JA)",
+      ready: groupReady("dictionary"),
+      pct: liveSync.groups.dictionary?.percent ?? 100,
+    },
+    {
+      label: "Spelling & grammar (Tier 2)",
+      sub: "Harper WASM + Myanmar 68,506-word SymSpell (Off-main-thread Worker)",
+      ready: groupReady("nlp"),
+      pct: liveSync.groups.nlp?.percent ?? 100,
+    },
+    {
+      label: "Local AI, OCR & Neko companion (Tier 3)",
       sub: isDesktop
         ? "Native SmolLM2-360M + Tesseract OCR + 14 Neko voices"
         : "Browser SmolLM2-135M WASM + Myanmar/English OCR WASM + 14 Neko voices",
-      ready: tools.builtinAi || isOfflineReady,
+      ready: tools.builtinAi || (groupReady("ocr") && groupReady("ai")),
+      pct: Math.round(((liveSync.groups.ocr?.percent ?? 0) + (liveSync.groups.ai?.percent ?? 0)) / 2),
     },
   ];
 
@@ -133,25 +184,61 @@ export function OfflineStoragePanel({
         onChange={handleRestoreFile}
       />
 
+      {/* Live Update Ready Callout (ensures old 100% cached users never miss updates!) */}
+      {!isDesktop && liveSync.updateReadyToReload && (
+        <div className="nf-st-offline-hero ready">
+          <div className="nf-st-offline-hero-left">
+            <span className="nf-st-offline-icon" aria-hidden="true">
+              <Sparkles size={20} />
+            </span>
+            <div>
+              <h4>New NekoFolio update ready · ဗားရှင်းအသစ် အသင့်ဖြစ်ပါပြီ</h4>
+              <p>
+                Smart Delta downloaded only {formatBytes(liveSync.deltaBytesTotal)} (saved{" "}
+                {formatBytes(liveSync.reusedBytes)} bandwidth). Reload to apply the latest fixes safely.
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            className="nf-st-btn primary"
+            onClick={() => applyPendingAppUpdate()}
+          >
+            <RefreshCw size={13} /> Reload Now
+          </button>
+        </div>
+      )}
+
       {/* Primary Calm Offline Readiness Hero Card */}
-      <div className={`nf-st-offline-hero ${isOfflineReady ? "ready" : "pending"}`}>
+      <div className={`nf-st-offline-hero ${isOfflineReady && !isSyncingNow ? "ready" : "pending"}`}>
         <div className="nf-st-offline-hero-left">
           <span className="nf-st-offline-icon" aria-hidden="true">
             <ShieldCheck size={20} />
           </span>
           <div>
             <h4>
-              {isOfflineReady ? "Offline studio ready" : "Offline setup in progress"}
+              {isSyncingNow
+                ? `Smart Offline Sync (${Math.round(liveSync.percent)}%)`
+                : isOfflineReady
+                ? "Offline studio ready"
+                : "Offline setup in progress"}
             </h4>
             <p>
-              {isOfflineReady
-                ? "အင်တာနက်မရှိဘဲ အသုံးပြုနိုင်ပါပြီ။ All core studio engines live locally on your device."
-                : "Connect briefly once so NekoFolio can finish caching your offline studio."}
+              {isSyncingNow
+                ? `${formatBytes(liveSync.downloadedBytes)} / ${formatBytes(liveSync.totalBytes)} · ${
+                    liveSync.reusedBytes > 0
+                      ? `Smart Delta saved ${formatBytes(liveSync.reusedBytes)}`
+                      : "Resumable background sync"
+                  }`
+                : isOfflineReady
+                ? "အင်တာနက်မရှိဘဲ အသုံးပြုနိုင်ပါပြီ။ Future updates use Smart Delta (only changed files download)."
+                : "Editor works immediately while remaining offline features sync quietly in the background."}
             </p>
           </div>
         </div>
         <span className="nf-st-ready-pill">
-          <CheckCircle2 size={13} /> {isOfflineReady ? "Ready" : "Syncing"}
+          <CheckCircle2 size={13} />{" "}
+          {isSyncingNow ? `${Math.round(liveSync.percent)}%` : isOfflineReady ? "Ready" : "Syncing"}
         </span>
       </div>
 
@@ -159,6 +246,9 @@ export function OfflineStoragePanel({
       <div className="nf-st-group-card">
         <div className="nf-st-group-head">
           <span>Local Workspace Capabilities</span>
+          {!isDesktop && liveSync.totalBytes > 0 && (
+            <small>{formatBytes(liveSync.totalBytes)} total</small>
+          )}
         </div>
         <div className="nf-st-group-body">
           {resourceRows.map((row) => (
@@ -168,26 +258,44 @@ export function OfflineStoragePanel({
                 <small>{row.sub}</small>
               </div>
               <span className={`nf-st-status-tag ${row.ready ? "ok" : ""}`}>
-                {row.ready ? "Ready" : "Optional"}
+                {row.ready ? "Ready" : isSyncingNow ? `${row.pct}%` : "Queued"}
               </span>
             </div>
           ))}
         </div>
       </div>
 
-      {/* Automatic Setup Default Card */}
+      {/* Smart Delta Download Behavior Card */}
       <div className="nf-st-group-card">
         <div className="nf-st-group-head">
-          <span>Download Behavior</span>
+          <span>Smart Download &amp; Bandwidth Saver</span>
         </div>
         <div className="nf-st-group-body">
           <div className="nf-st-status-row">
             <div>
-              <strong>Automatic setup</strong>
-              <small>All necessary fonts, dictionaries, OCR &amp; AI resources are managed automatically.</small>
+              <strong>Smart Delta Automatic Setup</strong>
+              <small>
+                Downloads full studio once · Only downloads changed files (~2 MB) on updates ·
+                Resumes automatically if interrupted · Editor opens immediately.
+              </small>
             </div>
-            <span className="nf-st-default-chip">Default</span>
+            <span className="nf-st-default-chip">Active</span>
           </div>
+          {!isDesktop && liveSync.pausedForSaveData && (
+            <div className="nf-st-status-row">
+              <div>
+                <strong>Data Saver Mode Detected</strong>
+                <small>Heavy OCR &amp; Local AI (~156 MB) paused to protect mobile data.</small>
+              </div>
+              <button
+                type="button"
+                className="nf-st-btn primary-soft"
+                onClick={() => void handleSmartCheckAndRepair(false, true)}
+              >
+                Download OCR &amp; AI
+              </button>
+            </div>
+          )}
         </div>
       </div>
 
@@ -202,17 +310,19 @@ export function OfflineStoragePanel({
               type="button"
               className="nf-st-action-row-btn"
               disabled={repairBusy}
-              onClick={() => void handleCheckAndRepair(false)}
+              onClick={() => void handleSmartCheckAndRepair(false, false)}
             >
               <span className="nf-st-action-left">
                 <Wrench size={15} />
                 <span>
                   <strong>
                     {repairBusy
-                      ? `Checking offline resources… ${repairPct ?? 0}%`
-                      : "Check & repair offline resources"}
+                      ? `Checking Smart Delta updates… ${Math.round(liveSync.percent)}%`
+                      : "Check Smart Update & repair offline resources"}
                   </strong>
-                  <small>Verify integrity of cached dictionaries, fonts, OCR &amp; AI shards</small>
+                  <small>
+                    Only fetches changed or missing files (preserves already-cached fonts, OCR &amp; AI)
+                  </small>
                 </span>
               </span>
               <RefreshCw size={14} className={repairBusy ? "nf-spin" : ""} />
@@ -261,7 +371,11 @@ export function OfflineStoragePanel({
           <div className="nf-st-adv-meta">
             <div>
               <span>Runtime Mode</span>
-              <strong>{isDesktop ? "macOS Native Desktop (Tauri + Rust)" : "Offline Web PWA (Service Worker + IndexedDB v4)"}</strong>
+              <strong>
+                {isDesktop
+                  ? "macOS Native Desktop (Tauri + Rust)"
+                  : "Smart Delta Web PWA (SW v2 + IndexedDB v4)"}
+              </strong>
             </div>
             <div>
               <span>Cached Offline Bundle</span>
@@ -270,9 +384,15 @@ export function OfflineStoragePanel({
                   ? "Native App Bundle (473 MB)"
                   : cachedInfo
                   ? `${formatBytes(cachedInfo.totalBytes)} · ${cachedInfo.totalFiles} files (v${cachedInfo.version})`
-                  : "Not cached yet"}
+                  : "Syncing…"}
               </strong>
             </div>
+            {!isDesktop && cachedInfo?.lastSavedBandwidthBytes ? (
+              <div>
+                <span>Last Update Bandwidth Saved</span>
+                <strong>{formatBytes(cachedInfo.lastSavedBandwidthBytes)} reused locally</strong>
+              </div>
+            ) : null}
           </div>
 
           {!isDesktop && (
@@ -281,9 +401,9 @@ export function OfflineStoragePanel({
                 type="button"
                 className="nf-st-btn"
                 disabled={repairBusy}
-                onClick={() => void handleCheckAndRepair(true)}
+                onClick={() => void handleSmartCheckAndRepair(true, true)}
               >
-                <RefreshCw size={13} /> Force Re-Download Offline Cache
+                <RefreshCw size={13} /> Force Clean Full Re-Download
               </button>
               <button
                 type="button"
@@ -292,7 +412,7 @@ export function OfflineStoragePanel({
                 onClick={async () => {
                   await purgeOfflineCaches();
                   setCachedInfo(null);
-                  onStatusMessage("Cleared browser offline cache. Re-open portal to re-cache.");
+                  onStatusMessage("Cleared browser offline cache. Tap Check Smart Update to re-cache.");
                 }}
               >
                 <Trash2 size={13} /> Clear Offline Cache

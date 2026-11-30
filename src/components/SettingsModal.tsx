@@ -173,6 +173,7 @@ export function SettingsModal({
 }: SettingsModalProps) {
   const dialogRef = useRef<HTMLDialogElement | null>(null);
   const importInputRef = useRef<HTMLInputElement | null>(null);
+  const contentRef = useRef<HTMLElement | null>(null);
 
   const [activeMainId, setActiveMainId] = useState<MainSettingsCategoryId>("general");
   const [activeSubId, setActiveSubId] = useState<string>("all");
@@ -203,6 +204,10 @@ export function SettingsModal({
   );
   const isDesktop = isTauriRuntime();
   const safeModeOn = Boolean(prefs.safeMode);
+
+  useEffect(() => {
+    contentRef.current?.scrollTo({ top: 0, behavior: "instant" as ScrollBehavior });
+  }, [activeMainId, activeSubId, filterMode]);
 
   // Native <dialog> modal lifecycle + Safari light-dismiss pointer fallback (modern-web-guidance: dialog & light-dismiss-a-dialog)
   useEffect(() => {
@@ -701,7 +706,7 @@ export function SettingsModal({
                 className="nf-st-search-input"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search · မြန်မာ / English (font, ဖောင့်, ဘေးမျဉ်း)…"
+                placeholder="Search · မြန်မာ / English…"
                 aria-label="Search settings in English or Myanmar"
                 autoFocus
               />
@@ -772,23 +777,11 @@ export function SettingsModal({
                 );
               })}
             </nav>
-
-            {/* Brand Attribution kept respectfully in About/Branding footer */}
-            <button
-              type="button"
-              className="nf-st-brand-footer"
-              onClick={() => selectMainCategory("about_support")}
-            >
-              <div className="pride-ribbon-bar slim" aria-hidden="true" />
-              <div className="nf-st-brand-row">
-                <strong>Built by Htet (She/Her)</strong>
-                <span>Myanmar · 🏳️‍🌈 Inclusive</span>
-              </div>
-            </button>
           </aside>
 
           {/* Main Settings Content Column */}
-          <main className="nf-st-content">
+          <main ref={contentRef} className="nf-st-content">
+            <div className="nf-st-content-inner">
             {/* Recently Changed Strip */}
             {recentKeys.length > 0 && (
               <div className="nf-st-recent-bar">
@@ -1391,8 +1384,8 @@ export function SettingsModal({
                 </div>
 
                 <div className="nf-st-support-cards">
+                  <SupportDonateCard lang={settings.uiLanguage} />
                   <DmgUpdateCheckerCard lang={settings.uiLanguage} compact />
-                  <SupportDonateCard lang={settings.uiLanguage} compact />
                 </div>
               </div>
             )}
@@ -1639,14 +1632,27 @@ export function SettingsModal({
                 </button>
               </div>
             )}
+            </div>
           </main>
         </div>
 
-        {/* Clean Minimal Footer (Reset moved safely into Advanced -> Reset & Recovery) */}
+        {/* Clean Minimal Footer with Compact Brand Badge + Done */}
         <footer className="nf-st-footer">
-          <span className="nf-st-footer-hint">
-            All changes save automatically · Press <kbd>Esc</kbd> or click outside to close
-          </span>
+          <div className="nf-st-footer-left">
+            <button
+              type="button"
+              className="nf-st-footer-brand-pill"
+              onClick={() => selectMainCategory("about_support")}
+              title="About NekoFolio & Support"
+            >
+              <span className="nf-st-pride-dot" aria-hidden="true" />
+              <strong>Built by Htet (She/Her)</strong>
+              <span>· Myanmar · 🏳️‍🌈 Inclusive</span>
+            </button>
+            <span className="nf-st-footer-hint">
+              Changes save live · <kbd>Esc</kbd> to close
+            </span>
+          </div>
           <form method="dialog">
             <button type="submit" className="nf-st-btn primary">
               Done

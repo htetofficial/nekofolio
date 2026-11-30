@@ -1,8 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import {
-  downloadAndCacheOfflineBundle,
+  applyPendingAppUpdate,
+  createInitialOfflineProgress,
   formatBytes,
   getStoredOfflineReady,
+  startSmartOfflineSync,
+  subscribeOfflineProgress,
   withBase,
   type OfflineDownloadProgress,
   type OfflineGroupKey,
@@ -290,10 +293,10 @@ const FAQ_ITEMS = [
     aMy: "မြန်မာနိုင်ငံမှ VPN မလိုဘဲ တိုက်ရိုက်ဝင်သုံးရန် inkwell-studio-ten.vercel.app (Vercel) ကို အသုံးပြုပါ။ ပထမအကြိမ် 0% → 100% ဒေါင်းပြီးသည်နှင့် နောက်ပိုင်းတွင် အင်တာနက်လုံးဝမဖွင့်ဘဲ Offline သုံးနိုင်ပါသည်။ Cloudflare Pages နှင့် GitHub Pages တို့ကိုမူ နိုင်ငံတကာ Mirror များအဖြစ် ထားရှိပေးထားပါသည်။",
   },
   {
-    qEn: "Why does NekoFolio show a 0% → 100% download screen first?",
-    qMy: "ဘာကြောင့် Website ဝင်ဝင်ချင်း 0% → 100% ဒေါင်းလုဒ်မျက်နှာပြင် အရင်ပြတာလဲ?",
-    aEn: "Because NekoFolio is engineered to work 100% offline inside your browser with zero cloud servers. Downloading the editor, all 17 publication & Myanmar Unicode fonts, all 5 offline dictionaries (957,710 entries), 68,506-word Myanmar spellchecker, Harper WASM English grammar, Offline Myanmar+English OCR WASM, on-device SmolLM2-135M GGUF neural AI, and 14 Neko voices once guarantees full studio power even in Airplane Mode.",
-    aMy: "NekoFolio ကို အင်တာနက်လုံးဝမလိုဘဲ Browser ထဲမှာ 100% Offline အသုံးပြုနိုင်အောင် တည်ဆောက်ထားသောကြောင့်ဖြစ်ပါသည်။ Editor၊ ဖောင့် ၁၇ မျိုး၊ ဘာသာ ၅ မျိုး အဘိဓာန် (၉၅၇,၇၁၀ လုံး)၊ မြန်မာစာလုံးပေါင်းစစ်၊ Harper Grammar၊ Offline မြန်မာ+အင်္ဂလိပ် OCR၊ Browser အတွင်း SmolLM2-135M Offline AI နှင့် Neko အသံ ၁၄ မျိုးအားလုံးကို တစ်ကြိမ်တည်း သိမ်းဆည်းပြီးသည်နှင့် လေယာဉ်ပေါ်မှာတောင် ချက်ချင်းဖွင့်သုံးနိုင်ပါသည်။",
+    qEn: "How does NekoFolio's Smart Offline Download work? Do I have to re-download 236 MB on updates?",
+    qMy: "Smart Offline Download စနစ်က ဘယ်လိုအလုပ်လုပ်လဲ? Update တက်တိုင်း 236 MB ပြန်ဒေါင်းရမှာလား?",
+    aEn: "No! You download the full offline bundle ONLY ONCE. Start writing immediately as soon as Core Editor & Fonts (~17.5 MB) finish while Dictionaries, OCR & Local AI sync quietly in the background. If your connection drops, it resumes right where it stopped (never from 0%). On future updates, Smart Delta downloads ONLY changed files (~2–3 MB), saving ~98% bandwidth!",
+    aMy: "ပြန်ဒေါင်းစရာမလိုပါ! အပြည့်အစုံကို တစ်ကြိမ်သာ ဒေါင်းရန်လိုအပ်ပါသည်။ Core Editor နှင့် ဖောင့် (~17.5 MB) ပြီးသည်နှင့် ချက်ချင်းစာစရေးနိုင်ပြီး ကျန်အဘိဓာန်၊ OCR နှင့် Local AI များကို နောက်ကွယ်မှ အလိုအလျောက် ဆက်ဒေါင်းပေးပါသည်။ လိုင်းပြတ်သွားပါက အစမှပြန်မစဘဲ ကျန်နေရာမှ ဆက်ဒေါင်းပေးပြီး နောက်ပိုင်း Update များတွင် ပြောင်းလဲသောဖိုင် (~2–3 MB) ကိုသာ Smart Delta ဖြင့် ရယူပေးပါသည်။",
   },
   {
     qEn: "Does it work on iPad, Android tablets, phones, Windows laptops, and Macs?",
@@ -440,39 +443,6 @@ const APP_SCREENSHOTS: AppScreenshotItem[] = [
   },
 ];
 
-function buildInitialProgress(): OfflineDownloadProgress {
-  const emptyGroup = (key: OfflineGroupKey) => ({
-    key,
-    totalBytes: 0,
-    downloadedBytes: 0,
-    totalFiles: 0,
-    completedFiles: 0,
-    percent: 0,
-    status: "queued" as const,
-  });
-  return {
-    phase: "checking",
-    percent: 0,
-    downloadedBytes: 0,
-    totalBytes: 0,
-    completedFiles: 0,
-    totalFiles: 0,
-    speedBytesPerSec: 0,
-    currentFileLabel: "Preparing NekoFolio offline package...",
-    currentGroup: null,
-    groups: {
-      core: emptyGroup("core"),
-      nlp: emptyGroup("nlp"),
-      dictionary: emptyGroup("dictionary"),
-      fonts: emptyGroup("fonts"),
-      neko: emptyGroup("neko"),
-      ocr: emptyGroup("ocr"),
-      ai: emptyGroup("ai"),
-    },
-    version: "",
-  };
-}
-
 export function WebOfflinePortal({
   onLaunchStudio,
   launchedBefore = false,
@@ -485,13 +455,15 @@ export function WebOfflinePortal({
   const [lightboxIdx, setLightboxIdx] = useState<number | null>(null);
   const [motionPaused, setMotionPaused] = useState(false);
   const [allFaqExpanded, setAllFaqExpanded] = useState(false);
-  const [progress, setProgress] = useState<OfflineDownloadProgress>(buildInitialProgress);
+  const [progress, setProgress] = useState<OfflineDownloadProgress>(() =>
+    createInitialOfflineProgress()
+  );
   const [isOnline, setIsOnline] = useState<boolean>(() =>
     typeof navigator !== "undefined" ? navigator.onLine : true
   );
   const [nekoMood, setNekoMood] = useState<"idle" | "happy" | "celebrate">("idle");
   const [nekoBubble, setNekoBubble] = useState<string>(
-    "Nyaa~ Explore NekoFolio while your 100% offline workspace caches! · ဒေါင်းနေတုန်း App အကြောင်း ဖတ်ကြည့်လို့ရတယ်နော် 🐾"
+    "Nyaa~ Smart Offline Download: Start writing as soon as Core Editor is ready — remaining features sync quietly in background! 🐾"
   );
   const [installStatus, setInstallStatus] = useState<string>("");
   const [installBusy, setInstallBusy] = useState<boolean>(false);
@@ -503,7 +475,6 @@ export function WebOfflinePortal({
   const progressRingRef = useRef<HTMLProgressElement | null>(null);
   const faqSectionRef = useRef<HTMLElement | null>(null);
   const lightboxDialogRef = useRef<HTMLDialogElement | null>(null);
-  const abortRef = useRef<AbortController | null>(null);
   const audioIdxRef = useRef(0);
   const lastStoredRecord = getStoredOfflineReady();
 
@@ -603,47 +574,52 @@ export function WebOfflinePortal({
     setAllFaqExpanded(expand);
   };
 
-  const startDownload = (forceRedownload = false) => {
-    abortRef.current?.abort();
-    const ctrl = new AbortController();
-    abortRef.current = ctrl;
-
-    void downloadAndCacheOfflineBundle(
-      (next) => {
-        setProgress(next);
-        if (next.phase === "ready") {
-          setNekoMood("celebrate");
-          setNekoBubble(
-            "Yay! 100% Offline Ready! Turn off Wi-Fi anytime and start writing · အကုန်ဒေါင်းပြီးပါပြီ၊ အင်တာနက်မလိုဘဲ သုံးလို့ရပြီနော် 🎉🐾"
-          );
-        } else if (next.phase === "error") {
-          setNekoMood("idle");
-          setNekoBubble(
-            "Connection paused — tap Resume Download to continue · အင်တာနက်လိုင်းပြတ်သွားပုံရတယ်၊ Retry နှိပ်ပြီး ဆက်ဒေါင်းနိုင်ပါတယ် 🐱"
-          );
-        } else if (next.percent >= 72) {
-          setNekoMood("happy");
-          setNekoBubble(
-            "Almost there! Caching Offline SmolLM2-135M Neural AI & Myanmar+English OCR WASM · နီးနေပြီနော်! Offline AI မော်ဒယ်နဲ့ OCR စနစ်တွေ သိမ်းနေပါပြီ 🧠✨"
-          );
-        } else if (next.percent >= 28) {
-          setNekoBubble(
-            "Saving 17 publication fonts, 957,710 dictionary words & 14 Neko voices locally · ဖောင့် ၁၇ မျိုး၊ ဘာသာ ၅ မျိုး အဘိဓာန်နဲ့ Neko အသံတွေ သိမ်းနေတယ် 🎀"
-          );
-        }
-      },
-      { forceRedownload, signal: ctrl.signal }
-    );
+  const startDownload = (forceRedownload = false, includeHeavyOnSaveData = false) => {
+    void startSmartOfflineSync({
+      forceRedownload,
+      includeHeavyOnSaveData,
+      background: false,
+    });
   };
 
   useEffect(() => {
+    const unsub = subscribeOfflineProgress((next) => {
+      setProgress(next);
+      if (next.updateReadyToReload) {
+        setNekoMood("celebrate");
+        setNekoBubble(
+          "New update cached via Smart Delta! Tap Reload Now to switch to the latest version · ဗားရှင်းအသစ် ဒေါင်းပြီးပါပြီ၊ Reload နှိပ်ပြီး အသစ်ပြောင်းနိုင်ပါပြီ 🎉"
+        );
+      } else if (next.phase === "ready" && !next.pausedForSaveData) {
+        setNekoMood("celebrate");
+        setNekoBubble(
+          next.reusedBytes > 0
+            ? `Yay! 100% Offline Ready! Smart Delta saved ${formatBytes(next.reusedBytes)} bandwidth · အကုန်အသင့်ဖြစ်ပါပြီ 🎉🐾`
+            : "Yay! 100% Offline Ready! Turn off Wi-Fi anytime and start writing · အကုန်ဒေါင်းပြီးပါပြီ၊ အင်တာနက်မလိုဘဲ သုံးလို့ရပြီနော် 🎉🐾"
+        );
+      } else if (next.phase === "error") {
+        setNekoMood("idle");
+        setNekoBubble(
+          "Connection paused — tap Resume to continue right where you left off (never restarts from 0%) · အစမှပြန်မစဘဲ ကျန်နေရာမှ ဆက်ဒေါင်းပေးပါမယ် 🐱"
+        );
+      } else if (next.editorReady) {
+        setNekoMood("happy");
+        setNekoBubble(
+          "Editor is READY now! Click Launch to start writing immediately while Dictionaries, OCR & AI finish in background · စာစရေးလို့ရပါပြီ၊ ကျန်တာတွေ နောက်ကွယ်မှ ဆက်ဒေါင်းပေးမယ် ✨"
+        );
+      } else if (next.percent >= 28) {
+        setNekoBubble(
+          "Saving Core Editor & 17 publication fonts first so you can write right away · အဓိက Editor နဲ့ ဖောင့် ၁၇ မျိုး အရင်သိမ်းနေတယ် 🎀"
+        );
+      }
+    });
     startDownload(false);
-    return () => {
-      abortRef.current?.abort();
-    };
+    // IMPORTANT: Do NOT abort background sync on unmount so user can write while Tier 2/3 finish!
+    return unsub;
   }, []);
 
   const isReady = progress.phase === "ready" && progress.percent >= 100;
+  const canLaunchEditor = isReady || progress.editorReady;
   const roundedPct = Math.min(100, Math.max(0, Math.round(progress.percent)));
 
   const handleInstallWebApp = async () => {
@@ -824,9 +800,9 @@ export function WebOfflinePortal({
 
           <button
             type="button"
-            className={`wop-mini-launch-btn ${isReady ? "ready" : "pending"}`}
+            className={`wop-mini-launch-btn ${canLaunchEditor ? "ready" : "pending"}`}
             onClick={() => {
-              if (isReady) {
+              if (canLaunchEditor) {
                 if (launchedBefore && onReturnToStudio) onReturnToStudio();
                 else onLaunchStudio();
               } else {
@@ -834,11 +810,13 @@ export function WebOfflinePortal({
               }
             }}
           >
-            {isReady
+            {canLaunchEditor
               ? launchedBefore
                 ? `✨ ${lang === "my" ? "Studio ပြန်သွားမည်" : "Back to Studio"}`
-                : `✨ ${lang === "my" ? "Studio ဖွင့်မည်" : "Launch Studio"}`
-              : `⬇ ${roundedPct}%`}
+                : isReady
+                ? `✨ ${lang === "my" ? "Studio ဖွင့်မည်" : "Launch Studio"}`
+                : `✨ ${lang === "my" ? `စာစရေးမည် (${roundedPct}%)` : `Start Writing (${roundedPct}%)`}`
+              : `⬇ Core ${progress.tier1Percent}%`}
           </button>
         </div>
       </header>
@@ -1111,10 +1089,112 @@ export function WebOfflinePortal({
                 <span>
                   {progress.completedFiles} / {Math.max(1, progress.totalFiles)}{" "}
                   {lang === "my" ? "ဖိုင်များ သိမ်းဆည်းပြီး" : "offline assets cached"}
+                  {progress.reusedBytes > 0
+                    ? ` · ⚡ ${formatBytes(progress.reusedBytes)} ${
+                        lang === "my" ? "Bandwidth ချွေတာပြီး" : "reused (Delta)"
+                      }`
+                    : ""}
                 </span>
-                <span>{progress.version ? `v${progress.version}` : "Service Worker Active"}</span>
+                <span>{progress.version ? `v${progress.version}` : "Smart Offline v2"}</span>
+              </div>
+              <div
+                style={{
+                  marginTop: 8,
+                  padding: "7px 10px",
+                  borderRadius: 10,
+                  background: "rgba(113, 98, 217, 0.08)",
+                  border: "1px solid rgba(113, 98, 217, 0.2)",
+                  fontSize: 11.5,
+                  lineHeight: 1.45,
+                  color: "inherit",
+                  display: "flex",
+                  flexWrap: "wrap",
+                  justifyContent: "space-between",
+                  gap: 6,
+                }}
+              >
+                <span>
+                  {progress.isDeltaUpdate
+                    ? lang === "my"
+                      ? `⚡ Smart Delta Update · ပြောင်းလဲသောဖိုင် ${formatBytes(progress.deltaBytesTotal)} သာ ဒေါင်းနေသည်`
+                      : `⚡ Smart Delta Update · Downloading only ${formatBytes(progress.deltaBytesTotal)} changed files`
+                    : lang === "my"
+                    ? "♻️ Smart Download · တစ်ကြိမ်သာ အပြည့်ဒေါင်းပြီး ပြတ်တောက်ပါက အစမှပြန်မစဘဲ ဆက်ဒေါင်းပေးသည်"
+                    : "♻️ Smart Download · Downloads once, delta-only on updates & resumable if interrupted"}
+                </span>
+                {progress.editorReady && !isReady && (
+                  <strong style={{ color: "#299C79" }}>
+                    ✓ {lang === "my" ? "Editor အသင့်ဖြစ်ပါပြီ!" : "Editor Ready Now!"}
+                  </strong>
+                )}
               </div>
             </div>
+
+            {progress.updateReadyToReload && (
+              <div
+                className="wop-error-banner"
+                role="status"
+                style={{
+                  background: "rgba(41, 156, 121, 0.12)",
+                  borderColor: "rgba(41, 156, 121, 0.35)",
+                }}
+              >
+                <div>
+                  <strong>
+                    ✨{" "}
+                    {pick(
+                      "NekoFolio ဗားရှင်းအသစ် ဒေါင်းပြီးပါပြီ!",
+                      "New NekoFolio Update Ready!"
+                    )}
+                  </strong>
+                  <p>
+                    {lang === "my"
+                      ? `ပြောင်းလဲသောဖိုင် ${formatBytes(progress.deltaBytesTotal)} သာ ဒေါင်းယူခဲ့သည်။ ဗားရှင်းအသစ်သို့ ပြောင်းရန် Reload နှိပ်ပါ။`
+                      : `Downloaded only ${formatBytes(progress.deltaBytesTotal)} delta update (saved ${formatBytes(progress.reusedBytes)}). Reload to activate!`}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  className="wop-retry-btn"
+                  onClick={() => applyPendingAppUpdate()}
+                >
+                  🔄 {lang === "my" ? "အသစ်ပြောင်းမည်" : "Reload Now"}
+                </button>
+              </div>
+            )}
+
+            {progress.pausedForSaveData && (
+              <div
+                className="wop-error-banner"
+                role="status"
+                style={{
+                  background: "rgba(113, 98, 217, 0.09)",
+                  borderColor: "rgba(113, 98, 217, 0.28)",
+                }}
+              >
+                <div>
+                  <strong>
+                    📶{" "}
+                    {pick(
+                      "Data Saver ဖွင့်ထား၍ Heavy OCR/AI ခဏရပ်ထားပါသည်",
+                      "Heavy OCR & Local AI paused (Data Saver ON)"
+                    )}
+                  </strong>
+                  <p>
+                    {lang === "my"
+                      ? "Editor၊ ဖောင့်နှင့် အဘိဓာန်များ အသင့်ဖြစ်ပါပြီ။ OCR နှင့် Local AI (~156 MB) ကို ဒေါင်းလိုပါက နှိပ်ပါ။"
+                      : "Editor, fonts & dictionaries are ready now. Tap to also download Offline OCR & Local AI (~156 MB)."}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  className="wop-retry-btn"
+                  onClick={() => startDownload(false, true)}
+                >
+                  ⬇ {lang === "my" ? "AI/OCR ဒေါင်းမည်" : "Download OCR & AI"}
+                </button>
+              </div>
+            )}
 
             <div className="wop-sr-only" role="status" aria-live="polite">
               {statusAnnouncement}
@@ -1168,10 +1248,10 @@ export function WebOfflinePortal({
             <div className="wop-launch-gate">
               <button
                 type="button"
-                className={`wop-launch-btn ${isReady ? "unlocked" : "locked"}`}
-                disabled={!isReady}
+                className={`wop-launch-btn ${canLaunchEditor ? "unlocked" : "locked"}`}
+                disabled={!canLaunchEditor}
                 onClick={() => {
-                  if (isReady) onLaunchStudio();
+                  if (canLaunchEditor) onLaunchStudio();
                 }}
               >
                 {isReady ? (
@@ -1183,12 +1263,21 @@ export function WebOfflinePortal({
                       ? "Launch NekoFolio (100% Offline Ready)"
                       : "Launch NekoFolio · စတင်အသုံးပြုမည် (100% Offline ✓)"}
                   </>
+                ) : canLaunchEditor ? (
+                  <>
+                    <span aria-hidden="true">✍️</span>
+                    {lang === "my"
+                      ? `စာစရေးမည် — Editor အသင့်ဖြစ်ပါပြီ! (ကျန်ဖိုင်များ နောက်ကွယ်မှ ဆက်ဒေါင်းမည် · ${roundedPct}%)`
+                      : lang === "en"
+                      ? `Start Writing Now — Editor Ready! (Remaining packs syncing · ${roundedPct}%)`
+                      : `Start Writing Now · စာစရေးမည်! (Background Sync ${roundedPct}%)`}
+                  </>
                 ) : (
                   <>
-                    <span aria-hidden="true">🔒</span>
+                    <span aria-hidden="true">⏳</span>
                     {lang === "my"
-                      ? `အကုန်ဒေါင်းပြီးမှ ဖွင့်နိုင်မည် — ${roundedPct}%`
-                      : `Unlocks at 100% Offline Ready — ${roundedPct}%`}
+                      ? `Core Editor & ဖောင့်များ ပြင်ဆင်နေသည် — ${progress.tier1Percent}%`
+                      : `Preparing Core Editor & Fonts — ${progress.tier1Percent}%`}
                   </>
                 )}
               </button>
@@ -1199,25 +1288,32 @@ export function WebOfflinePortal({
                     <span>
                       ✅{" "}
                       {lang === "my"
-                        ? "အခု Wi-Fi / Mobile Data ပိတ်လိုက်လည်း 100% Offline သုံးနိုင်ပါပြီ။"
-                        : "Turn off Wi-Fi anytime — NekoFolio launches and works 100% offline."}
+                        ? "အခု Wi-Fi / Mobile Data ပိတ်လိုက်လည်း 100% Offline သုံးနိုင်ပါပြီ။ နောက်ပိုင်း Update တွင် ပြောင်းလဲသောဖိုင်များသာ ရယူပေးမည်။"
+                        : "Turn off Wi-Fi anytime — 100% offline. Future updates only download changed delta files."}
                     </span>
                     <button
                       type="button"
                       className="wop-redownload-link"
-                      onClick={() => startDownload(true)}
+                      onClick={() => startDownload(false)}
                       disabled={!isOnline}
                     >
-                      🔄 {lang === "my" ? "Cache အသစ်စစ်မည်" : "Refresh Cache"}
+                      🔄 {lang === "my" ? "Smart Update စစ်မည်" : "Check Smart Update"}
                     </button>
                   </>
+                ) : canLaunchEditor ? (
+                  <span>
+                    ⚡{" "}
+                    {lang === "my"
+                      ? "Core Editor နှင့် ဖောင့် ၁၇ မျိုး အသင့်ဖြစ်ပါပြီ! စာစရေးနေစဉ် အဘိဓာန်၊ OCR နှင့် Local AI များကို နောက်ကွယ်မှ အလိုအလျောက် ဆက်ဒေါင်းပေးပါမည်။"
+                      : "Core Editor & 17 fonts are cached! Start writing immediately while Dictionaries, OCR & Local AI finish quietly in the background."}
+                  </span>
                 ) : (
                   <span>
                     💡{" "}
                     {lang === "my"
-                      ? "ဒေါင်းနေစဉ် အောက်ဘက်ရှိ Studio နမူနာနှင့် ရှင်းလင်းချက်များကို လေ့လာနိုင်ပါသည်။"
-                      : "Explore the interactive Studio preview & global guide below while caching finishes."}
-                    {lastStoredRecord ? " (Reusing cached files)" : ""}
+                      ? "Core Editor (~17.5 MB) ပြီးသည်နှင့် ချက်ချင်းစာစရေးနိုင်ပါမည်။ ပြတ်တောက်ပါက အစမှပြန်မစဘဲ ဆက်ဒေါင်းပေးပါသည်။"
+                      : "Writing unlocks as soon as Core Editor (~17.5 MB) caches. Resumes automatically if interrupted."}
+                    {lastStoredRecord ? " (Smart Delta active)" : ""}
                   </span>
                 )}
               </div>

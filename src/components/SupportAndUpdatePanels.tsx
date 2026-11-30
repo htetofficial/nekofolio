@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   Check,
   Copy,
@@ -6,11 +6,15 @@ import {
   ExternalLink,
   Heart,
   Mail,
+  Megaphone,
   RefreshCw,
+  Share2,
   Sparkles,
+  Star,
   WifiOff,
   X,
 } from "lucide-react";
+import "./SupportAndUpdatePanels.css";
 import {
   CURRENT_APP_LABEL,
   GITHUB_RELEASES_PAGE,
@@ -252,8 +256,18 @@ export function DmgUpdateCheckerCard({
 }
 
 /* ============================================================================
-   2. SUPPORT & DONATE CARD (ASK VIA EMAIL)
+   2. SUPPORT, DONATE (WITH TRANSPARENT NEEDS) & SHARE / PROMOTE CARD
    ============================================================================ */
+const SHARE_URL_PRIMARY = "https://inkwell-studio-ten.vercel.app";
+const GITHUB_REPO_URL = "https://github.com/htetofficial/nekofolio";
+
+const SHARE_TEXT_BILINGUAL = `✨ NekoFolio — အခမဲ့ 100% Offline မြန်မာ-အင်္ဂလိပ် စာစီစာရိုက် & စာအုပ်ထုတ်ဝေရေး App!
+• VPN မလိုဘဲ တိုက်ရိုက်သုံးနိုင်: ${SHARE_URL_PRIMARY}
+• Pyidaungsu/Padauk ဖောင့် ၁၇ မျိုး၊ ဘာသာ ၅ မျိုး Offline အဘိဓာန် (၉၅၇,၇၁၀ လုံး)၊ မြန်မာစာလုံးပေါင်းစစ်၊ Offline OCR & Local AI၊ .docx/PDF/EPUB ထုတ်ယူမှု အစုံပါဝင်ပြီး လစဉ်ကြေး/ကြော်ငြာ လုံးဝမရှိပါ!
+Free, ad-free, 100% offline bilingual Word & Book Studio for Myanmar & global writers. Try & share with friends! 🐱🎀`;
+
+let lastCopyAnnouncement = "";
+
 export interface SupportDonateCardProps {
   lang?: PanelLang;
   compact?: boolean;
@@ -263,19 +277,155 @@ export function SupportDonateCard({
   lang = "bilingual",
   compact = false,
 }: SupportDonateCardProps) {
-  const [copied, setCopied] = useState(false);
+  const [emailCopyState, setEmailCopyState] = useState<"idle" | "copied" | "failed">("idle");
+  const [emailStatusMsg, setEmailStatusMsg] = useState("");
+  const [shareCopyState, setShareCopyState] = useState<"idle" | "copied" | "failed">("idle");
+  const [shareStatusMsg, setShareStatusMsg] = useState("");
+  const emailTimerRef = useRef<number | null>(null);
+  const shareTimerRef = useRef<number | null>(null);
+
   const showMy = lang === "my" || lang === "bilingual";
   const showEn = lang === "en" || lang === "bilingual";
 
-  const handleCopyEmail = async () => {
+  useEffect(() => {
+    return () => {
+      if (emailTimerRef.current) window.clearTimeout(emailTimerRef.current);
+      if (shareTimerRef.current) window.clearTimeout(shareTimerRef.current);
+    };
+  }, []);
+
+  const announceText = (base: string) => {
+    // VoiceOver skips identical repeated announcements; append \u00A0 when repeated
+    let msg = base;
+    if (msg === lastCopyAnnouncement) msg += "\u00A0";
+    lastCopyAnnouncement = msg;
+    return msg;
+  };
+
+  const writeClipboardWithFallback = async (text: string): Promise<boolean> => {
     try {
-      await navigator.clipboard.writeText(SUPPORT_EMAIL);
-      setCopied(true);
-      window.setTimeout(() => setCopied(false), 2400);
+      await navigator.clipboard.writeText(text);
+      return true;
     } catch {
-      window.prompt("Copy Support Email:", SUPPORT_EMAIL);
+      const prev = document.activeElement as HTMLElement | null;
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      ta.setAttribute("readonly", "");
+      ta.style.cssText = "position:fixed;inset-block-start:0;opacity:0";
+      document.body.append(ta);
+      ta.select();
+      try {
+        return document.execCommand("copy");
+      } finally {
+        ta.remove();
+        prev?.focus({ preventScroll: true });
+      }
     }
   };
+
+  const handleCopyEmail = async () => {
+    if (emailTimerRef.current) window.clearTimeout(emailTimerRef.current);
+    const ok = await writeClipboardWithFallback(SUPPORT_EMAIL);
+    setEmailCopyState(ok ? "copied" : "failed");
+    setEmailStatusMsg(
+      announceText(
+        ok
+          ? lang === "my"
+            ? "ကူးယူပြီး"
+            : "Copied"
+          : lang === "my"
+          ? "ကူးယူမရပါ"
+          : "Copy failed"
+      )
+    );
+    emailTimerRef.current = window.setTimeout(() => {
+      setEmailCopyState("idle");
+      setEmailStatusMsg("");
+    }, 2200);
+  };
+
+  const handleCopySharePost = async () => {
+    if (shareTimerRef.current) window.clearTimeout(shareTimerRef.current);
+    const ok = await writeClipboardWithFallback(SHARE_TEXT_BILINGUAL);
+    setShareCopyState(ok ? "copied" : "failed");
+    setShareStatusMsg(
+      announceText(
+        ok
+          ? lang === "my"
+            ? "Share စာသား ကူးယူပြီးပါပြီ"
+            : "Share post copied"
+          : lang === "my"
+          ? "ကူးယူမရပါ"
+          : "Copy failed"
+      )
+    );
+    shareTimerRef.current = window.setTimeout(() => {
+      setShareCopyState("idle");
+      setShareStatusMsg("");
+    }, 2400);
+  };
+
+  const handleNativeShare = async () => {
+    if (typeof navigator !== "undefined" && typeof navigator.share === "function") {
+      try {
+        await navigator.share({
+          title: "NekoFolio — Free 100% Offline Myanmar & English Word Studio",
+          text: SHARE_TEXT_BILINGUAL,
+          url: SHARE_URL_PRIMARY,
+        });
+        return;
+      } catch {
+        // User canceled or unsupported — fall back silently if AbortError, else copy
+      }
+    }
+    await handleCopySharePost();
+  };
+
+  const needsList = [
+    {
+      ico: "🌐",
+      titleMy: "Website Server & Bandwidth စရိတ်",
+      titleEn: "Web Hosting & Bandwidth Costs",
+      descMy:
+        "မြန်မာနိုင်ငံမှ VPN မလိုဘဲ အခမဲ့သုံးနိုင်သော Web Hosting (Vercel / Cloudflare) နှင့် Offline AI/OCR/Font ဖိုင်ကြီးများ Bandwidth ထိန်းသိမ်းရန်",
+      descEn:
+        "Keeping Myanmar No-VPN web mirrors online and serving offline fonts, dictionaries, OCR & AI assets for free.",
+    },
+    {
+      ico: "🍎",
+      titleMy: "Apple Developer ($99/နှစ်) & App Signing",
+      titleEn: "Apple Developer ($99/yr) & Code Signing",
+      descMy:
+        "macOS .dmg App ကို Apple တရားဝင် Sign & Notarize လုပ်ပြီး သတိပေးချက်မတက်ဘဲ ချောမွေ့စွာ Install လုပ်နိုင်ရန် (နှင့် Windows Signing)",
+      descEn:
+        "Official macOS notarization & Windows code signing so desktop apps install smoothly with zero Gatekeeper warnings.",
+    },
+    {
+      ico: "💻",
+      titleMy: "စက်ပစ္စည်းနှင့် စမ်းသပ်ရေး လိုအပ်ချက်များ",
+      titleEn: "Hardware & Cross-Device Testing",
+      descMy:
+        "macOS, Windows, Android ဖုန်း/Tablet များတွင် စာမျက်နှာ ၅၀၀+ Performance နှင့် Offline AI/Speech များ စမ်းသပ်တိုးတက်စေရန်",
+      descEn:
+        "Testing 500-page performance, dictation, and responsive layouts across macOS, Windows, Android & tablets.",
+    },
+    {
+      ico: "📚",
+      titleMy: "မြန်မာစာ NLP၊ အဘိဓာန်နှင့် စာအုပ်ထုတ်ဝေရေး",
+      titleEn: "Myanmar NLP, Dictionaries & Book Tools",
+      descMy:
+        "မြန်မာစာလုံးပေါင်းစစ်၊ ဘာသာ ၅ မျိုး အဘိဓာန် (၉၅၇,၇၁၀ လုံး) နှင့် DOCX/PDF/EPUB စာအုပ်ထုတ်ဝေရေး Feature အသစ်များ ဆက်လက်ပြုစုရန်",
+      descEn:
+        "Expanding Myanmar spellcheck, 5-language offline dictionaries, and book publishing templates.",
+    },
+  ];
+
+  const fbShareUrl = `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(
+    SHARE_URL_PRIMARY
+  )}&quote=${encodeURIComponent(SHARE_TEXT_BILINGUAL)}`;
+  const tgShareUrl = `https://t.me/share/url?url=${encodeURIComponent(
+    SHARE_URL_PRIMARY
+  )}&text=${encodeURIComponent(SHARE_TEXT_BILINGUAL)}`;
 
   return (
     <div className={`nf-donate-card ${compact ? "compact" : ""}`}>
@@ -285,66 +435,203 @@ export function SupportDonateCard({
         </div>
         <div>
           <span className="nf-donate-kicker">
-            💝 SUPPORT &amp; DONATE · ငွေအလှူခံ / ပံ့ပိုးရန်
+            💝 SUPPORT, DONATE &amp; SHARE · အလှူခံနှင့် မျှဝေပေးရန်
           </span>
           <h4>
             {lang === "my"
-              ? "NekoFolio ဆက်လက်တိုးတက်စေရန် အလှူငွေဖြင့် ပံ့ပိုးကူညီနိုင်ပါသည်"
+              ? "NekoFolio ကို အခမဲ့ ဆက်လက်ရပ်တည်နိုင်စေရန် ပံ့ပိုးကူညီပေးပါ"
               : lang === "en"
-              ? "Support NekoFolio Development (Voluntary Donation)"
-              : "Support NekoFolio · အလှူငွေဖြင့် ပါဝင်ပံ့ပိုးရန်"}
+              ? "Help Keep NekoFolio Free, Independent & Ad-Free"
+              : "Support NekoFolio · အခမဲ့ ဆက်လက်ဖန်တီးနိုင်ရန် ပံ့ပိုးပေးပါ"}
           </h4>
         </div>
       </div>
 
+      {/* Why we ask for support */}
       {showMy && (
         <p className="nf-donate-copy my">
-          <strong>NekoFolio</strong> ကို လစဉ်ကြေးမရှိ၊ ကြော်ငြာမရှိဘဲ အခမဲ့ ဖန်တီးပေးထားပါသည်။
-          Feature အသစ်များ၊ မြန်မာစာ NLP နှင့် macOS App ဆက်လက်တိုးတက်စေရန်{" "}
-          <strong>စေတနာအလျောက် ငွေအလှူ (Support)</strong> ပံ့ပိုးလိုပါက{" "}
+          <strong>ဘာကြောင့် အလှူငွေ ပံ့ပိုးမှု လိုအပ်သလဲ?</strong> —{" "}
+          <strong>NekoFolio</strong> ကို ကျောင်းသား/သူများ၊ စာရေးဆရာများနှင့် သုတေသီများ
+          လစဉ်ကြေးမပေးရဘဲ၊ ကြော်ငြာမပါဘဲ၊ အင်တာနက်မရှိချိန်မှာပါ အခမဲ့ စာရေးနိုင်စေရန်{" "}
+          <strong>Independent Developer တစ်ဦးတည်း (Htet)</strong> က ကိုယ်ပိုင်အချိန်နှင့်
+          ကုန်ကျစရိတ်ဖြင့် တည်ဆောက်ပေးနေခြင်းဖြစ်ပါသည်။ စေတနာအလျောက် ပံ့ပိုးလိုပါက{" "}
           <strong>အောက်ပါ Email မှတစ်ဆင့် လှမ်းမေးမြန်းနိုင်ပါသည်</strong>{" "}
-          (ပြည်တွင်း KPay / Wave / Bank သို့မဟုတ် နိုင်ငံတကာမှ လွှဲနိုင်မည့် အချက်အလက်ကို Email မှ ပြန်လည်ပေးပို့ပေးပါမည်)။
+          (ပြည်တွင်း KPay / WavePay / Bank သို့မဟုတ် နိုင်ငံတကာ လွှဲနိုင်မည့် အချက်အလက်ကို
+          Email မှ ပြန်လည်ပေးပို့ပေးပါမည်)။
         </p>
       )}
 
       {showEn && (
         <p className="nf-donate-copy en">
-          <strong>NekoFolio</strong> is built independently and stays 100% free with zero ads or
-          subscriptions. If you'd like to support ongoing development (new features, Myanmar NLP,
-          offline dictionaries &amp; macOS signing), please{" "}
-          <strong>reach out via Email to ask for donation details</strong>.
+          <strong>Why we ask for voluntary support:</strong> NekoFolio is built independently in
+          Myanmar and stays <strong>100% free with zero ads, zero subscriptions, and zero login</strong>.
+          Voluntary donations directly fund hosting bandwidth, Apple/Windows code signing, test
+          devices, and Myanmar NLP/publishing tools. Reach out via Email below to ask for donation
+          details.
         </p>
       )}
 
+      {/* Transparent Needs Grid */}
+      {!compact && (
+        <>
+          <div className="nf-donate-why-title">
+            <span>📌</span>
+            <span>
+              {lang === "my"
+                ? "လက်ရှိ လိုအပ်ချက်များနှင့် ပံ့ပိုးငွေ အသုံးပြုမည့်နေရာများ"
+                : lang === "en"
+                ? "What Your Support Directly Funds"
+                : "What Your Support Funds · လိုအပ်ချက်များနှင့် ကုန်ကျစရိတ်များ"}
+            </span>
+          </div>
+          <div className="nf-donate-needs-grid">
+            {needsList.map((n) => (
+              <div key={n.titleEn} className="nf-donate-need-item">
+                <span className="nf-donate-need-ico" aria-hidden="true">
+                  {n.ico}
+                </span>
+                <div>
+                  <strong>{lang === "my" ? n.titleMy : lang === "en" ? n.titleEn : `${n.titleMy} · ${n.titleEn}`}</strong>
+                  <span>{lang === "en" ? n.descEn : n.descMy}</span>
+                </div>
+              </div>
+            ))}
+          </div>
+        </>
+      )}
+
+      {/* Email Donation Bar */}
       <div className="nf-donate-email-bar">
         <span className="nf-donate-email-text">
-          <Mail size={14} /> <code>{SUPPORT_EMAIL}</code>
+          <Mail size={14} aria-hidden="true" /> <code>{SUPPORT_EMAIL}</code>
         </span>
         <div className="nf-donate-actions">
           <a href={SUPPORT_MAILTO_URL} className="nf-donate-primary-btn">
-            <Mail size={14} />{" "}
+            <Mail size={14} aria-hidden="true" />{" "}
             {lang === "my"
               ? "Email ဖြင့် လှမ်းမေးမည်"
               : lang === "en"
               ? "Email to Ask & Donate"
               : "Email ဖြင့် လှမ်းမေးမည် · Email to Donate"}
           </a>
+          <span className="nf-copy-wrap">
+            <button
+              type="button"
+              className="nf-donate-copy-btn"
+              data-copied={emailCopyState === "copied" ? "" : undefined}
+              data-failed={emailCopyState === "failed" ? "" : undefined}
+              onClick={() => void handleCopyEmail()}
+            >
+              {emailCopyState === "copied" ? (
+                <Check size={13} aria-hidden="true" />
+              ) : (
+                <Copy size={13} aria-hidden="true" />
+              )}
+              <span>{lang === "my" ? "Email ကူးယူမည်" : "Copy Email"}</span>
+            </button>
+            <span
+              className={`nf-copy-status ${emailStatusMsg ? "visible" : ""} ${
+                emailCopyState === "failed" ? "failed" : ""
+              }`}
+              role="status"
+            >
+              {emailStatusMsg}
+            </span>
+          </span>
+        </div>
+      </div>
+
+      {/* Free Way to Support: Share & Spread the Word! */}
+      <div className="nf-share-box">
+        <div className="nf-share-head">
+          <Megaphone size={15} aria-hidden="true" />
+          <span>
+            {lang === "my"
+              ? "ငွေကြေးမပံ့ပိုးနိုင်လည်း မျှဝေ/ကြော်ငြာပေးခြင်းဖြင့် အများကြီးကူညီနိုင်ပါတယ်! 📣"
+              : lang === "en"
+              ? "Can't donate? Sharing & spreading the word helps enormously! 📣"
+              : "Share & Spread the Word · ကြော်ငြာမျှဝေပေးခြင်းဖြင့်လည်း ကူညီနိုင်ပါသည်! 📣"}
+          </span>
+        </div>
+        <p className="nf-share-desc">
+          {showMy && (
+            <>
+              NekoFolio ကို သဘောကျနှစ်သက်ပါက မိတ်ဆွေသူငယ်ချင်းများ၊ ကျောင်းသား/သူများနှင့်
+              စာရေးဆရာများ သိရှိအသုံးပြုနိုင်စေရန် <strong>Facebook, Telegram, Messenger</strong>{" "}
+              တို့တွင် <strong>Share ပေး / ကြော်ငြာမျှဝေပေး</strong> နိုင်ပါသည်။ သင့်ရဲ့ Share တစ်ခုဟာ
+              အခမဲ့ Project လေး ဆက်လက်ရှင်သန်ဖို့ အကြီးမားဆုံးအားပေးမှုပါပဲ! 🐾💜
+            </>
+          )}
+          {showMy && showEn && " "}
+          {showEn && (
+            <>
+              Love NekoFolio? Tell fellow writers, students &amp; book lovers, share a post on social
+              media, or star us on GitHub — every share helps this free offline project grow!
+            </>
+          )}
+        </p>
+
+        <div className="nf-share-actions">
           <button
             type="button"
-            className="nf-donate-copy-btn"
-            onClick={() => void handleCopyEmail()}
+            className="nf-share-btn primary"
+            onClick={() => void handleNativeShare()}
           >
-            {copied ? <Check size={13} /> : <Copy size={13} />}
-            <span>
-              {copied
-                ? lang === "my"
-                  ? "ကူးယူပြီးပါပြီ ✓"
-                  : "Copied ✓"
-                : lang === "my"
-                ? "Email ကူးယူမည်"
-                : "Copy Email"}
-            </span>
+            <Share2 size={13} aria-hidden="true" />{" "}
+            {lang === "my" ? "NekoFolio ကို Share မည်" : "Share NekoFolio"}
           </button>
+
+          <span className="nf-copy-wrap">
+            <button
+              type="button"
+              className="nf-share-btn"
+              data-copied={shareCopyState === "copied" ? "" : undefined}
+              data-failed={shareCopyState === "failed" ? "" : undefined}
+              onClick={() => void handleCopySharePost()}
+            >
+              {shareCopyState === "copied" ? (
+                <Check size={13} aria-hidden="true" />
+              ) : (
+                <Copy size={13} aria-hidden="true" />
+              )}
+              <span>
+                {lang === "my" ? "Share စာသား ကူးယူမည်" : "Copy Share Post"}
+              </span>
+            </button>
+            <span
+              className={`nf-copy-status ${shareStatusMsg ? "visible" : ""} ${
+                shareCopyState === "failed" ? "failed" : ""
+              }`}
+              role="status"
+            >
+              {shareStatusMsg}
+            </span>
+          </span>
+
+          <a
+            href={fbShareUrl}
+            target="_blank"
+            rel="noreferrer"
+            className="nf-share-btn"
+          >
+            📘 Facebook Share
+          </a>
+          <a
+            href={tgShareUrl}
+            target="_blank"
+            rel="noreferrer"
+            className="nf-share-btn"
+          >
+            ✈️ Telegram Share
+          </a>
+          <a
+            href={GITHUB_REPO_URL}
+            target="_blank"
+            rel="noreferrer"
+            className="nf-share-btn"
+          >
+            <Star size={13} aria-hidden="true" /> GitHub Star
+          </a>
         </div>
       </div>
     </div>

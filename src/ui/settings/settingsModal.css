@@ -18,17 +18,17 @@ dialog.nf-settings-dialog {
   --nf-st-muted: #5c5773;
   --nf-st-radius-modal: 16px;
   --nf-st-radius-card: 12px;
-  --nf-st-sidebar-w: 264px;
+  --nf-st-sidebar-w: 282px;
 
   padding: 0;
   border: 1px solid var(--nf-st-border);
   border-radius: var(--nf-st-radius-modal);
   background: var(--nf-st-bg);
   color: var(--nf-st-text);
-  width: min(1160px, 94vw);
-  height: min(820px, 90dvh);
+  width: min(1220px, 95vw);
+  height: min(860px, 92dvh);
   max-width: 96vw;
-  max-height: 92dvh;
+  max-height: 94dvh;
   margin: auto;
   overflow: hidden;
   box-shadow: 0 24px 64px rgba(24, 20, 48, 0.24), 0 2px 10px rgba(24, 20, 48, 0.08);
@@ -84,7 +84,7 @@ dialog.nf-settings-dialog::backdrop {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 14px 20px;
+  padding: 11px 20px;
   background: var(--nf-st-surface);
   border-bottom: 1px solid var(--nf-st-border);
   flex-shrink: 0;
@@ -168,41 +168,43 @@ dialog.nf-settings-dialog::backdrop {
   position: relative;
 }
 
-/* Sidebar (264px) */
+/* Sidebar (282px — shows all 10 main categories simultaneously with zero truncation) */
 .nf-st-sidebar {
   width: var(--nf-st-sidebar-w);
   flex-shrink: 0;
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  padding: 14px 12px;
+  gap: 7px;
+  padding: 10px 10px;
   background: var(--nf-st-surface);
   border-right: 1px solid var(--nf-st-border);
   min-height: 0;
+  overflow: hidden;
 }
 
 .nf-st-search-wrap {
   position: relative;
   display: flex;
   align-items: center;
+  flex-shrink: 0;
 }
 
 .nf-st-search-ico {
   position: absolute;
-  left: 11px;
+  left: 10px;
   color: var(--nf-st-muted);
   pointer-events: none;
 }
 
 .nf-st-search-input {
   width: 100%;
-  height: 38px;
-  padding: 0 28px 0 33px;
-  border-radius: 10px;
+  height: 34px;
+  padding: 0 26px 0 30px;
+  border-radius: 9px;
   border: 1px solid var(--nf-st-border);
   background: var(--nf-st-bg);
   color: var(--nf-st-text);
-  font-size: 13px;
+  font-size: 12.5px;
   font-family: inherit;
 }
 
@@ -214,32 +216,33 @@ dialog.nf-settings-dialog::backdrop {
 
 .nf-st-search-clear {
   position: absolute;
-  right: 6px;
-  width: 24px;
-  height: 24px;
+  right: 5px;
+  width: 22px;
+  height: 22px;
   border: none;
   border-radius: 999px;
   background: transparent;
   color: var(--nf-st-muted);
-  font-size: 16px;
+  font-size: 15px;
   cursor: pointer;
 }
 
-/* Filter Chips */
+/* Compact Filter Chips */
 .nf-st-filters {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: 4px;
+  flex-shrink: 0;
 }
 
 .nf-st-filter-chip {
-  height: 28px;
-  padding: 0 10px;
+  height: 24px;
+  padding: 0 8px;
   border-radius: 999px;
   border: 1px solid var(--nf-st-border);
   background: var(--nf-st-surface);
   color: var(--nf-st-muted);
-  font-size: 11.5px;
+  font-size: 11px;
   font-weight: 600;
   cursor: pointer;
   transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease;
@@ -256,25 +259,27 @@ dialog.nf-settings-dialog::backdrop {
   color: #ffffff;
 }
 
-/* 10 Main Categories Nav */
+/* 10 Main Categories Nav — compact enough that all 10 headings are visible simultaneously */
 .nf-st-nav-list {
-  flex: 1;
+  flex: 1 1 auto;
+  min-height: 0;
   overflow-y: auto;
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  gap: 2px;
   padding-right: 2px;
 }
 
 .nf-st-nav-item {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 9px;
   width: 100%;
-  min-height: 44px;
-  padding: 7px 10px;
+  flex: 0 0 auto;
+  min-height: 38px;
+  padding: 4px 8px;
   border: none;
-  border-radius: 10px;
+  border-radius: 9px;
   background: transparent;
   color: var(--nf-st-text);
   text-align: left;
@@ -292,9 +297,9 @@ dialog.nf-settings-dialog::backdrop {
 }
 
 .nf-st-nav-ico {
-  width: 26px;
-  height: 26px;
-  border-radius: 8px;
+  width: 24px;
+  height: 24px;
+  border-radius: 7px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -306,10 +311,11 @@ dialog.nf-settings-dialog::backdrop {
   flex-direction: column;
   min-width: 0;
   flex: 1;
+  gap: 1px;
 }
 
 .nf-st-nav-copy strong {
-  font-size: 13px;
+  font-size: 12.5px;
   font-weight: 650;
   line-height: 1.25;
   white-space: nowrap;
@@ -318,7 +324,8 @@ dialog.nf-settings-dialog::backdrop {
 }
 
 .nf-st-nav-copy small {
-  font-size: 11px;
+  font-size: 10.5px;
+  line-height: 1.25;
   color: var(--nf-st-muted);
   white-space: nowrap;
   overflow: hidden;
@@ -331,7 +338,7 @@ dialog.nf-settings-dialog::backdrop {
 }
 
 .nf-st-nav-chev {
-  opacity: 0.38;
+  opacity: 0.35;
   flex-shrink: 0;
 }
 
@@ -339,57 +346,40 @@ dialog.nf-settings-dialog::backdrop {
   opacity: 0.9;
 }
 
-.nf-st-brand-footer {
-  border: 1px solid var(--nf-st-border);
-  border-radius: 10px;
-  background: var(--nf-st-bg);
-  padding: 8px 10px;
-  cursor: pointer;
-  text-align: left;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.nf-st-brand-row {
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
-}
-
-.nf-st-brand-row strong {
-  font-size: 12px;
-  font-weight: 700;
-  color: var(--nf-st-text);
-}
-
-.nf-st-brand-row span {
-  font-size: 11px;
-  color: var(--nf-st-muted);
-}
-
-/* Main Content Area (760-1000px reading comfort) */
+/* Main Content Area — block scroll container so cards NEVER shrink or clip */
 .nf-st-content {
-  flex: 1;
+  display: block;
+  flex: 1 1 auto;
   min-width: 0;
+  min-height: 0;
   overflow-y: auto;
-  padding: 24px 28px 32px;
+  overflow-x: hidden;
+  padding: 20px 26px 36px;
+}
+
+.nf-st-content-inner {
+  width: 100%;
+  max-width: 880px;
+  margin: 0 auto;
   display: flex;
   flex-direction: column;
   gap: 16px;
 }
 
-.nf-st-content > * {
+.nf-st-content-inner > * {
+  flex: 0 0 auto;
   width: 100%;
-  max-width: 880px;
-  margin-left: auto;
-  margin-right: auto;
 }
 
 .nf-st-stack {
   display: flex;
   flex-direction: column;
   gap: 16px;
+  flex: 0 0 auto;
+}
+
+.nf-st-stack > * {
+  flex: 0 0 auto;
 }
 
 .nf-st-page-head {
@@ -410,8 +400,11 @@ dialog.nf-settings-dialog::backdrop {
 
 .nf-st-page-head p {
   margin: 4px 0 0;
-  font-size: 13.5px;
+  font-size: 13px;
+  line-height: 1.55;
   color: var(--nf-st-muted);
+  word-break: keep-all;
+  overflow-wrap: anywhere;
 }
 
 .nf-st-search-head {
@@ -480,10 +473,12 @@ dialog.nf-settings-dialog::backdrop {
 
 /* Calm Grouped Settings Cards (Apple / Windows 11 Fluent Style) */
 .nf-st-group-card {
+  display: block;
+  flex: 0 0 auto;
   background: var(--nf-st-surface);
   border: 1px solid var(--nf-st-border);
   border-radius: var(--nf-st-radius-card);
-  overflow: hidden;
+  overflow: visible;
 }
 
 .nf-st-group-card.danger-zone {
@@ -497,23 +492,28 @@ dialog.nf-settings-dialog::backdrop {
   gap: 12px;
   padding: 12px 18px;
   border-bottom: 1px solid var(--nf-st-border);
+  border-radius: calc(var(--nf-st-radius-card) - 1px) calc(var(--nf-st-radius-card) - 1px) 0 0;
   background: color-mix(in srgb, var(--nf-st-bg) 55%, var(--nf-st-surface));
+  line-height: 1.4;
 }
 
 .nf-st-group-head span {
   font-size: 14px;
   font-weight: 700;
   color: var(--nf-st-text);
+  line-height: 1.4;
 }
 
 .nf-st-group-head small {
   font-size: 12px;
   color: var(--nf-st-muted);
+  flex-shrink: 0;
 }
 
 .nf-st-group-body {
   display: flex;
   flex-direction: column;
+  flex: 0 0 auto;
 }
 
 /* Individual Setting Row inside a Shared Group Card */
@@ -522,6 +522,7 @@ dialog.nf-settings-dialog::backdrop {
   align-items: center;
   justify-content: space-between;
   gap: 18px;
+  flex: 0 0 auto;
   padding: 14px 18px;
   border-bottom: 1px solid var(--nf-st-border);
   transition: background-color 140ms ease;
@@ -529,6 +530,7 @@ dialog.nf-settings-dialog::backdrop {
 
 .nf-st-setting-row:last-child {
   border-bottom: none;
+  border-radius: 0 0 calc(var(--nf-st-radius-card) - 1px) calc(var(--nf-st-radius-card) - 1px);
 }
 
 .nf-st-setting-row.modified {
@@ -765,6 +767,9 @@ dialog.nf-settings-dialog::backdrop {
 .nf-st-select {
   min-width: 170px;
   max-width: 240px;
+  line-height: 1.3;
+  padding: 0 28px 0 11px;
+  vertical-align: middle;
 }
 
 .nf-st-input.num {
@@ -1175,10 +1180,11 @@ dialog.nf-settings-dialog::backdrop {
 }
 
 .nf-st-disclosure {
+  flex: 0 0 auto;
   background: var(--nf-st-surface);
   border: 1px solid var(--nf-st-border);
   border-radius: var(--nf-st-radius-card);
-  overflow: hidden;
+  overflow: visible;
 }
 
 .nf-st-disclosure summary {
@@ -1378,9 +1384,48 @@ dialog.nf-settings-dialog::backdrop {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 12px 20px;
+  padding: 10px 20px;
   background: var(--nf-st-surface);
   border-top: 1px solid var(--nf-st-border);
+  flex-shrink: 0;
+}
+
+.nf-st-footer-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.nf-st-footer-brand-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--nf-st-border);
+  background: var(--nf-st-bg);
+  color: var(--nf-st-text);
+  font-size: 11.5px;
+  cursor: pointer;
+  transition: border-color 140ms ease, background-color 140ms ease;
+}
+
+.nf-st-footer-brand-pill:hover {
+  border-color: var(--nf-st-primary);
+  background: var(--nf-st-primary-soft);
+}
+
+.nf-st-footer-brand-pill span {
+  color: var(--nf-st-muted);
+}
+
+.nf-st-pride-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #e11d48, #f59e0b, #10b981, #3b82f6, #8b5cf6);
   flex-shrink: 0;
 }
 

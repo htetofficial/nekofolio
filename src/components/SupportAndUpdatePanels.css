@@ -1,0 +1,188 @@
+/* Shared styles for Transparent Donation Needs & Share/Promote NekoFolio Section */
+
+.nf-donate-why-title {
+  margin: 12px 0 6px;
+  font-size: 13px;
+  font-weight: 700;
+  color: inherit;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.nf-donate-needs-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin: 8px 0 12px;
+}
+
+.nf-donate-need-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  padding: 9px 11px;
+  border-radius: 10px;
+  border: 1px solid rgba(113, 98, 217, 0.18);
+  background: rgba(255, 255, 255, 0.65);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+[data-theme="dark"] .nf-donate-need-item,
+.wop-palette-midnight .nf-donate-need-item {
+  background: rgba(255, 255, 255, 0.05);
+  border-color: rgba(147, 132, 242, 0.24);
+}
+
+.nf-donate-need-ico {
+  font-size: 16px;
+  line-height: 1.2;
+  flex-shrink: 0;
+}
+
+.nf-donate-need-item strong {
+  display: block;
+  font-size: 12.5px;
+  margin-bottom: 2px;
+}
+
+.nf-donate-need-item span {
+  display: block;
+  opacity: 0.84;
+  font-size: 11.5px;
+}
+
+/* Share & Spread the Word Box */
+.nf-share-box {
+  margin-top: 12px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px dashed rgba(214, 95, 153, 0.42);
+  background: linear-gradient(
+    135deg,
+    rgba(214, 95, 153, 0.07),
+    rgba(113, 98, 217, 0.07)
+  );
+}
+
+[data-theme="dark"] .nf-share-box,
+.wop-palette-midnight .nf-share-box {
+  background: linear-gradient(
+    135deg,
+    rgba(236, 125, 178, 0.1),
+    rgba(147, 132, 242, 0.1)
+  );
+  border-color: rgba(236, 125, 178, 0.35);
+}
+
+.nf-share-head {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 13px;
+  font-weight: 750;
+  margin-bottom: 5px;
+}
+
+.nf-share-desc {
+  margin: 0 0 10px;
+  font-size: 12px;
+  line-height: 1.5;
+  opacity: 0.9;
+}
+
+.nf-share-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px;
+}
+
+.nf-share-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-inline-size: 32px;
+  min-block-size: 34px;
+  padding: 6px 12px;
+  border-radius: 9px;
+  border: 1px solid rgba(113, 98, 217, 0.28);
+  background: rgba(255, 255, 255, 0.88);
+  color: #292539;
+  font-size: 12px;
+  font-weight: 650;
+  text-decoration: none;
+  cursor: pointer;
+  transition: transform 120ms ease, border-color 140ms ease, background-color 140ms ease;
+}
+
+.nf-share-btn:hover {
+  border-color: #7162d9;
+  transform: translateY(-1px);
+}
+
+.nf-share-btn.primary {
+  background: #7162d9;
+  border-color: #7162d9;
+  color: #ffffff;
+}
+
+.nf-share-btn.primary:hover {
+  filter: brightness(1.06);
+}
+
+[data-theme="dark"] .nf-share-btn,
+.wop-palette-midnight .nf-share-btn {
+  background: rgba(255, 255, 255, 0.09);
+  color: #ecebf6;
+  border-color: rgba(147, 132, 242, 0.32);
+}
+
+[data-theme="dark"] .nf-share-btn.primary,
+.wop-palette-midnight .nf-share-btn.primary {
+  background: #9384f2;
+  border-color: #9384f2;
+  color: #141521;
+}
+
+/* Accessible copy-button confirmation live region (modern-web-guidance: copy-button) */
+.nf-copy-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.nf-copy-status {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #299c79;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 160ms ease;
+  white-space: nowrap;
+}
+
+.nf-copy-status.visible {
+  opacity: 1;
+}
+
+.nf-copy-status.failed {
+  color: #d94c62;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nf-share-btn,
+  .nf-copy-status {
+    transition: opacity 120ms linear;
+    transform: none !important;
+  }
+}
+
+@media (max-width: 680px) {
+  .nf-donate-needs-grid {
+    grid-template-columns: 1fr;
+  }
+}

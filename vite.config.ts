@@ -154,11 +154,19 @@ function offlineManifestPlugin(baseUrl: string): Plugin {
       const assets: {
         url: string;
         bytes: number;
+        hash: string;
+        tier: 1 | 2 | 3;
         group: OfflineManifestGroup;
         label: string;
       }[] = [];
 
       const hash = crypto.createHash("sha256");
+
+      const tierForGroup = (g: OfflineManifestGroup): 1 | 2 | 3 => {
+        if (g === "core" || g === "fonts") return 1;
+        if (g === "neko" || g === "dictionary" || g === "nlp") return 2;
+        return 3;
+      };
 
       const walk = (dir: string) => {
         const entries = fs.readdirSync(dir, { withFileTypes: true }).sort((a, b) =>
@@ -184,13 +192,20 @@ function offlineManifestPlugin(baseUrl: string): Plugin {
             const url = `${baseUrl}${relClean}`;
             const stat = fs.statSync(full);
             const meta = classifyOfflineAsset(relClean);
+            const fileHash = crypto
+              .createHash("sha256")
+              .update(fs.readFileSync(full))
+              .digest("hex")
+              .slice(0, 12);
             assets.push({
               url,
               bytes: stat.size,
+              hash: fileHash,
+              tier: tierForGroup(meta.group),
               group: meta.group,
               label: meta.label,
             });
-            hash.update(`${url}:${stat.size}\n`);
+            hash.update(`${url}:${stat.size}:${fileHash}\n`);
           }
         }
       };
@@ -198,24 +213,54 @@ function offlineManifestPlugin(baseUrl: string): Plugin {
       walk(distDir);
       const totalBytes = assets.reduce((sum, a) => sum + a.bytes, 0);
       const versionHash = hash.digest("hex").slice(0, 8);
+      const versionStr = `0.1.0-${versionHash}`;
+
+      // Stamp the exact build version into dist/index.html (and 404.html) so stale cached clients
+      // can detect newer live builds reliably and apply tiny delta updates cleanly.
+      const indexHtmlPath = path.join(distDir, "index.html");
+      if (fs.existsSync(indexHtmlPath)) {
+        const rawHtml = fs.readFileSync(indexHtmlPath, "utf-8");
+        const metaTag = `<meta name="nekofolio-version" content="${versionStr}" />`;
+        const stamped = rawHtml.includes('name="nekofolio-version"')
+          ? rawHtml.replace(/<meta name="nekofolio-version"[^>]*>/, metaTag)
+          : rawHtml.replace("</head>", `  ${metaTag}\n</head>`);
+        fs.writeFileSync(indexHtmlPath, stamped, "utf-8");
+        const fallback404 = path.join(distDir, "404.html");
+        if (fs.existsSync(fallback404)) {
+          fs.writeFileSync(fallback404, stamped, "utf-8");
+        }
+        // Recompute index.html size & hash after stamping so manifest matches exact bytes
+        const indexUrl = `${baseUrl}index.html`;
+        const idxEntry = assets.find((a) => a.url === indexUrl);
+        if (idxEntry) {
+          const stampedBuf = Buffer.from(stamped, "utf-8");
+          idxEntry.bytes = stampedBuf.length;
+          idxEntry.hash = crypto.createHash("sha256").update(stampedBuf).digest("hex").slice(0, 12);
+        }
+      }
+
+      const finalTotalBytes = assets.reduce((sum, a) => sum + a.bytes, 0);
+      const tier1Bytes = assets.filter((a) => a.tier === 1).reduce((s, a) => s + a.bytes, 0);
       const manifest = {
-        version: `0.1.0-${versionHash}`,
+        schema: 2,
+        version: versionStr,
         basePath: baseUrl,
         builtAt: new Date().toISOString(),
-        totalBytes,
+        totalBytes: finalTotalBytes,
+        tier1Bytes,
         totalFiles: assets.length,
         assets,
       };
       fs.writeFileSync(
         path.join(distDir, "offline-manifest.json"),
-        JSON.stringify(manifest, null, 2),
+        JSON.stringify(manifest, null, 2) + "\n",
         "utf-8"
       );
       console.log(
-        `[nekofolio-offline-manifest] Generated offline-manifest.json (base=${baseUrl}, ${assets.length} files, ${(
-          totalBytes /
+        `[nekofolio-offline-manifest] Generated v2 Smart Delta manifest (base=${baseUrl}, ${assets.length} files, ${(
+          finalTotalBytes /
           (1024 * 1024)
-        ).toFixed(2)} MB, v=${manifest.version})`
+        ).toFixed(2)} MB, Tier1=${(tier1Bytes / (1024 * 1024)).toFixed(2)} MB, v=${manifest.version})`
       );
     },
   };
