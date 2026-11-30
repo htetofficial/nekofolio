@@ -173,8 +173,32 @@ function offlineManifestPlugin(baseUrl: string): Plugin {
 
       const hash = crypto.createHash("sha256");
 
-      const tierForGroup = (g: OfflineManifestGroup): 1 | 2 | 3 => {
-        if (g === "core" || g === "fonts") return 1;
+      const CORE_TIER1_FONTS = new Set([
+        "Pyidaungsu-Regular.ttf",
+        "Pyidaungsu-Bold.ttf",
+        "Pyidaungsu-Book-Regular.ttf",
+        "Pyidaungsu-Book-Bold.ttf",
+        "Pyidaungsu-Numbers.ttf",
+        "Padauk-Regular.ttf",
+        "Padauk-Bold.ttf",
+        "NotoSansMyanmar.ttf",
+        "NotoSerifMyanmar-Regular.ttf",
+        "NotoSerifMyanmar-Bold.ttf",
+        "Myanmar3.ttf",
+        "EBGaramond-Variable.ttf",
+        "EBGaramond-Italic-Variable.ttf",
+        "Lora-Variable.ttf",
+        "Lora-Italic-Variable.ttf",
+        "Inter-Variable.ttf",
+        "JetBrainsMono-Variable.ttf",
+      ]);
+
+      const tierForGroup = (g: OfflineManifestGroup, relClean?: string): 1 | 2 | 3 => {
+        if (g === "core") return 1;
+        if (g === "fonts") {
+          const baseName = relClean ? path.basename(relClean) : "";
+          return CORE_TIER1_FONTS.has(baseName) || baseName.startsWith("KaTeX_") ? 1 : 2;
+        }
         if (g === "neko" || g === "dictionary" || g === "nlp") return 2;
         return 3;
       };
@@ -212,7 +236,7 @@ function offlineManifestPlugin(baseUrl: string): Plugin {
               url,
               bytes: stat.size,
               hash: fileHash,
-              tier: tierForGroup(meta.group),
+              tier: tierForGroup(meta.group, relClean),
               group: meta.group,
               label: meta.label,
             });

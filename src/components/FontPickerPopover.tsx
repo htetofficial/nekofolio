@@ -1,12 +1,16 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { ChevronDown, Search, Check, Star, Sparkles, RotateCcw } from "lucide-react";
+import { ChevronDown, Search, Check, Star, Sparkles, RotateCcw, Upload, Laptop, Cloud } from "lucide-react";
 import {
   classifyFontMeta,
   FONT_PAIRING_PRESETS,
+  importCustomFontFile,
+  isOnlineGoogleFont,
   loadFavoriteFonts,
+  loadGoogleFontOnDemand,
   loadRecentFonts,
   pushRecentFont,
+  queryDeviceLocalFonts,
   toggleFavoriteFont,
   type FontCategory,
   type FontUsageZoneKey,
@@ -81,9 +85,23 @@ export function FontPickerPopover({
   );
   const [recentFonts, setRecentFonts] = useState<string[]>(loadRecentFonts);
   const [favFonts, setFavFonts] = useState<string[]>(loadFavoriteFonts);
+  const [extraFonts, setExtraFonts] = useState<string[]>([]);
+  const [fontNotice, setFontNotice] = useState<string | null>(null);
   const [showPresets, setShowPresets] = useState(false);
   const [pos, setPos] = useState<{ top: number; left: number }>({ top: 110, left: 160 });
   const btnRef = useRef<HTMLButtonElement | null>(null);
+  const fontFileInputRef = useRef<HTMLInputElement | null>(null);
+
+  const allFonts = useMemo(
+    () => Array.from(new Set([...extraFonts, ...fonts])),
+    [extraFonts, fonts]
+  );
+
+  // Also ensure active font is loaded if it is an Online Google Font
+  useEffect(() => {
+    if (activeFont) loadGoogleFontOnDemand(activeFont);
+    if (selectionFont) loadGoogleFontOnDemand(selectionFont);
+  }, [activeFont, selectionFont]);
 
   useEffect(() => {
     setScope((cur) =>
@@ -135,7 +153,7 @@ export function FontPickerPopover({
         ? recentFonts
         : cat === "Favorites"
         ? favFonts
-        : fonts;
+        : allFonts;
 
     return baseList
       .map((f) => ({ font: f, meta: classifyFontMeta(f) }))
@@ -149,7 +167,7 @@ export function FontPickerPopover({
         if (cat === "Mono" && meta.style !== "Mono") return false;
         if (zoneFilter !== "all" && !meta.recommendedZones.includes(zoneFilter))
           return false;
-        if (q && !font.toLowerCase().includes(q) && !meta.language.toLowerCase().includes(q))
+        if (q && !font.toLowerCase().includes(q) && !meta.language.toLowerCase().includes(q) && !meta.style.toLowerCase().includes(q))
           return false;
         return true;
       })
@@ -161,11 +179,12 @@ export function FontPickerPopover({
         if (a.meta.builtIn !== b.meta.builtIn) return a.meta.builtIn ? -1 : 1;
         return 0;
       })
-      .slice(0, 100);
-  }, [fonts, recentFonts, favFonts, cat, zoneFilter, query]);
+      .slice(0, 180);
+  }, [allFonts, recentFonts, favFonts, cat, zoneFilter, query]);
 
   const applySelectedFont = (font: string) => {
     if (font !== "auto") {
+      loadGoogleFontOnDemand(font);
       setRecentFonts(pushRecentFont(font));
     }
     if (scope === "selection" || scope === "document" || scope === "myanmar") {
@@ -231,15 +250,67 @@ export function FontPickerPopover({
             onClick={(e) => e.stopPropagation()}
           >
             <div className="fp-head">
-              <strong>Font Studio · Auto By Language &amp; Place</strong>
-              <button
-                type="button"
-                className={`mini-chip ${showPresets ? "active" : ""}`}
-                onClick={() => setShowPresets((v) => !v)}
-              >
-                <Sparkles size={11} /> Presets
-              </button>
+              <strong>Font Studio ({allFonts.length} Fonts)</strong>
+              <div style={{ display: "inline-flex", gap: 4, alignItems: "center" }}>
+                <button
+                  type="button"
+                  className="mini-chip"
+                  title="Scan installed Mac / Windows system fonts (Chrome/Edge) or Desktop"
+                  onClick={async () => {
+                    const localList = await queryDeviceLocalFonts();
+                    if (localList.length > 0) {
+                      setExtraFonts((prev) => Array.from(new Set([...localList, ...prev])));
+                      setFontNotice(`✓ Loaded ${localList.length} installed device fonts!`);
+                    } else {
+                      setFontNotice("Tip: Use 'Import Font' (.ttf/.otf/.woff2) in Safari/iPad or open NekoFolio Mac App for all system fonts.");
+                    }
+                  }}
+                >
+                  <Laptop size={11} /> Mac/Local
+                </button>
+                <button
+                  type="button"
+                  className="mini-chip"
+                  title="Import any .ttf, .otf, or .woff2 font file from your device"
+                  onClick={() => fontFileInputRef.current?.click()}
+                >
+                  <Upload size={11} /> Import
+                </button>
+                <input
+                  ref={fontFileInputRef}
+                  type="file"
+                  accept=".ttf,.otf,.woff,.woff2"
+                  multiple
+                  style={{ display: "none" }}
+                  onChange={async (e) => {
+                    const files = Array.from(e.target.files || []);
+                    const added: string[] = [];
+                    for (const f of files) {
+                      const name = await importCustomFontFile(f);
+                      if (name) added.push(name);
+                    }
+                    if (added.length > 0) {
+                      setExtraFonts((prev) => Array.from(new Set([...added, ...prev])));
+                      applySelectedFont(added[0]);
+                      setFontNotice(`✓ Imported ${added.join(", ")}`);
+                    }
+                    e.target.value = "";
+                  }}
+                />
+                <button
+                  type="button"
+                  className={`mini-chip ${showPresets ? "active" : ""}`}
+                  onClick={() => setShowPresets((v) => !v)}
+                >
+                  <Sparkles size={11} /> Presets
+                </button>
+              </div>
             </div>
+            {fontNotice && (
+              <div style={{ fontSize: 11, color: "var(--accent)", padding: "3px 8px 6px", lineHeight: 1.4 }}>
+                {fontNotice}
+              </div>
+            )}
 
             {showPresets && onChangeSettings && (
               <div className="fp-presets-drawer">
@@ -372,10 +443,14 @@ export function FontPickerPopover({
                 filtered.map(({ font, meta }) => {
                   const isAct = currentZoneValue() === font;
                   const starred = favFonts.includes(font);
+                  const isOnline = isOnlineGoogleFont(font);
                   return (
                     <div
                       key={font}
                       className={`fp-row ${isAct ? "active" : ""}`}
+                      onMouseEnter={() => {
+                        if (isOnline) loadGoogleFontOnDemand(font);
+                      }}
                       onClick={() => applySelectedFont(font)}
                     >
                       <div className="fp-row-main">
@@ -384,7 +459,13 @@ export function FontPickerPopover({
                           style={{ fontFamily: `"${font}", "Pyidaungsu", "Padauk", sans-serif` }}
                         >
                           {font}
-                          {meta.builtIn && <em className="fp-builtin-pill">Built-in</em>}
+                          {meta.builtIn && <em className="fp-builtin-pill">Offline</em>}
+                          {!meta.builtIn && isOnline && (
+                            <em className="fp-builtin-pill" style={{ opacity: 0.85 }}>
+                              <Cloud size={9} style={{ verticalAlign: "middle", marginRight: 2 }} />
+                              Online
+                            </em>
+                          )}
                         </span>
                         <small style={{ fontFamily: `"${font}", "Pyidaungsu", "Padauk", sans-serif` }}>
                           {meta.sampleText} · {meta.recommendedZones.slice(0, 3).join("/")}

@@ -8,7 +8,24 @@ export type DocFileFormat =
   | "md"
   | "html"
   | "dotx"
-  | "ott";
+  | "ott"
+  | "tex"
+  | "rst"
+  | "adoc"
+  | "org"
+  | "typ"
+  | "fountain"
+  | "json"
+  | "csv"
+  | "xml"
+  | "wiki";
+
+export interface DocCommentReply {
+  id: string;
+  text: string;
+  author: string;
+  createdAt: number;
+}
 
 export interface DocComment {
   id: string;
@@ -17,7 +34,10 @@ export interface DocComment {
   author: string;
   createdAt: number;
   resolved?: boolean;
+  replies?: DocCommentReply[];
 }
+
+export type ReviewMarkupMode = "all" | "simple" | "none" | "original";
 
 export interface ManuscriptDoc {
   id: string;
@@ -327,7 +347,11 @@ export interface PageLayoutConfig {
   customMarginsMm?: CustomMarginsMm;
   marginUnit?: "mm" | "in" | "cm";
   orientation: PageOrientation;
-  columns: 1 | 2 | 3;
+  columns: 1 | 2 | 3 | 4;
+  columnPreset?: "equal" | "left-wide" | "right-wide";
+  columnGapMm?: number;
+  columnRule?: boolean;
+  columnRuleStyle?: "solid" | "dashed" | "dotted";
   multiplePages: boolean;
   firstLineIndent: boolean;
   firstLineIndentMm?: number;
@@ -493,7 +517,7 @@ export interface SystemToolsStatus {
   builtinAi: boolean;
 }
 
-export type EditorMode = "rich" | "markdown" | "docx-render";
+export type EditorMode = "rich" | "markdown" | "docx-render" | "double-docx";
 
 export type EditorialTask =
   | "proofread"

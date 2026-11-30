@@ -22,7 +22,7 @@ export interface DictationBarProps {
   open: boolean;
   autoStartSignal: number;
   initialLang?: DictationLangCode;
-  editorMode: "rich" | "markdown" | "docx-render";
+  editorMode: "rich" | "markdown" | "docx-render" | "double-docx";
   onInsertDictatedText: (text: string) => void;
   onUndoLastDictated: () => void;
   onClose: () => void;

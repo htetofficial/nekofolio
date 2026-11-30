@@ -12,7 +12,7 @@ export interface PaginatedPage {
   sectionIndex: number;
   paperSize: string;
   orientation: PageOrientation;
-  columns: 1 | 2 | 3;
+  columns: 1 | 2 | 3 | 4;
   widthPx: number;
   minHeightPx: number;
   markdown: string;

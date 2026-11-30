@@ -786,3 +786,309 @@ export const ExtendedTableHeader = TableHeader.extend({
     };
   },
 });
+
+/* ============================================================================
+   COLUMN BREAK NODE (Multi-Column Magazine & Academic Layouts)
+   ============================================================================ */
+export const ColumnBreakNode = TiptapNode.create({
+  name: "columnBreak",
+  group: "block",
+  atom: true,
+  selectable: true,
+  parseHTML() {
+    return [{ tag: 'div[data-column-break="true"]' }];
+  },
+  renderHTML() {
+    return [
+      "div",
+      {
+        "data-column-break": "true",
+        class: "doc-column-break",
+        contenteditable: "false",
+      },
+      ["span", { class: "doc-col-break-lbl" }, "Column Break · ကော်လံခွဲ"],
+    ];
+  },
+});
+
+/* ============================================================================
+   REVIEWING & TRACK CHANGES STUDIO (Word-Grade Insertions / Deletions)
+   ============================================================================ */
+export interface TrackedChangeEntry {
+  id: string;
+  kind: "ins" | "del";
+  from: number;
+  to: number;
+  text: string;
+  author: string;
+  timestamp: number;
+}
+
+export const trackChangesPluginKey = new PluginKey<{
+  enabled: boolean;
+  author: string;
+}>("trackChanges");
+
+export const TrackInsertMark = TiptapMark.create({
+  name: "trackInsert",
+  inclusive: false,
+  addAttributes() {
+    return {
+      changeId: { default: "" },
+      author: { default: "Author" },
+      timestamp: { default: 0 },
+    };
+  },
+  parseHTML() {
+    return [{ tag: 'ins[data-track="ins"]' }];
+  },
+  renderHTML({ HTMLAttributes }) {
+    const author = String(HTMLAttributes.author || "Author");
+    const ts = Number(HTMLAttributes.timestamp || 0);
+    const when = ts ? new Date(ts).toLocaleString() : "";
+    return [
+      "ins",
+      {
+        "data-track": "ins",
+        "data-change-id": HTMLAttributes.changeId || "",
+        "data-author": author,
+        "data-timestamp": String(ts || ""),
+        class: "nf-track-ins",
+        title: `Inserted by ${author}${when ? ` · ${when}` : ""}`,
+      },
+      0,
+    ];
+  },
+});
+
+export const TrackDeleteMark = TiptapMark.create({
+  name: "trackDelete",
+  inclusive: false,
+  addAttributes() {
+    return {
+      changeId: { default: "" },
+      author: { default: "Author" },
+      timestamp: { default: 0 },
+    };
+  },
+  parseHTML() {
+    return [{ tag: 'del[data-track="del"]' }];
+  },
+  renderHTML({ HTMLAttributes }) {
+    const author = String(HTMLAttributes.author || "Author");
+    const ts = Number(HTMLAttributes.timestamp || 0);
+    const when = ts ? new Date(ts).toLocaleString() : "";
+    return [
+      "del",
+      {
+        "data-track": "del",
+        "data-change-id": HTMLAttributes.changeId || "",
+        "data-author": author,
+        "data-timestamp": String(ts || ""),
+        class: "nf-track-del",
+        title: `Deleted by ${author}${when ? ` · ${when}` : ""}`,
+      },
+      0,
+    ];
+  },
+});
+
+export const TrackChangesExtension = Extension.create({
+  name: "trackChanges",
+  addProseMirrorPlugins() {
+    return [
+      new Plugin({
+        key: trackChangesPluginKey,
+        state: {
+          init: () => ({ enabled: false, author: "Author" }),
+          apply(tr, prev) {
+            const meta = tr.getMeta(trackChangesPluginKey) as
+              | Partial<{ enabled: boolean; author: string }>
+              | undefined;
+            return meta ? { ...prev, ...meta } : prev;
+          },
+        },
+        props: {
+          handleTextInput(view, from, to, text) {
+            const st = trackChangesPluginKey.getState(view.state);
+            if (!st?.enabled || !text) return false;
+            const insType = view.state.schema.marks.trackInsert;
+            const delType = view.state.schema.marks.trackDelete;
+            if (!insType || !delType) return false;
+
+            const now = Date.now();
+            const changeId = `chg-${now}-${Math.random().toString(36).slice(2, 6)}`;
+            const tr = view.state.tr;
+            const insMark = insType.create({ changeId, author: st.author, timestamp: now });
+            const delMark = delType.create({ changeId: `${changeId}-d`, author: st.author, timestamp: now });
+
+            if (from < to) {
+              // Mark non-inserted replaced text as tracked deletion, then insert new tracked text after
+              const allIns = view.state.doc.rangeHasMark(from, to, insType);
+              if (allIns) {
+                tr.replaceWith(from, to, view.state.schema.text(text, [insMark]));
+              } else {
+                tr.addMark(from, to, delMark);
+                tr.insert(to, view.state.schema.text(text, [insMark]));
+              }
+            } else {
+              const existingMarks = view.state.storedMarks || view.state.selection.$from.marks();
+              const cleanMarks = existingMarks.filter((m) => m.type !== delType && m.type !== insType);
+              tr.insert(from, view.state.schema.text(text, [...cleanMarks, insMark]));
+            }
+            view.dispatch(tr.scrollIntoView());
+            return true;
+          },
+          handleKeyDown(view, event) {
+            const st = trackChangesPluginKey.getState(view.state);
+            if (!st?.enabled) return false;
+            if (event.metaKey || event.ctrlKey || event.altKey) return false;
+            if (event.key !== "Backspace" && event.key !== "Delete") return false;
+
+            const insType = view.state.schema.marks.trackInsert;
+            const delType = view.state.schema.marks.trackDelete;
+            if (!insType || !delType) return false;
+
+            const { from, to, empty } = view.state.selection;
+            const now = Date.now();
+            const delMark = delType.create({
+              changeId: `del-${now}-${Math.random().toString(36).slice(2, 6)}`,
+              author: st.author,
+              timestamp: now,
+            });
+
+            if (!empty) {
+              if (view.state.doc.rangeHasMark(from, to, insType)) {
+                // Allow direct deletion of newly tracked insertions
+                return false;
+              }
+              const tr = view.state.tr.addMark(from, to, delMark);
+              const targetPos = event.key === "Backspace" ? from : to;
+              const ResolvedSel = (view.state.selection.constructor as typeof import("@tiptap/pm/state").TextSelection);
+              if (typeof ResolvedSel.create === "function") {
+                tr.setSelection(ResolvedSel.create(tr.doc, targetPos));
+              }
+              view.dispatch(tr.scrollIntoView());
+              return true;
+            }
+
+            const $pos = view.state.selection.$from;
+            if (event.key === "Backspace") {
+              if ($pos.parentOffset === 0) return false;
+              const charFrom = from - 1;
+              if (view.state.doc.rangeHasMark(charFrom, from, insType)) return false;
+              const tr = view.state.tr;
+              if (!view.state.doc.rangeHasMark(charFrom, from, delType)) {
+                tr.addMark(charFrom, from, delMark);
+              }
+              const ResolvedSel = (view.state.selection.constructor as typeof import("@tiptap/pm/state").TextSelection);
+              if (typeof ResolvedSel.create === "function") {
+                tr.setSelection(ResolvedSel.create(tr.doc, charFrom));
+              }
+              view.dispatch(tr.scrollIntoView());
+              return true;
+            }
+
+            if (event.key === "Delete") {
+              if ($pos.parentOffset >= $pos.parent.content.size) return false;
+              const charTo = from + 1;
+              if (view.state.doc.rangeHasMark(from, charTo, insType)) return false;
+              const tr = view.state.tr;
+              if (!view.state.doc.rangeHasMark(from, charTo, delType)) {
+                tr.addMark(from, charTo, delMark);
+              }
+              const ResolvedSel = (view.state.selection.constructor as typeof import("@tiptap/pm/state").TextSelection);
+              if (typeof ResolvedSel.create === "function") {
+                tr.setSelection(ResolvedSel.create(tr.doc, charTo));
+              }
+              view.dispatch(tr.scrollIntoView());
+              return true;
+            }
+            return false;
+          },
+        },
+      }),
+    ];
+  },
+});
+
+export function collectTrackedChanges(
+  doc: import("@tiptap/pm/model").Node
+): TrackedChangeEntry[] {
+  const raw: TrackedChangeEntry[] = [];
+  doc.descendants((node, pos) => {
+    if (!node.isText || !node.text) return true;
+    const ins = node.marks.find((m) => m.type.name === "trackInsert");
+    const del = node.marks.find((m) => m.type.name === "trackDelete");
+    const mark = del || ins;
+    if (!mark) return true;
+    const kind: "ins" | "del" = del ? "del" : "ins";
+    const from = pos;
+    const to = pos + node.text.length;
+    const author = String(mark.attrs.author || "Author");
+    const timestamp = Number(mark.attrs.timestamp || 0);
+    const prev = raw[raw.length - 1];
+    // Merge adjacent characters of the same tracked kind & author into one clean change entry
+    if (prev && prev.kind === kind && prev.to === from && prev.author === author) {
+      prev.to = to;
+      prev.text += node.text;
+    } else {
+      raw.push({
+        id: String(mark.attrs.changeId || `${kind}-${from}`),
+        kind,
+        from,
+        to,
+        text: node.text,
+        author,
+        timestamp,
+      });
+    }
+    return true;
+  });
+  return raw;
+}
+
+export function applyTrackedChangeDecision(
+  editor: import("@tiptap/react").Editor,
+  change: TrackedChangeEntry,
+  decision: "accept" | "reject"
+): void {
+  const insType = editor.state.schema.marks.trackInsert;
+  const delType = editor.state.schema.marks.trackDelete;
+  const tr = editor.state.tr;
+  const keepText =
+    (change.kind === "ins" && decision === "accept") ||
+    (change.kind === "del" && decision === "reject");
+  if (keepText) {
+    if (insType) tr.removeMark(change.from, change.to, insType);
+    if (delType) tr.removeMark(change.from, change.to, delType);
+  } else {
+    tr.delete(change.from, change.to);
+  }
+  editor.view.dispatch(tr);
+}
+
+export function applyAllTrackedChangesDecision(
+  editor: import("@tiptap/react").Editor,
+  decision: "accept" | "reject"
+): number {
+  const changes = collectTrackedChanges(editor.state.doc);
+  if (changes.length === 0) return 0;
+  const insType = editor.state.schema.marks.trackInsert;
+  const delType = editor.state.schema.marks.trackDelete;
+  const tr = editor.state.tr;
+  for (let i = changes.length - 1; i >= 0; i--) {
+    const ch = changes[i];
+    const keepText =
+      (ch.kind === "ins" && decision === "accept") ||
+      (ch.kind === "del" && decision === "reject");
+    if (keepText) {
+      if (insType) tr.removeMark(ch.from, ch.to, insType);
+      if (delType) tr.removeMark(ch.from, ch.to, delType);
+    } else {
+      tr.delete(ch.from, ch.to);
+    }
+  }
+  editor.view.dispatch(tr);
+  return changes.length;
+}

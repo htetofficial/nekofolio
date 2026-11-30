@@ -343,6 +343,171 @@ export function buildStandaloneWebHtml(
 </html>`;
 }
 
+function buildWebRstString(markdownContent: string, title: string): string {
+  const underline = (ch: string, s: string) => ch.repeat(Math.max(4, s.length));
+  const out: string[] = [underline("=", title), title, underline("=", title), ""];
+  for (const line of markdownContent.split("\n")) {
+    const h1 = line.match(/^#\s+(.*)$/);
+    const h2 = line.match(/^##\s+(.*)$/);
+    const h3 = line.match(/^###\s+(.*)$/);
+    if (h1) out.push(h1[1], underline("=", h1[1]), "");
+    else if (h2) out.push(h2[1], underline("-", h2[1]), "");
+    else if (h3) out.push(h3[1], underline("~", h3[1]), "");
+    else out.push(line.replace(/\*\*(.+?)\*\*/g, "**$1**").replace(/`([^`]+)`/g, "``$1``"));
+  }
+  return out.join("\n");
+}
+
+function buildWebAsciidocString(markdownContent: string, title: string): string {
+  const out: string[] = [`= ${title}`, ":toc:", ":icons: font", ""];
+  for (const line of markdownContent.split("\n")) {
+    const h = line.match(/^(#{1,5})\s+(.*)$/);
+    if (h) out.push(`${"=".repeat(h[1].length + 1)} ${h[2]}`);
+    else out.push(line.replace(/\*\*(.+?)\*\*/g, "*$1*").replace(/^\s*[-*]\s+/, "* "));
+  }
+  return out.join("\n");
+}
+
+function buildWebOrgString(markdownContent: string, title: string): string {
+  const out: string[] = [`#+TITLE: ${title}`, `#+DATE: ${new Date().toISOString().slice(0, 10)}`, ""];
+  for (const line of markdownContent.split("\n")) {
+    const h = line.match(/^(#{1,6})\s+(.*)$/);
+    if (h) out.push(`${"*".repeat(h[1].length)} ${h[2]}`);
+    else out.push(line.replace(/\*\*(.+?)\*\*/g, "*$1*").replace(/`([^`]+)`/g, "~$1~"));
+  }
+  return out.join("\n");
+}
+
+function buildWebTypstString(markdownContent: string, title: string, options?: ExportPdfOptions): string {
+  const font = options?.fontFamily || "Pyidaungsu";
+  const out: string[] = [
+    `#set document(title: "${title.replace(/"/g, '\\"')}")`,
+    `#set page(paper: "a4", margin: 2.2cm)`,
+    `#set text(font: ("${font.replace(/"/g, "")}", "Pyidaungsu", "Padauk"), size: 11pt, lang: "en")`,
+    `#set par(leading: 0.8em, justify: true)`,
+    "",
+  ];
+  for (const line of markdownContent.split("\n")) {
+    const h = line.match(/^(#{1,6})\s+(.*)$/);
+    if (h) out.push(`${"=".repeat(h[1].length)} ${h[2]}`);
+    else out.push(line.replace(/\*\*(.+?)\*\*/g, "*$1*").replace(/^\s*>\s?/, "#quote[") );
+  }
+  return out.join("\n");
+}
+
+function buildWebFountainString(markdownContent: string, title: string, author?: string): string {
+  const out: string[] = [
+    `Title: ${title}`,
+    `Credit: Written by`,
+    `Author: ${author || "Author"}`,
+    `Draft date: ${new Date().toISOString().slice(0, 10)}`,
+    "",
+  ];
+  for (const line of markdownContent.split("\n")) {
+    const h = line.match(/^#{1,3}\s+(.*)$/);
+    if (h) out.push(`.${h[1].toUpperCase()}`, "");
+    else out.push(line.replace(/^>\s*/, ""));
+  }
+  return out.join("\n");
+}
+
+function buildWebJsonManuscript(markdownContent: string, title: string, options?: ExportPdfOptions): string {
+  const paragraphs = markdownContent
+    .split(/\n{2,}/)
+    .map((p) => p.trim())
+    .filter(Boolean);
+  return JSON.stringify(
+    {
+      format: "nekofolio-manuscript-json-v1",
+      title,
+      author: options?.author || "Author",
+      exportedAt: new Date().toISOString(),
+      wordCount: stripMarkdownToPlainText(markdownContent).split(/\s+/).filter(Boolean).length,
+      paragraphs,
+      markdown: markdownContent,
+    },
+    null,
+    2
+  );
+}
+
+function buildWebCsvOrTsvString(markdownContent: string, delimiter: "," | "\t"): string {
+  const escapeCell = (s: string) => {
+    const clean = s.replace(/\r?\n/g, " ").trim();
+    if (delimiter === "," && /[",]/.test(clean)) return `"${clean.replace(/"/g, '""')}"`;
+    return clean;
+  };
+  const lines = markdownContent.split("\n").map((l) => l.trim()).filter(Boolean);
+  const tableRows = lines.filter((l) => l.startsWith("|") && l.endsWith("|") && !/^\|[\s:|-]+\|$/.test(l));
+  if (tableRows.length > 0) {
+    return tableRows
+      .map((row) =>
+        row
+          .slice(1, -1)
+          .split("|")
+          .map((c) => escapeCell(c))
+          .join(delimiter)
+      )
+      .join("\n");
+  }
+  const rows = [["Block", "Type", "Content"].join(delimiter)];
+  lines.forEach((l, idx) => {
+    const type = l.startsWith("#") ? "Heading" : l.startsWith(">") ? "Quote" : l.startsWith("-") ? "List" : "Paragraph";
+    rows.push([String(idx + 1), type, escapeCell(l.replace(/^#+\s*|^>\s*|^[-*]\s*/, ""))].join(delimiter));
+  });
+  return rows.join("\n");
+}
+
+function buildWebFictionBook2Xml(markdownContent: string, title: string, author?: string): string {
+  const esc = (s: string) =>
+    s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  const paras = markdownContent
+    .split(/\n{2,}/)
+    .map((p) => p.trim())
+    .filter(Boolean)
+    .map((p) =>
+      p.startsWith("#")
+        ? `      <subtitle>${esc(p.replace(/^#+\s*/, ""))}</subtitle>`
+        : `      <p>${esc(p.replace(/[*_`]/g, ""))}</p>`
+    )
+    .join("\n");
+  return `<?xml version="1.0" encoding="utf-8"?>
+<FictionBook xmlns="http://www.gribuser.ru/xml/fictionbook/2.0">
+  <description>
+    <title-info>
+      <author><first-name>${esc(author || "Author")}</first-name></author>
+      <book-title>${esc(title)}</book-title>
+      <lang>my</lang>
+    </title-info>
+  </description>
+  <body>
+    <section>
+      <title><p>${esc(title)}</p></title>
+${paras}
+    </section>
+  </body>
+</FictionBook>`;
+}
+
+function buildWebMediaWikiString(markdownContent: string, title: string): string {
+  const out: string[] = [`= ${title} =`, ""];
+  for (const line of markdownContent.split("\n")) {
+    const h = line.match(/^(#{1,5})\s+(.*)$/);
+    if (h) {
+      const eq = "=".repeat(h[1].length + 1);
+      out.push(`${eq} ${h[2]} ${eq}`);
+    } else {
+      out.push(
+        line
+          .replace(/\*\*(.+?)\*\*/g, "'''$1'''")
+          .replace(/(^|[^*])\*([^*]+)\*(?!\*)/g, "$1''$2''")
+          .replace(/^\s*[-*]\s+/, "* ")
+      );
+    }
+  }
+  return out.join("\n");
+}
+
 function triggerBlobDownload(blob: Blob, filename: string): void {
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
@@ -436,6 +601,63 @@ export async function exportInBrowserAllFormats(
     const txt = stripMarkdownToPlainText(markdownContent);
     triggerBlobDownload(new Blob([txt], { type: "text/plain;charset=utf-8" }), `${safeBase}.txt`);
     return `Downloaded Plain Text: ${safeBase}.txt`;
+  }
+
+  if (format === "rst") {
+    const rst = buildWebRstString(markdownContent, safeBase);
+    triggerBlobDownload(new Blob([rst], { type: "text/x-rst;charset=utf-8" }), `${safeBase}.rst`);
+    return `Downloaded reStructuredText: ${safeBase}.rst`;
+  }
+
+  if (format === "adoc") {
+    const adoc = buildWebAsciidocString(markdownContent, safeBase);
+    triggerBlobDownload(new Blob([adoc], { type: "text/asciidoc;charset=utf-8" }), `${safeBase}.adoc`);
+    return `Downloaded AsciiDoc: ${safeBase}.adoc`;
+  }
+
+  if (format === "org") {
+    const org = buildWebOrgString(markdownContent, safeBase);
+    triggerBlobDownload(new Blob([org], { type: "text/org;charset=utf-8" }), `${safeBase}.org`);
+    return `Downloaded Org-Mode: ${safeBase}.org`;
+  }
+
+  if (format === "typ") {
+    const typ = buildWebTypstString(markdownContent, safeBase, options);
+    triggerBlobDownload(new Blob([typ], { type: "text/plain;charset=utf-8" }), `${safeBase}.typ`);
+    return `Downloaded Typst Source: ${safeBase}.typ`;
+  }
+
+  if (format === "fountain") {
+    const ftn = buildWebFountainString(markdownContent, safeBase, options?.author);
+    triggerBlobDownload(new Blob([ftn], { type: "text/plain;charset=utf-8" }), `${safeBase}.fountain`);
+    return `Downloaded Screenplay (.fountain): ${safeBase}.fountain`;
+  }
+
+  if (format === "json") {
+    const js = buildWebJsonManuscript(markdownContent, safeBase, options);
+    triggerBlobDownload(new Blob([js], { type: "application/json;charset=utf-8" }), `${safeBase}.json`);
+    return `Downloaded Structured JSON: ${safeBase}.json`;
+  }
+
+  if (format === "csv" || format === "tsv") {
+    const tbl = buildWebCsvOrTsvString(markdownContent, format === "tsv" ? "\t" : ",");
+    triggerBlobDownload(
+      new Blob([tbl], { type: format === "tsv" ? "text/tab-separated-values;charset=utf-8" : "text/csv;charset=utf-8" }),
+      `${safeBase}.${format}`
+    );
+    return `Downloaded ${format.toUpperCase()} Data: ${safeBase}.${format}`;
+  }
+
+  if (format === "fb2") {
+    const fb2 = buildWebFictionBook2Xml(markdownContent, safeBase, options?.author);
+    triggerBlobDownload(new Blob([fb2], { type: "application/x-fictionbook+xml;charset=utf-8" }), `${safeBase}.fb2`);
+    return `Downloaded FictionBook 2.0 E-Book: ${safeBase}.fb2`;
+  }
+
+  if (format === "wiki") {
+    const wiki = buildWebMediaWikiString(markdownContent, safeBase);
+    triggerBlobDownload(new Blob([wiki], { type: "text/plain;charset=utf-8" }), `${safeBase}.wiki`);
+    return `Downloaded MediaWiki Markup: ${safeBase}.wiki`;
   }
 
   // Default: Markdown (.md)

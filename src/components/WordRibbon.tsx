@@ -103,6 +103,9 @@ import {
   SlidersHorizontal,
   Languages,
   Mic,
+  Check,
+  X as XIcon,
+  Columns2,
 } from "lucide-react";
 import type {
   DocumentStyleDef,
@@ -112,6 +115,7 @@ import type {
   PageMargins,
   PageOrientation,
   PaperSize,
+  ReviewMarkupMode,
   StudioSettings,
   TableStylePreset,
   ThemeAccent,
@@ -175,7 +179,7 @@ interface WordRibbonProps {
   onToggleFind: () => void;
   onAddComment: () => void;
   onOpenPanel: (
-    tab: "ai" | "paraphrase" | "grammar" | "dictionary" | "citations" | "collab" | "tools"
+    tab: "ai" | "paraphrase" | "grammar" | "dictionary" | "citations" | "collab" | "tools" | "research"
   ) => void;
   onSpeakSelectionOrDoc: () => void;
   onOpenWordCount: () => void;
@@ -268,6 +272,17 @@ interface WordRibbonProps {
   onOpenHeaderFooterStudio?: () => void;
   onOpenNotesStudio?: (kind: "footnote" | "endnote") => void;
   onApplyWrapText?: (mode: string) => void;
+  trackChangesOn?: boolean;
+  reviewMarkupMode?: ReviewMarkupMode;
+  trackedChangesCount?: number;
+  showReviewPane?: boolean;
+  onToggleTrackChanges?: () => void;
+  onChangeReviewMarkupMode?: (mode: ReviewMarkupMode) => void;
+  onToggleReviewPane?: () => void;
+  onAcceptAllChanges?: () => void;
+  onRejectAllChanges?: () => void;
+  onOpenDoubleDocx?: () => void;
+  onOpenResearchBrowser?: () => void;
 }
 
 const SYMBOLS = [
@@ -423,6 +438,17 @@ export const WordRibbon = memo(function WordRibbon({
   onOpenHeaderFooterStudio,
   onOpenNotesStudio,
   onApplyWrapText,
+  trackChangesOn = false,
+  reviewMarkupMode = "all",
+  trackedChangesCount = 0,
+  showReviewPane = false,
+  onToggleTrackChanges,
+  onChangeReviewMarkupMode,
+  onToggleReviewPane,
+  onAcceptAllChanges,
+  onRejectAllChanges,
+  onOpenDoubleDocx,
+  onOpenResearchBrowser,
 }: WordRibbonProps) {
   const [showSymbols, setShowSymbols] = useState(false);
   const [showAllStyles, setShowAllStyles] = useState(false);
@@ -1718,6 +1744,18 @@ export const WordRibbon = memo(function WordRibbon({
                   </button>
                   <button
                     type="button"
+                    className="ribbon-pill-btn active"
+                    onClick={() =>
+                      onOpenResearchBrowser
+                        ? onOpenResearchBrowser()
+                        : onOpenPanel("research")
+                    }
+                    title="Built-in Safe Research Browser — Images & Info Search Only"
+                  >
+                    <Search size={12} /> Image &amp; Info Search
+                  </button>
+                  <button
+                    type="button"
                     className="ribbon-pill-btn"
                     onClick={() => onOpenRichObject ? onOpenRichObject("shape") : onInsertDiagram("shape")}
                   >
@@ -2166,28 +2204,73 @@ export const WordRibbon = memo(function WordRibbon({
                   value={layout.columns}
                   onChange={(e) =>
                     onChangeLayout({
-                      columns: Number(e.target.value) as 1 | 2 | 3,
+                      columns: Number(e.target.value) as 1 | 2 | 3 | 4,
                     })
                   }
+                  title="Page Columns (1 to 4 Columns)"
                 >
                   <option value={1}>1 Column</option>
                   <option value={2}>2 Columns</option>
                   <option value={3}>3 Columns</option>
+                  <option value={4}>4 Columns</option>
                 </select>
+                {layout.columns > 1 && (
+                  <>
+                    <button
+                      type="button"
+                      className={`ribbon-pill-btn ${layout.columnRule ? "active" : ""}`}
+                      onClick={() =>
+                        onChangeLayout({
+                          columnRule: !layout.columnRule,
+                          columnRuleStyle: layout.columnRuleStyle || "solid",
+                        })
+                      }
+                      title="Show Divider Line Between Columns"
+                    >
+                      | Rule
+                    </button>
+                    <select
+                      className="ribbon-select"
+                      value={layout.columnGapMm ?? 10}
+                      onChange={(e) =>
+                        onChangeLayout({ columnGapMm: Number(e.target.value) })
+                      }
+                      title="Column Spacing / Gutter Width"
+                    >
+                      <option value={6}>Gap 6mm</option>
+                      <option value={10}>Gap 10mm</option>
+                      <option value={14}>Gap 14mm</option>
+                      <option value={20}>Gap 20mm</option>
+                    </select>
+                    <button
+                      type="button"
+                      className="ribbon-pill-btn"
+                      onClick={() =>
+                        editor.chain().focus().insertContent({ type: "columnBreak" }).run()
+                      }
+                      title="Insert Column Break (Jump to Next Column)"
+                    >
+                      +Col Break
+                    </button>
+                  </>
+                )}
                 <select
                   className="ribbon-select"
                   value=""
                   onChange={(e) => {
                     const v = e.target.value;
                     if (v === "page") editor.chain().focus().setHorizontalRule().run();
-                    else if (v === "nextPage" || v === "continuous") {
+                    else if (v === "column") {
+                      editor.chain().focus().insertContent({ type: "columnBreak" }).run();
+                    } else if (v === "nextPage" || v === "continuous") {
                       onInsertSectionBreak?.(v);
                     }
                   }}
-                  title="Page & Section Breaks"
+                  title="Page, Column & Section Breaks"
                 >
                   <option value="">Breaks ▾</option>
                   <option value="page">Page Break</option>
+                  <option value="column">Column Break</option>
                   <option value="nextPage">Section Break (Next Page)</option>
                   <option value="continuous">Section Break (Continuous)</option>
                 </select>
@@ -2589,6 +2672,18 @@ export const WordRibbon = memo(function WordRibbon({
                 >
                   Auto-Link Inline Citations
                 </button>
+                <button
+                  type="button"
+                  className="ribbon-pill-btn"
+                  onClick={() =>
+                    onOpenResearchBrowser
+                      ? onOpenResearchBrowser()
+                      : onOpenPanel("research")
+                  }
+                  title="Search Wikipedia (EN/MY), Crossref Academic Papers, Open Library & Images"
+                >
+                  <Globe size={13} /> Research Browser
+                </button>
               </div>
               <div className="rg-label">TOC &amp; Bibliography</div>
             </div>
@@ -2737,15 +2832,63 @@ export const WordRibbon = memo(function WordRibbon({
                   className={`ribbon-pill-btn ${showComments ? "active" : ""}`}
                   onClick={onToggleComments}
                 >
-                  <Eye size={13} /> Show Comments
+                  <Eye size={13} /> Comments
                 </button>
                 <button
                   type="button"
-                  className="ribbon-pill-btn"
-                  onClick={() => onOpenPanel("collab")}
+                  className={`ribbon-pill-btn ${trackChangesOn ? "active" : ""}`}
+                  style={
+                    trackChangesOn
+                      ? { background: "rgba(220,38,38,0.14)", color: "#dc2626", borderColor: "rgba(220,38,38,0.35)" }
+                      : undefined
+                  }
+                  onClick={() => onToggleTrackChanges?.()}
+                  title="Record live insertions & deletions as Tracked Changes"
                 >
-                  <GitCompare size={13} /> Track Changes / History
+                  <GitCompare size={13} /> Track Changes {trackChangesOn ? "ON" : "OFF"}
+                  {trackedChangesCount > 0 ? ` (${trackedChangesCount})` : ""}
                 </button>
+                <select
+                  className="ribbon-select"
+                  value={reviewMarkupMode}
+                  onChange={(e) =>
+                    onChangeReviewMarkupMode?.(e.target.value as ReviewMarkupMode)
+                  }
+                  title="Display for Review Markup Mode"
+                >
+                  <option value="all">All Markup</option>
+                  <option value="simple">Simple Markup</option>
+                  <option value="none">No Markup</option>
+                  <option value="original">Original</option>
+                </select>
+                <button
+                  type="button"
+                  className={`ribbon-pill-btn ${showReviewPane ? "active" : ""}`}
+                  onClick={() => onToggleReviewPane?.()}
+                  title="Open Reviewing Pane (Tracked Changes & Threaded Comments)"
+                >
+                  Reviewing Pane
+                </button>
+                {trackedChangesCount > 0 && (
+                  <>
+                    <button
+                      type="button"
+                      className="ribbon-pill-btn"
+                      onClick={() => onAcceptAllChanges?.()}
+                      title="Accept All Tracked Changes"
+                    >
+                      <Check size={12} /> Accept All
+                    </button>
+                    <button
+                      type="button"
+                      className="ribbon-pill-btn"
+                      onClick={() => onRejectAllChanges?.()}
+                      title="Reject All Tracked Changes"
+                    >
+                      <XIcon size={12} /> Reject All
+                    </button>
+                  </>
+                )}
                 <button
                   type="button"
                   className="ribbon-pill-btn"
@@ -2753,6 +2896,16 @@ export const WordRibbon = memo(function WordRibbon({
                 >
                   Compare
                 </button>
+                {onOpenDoubleDocx && (
+                  <button
+                    type="button"
+                    className="ribbon-pill-btn active"
+                    onClick={onOpenDoubleDocx}
+                    title="Open Two DOCX Documents Side-by-Side (Edit, Preview or Diff)"
+                  >
+                    <Columns2 size={13} /> 2× DOCX
+                  </button>
+                )}
                 <button
                   type="button"
                   className="ribbon-pill-btn ribbon-dictate-btn"
@@ -2810,6 +2963,28 @@ export const WordRibbon = memo(function WordRibbon({
                   }
                 >
                   Multiple Pages
+                </button>
+                {onOpenDoubleDocx && (
+                  <button
+                    type="button"
+                    className="ribbon-pill-btn active"
+                    onClick={onOpenDoubleDocx}
+                    title="Double DOCX Side-by-Side Workspace"
+                  >
+                    <Columns2 size={12} /> Double DOCX
+                  </button>
+                )}
+                <button
+                  type="button"
+                  className="ribbon-pill-btn"
+                  onClick={() =>
+                    onOpenResearchBrowser
+                      ? onOpenResearchBrowser()
+                      : onOpenPanel("research")
+                  }
+                  title="Built-in Safe Research Browser (Images & Info Only)"
+                >
+                  <Globe size={12} /> Research Browser
                 </button>
               </div>
               <div className="rg-label">Page Views</div>

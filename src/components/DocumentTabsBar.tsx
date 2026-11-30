@@ -31,8 +31,18 @@ function getFormatAccent(fmt?: string): { ext: string; cls: string } {
   const f = (fmt || "docx").toLowerCase();
   if (f === "odt" || f === "ott") return { ext: `.${f.toUpperCase()}`, cls: "fmt-odt" };
   if (f === "rtf") return { ext: ".RTF", cls: "fmt-rtf" };
-  if (f === "md") return { ext: ".MD", cls: "fmt-md" };
-  if (f === "html") return { ext: ".HTML", cls: "fmt-html" };
+  if (f === "md" || f === "rst" || f === "adoc" || f === "org" || f === "wiki") {
+    return { ext: `.${f.toUpperCase()}`, cls: "fmt-md" };
+  }
+  if (f === "html" || f === "xml" || f === "json") {
+    return { ext: `.${f.toUpperCase()}`, cls: "fmt-html" };
+  }
+  if (f === "tex" || f === "typ" || f === "fountain") {
+    return { ext: `.${f.toUpperCase()}`, cls: "fmt-rtf" };
+  }
+  if (f === "csv" || f === "tsv") {
+    return { ext: `.${f.toUpperCase()}`, cls: "fmt-odt" };
+  }
   if (f === "txt") return { ext: ".TXT", cls: "fmt-txt" };
   return { ext: f === "dotx" ? ".DOTX" : ".DOCX", cls: "fmt-docx" };
 }

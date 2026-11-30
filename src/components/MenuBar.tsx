@@ -86,7 +86,8 @@ interface MenuBarProps {
   onToggleNekoSounds?: () => void;
   onToggleInlineGrammar?: () => void;
   onChangeDisplayMode?: (mode: DisplayLayoutModePref) => void;
-  onOpenPanel: (tab: "format" | "ai" | "paraphrase" | "grammar" | "dictionary" | "citations" | "collab" | "tools") => void;
+  onOpenPanel: (tab: "format" | "ai" | "paraphrase" | "grammar" | "dictionary" | "citations" | "collab" | "tools" | "research") => void;
+  onOpenDoubleDocx?: () => void;
   onOpenSettings: () => void;
   onOpenTutorial?: () => void;
   onOpenDeviceGuide?: () => void;
@@ -132,6 +133,7 @@ export function MenuBar({
   onToggleInlineGrammar,
   onChangeDisplayMode,
   onOpenPanel,
+  onOpenDoubleDocx,
   onOpenSettings,
   onOpenTutorial,
   onOpenDeviceGuide,
@@ -496,6 +498,10 @@ export function MenuBar({
               <span className="m-left"><SeparatorHorizontal size={14} /> Page Break</span>
               {kbd("⌘⏎")}
             </button>
+            <div className="menu-divider" role="separator" />
+            <button type="button" role="menuitem" onClick={() => run(() => onOpenPanel("research"))}>
+              <span className="m-left"><Globe size={14} /> Research Browser (Images &amp; Info Only)</span>
+            </button>
           </>
         );
 
@@ -508,6 +514,11 @@ export function MenuBar({
             <button type="button" role="menuitem" onClick={() => run(onToggleMode)}>
               <span className="m-left"><Code2 size={14} /> Switch Rich Word / Markdown</span>
             </button>
+            {onOpenDoubleDocx && (
+              <button type="button" role="menuitem" onClick={() => run(onOpenDoubleDocx)}>
+                <span className="m-left"><PanelLeft size={14} /> Double DOCX Side-by-Side Studio (2× DOCX)</span>
+              </button>
+            )}
             <button type="button" role="menuitem" onClick={() => run(onToggleZen)}>
               <span className="m-left"><Maximize2 size={14} /> Toggle Zen Focus Mode</span>
             </button>
@@ -649,6 +660,9 @@ export function MenuBar({
             </button>
             <button type="button" role="menuitem" onClick={() => run(() => onOpenPanel("tools"))}>
               <span className="m-left"><ScanText size={14} /> Tesseract OCR &amp; PDF Viewer</span>
+            </button>
+            <button type="button" role="menuitem" onClick={() => run(() => onOpenPanel("research"))}>
+              <span className="m-left"><Globe size={14} /> Built-in Research Browser (Images &amp; Info Only)</span>
             </button>
             <div className="menu-divider" role="separator" />
             <button

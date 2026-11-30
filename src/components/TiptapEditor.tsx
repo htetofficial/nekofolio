@@ -73,6 +73,7 @@ import {
   type PmJsonNode,
 } from "../editor-core/documentModel";
 import {
+  ColumnBreakNode,
   DocStyleAttributes,
   ExtendedImage,
   ExtendedTable,
@@ -90,7 +91,16 @@ import {
   SectionBreakNode,
   StyleHighlightExtension,
   styleHighlightKey,
+  TrackChangesExtension,
+  TrackDeleteMark,
+  TrackInsertMark,
+  trackChangesPluginKey,
+  collectTrackedChanges,
+  applyTrackedChangeDecision,
+  applyAllTrackedChangesDecision,
+  type TrackedChangeEntry,
 } from "../editor-core/extensions";
+import { ReviewingPanel } from "./ReviewingPanel";
 import {
   applyDocumentVirtualization,
   IncrementalPaginationEngine,
@@ -181,6 +191,7 @@ import type {
   InspectorContextKind,
   ManuscriptDoc,
   PageLayoutConfig,
+  ReviewMarkupMode,
   SelectedObjectContext,
   StudioSettings,
   SystemToolsStatus,
@@ -219,7 +230,7 @@ interface TiptapEditorProps {
   onToggleSidebar: () => void;
   onToggleZen: () => void;
   onOpenSettings: () => void;
-  onOpenPanel: (tab: "ai" | "paraphrase" | "grammar" | "dictionary" | "citations" | "collab" | "tools") => void;
+  onOpenPanel: (tab: "ai" | "paraphrase" | "grammar" | "dictionary" | "citations" | "collab" | "tools" | "research") => void;
   onSelectionContextChange?: (ctx: SelectedObjectContext) => void;
   onNewFile?: () => void;
   onOpenFile?: () => void;
@@ -233,6 +244,8 @@ interface TiptapEditorProps {
   isFullDisplay?: boolean;
   onToggleFullDisplay?: () => void;
   onOpenDeviceGuide?: () => void;
+  onOpenDoubleDocx?: () => void;
+  onOpenResearchBrowser?: () => void;
 }
 
 export function TiptapEditor({
@@ -281,6 +294,8 @@ export function TiptapEditor({
   isFullDisplay = false,
   onToggleFullDisplay,
   onOpenDeviceGuide,
+  onOpenDoubleDocx,
+  onOpenResearchBrowser,
 }: TiptapEditorProps) {
   const activeStyles = useMemo(() => ensureValidStyleList(docStyles), [docStyles]);
   const activeStylesRef = useRef(activeStyles);
@@ -446,6 +461,10 @@ export function TiptapEditor({
     myanmarSyllables: number;
   }>({ myanmarWords: 0, myanmarSyllables: 0 });
   const [showComments, setShowComments] = useState(false);
+  const [trackChangesOn, setTrackChangesOn] = useState(false);
+  const [reviewMarkupMode, setReviewMarkupMode] = useState<ReviewMarkupMode>("all");
+  const [showReviewPane, setShowReviewPane] = useState(false);
+  const [trackedChanges, setTrackedChanges] = useState<TrackedChangeEntry[]>([]);
   const [showWordCountModal, setShowWordCountModal] = useState(false);
   const [showCoverGallery, setShowCoverGallery] = useState(false);
   const [showEquationModal, setShowEquationModal] = useState(false);
@@ -582,6 +601,10 @@ export function TiptapEditor({
       ExtendedTableCell,
       InlineCitationMark,
       SectionBreakNode,
+      ColumnBreakNode,
+      TrackInsertMark,
+      TrackDeleteMark,
+      TrackChangesExtension,
       LivePaginationExtension,
       FindHighlightExtension,
       StyleHighlightExtension,
@@ -2010,6 +2033,14 @@ export function TiptapEditor({
       editor.chain().focus().setHorizontalRule().run();
     };
 
+    const onInsertHtmlEvt = (ev: Event) => {
+      if (!editor || editor.isDestroyed) return;
+      const html = (ev as CustomEvent<{ html?: string }>).detail?.html;
+      if (html) {
+        editor.chain().focus().insertContent(html).run();
+      }
+    };
+
     window.addEventListener("inkwell:inspector", onInspector);
     window.addEventListener("inkwell:jump-pos", onJumpHeading);
     window.addEventListener("inkwell:find-next", onSidebarFind);
@@ -2017,6 +2048,7 @@ export function TiptapEditor({
     window.addEventListener("inkwell:jump-page", onJumpPageEvt);
     window.addEventListener("inkwell:replace-all", onReplaceAllEvt);
     window.addEventListener("inkwell:insert-text", onInsertTextEvt);
+    window.addEventListener("inkwell:insert-html", onInsertHtmlEvt);
     window.addEventListener("inkwell:dictate-undo", onDictateUndoEvt);
     window.addEventListener("inkwell:replace-selection", onReplaceSelectionEvt);
     window.addEventListener("inkwell:insert-page-break", onInsertPageBreakEvt);
@@ -2028,11 +2060,43 @@ export function TiptapEditor({
       window.removeEventListener("inkwell:jump-page", onJumpPageEvt);
       window.removeEventListener("inkwell:replace-all", onReplaceAllEvt);
       window.removeEventListener("inkwell:insert-text", onInsertTextEvt);
+      window.removeEventListener("inkwell:insert-html", onInsertHtmlEvt);
       window.removeEventListener("inkwell:dictate-undo", onDictateUndoEvt);
       window.removeEventListener("inkwell:replace-selection", onReplaceSelectionEvt);
       window.removeEventListener("inkwell:insert-page-break", onInsertPageBreakEvt);
     };
   }, [editor]);
+
+  // Sync Track Changes plugin toggle + author and keep live trackedChanges list updated
+  useEffect(() => {
+    if (!editor || editor.isDestroyed) return;
+    try {
+      editor.view.dispatch(
+        editor.state.tr.setMeta(trackChangesPluginKey, {
+          enabled: trackChangesOn,
+          author: authorName || "Author",
+        })
+      );
+    } catch {
+      // ignore during mount
+    }
+  }, [editor, trackChangesOn, authorName]);
+
+  useEffect(() => {
+    if (!editor || editor.isDestroyed) return;
+    const refresh = () => {
+      try {
+        setTrackedChanges(collectTrackedChanges(editor.state.doc));
+      } catch {
+        // ignore
+      }
+    };
+    refresh();
+    editor.on("update", refresh);
+    return () => {
+      editor.off("update", refresh);
+    };
+  }, [editor, docId]);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -4059,6 +4123,37 @@ export function TiptapEditor({
           onOpenHeaderFooterStudio={() => setShowHfStudio(true)}
           onOpenNotesStudio={(k) => setNoteStudioKind(k)}
           onApplyWrapText={handleApplyWrapText}
+          trackChangesOn={trackChangesOn}
+          reviewMarkupMode={reviewMarkupMode}
+          trackedChangesCount={trackedChanges.length}
+          showReviewPane={showReviewPane}
+          onToggleTrackChanges={() => {
+            setTrackChangesOn((v) => {
+              const next = !v;
+              if (next) setShowReviewPane(true);
+              emitCuteToast(
+                next ? "info" : "success",
+                next ? "Track Changes ON — edits are recorded" : "Track Changes OFF"
+              );
+              return next;
+            });
+          }}
+          onChangeReviewMarkupMode={setReviewMarkupMode}
+          onToggleReviewPane={() => setShowReviewPane((v) => !v)}
+          onAcceptAllChanges={() => {
+            if (!editor) return;
+            const n = applyAllTrackedChangesDecision(editor, "accept");
+            setTrackedChanges(collectTrackedChanges(editor.state.doc));
+            emitCuteToast("success", `Accepted ${n} tracked change${n === 1 ? "" : "s"}`);
+          }}
+          onRejectAllChanges={() => {
+            if (!editor) return;
+            const n = applyAllTrackedChangesDecision(editor, "reject");
+            setTrackedChanges(collectTrackedChanges(editor.state.doc));
+            emitCuteToast("info", `Rejected ${n} tracked change${n === 1 ? "" : "s"}`);
+          }}
+          onOpenDoubleDocx={onOpenDoubleDocx}
+          onOpenResearchBrowser={onOpenResearchBrowser}
         />
       ) : layout.viewMode === "read" ? (
         <div className={`read-mode-hud read-hud-${readTheme}`}>
@@ -5587,11 +5682,15 @@ export function TiptapEditor({
                   })()}
                   <div
                     className={`prose-columns cols-${pg.columns} ${
-                      layout.firstLineIndent ? "first-line-indent" : ""
-                    } ${layout.dropCap ? "enable-dropcap" : ""}`}
+                      layout.columnRule ? `col-rule-on col-rule-${layout.columnRuleStyle || "solid"}` : ""
+                    } ${layout.firstLineIndent ? "first-line-indent" : ""} ${
+                      layout.dropCap ? "enable-dropcap" : ""
+                    }`}
+                    data-review-mode={reviewMarkupMode}
                     style={{
                       flex: 1,
                       ["--para-gap" as string]: `${layout.paragraphSpacing}px`,
+                      ["--col-gap" as string]: `${layout.columnGapMm ?? 10}mm`,
                     }}
                   >
                     <div
@@ -5749,11 +5848,17 @@ export function TiptapEditor({
 
                   <div
                     className={`prose-columns cols-${layout.viewMode === "web" ? 1 : layout.columns} ${
-                      layout.firstLineIndent ? "first-line-indent" : ""
-                    } ${layout.dropCap ? "enable-dropcap" : ""}`}
+                      layout.columnRule && layout.viewMode !== "web"
+                        ? `col-rule-on col-rule-${layout.columnRuleStyle || "solid"}`
+                        : ""
+                    } ${layout.firstLineIndent ? "first-line-indent" : ""} ${
+                      layout.dropCap ? "enable-dropcap" : ""
+                    }`}
+                    data-review-mode={reviewMarkupMode}
                     style={{
                       flex: 1,
                       ["--para-gap" as string]: `${layout.paragraphSpacing}px`,
+                      ["--col-gap" as string]: `${layout.columnGapMm ?? 10}mm`,
                     }}
                   >
                     <EditorContent
@@ -5852,7 +5957,126 @@ export function TiptapEditor({
           />
         )}
 
-        {showComments && (
+        {showReviewPane && (
+          <ReviewingPanel
+            trackChangesOn={trackChangesOn}
+            markupMode={reviewMarkupMode}
+            trackedChanges={trackedChanges}
+            comments={comments}
+            authorName={authorName || "Author"}
+            onToggleTrackChanges={() => {
+              setTrackChangesOn((v) => {
+                const next = !v;
+                emitCuteToast(
+                  next ? "info" : "success",
+                  next ? "Track Changes ON — edits are recorded" : "Track Changes OFF"
+                );
+                return next;
+              });
+            }}
+            onChangeMarkupMode={setReviewMarkupMode}
+            onJumpToChange={(ch) => {
+              if (!editor || editor.isDestroyed) return;
+              const maxPos = editor.state.doc.content.size;
+              editor
+                .chain()
+                .focus()
+                .setTextSelection({
+                  from: Math.max(1, Math.min(ch.from, maxPos)),
+                  to: Math.max(1, Math.min(ch.to, maxPos)),
+                })
+                .scrollIntoView()
+                .run();
+            }}
+            onStepChange={(delta) => {
+              if (!editor || editor.isDestroyed || trackedChanges.length === 0) return;
+              const cur = editor.state.selection.from;
+              let idx = trackedChanges.findIndex((c) => c.from > cur);
+              if (delta > 0) {
+                if (idx === -1) idx = 0;
+              } else {
+                const prevList = trackedChanges.filter((c) => c.to < cur);
+                idx = prevList.length > 0 ? prevList.length - 1 : trackedChanges.length - 1;
+              }
+              const target = trackedChanges[idx];
+              if (target) {
+                const maxPos = editor.state.doc.content.size;
+                editor
+                  .chain()
+                  .focus()
+                  .setTextSelection({
+                    from: Math.max(1, Math.min(target.from, maxPos)),
+                    to: Math.max(1, Math.min(target.to, maxPos)),
+                  })
+                  .scrollIntoView()
+                  .run();
+              }
+            }}
+            onDecisionChange={(ch, decision) => {
+              if (!editor || editor.isDestroyed) return;
+              applyTrackedChangeDecision(editor, ch, decision);
+              setTrackedChanges(collectTrackedChanges(editor.state.doc));
+            }}
+            onDecisionAll={(decision) => {
+              if (!editor || editor.isDestroyed) return;
+              const n = applyAllTrackedChangesDecision(editor, decision);
+              setTrackedChanges(collectTrackedChanges(editor.state.doc));
+              emitCuteToast(
+                decision === "accept" ? "success" : "info",
+                `${decision === "accept" ? "Accepted" : "Rejected"} ${n} change${n === 1 ? "" : "s"}`
+              );
+            }}
+            onAddComment={(text) => {
+              const { from, to, empty } = editor.state.selection;
+              const quote = empty
+                ? docTitle
+                : editor.state.doc.textBetween(from, to, " ").slice(0, 120);
+              const next: DocComment = {
+                id: `cmt-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`,
+                quote,
+                text,
+                author: authorName || "Author",
+                createdAt: Date.now(),
+                resolved: false,
+                replies: [],
+              };
+              onChangeComments([next, ...comments]);
+            }}
+            onReplyComment={(commentId, replyText) => {
+              onChangeComments(
+                comments.map((c) =>
+                  c.id === commentId
+                    ? {
+                        ...c,
+                        replies: [
+                          ...(c.replies || []),
+                          {
+                            id: `rep-${Date.now().toString(36)}`,
+                            author: authorName || "Author",
+                            text: replyText,
+                            createdAt: Date.now(),
+                          },
+                        ],
+                      }
+                    : c
+                )
+              );
+            }}
+            onToggleResolveComment={(commentId) => {
+              onChangeComments(
+                comments.map((c) =>
+                  c.id === commentId ? { ...c, resolved: !c.resolved } : c
+                )
+              );
+            }}
+            onDeleteComment={(commentId) => {
+              onChangeComments(comments.filter((c) => c.id !== commentId));
+            }}
+            onClose={() => setShowReviewPane(false)}
+          />
+        )}
+
+        {showComments && !showReviewPane && (
           <div className="comments-pane">
             <div className="ai-header">
               <span className="ai-title">Comments ({comments.length})</span>

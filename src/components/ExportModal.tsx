@@ -73,6 +73,16 @@ const FORMAT_CARDS: {
   { id: "md", label: "Markdown", ext: ".md", badge: "Clean Text", desc: "Portable Plain Markdown" },
   { id: "txt", label: "Plain Text", ext: ".txt", badge: "UTF-8", desc: "Raw Unformatted Text" },
   { id: "xml", label: "DocBook XML", ext: ".xml", badge: "Publishing", desc: "Structured Technical XML" },
+  { id: "typ", label: "Typst Source", ext: ".typ", badge: "Typesetting", desc: "Modern Publication Markup" },
+  { id: "rst", label: "reStructuredText", ext: ".rst", badge: "Sphinx", desc: "Python & Academic Docs" },
+  { id: "adoc", label: "AsciiDoc", ext: ".adoc", badge: "Tech Books", desc: "O'Reilly / Antora Publishing" },
+  { id: "org", label: "Org-Mode", ext: ".org", badge: "Research", desc: "Emacs Org Notes & Outlines" },
+  { id: "fountain", label: "Fountain Script", ext: ".fountain", badge: "Screenplay", desc: "Film & Drama Scriptwriting" },
+  { id: "fb2", label: "FictionBook 2", ext: ".fb2", badge: "E-Book XML", desc: "International E-Reader Book" },
+  { id: "wiki", label: "MediaWiki", ext: ".wiki", badge: "Wikipedia", desc: "Wiki Article Markup" },
+  { id: "json", label: "Manuscript JSON", ext: ".json", badge: "Structured", desc: "Full Metadata + Content JSON" },
+  { id: "csv", label: "CSV Table", ext: ".csv", badge: "Spreadsheet", desc: "Tables / Blocks to Excel CSV" },
+  { id: "tsv", label: "TSV Table", ext: ".tsv", badge: "Tab Data", desc: "Tab-Separated Data Export" },
 ];
 
 const PDF_PRESETS: {

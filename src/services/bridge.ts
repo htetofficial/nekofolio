@@ -96,6 +96,16 @@ export function detectDocFileFormat(pathOrTitle?: string, fallback: DocFileForma
   if (lower.endsWith(".html") || lower.endsWith(".htm")) return "html";
   if (lower.endsWith(".dotx")) return "dotx";
   if (lower.endsWith(".ott")) return "ott";
+  if (lower.endsWith(".tex") || lower.endsWith(".latex")) return "tex";
+  if (lower.endsWith(".rst")) return "rst";
+  if (lower.endsWith(".adoc") || lower.endsWith(".asciidoc")) return "adoc";
+  if (lower.endsWith(".org")) return "org";
+  if (lower.endsWith(".typ")) return "typ";
+  if (lower.endsWith(".fountain")) return "fountain";
+  if (lower.endsWith(".json")) return "json";
+  if (lower.endsWith(".csv") || lower.endsWith(".tsv")) return "csv";
+  if (lower.endsWith(".xml") || lower.endsWith(".fb2")) return "xml";
+  if (lower.endsWith(".wiki") || lower.endsWith(".mediawiki")) return "wiki";
   if (lower.endsWith(".docx")) return "docx";
   return fallback;
 }
@@ -244,7 +254,17 @@ export type ExportFormat =
   | "tex"
   | "md"
   | "txt"
-  | "xml";
+  | "xml"
+  | "rst"
+  | "adoc"
+  | "org"
+  | "typ"
+  | "fountain"
+  | "json"
+  | "csv"
+  | "tsv"
+  | "fb2"
+  | "wiki";
 
 export async function exportManuscriptWithPandoc(
   markdownContent: string,
@@ -380,28 +400,69 @@ export async function ensureOllamaRunning(): Promise<"running" | "started" | "br
 
 export async function listSystemFonts(): Promise<string[]> {
   const bundled = [
+    // Myanmar Unicode (Core + Extended from User's Mac)
     "Pyidaungsu",
     "Pyidaungsu Book",
     "Padauk",
+    "Padauk Book",
+    "MiSans Myanmar",
     "Noto Sans Myanmar",
     "Noto Serif Myanmar",
     "Myanmar3",
+    "Myanmar Angoun",
+    "Myanmar Gantgaw",
+    "Myanmar Sagar",
+    "Myanmar Tagu",
+    "Myanmar Phetsot",
+    "Paoh Dragon Uni",
+    // Bundled Editorial, Sans, Handwriting & Display (OFL / Open)
     "EB Garamond",
     "Lora",
     "Inter",
+    "Open Sans",
     "JetBrains Mono",
+    "Caveat",
+    "Dancing Script",
+    "Amatic SC",
+    "Comic Neue",
+    "Architects Daughter",
+    "Courgette",
+    "Cookie",
+    "Berkshire Swash",
+    "Borel",
+    "Delius",
+    // System Classics
     "Charter",
     "Georgia",
+    "SF Pro Text",
+    "SF Pro Display",
+    "SF Mono",
+    "New York",
+    "Baskerville",
+    "Palatino",
+    "Hoefler Text",
+    "Iowan Old Style",
+    "Times New Roman",
+    "Helvetica Neue",
+    "Avenir Next",
+    "Futura",
+    "Optima",
+    "Didot",
+    "Menlo",
+    "PingFang SC",
+    "Hiragino Sans",
+    "Thonburi",
   ];
+  const { ONLINE_GOOGLE_FONT_NAMES } = await import("./fontSystem");
   if (isTauriRuntime()) {
     try {
       const sys = await invoke<string[]>("list_system_fonts");
-      return Array.from(new Set([...bundled, ...sys]));
+      return Array.from(new Set([...bundled, ...sys, ...ONLINE_GOOGLE_FONT_NAMES]));
     } catch {
-      return bundled;
+      return Array.from(new Set([...bundled, ...ONLINE_GOOGLE_FONT_NAMES]));
     }
   }
-  return [...bundled, "SF Pro Text", "Times New Roman", "Palatino", "Menlo"];
+  return Array.from(new Set([...bundled, ...ONLINE_GOOGLE_FONT_NAMES]));
 }
 
 export async function listOfflineVoices(): Promise<string[]> {
@@ -489,7 +550,7 @@ export interface ImportedDocResult {
   title: string;
   markdown: string;
   richHtml?: string;
-  fileFormat?: "docx" | "md";
+  fileFormat?: DocFileFormat;
   layoutPatch?: Partial<PageLayoutConfig>;
   sourcePath?: string;
   docxBase64?: string;
@@ -583,7 +644,8 @@ export async function pickAndImportDocument(): Promise<ImportedDocResult | null>
   return new Promise((resolve) => {
     const input = document.createElement("input");
     input.type = "file";
-    input.accept = ".docx,.doc,.md,.txt,.html,.rtf";
+    input.accept =
+      ".docx,.doc,.dotx,.odt,.ott,.rtf,.md,.markdown,.txt,.html,.htm,.tex,.typ,.rst,.adoc,.org,.fountain,.json,.csv,.tsv,.xml,.fb2,.wiki";
     input.onchange = async () => {
       const file = input.files?.[0];
       if (!file) {
@@ -591,21 +653,26 @@ export async function pickAndImportDocument(): Promise<ImportedDocResult | null>
         return;
       }
       const title = file.name.replace(/\.[^.]+$/, "");
+      const detectedFmt = detectDocFileFormat(file.name, "docx");
       const buf = await file.arrayBuffer();
       const head = new Uint8Array(buf.slice(0, 4));
-      const isZipDocx =
+      const isZip =
         head[0] === 0x50 && head[1] === 0x4b && head[2] === 0x03 && head[3] === 0x04;
       const isOleDoc =
         head[0] === 0xd0 && head[1] === 0xcf && head[2] === 0x11 && head[3] === 0xe0;
 
-      if (isZipDocx || file.name.toLowerCase().endsWith(".docx")) {
+      if (
+        (isZip && (detectedFmt === "docx" || detectedFmt === "dotx")) ||
+        file.name.toLowerCase().endsWith(".docx") ||
+        file.name.toLowerCase().endsWith(".dotx")
+      ) {
         const { importDocxBytesToRichDoc } = await import("./docxRoundTrip");
         const rich = await importDocxBytesToRichDoc(new Uint8Array(buf), title);
         resolve({
           title: rich.title,
           richHtml: rich.richHtml,
           markdown: rich.markdown,
-          fileFormat: "docx",
+          fileFormat: detectedFmt,
           layoutPatch: rich.layoutPatch,
           docxBase64: rich.docxBase64,
         });
@@ -614,12 +681,40 @@ export async function pickAndImportDocument(): Promise<ImportedDocResult | null>
           "Legacy .doc files require the macOS desktop app (NekoFolio.app)."
         );
         resolve(null);
-      } else if (file.name.toLowerCase().endsWith(".html")) {
+      } else if (detectedFmt === "html") {
         const txt = new TextDecoder("utf-8").decode(buf).normalize("NFC");
-        resolve({ title, richHtml: txt, markdown: htmlToMarkdown(txt).normalize("NFC"), fileFormat: "docx" });
+        const body = extractHtmlBody(txt);
+        resolve({ title, richHtml: body, markdown: htmlToMarkdown(body).normalize("NFC"), fileFormat: "html" });
+      } else if (detectedFmt === "json") {
+        const raw = new TextDecoder("utf-8").decode(buf).normalize("NFC");
+        try {
+          const parsed = JSON.parse(raw) as { title?: string; markdown?: string; richHtml?: string };
+          const md = typeof parsed.markdown === "string" ? parsed.markdown : "```json\n" + raw + "\n```";
+          resolve({
+            title: parsed.title || title,
+            richHtml: parsed.richHtml || markdownToHtml(md),
+            markdown: md,
+            fileFormat: "json",
+          });
+        } catch {
+          resolve({ title, richHtml: markdownToHtml(raw), markdown: raw, fileFormat: "json" });
+        }
+      } else if (detectedFmt === "csv") {
+        const raw = new TextDecoder("utf-8").decode(buf).normalize("NFC").trim();
+        const delim = file.name.toLowerCase().endsWith(".tsv") ? "\t" : ",";
+        const rows = raw.split(/\r?\n/).filter(Boolean).map((line) => line.split(delim).map((c) => c.replace(/^"|"$/g, "").trim()));
+        const mdTable =
+          rows.length > 0
+            ? [
+                `| ${rows[0].join(" | ")} |`,
+                `| ${rows[0].map(() => "---").join(" | ")} |`,
+                ...rows.slice(1).map((r) => `| ${r.join(" | ")} |`),
+              ].join("\n")
+            : raw;
+        resolve({ title, richHtml: markdownToHtml(mdTable), markdown: mdTable, fileFormat: "csv" });
       } else {
         const txt = new TextDecoder("utf-8").decode(buf).normalize("NFC");
-        resolve({ title, richHtml: markdownToHtml(txt), markdown: txt, fileFormat: "docx" });
+        resolve({ title, richHtml: markdownToHtml(txt), markdown: txt, fileFormat: detectedFmt });
       }
     };
     input.click();

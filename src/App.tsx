@@ -25,6 +25,8 @@ import {
   Repeat2,
   Minimize2,
   Scan,
+  Columns2,
+  Globe,
 } from "lucide-react";
 import { listen } from "@tauri-apps/api/event";
 import { getCurrentWebview } from "@tauri-apps/api/webview";
@@ -110,6 +112,12 @@ const CodeMirrorEditor = lazy(() =>
 );
 const DeviceGuideModal = lazy(() =>
   import("./components/DeviceGuideModal").then((m) => ({ default: m.DeviceGuideModal }))
+);
+const DoubleDocxStudio = lazy(() =>
+  import("./components/DoubleDocxStudio").then((m) => ({ default: m.DoubleDocxStudio }))
+);
+const ResearchBrowserPanel = lazy(() =>
+  import("./components/ResearchBrowserPanel").then((m) => ({ default: m.ResearchBrowserPanel }))
 );
 import {
   SECRET_FLAG_PIN_KEY,
@@ -305,10 +313,27 @@ export function App() {
     () => loadInitialSettings().showStartScreenOnLaunch
   );
   const [rightTab, setRightTabState] = useState<
-    "format" | "ai" | "paraphrase" | "dictionary" | "grammar" | "citations" | "collab" | "tools" | null
+    | "format"
+    | "ai"
+    | "paraphrase"
+    | "dictionary"
+    | "grammar"
+    | "citations"
+    | "collab"
+    | "tools"
+    | "research"
+    | null
   >("format");
   const lastRightTabRef = useRef<
-    "format" | "ai" | "paraphrase" | "dictionary" | "grammar" | "citations" | "collab" | "tools"
+    | "format"
+    | "ai"
+    | "paraphrase"
+    | "dictionary"
+    | "grammar"
+    | "citations"
+    | "collab"
+    | "tools"
+    | "research"
   >("format");
   const setRightTab = useCallback(
     (
@@ -321,6 +346,7 @@ export function App() {
         | "citations"
         | "collab"
         | "tools"
+        | "research"
         | null
         | ((
             prev:
@@ -332,6 +358,7 @@ export function App() {
               | "citations"
               | "collab"
               | "tools"
+              | "research"
               | null
           ) =>
             | "format"
@@ -342,6 +369,7 @@ export function App() {
             | "citations"
             | "collab"
             | "tools"
+            | "research"
             | null)
     ) => {
       setRightTabState((prev) => {
@@ -1386,7 +1414,18 @@ export function App() {
     []
   );
   const handleOpenPanel = useCallback(
-    (tab: "format" | "ai" | "paraphrase" | "grammar" | "dictionary" | "citations" | "collab" | "tools") => {
+    (
+      tab:
+        | "format"
+        | "ai"
+        | "paraphrase"
+        | "grammar"
+        | "dictionary"
+        | "citations"
+        | "collab"
+        | "tools"
+        | "research"
+    ) => {
       setZenMode(false);
       setRightTab(tab);
     },
@@ -1945,6 +1984,16 @@ export function App() {
         html: "Untitled Web Page",
         dotx: "Custom DOCX Template",
         ott: "Custom ODT Template",
+        tex: "Untitled LaTeX Paper",
+        rst: "Untitled reStructuredText",
+        adoc: "Untitled AsciiDoc",
+        org: "Untitled Org-Mode",
+        typ: "Untitled Typst Paper",
+        fountain: "Untitled Screenplay",
+        json: "Untitled JSON Manuscript",
+        csv: "Untitled Data Table",
+        xml: "Untitled XML Document",
+        wiki: "Untitled Wiki Article",
       };
       const title = (customName || "").trim() || defaultTitleMap[format] || "Untitled Document";
       const starterMd =
@@ -2935,6 +2984,7 @@ export function App() {
               }))
             }
             onOpenPanel={handleOpenPanel}
+            onOpenDoubleDocx={() => setEditorMode("double-docx")}
             onOpenSettings={handleOpenSettings}
             onOpenTutorial={() => setShowTutorial(true)}
             onOpenDeviceGuide={() => setShowDeviceGuide(true)}
@@ -2989,6 +3039,16 @@ export function App() {
               title="High-Fidelity DOCX / WordCraft / ONLYOFFICE View"
             >
               <FileCheck2 size={12} /> <span className="top-lbl-xs">DOCX</span>
+            </button>
+            <button
+              type="button"
+              className={`top-mode-docx-btn ${editorMode === "double-docx" ? "active" : ""}`}
+              onClick={() =>
+                setEditorMode((m) => (m === "double-docx" ? "rich" : "double-docx"))
+              }
+              title="Double DOCX Side-by-Side Workspace (Edit, Preview or Diff Two Documents)"
+            >
+              <Columns2 size={12} /> <span className="top-lbl-xs">2× DOCX</span>
             </button>
           </div>
 
@@ -3433,7 +3493,65 @@ export function App() {
               }}
               onOpenShortcuts={() => setShowShortcuts(true)}
               onOpenAbout={() => setShowAbout(true)}
+              onOpenDoubleDocx={() => setEditorMode("double-docx")}
+              onOpenResearchBrowser={() => {
+                setZenMode(false);
+                setRightTab("research");
+              }}
             />
+          ) : editorMode === "double-docx" ? (
+            <OptionalPanelBoundary name="Double DOCX Studio">
+              <DoubleDocxStudio
+                docs={project.docs}
+                activeDocId={activeDoc.id}
+                layout={layout}
+                settings={settings}
+                authorName={project.author}
+                onUpdateDoc={(id, patch) => updateDoc(id, patch)}
+                onCreateBlankDocx={(customTitle) => {
+                  const newId = `doc-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`;
+                  const title = (customTitle || "").trim() || `DOCX Document ${(project.docs.length || 0) + 1}`;
+                  const md = `# ${title}\n\n`;
+                  const nextDoc: ManuscriptDoc = {
+                    id: newId,
+                    title,
+                    category: "chapter",
+                    order: project.docs.length,
+                    updatedAt: Date.now(),
+                    fileFormat: "docx",
+                    markdown: md,
+                    richHtml: markdownToHtml(md),
+                  };
+                  dirtyDocIdsRef.current.add(newId);
+                  setProject((prev) =>
+                    prev ? { ...prev, docs: [...prev.docs, nextDoc] } : prev
+                  );
+                  setOpenTabIds((tabs) => [...tabs, newId]);
+                  return newId;
+                }}
+                onImportDocAsNew={(imported) => {
+                  const newId = `doc-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`;
+                  const nextDoc: ManuscriptDoc = {
+                    id: newId,
+                    title: imported.title || "Imported DOCX",
+                    category: "chapter",
+                    order: project.docs.length,
+                    updatedAt: Date.now(),
+                    fileFormat: "docx",
+                    markdown: imported.markdown,
+                    richHtml: imported.richHtml || markdownToHtml(imported.markdown),
+                    docxBase64: imported.docxBase64,
+                  };
+                  dirtyDocIdsRef.current.add(newId);
+                  setProject((prev) =>
+                    prev ? { ...prev, docs: [...prev.docs, nextDoc] } : prev
+                  );
+                  setOpenTabIds((tabs) => [...tabs, newId]);
+                  return newId;
+                }}
+                onExitDoubleDocx={() => setEditorMode("rich")}
+              />
+            </OptionalPanelBoundary>
           ) : editorMode === "docx-render" ? (
             <OptionalPanelBoundary name="DOCX Preview">
               <DocxOnlyOfficeView
@@ -3508,6 +3626,8 @@ export function App() {
                       ? "Citations Library"
                       : rightTab === "collab"
                       ? "Sync & History"
+                      : rightTab === "research"
+                      ? "Research Browser (Images & Info)"
                       : "OCR & PDF Viewer"}
                   </span>
                   <button
@@ -3704,6 +3824,40 @@ export function App() {
                     />
                   </OptionalPanelBoundary>
                 )}
+
+                {rightTab === "research" && (
+                  <OptionalPanelBoundary name="Research Browser">
+                    <ResearchBrowserPanel
+                      initialQuery={selectionCtx.selectedText || ""}
+                      onInsertImageHtml={(html) => {
+                        if (editorMode === "rich") {
+                          window.dispatchEvent(
+                            new CustomEvent("inkwell:insert-html", { detail: { html } })
+                          );
+                        } else {
+                          const md = htmlToMarkdown(html);
+                          updateDoc(activeDoc.id, {
+                            markdown: `${activeDoc.markdown}\n\n${md}`,
+                            richHtml: undefined,
+                          });
+                        }
+                      }}
+                      onInsertText={(snippet) => {
+                        if (editorMode === "rich") {
+                          window.dispatchEvent(
+                            new CustomEvent("inkwell:insert-text", { detail: snippet })
+                          );
+                        } else {
+                          updateDoc(activeDoc.id, {
+                            markdown: `${activeDoc.markdown}${snippet}`,
+                            richHtml: undefined,
+                          });
+                        }
+                      }}
+                      onClose={() => setRightTab(null)}
+                    />
+                  </OptionalPanelBoundary>
+                )}
               </div>
             )}
 
@@ -3790,6 +3944,14 @@ export function App() {
                 title="OCR & PDF Viewer"
               >
                 <ScanText size={14} />
+              </button>
+              <button
+                type="button"
+                className={`rail-tab-icon ${rightTab === "research" ? "active" : ""}`}
+                onClick={() => setRightTab((t) => (t === "research" ? null : "research"))}
+                title="Built-in Safe Research Browser (Images & Info Search Only)"
+              >
+                <Globe size={14} />
               </button>
             </div>
           </div>

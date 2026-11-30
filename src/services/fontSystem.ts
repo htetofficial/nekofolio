@@ -83,7 +83,289 @@ export const BUILTIN_FONTS_META: Record<
     builtIn: true,
     sampleText: "မြန်မာသရီး စံစာလုံး · AaBb",
   },
+  "Padauk Book": {
+    language: "Myanmar",
+    style: "Serif",
+    recommendedZones: ["body", "quote", "cover"],
+    builtIn: true,
+    sampleText: "ပိတောက်စာအုပ် စာလုံး · AaBb",
+  },
+  "MiSans Myanmar": {
+    language: "Myanmar",
+    style: "Sans",
+    recommendedZones: ["ui", "heading", "body"],
+    builtIn: true,
+    sampleText: "ခေတ်မီ MiSans မြန်မာ · AaBb",
+  },
+  "Myanmar Angoun": {
+    language: "Myanmar",
+    style: "Display",
+    recommendedZones: ["cover", "heading"],
+    builtIn: true,
+    sampleText: "အငုံ မြန်မာခေါင်းစဉ် · AaBb",
+  },
+  "Myanmar Gantgaw": {
+    language: "Myanmar",
+    style: "Display",
+    recommendedZones: ["cover", "heading"],
+    builtIn: true,
+    sampleText: "ကံ့ကော် မြန်မာစာလုံး · AaBb",
+  },
+  "Myanmar Sagar": {
+    language: "Myanmar",
+    style: "Serif",
+    recommendedZones: ["body", "quote", "cover"],
+    builtIn: true,
+    sampleText: "စကားဝါ ဂန္ထဝင်မြန်မာ · AaBb",
+  },
+  "Myanmar Tagu": {
+    language: "Myanmar",
+    style: "Display",
+    recommendedZones: ["cover", "heading", "quote"],
+    builtIn: true,
+    sampleText: "တန်ခူး အလှစာလုံး · AaBb",
+  },
+  "Myanmar Phetsot": {
+    language: "Myanmar",
+    style: "Display",
+    recommendedZones: ["cover", "heading"],
+    builtIn: true,
+    sampleText: "ဖက်ဆွတ် မြန်မာလက်ရေး · AaBb",
+  },
+  "Paoh Dragon Uni": {
+    language: "Myanmar",
+    style: "Display",
+    recommendedZones: ["heading", "cover", "body"],
+    builtIn: true,
+    sampleText: "ပအိုဝ်း နဂါး ယူနီကုဒ် · AaBb",
+  },
+  "EB Garamond": {
+    language: "English / Latin",
+    style: "Serif",
+    recommendedZones: ["body", "quote", "cover"],
+    builtIn: true,
+    sampleText: "Classical Book Typography · 123",
+  },
+  Lora: {
+    language: "English / Latin",
+    style: "Serif",
+    recommendedZones: ["body", "heading", "quote"],
+    builtIn: true,
+    sampleText: "Warm Editorial Serif · 123",
+  },
+  Inter: {
+    language: "English / Latin",
+    style: "Sans",
+    recommendedZones: ["ui", "heading", "body"],
+    builtIn: true,
+    sampleText: "Crisp Modern Interface · 123",
+  },
+  "Open Sans": {
+    language: "English / Latin",
+    style: "Sans",
+    recommendedZones: ["body", "ui", "heading"],
+    builtIn: true,
+    sampleText: "Readable Humanist Sans · 123",
+  },
+  "JetBrains Mono": {
+    language: "English / Latin",
+    style: "Mono",
+    recommendedZones: ["code", "headerFooter"],
+    builtIn: true,
+    sampleText: "fn publish(book: &Doc) => OK",
+  },
+  Caveat: {
+    language: "English / Latin",
+    style: "Display",
+    recommendedZones: ["quote", "cover", "heading"],
+    builtIn: true,
+    sampleText: "Handwritten Journal Notes",
+  },
+  "Dancing Script": {
+    language: "English / Latin",
+    style: "Display",
+    recommendedZones: ["cover", "quote"],
+    builtIn: true,
+    sampleText: "Elegant Calligraphy Script",
+  },
+  "Amatic SC": {
+    language: "English / Latin",
+    style: "Display",
+    recommendedZones: ["cover", "heading"],
+    builtIn: true,
+    sampleText: "CREATIVE TITLE POSTER",
+  },
+  "Comic Neue": {
+    language: "English / Latin",
+    style: "Sans",
+    recommendedZones: ["body", "quote"],
+    builtIn: true,
+    sampleText: "Friendly Cozy Reading",
+  },
+  "Architects Daughter": {
+    language: "English / Latin",
+    style: "Display",
+    recommendedZones: ["quote", "heading"],
+    builtIn: true,
+    sampleText: "Architectural Sketch Notes",
+  },
+  Courgette: {
+    language: "English / Latin",
+    style: "Display",
+    recommendedZones: ["quote", "cover"],
+    builtIn: true,
+    sampleText: "Soft Brush Italic Script",
+  },
+  Cookie: {
+    language: "English / Latin",
+    style: "Display",
+    recommendedZones: ["cover", "quote"],
+    builtIn: true,
+    sampleText: "Warm Vintage Brush Script",
+  },
+  "Berkshire Swash": {
+    language: "English / Latin",
+    style: "Display",
+    recommendedZones: ["cover", "heading"],
+    builtIn: true,
+    sampleText: "Storybook Swash Title",
+  },
+  Borel: {
+    language: "English / Latin",
+    style: "Display",
+    recommendedZones: ["quote", "cover"],
+    builtIn: true,
+    sampleText: "French Cursive Notebook",
+  },
+  Delius: {
+    language: "English / Latin",
+    style: "Display",
+    recommendedZones: ["body", "quote"],
+    builtIn: true,
+    sampleText: "Neat Hand-Lettered Prose",
+  },
 };
+
+export const ONLINE_GOOGLE_FONT_NAMES: string[] = [
+  // Editorial & Academic Serifs
+  "Merriweather",
+  "Playfair Display",
+  "Libre Baskerville",
+  "Crimson Pro",
+  "Source Serif 4",
+  "Literata",
+  "Newsreader",
+  "Fraunces",
+  "Cormorant Garamond",
+  "Spectral",
+  "PT Serif",
+  "Bitter",
+  "Cardo",
+  "Alegreya",
+  // Modern Sans-Serif
+  "DM Sans",
+  "Plus Jakarta Sans",
+  "Poppins",
+  "Montserrat",
+  "Lato",
+  "Roboto",
+  "Nunito",
+  "Work Sans",
+  "Outfit",
+  "Manrope",
+  "Quicksand",
+  "Space Grotesk",
+  "Raleway",
+  "Rubik",
+  "Comfortaa",
+  // Display & Handwriting
+  "Cinzel",
+  "Oswald",
+  "Abril Fatface",
+  "Pacifico",
+  "Great Vibes",
+  "Kalam",
+  "Satisfy",
+  "Sacramento",
+  "Indie Flower",
+  // Coding & Technical Monospace
+  "Fira Code",
+  "IBM Plex Mono",
+  "Source Code Pro",
+  "Roboto Mono",
+  // Thai & CJK Online Fonts
+  "Sarabun",
+  "Prompt",
+  "Noto Sans Thai",
+  "Noto Sans JP",
+  "Noto Serif JP",
+  "Noto Sans KR",
+  "Noto Sans SC",
+];
+
+const ONLINE_FONT_SET = new Set(ONLINE_GOOGLE_FONT_NAMES.map((n) => n.toLowerCase()));
+const loadedOnlineFonts = new Set<string>();
+
+export function isOnlineGoogleFont(name: string): boolean {
+  return ONLINE_FONT_SET.has(name.toLowerCase()) && !BUILTIN_FONTS_META[name];
+}
+
+export function loadGoogleFontOnDemand(fontName: string): void {
+  if (typeof document === "undefined") return;
+  const clean = fontName.replace(/"/g, "").trim();
+  if (!clean || BUILTIN_FONTS_META[clean] || loadedOnlineFonts.has(clean)) return;
+  if (!isOnlineGoogleFont(clean)) return;
+  loadedOnlineFonts.add(clean);
+  const encoded = encodeURIComponent(clean).replace(/%20/g, "+");
+  const href = `https://fonts.googleapis.com/css2?family=${encoded}:ital,wght@0,400;0,600;0,700;1,400&display=swap`;
+  if (document.querySelector(`link[data-nf-gfont="${clean}"]`)) return;
+  const link = document.createElement("link");
+  link.rel = "stylesheet";
+  link.href = href;
+  link.setAttribute("data-nf-gfont", clean);
+  document.head.appendChild(link);
+}
+
+/**
+ * Local Font Access API (Chrome/Edge on macOS & Windows) — loads all installed Mac/PC system fonts!
+ */
+export async function queryDeviceLocalFonts(): Promise<string[]> {
+  if (typeof window === "undefined") return [];
+  const win = window as unknown as {
+    queryLocalFonts?: () => Promise<Array<{ family?: string }>>;
+  };
+  if (typeof win.queryLocalFonts !== "function") return [];
+  try {
+    const list = await win.queryLocalFonts();
+    const families = new Set<string>();
+    for (const item of list) {
+      if (item?.family) families.add(item.family.trim());
+    }
+    return Array.from(families).sort((a, b) => a.localeCompare(b));
+  } catch {
+    return [];
+  }
+}
+
+/**
+ * Universal Custom Font Importer (.ttf / .otf / .woff / .woff2) — works on Safari, iPad, Chrome, Firefox & Desktop!
+ */
+export async function importCustomFontFile(file: File): Promise<string | null> {
+  if (typeof window === "undefined" || typeof FontFace === "undefined") return null;
+  try {
+    const cleanName = file.name
+      .replace(/\.(ttf|otf|woff2?|ttc)$/i, "")
+      .replace(/[-_]+/g, " ")
+      .trim() || "Custom Font";
+    const buf = await file.arrayBuffer();
+    const face = new FontFace(cleanName, buf);
+    const loaded = await face.load();
+    document.fonts.add(loaded);
+    return cleanName;
+  } catch {
+    return null;
+  }
+}
 
 export const FONT_PAIRING_PRESETS: FontPairingPreset[] = [
   {
@@ -141,6 +423,48 @@ export const FONT_PAIRING_PRESETS: FontPairingPreset[] = [
     codeFont: "Menlo",
     coverFont: "Helvetica Neue",
     headerFooterFont: "Menlo",
+  },
+  {
+    id: "misans-clean",
+    name: "MiSans Myanmar Modern",
+    nameMy: "MiSans ခေတ်မီ မြန်မာစာပေ",
+    description: "Sleek MiSans Myanmar paired with Inter & JetBrains Mono",
+    latinFont: "Inter",
+    myanmarFont: "MiSans Myanmar",
+    uiFont: "MiSans Myanmar",
+    headingFont: "MiSans Myanmar",
+    quoteFont: "Lora",
+    codeFont: "JetBrains Mono",
+    coverFont: "Myanmar Angoun",
+    headerFooterFont: "Inter",
+  },
+  {
+    id: "myanmar-heritage",
+    name: "Myanmar Heritage Press",
+    nameMy: "မြန်မာ့ဂန္ထဝင် စာပေထုတ်ဝေရေး",
+    description: "Myanmar Sagar & Padauk Book body with Myanmar Tagu cover titles",
+    latinFont: "EB Garamond",
+    myanmarFont: "Myanmar Sagar",
+    uiFont: "Pyidaungsu",
+    headingFont: "Myanmar Tagu",
+    quoteFont: "Padauk Book",
+    codeFont: "JetBrains Mono",
+    coverFont: "Myanmar Gantgaw",
+    headerFooterFont: "Pyidaungsu Book",
+  },
+  {
+    id: "creative-journal",
+    name: "Creative Script & Journal",
+    nameMy: "လက်ရေးစာအုပ်နှင့် ဖန်တီးမှု",
+    description: "Lora & Open Sans body with Caveat quotes and Dancing Script covers",
+    latinFont: "Open Sans",
+    myanmarFont: "Padauk Book",
+    uiFont: "Pyidaungsu",
+    headingFont: "Courgette",
+    quoteFont: "Caveat",
+    codeFont: "JetBrains Mono",
+    coverFont: "Dancing Script",
+    headerFooterFont: "Open Sans",
   },
 ];
 
@@ -362,10 +686,18 @@ function builtInFontUrl(name: string): string {
   const lower = name.toLowerCase().replace(/"/g, "").trim();
   if (lower === "pyidaungsu book") return `url("${FONT_BASE}Pyidaungsu-Book-Regular.ttf") format("truetype"), `;
   if (lower.includes("pyidaungsu")) return `url("${FONT_BASE}Pyidaungsu-Regular.ttf") format("truetype"), `;
+  if (lower === "padauk book") return `url("${FONT_BASE}PadaukBook-Regular.ttf") format("truetype"), `;
   if (lower.includes("padauk")) return `url("${FONT_BASE}Padauk-Regular.ttf") format("truetype"), `;
+  if (lower.includes("misans myanmar")) return `url("${FONT_BASE}MiSansMyanmar-Regular.ttf") format("truetype"), `;
   if (lower.includes("noto sans myanmar")) return `url("${FONT_BASE}NotoSansMyanmar.ttf") format("truetype"), `;
   if (lower.includes("noto serif myanmar")) return `url("${FONT_BASE}NotoSerifMyanmar-Regular.ttf") format("truetype"), `;
   if (lower.includes("myanmar3")) return `url("${FONT_BASE}Myanmar3.ttf") format("truetype"), `;
+  if (lower.includes("angoun")) return `url("${FONT_BASE}MyanmarAngoun.ttf") format("truetype"), `;
+  if (lower.includes("gantgaw")) return `url("${FONT_BASE}MyanmarGantgaw.ttf") format("truetype"), `;
+  if (lower.includes("sagar")) return `url("${FONT_BASE}MyanmarSagar.ttf") format("truetype"), `;
+  if (lower.includes("tagu")) return `url("${FONT_BASE}MyanmarTagu.ttf") format("truetype"), `;
+  if (lower.includes("phetsot")) return `url("${FONT_BASE}MyanmarPhetsot.ttf") format("truetype"), `;
+  if (lower.includes("paoh")) return `url("${FONT_BASE}PaohDragonUni.ttf") format("truetype"), `;
   return "";
 }
 
