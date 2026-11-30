@@ -5,6 +5,12 @@ dist/
 *.log
 *.tsbuildinfo
 
+# Test artifacts
+test-results/
+playwright-report/
+blob-report/
+playwright/.cache/
+
 # OS & Editor artifacts
 .DS_Store
 Thumbs.db

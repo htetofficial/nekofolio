@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { lazy, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useEditor, EditorContent } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import Placeholder from "@tiptap/extension-placeholder";
@@ -128,7 +128,10 @@ import {
 } from "../services/bookAndTableUtils";
 import { WordRibbon, type WordRibbonTab } from "./WordRibbon";
 import { CoverGalleryModal } from "./CoverGalleryModal";
-import { EquationModal } from "./EquationModal";
+import { OptionalPanelBoundary } from "./OptionalPanelBoundary";
+const EquationModal = lazy(() =>
+  import("./EquationModal").then((m) => ({ default: m.EquationModal }))
+);
 import { CompareModal } from "./CompareModal";
 import { StyleEditorModal } from "./StyleEditorModal";
 import { PaperSetupModal } from "./PaperSetupModal";
@@ -6279,10 +6282,12 @@ export function TiptapEditor({
       )}
 
       {showEquationModal && (
-        <EquationModal
-          onInsertHtml={(html) => editor.chain().focus().insertContent(html).run()}
-          onClose={() => setShowEquationModal(false)}
-        />
+        <OptionalPanelBoundary name="Equation Studio">
+          <EquationModal
+            onInsertHtml={(html) => editor.chain().focus().insertContent(html).run()}
+            onClose={() => setShowEquationModal(false)}
+          />
+        </OptionalPanelBoundary>
       )}
 
       {showCompareModal && (

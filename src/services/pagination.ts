@@ -1,4 +1,4 @@
-import { convertDigitsToBurmese } from "./myanmarNlp";
+import { convertDigitsToBurmese } from "./myanmarSegmenter";
 import {
   formatPaperDims,
   getPaperScreenPx,

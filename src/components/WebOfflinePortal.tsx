@@ -581,14 +581,32 @@ export function WebOfflinePortal({
     }
   }, [progress.percent]);
 
-  // Native <dialog closedby="any"> lightbox lifecycle + mandatory Safari light-dismiss fallback
+  // Native <dialog closedby="any"> lightbox lifecycle + Safari 15.0-15.3 & light-dismiss fallbacks
   useEffect(() => {
     const dialog = lightboxDialogRef.current;
     if (!dialog) return;
     if (lightboxIdx !== null) {
-      if (!dialog.open) dialog.showModal();
-    } else if (dialog.open) {
-      dialog.close();
+      if (!dialog.open) {
+        if (typeof dialog.showModal === "function") {
+          try {
+            dialog.showModal();
+          } catch {
+            dialog.setAttribute("open", "");
+          }
+        } else {
+          dialog.setAttribute("open", "");
+        }
+      }
+    } else if (dialog.open || dialog.hasAttribute("open")) {
+      if (typeof dialog.close === "function") {
+        try {
+          dialog.close();
+        } catch {
+          dialog.removeAttribute("open");
+        }
+      } else {
+        dialog.removeAttribute("open");
+      }
     }
   }, [lightboxIdx]);
 
@@ -600,7 +618,9 @@ export function WebOfflinePortal({
 
     // Safari fallback for browsers without native closedBy support (modern-web-guidance: light-dismiss-a-dialog)
     const onBackdropClick = (event: MouseEvent) => {
-      if ("closedBy" in HTMLDialogElement.prototype) return;
+      if (typeof HTMLDialogElement !== "undefined" && "closedBy" in HTMLDialogElement.prototype) {
+        return;
+      }
       if (event.target !== dialog) return;
       const rect = dialog.getBoundingClientRect();
       const inside =
@@ -608,7 +628,13 @@ export function WebOfflinePortal({
         event.clientY <= rect.top + rect.height &&
         rect.left <= event.clientX &&
         event.clientX <= rect.left + rect.width;
-      if (!inside) dialog.close();
+      if (!inside) {
+        if (typeof dialog.close === "function") dialog.close();
+        else {
+          dialog.removeAttribute("open");
+          setLightboxIdx(null);
+        }
+      }
     };
     dialog.addEventListener("click", onBackdropClick);
     return () => {
@@ -684,7 +710,9 @@ export function WebOfflinePortal({
   }, []);
 
   const isReady = progress.phase === "ready" && progress.percent >= 100;
-  const canLaunchEditor = isReady || progress.editorReady;
+  const isOfflineCoreReady = isReady || progress.editorReady;
+  // Never lock users out of the Core Editor when online — allow instant entry while offline cache syncs quietly
+  const canLaunchEditor = isOfflineCoreReady || isOnline;
   const roundedPct = Math.min(100, Math.max(0, Math.round(progress.percent)));
 
   const handleInstallWebApp = async () => {
@@ -880,7 +908,9 @@ export function WebOfflinePortal({
                 ? `✨ ${lang === "my" ? "Studio ပြန်သွားမည်" : "Back to Studio"}`
                 : isReady
                 ? `✨ ${lang === "my" ? "Studio ဖွင့်မည်" : "Launch Studio"}`
-                : `✨ ${lang === "my" ? `စာစရေးမည် (${roundedPct}%)` : `Start Writing (${roundedPct}%)`}`
+                : isOfflineCoreReady
+                ? `✨ ${lang === "my" ? `စာစရေးမည် (${roundedPct}%)` : `Start Writing (${roundedPct}%)`}`
+                : `⚡ ${lang === "my" ? "အွန်လိုင်းဖြင့် ချက်ချင်းဖွင့်မည်" : "Open Editor Now"}`
               : `⬇ Core ${progress.tier1Percent}%`}
           </button>
         </div>
@@ -1239,16 +1269,21 @@ export function WebOfflinePortal({
               >
                 <div>
                   <strong>
-                    📶{" "}
-                    {pick(
-                      "Data Saver ဖွင့်ထား၍ Heavy OCR/AI ခဏရပ်ထားပါသည်",
-                      "Heavy OCR & Local AI paused (Data Saver ON)"
-                    )}
+                    {progress.pausedReason === "memory-quota" ? "🛡️ " : "📶 "}
+                    {progress.pausedReason === "memory-quota"
+                      ? pick(
+                          "စက်၏ Memory/Storage လုံခြုံစေရန် Heavy OCR/AI ကို ရွေးချယ်ဒေါင်းနိုင်ရန် ခဏရပ်ထားပါသည်",
+                          "Heavy OCR & Local AI paused for Device Memory & Storage Safety"
+                        )
+                      : pick(
+                          "Data Saver ဖွင့်ထား၍ Heavy OCR/AI ခဏရပ်ထားပါသည်",
+                          "Heavy OCR & Local AI paused (Data Saver ON)"
+                        )}
                   </strong>
                   <p>
                     {lang === "my"
-                      ? "Editor၊ ဖောင့်နှင့် အဘိဓာန်များ အသင့်ဖြစ်ပါပြီ။ OCR နှင့် Local AI (~156 MB) ကို ဒေါင်းလိုပါက နှိပ်ပါ။"
-                      : "Editor, fonts & dictionaries are ready now. Tap to also download Offline OCR & Local AI (~156 MB)."}
+                      ? "Core Editor၊ ဖောင့် ၁၇ မျိုးနှင့် ဘာသာ ၅ မျိုး အဘိဓာန်များ Offline အသင့်ဖြစ်ပါပြီ။ OCR နှင့် Local AI (~156 MB) ကို ဒေါင်းလိုပါက နှိပ်ပါ။"
+                      : "Core Editor, 17 fonts & all 5 dictionaries are ready offline now. Tap below if you also want Offline OCR & Local AI (~156 MB)."}
                   </p>
                 </div>
                 <button
@@ -1328,7 +1363,7 @@ export function WebOfflinePortal({
                       ? "Launch NekoFolio (100% Offline Ready)"
                       : "Launch NekoFolio · စတင်အသုံးပြုမည် (100% Offline ✓)"}
                   </>
-                ) : canLaunchEditor ? (
+                ) : isOfflineCoreReady ? (
                   <>
                     <span aria-hidden="true">✍️</span>
                     {lang === "my"
@@ -1337,12 +1372,21 @@ export function WebOfflinePortal({
                       ? `Start Writing Now — Editor Ready! (Remaining packs syncing · ${roundedPct}%)`
                       : `Start Writing Now · စာစရေးမည်! (Background Sync ${roundedPct}%)`}
                   </>
+                ) : isOnline ? (
+                  <>
+                    <span aria-hidden="true">⚡</span>
+                    {lang === "my"
+                      ? `အခုချက်ချင်း Editor ဖွင့်မည် (Online) · Offline Cache ${progress.tier1Percent}%`
+                      : lang === "en"
+                      ? `Open Core Editor Now (Online) · Offline Cache ${progress.tier1Percent}%`
+                      : `Open Core Editor Now · ချက်ချင်းစာစရေးမည် (Cache ${progress.tier1Percent}%)`}
+                  </>
                 ) : (
                   <>
-                    <span aria-hidden="true">⏳</span>
+                    <span aria-hidden="true">📶</span>
                     {lang === "my"
-                      ? `Core Editor & ဖောင့်များ ပြင်ဆင်နေသည် — ${progress.tier1Percent}%`
-                      : `Preparing Core Editor & Fonts — ${progress.tier1Percent}%`}
+                      ? `Offline ဖြစ်နေပါသည် — Core Cache မပြည့်သေးပါ (${progress.tier1Percent}%)`
+                      : `Offline — Core Cache Incomplete (${progress.tier1Percent}%)`}
                   </>
                 )}
               </button>
@@ -1365,20 +1409,27 @@ export function WebOfflinePortal({
                       🔄 {lang === "my" ? "Smart Update စစ်မည်" : "Check Smart Update"}
                     </button>
                   </>
-                ) : canLaunchEditor ? (
+                ) : isOfflineCoreReady ? (
                   <span>
                     ⚡{" "}
                     {lang === "my"
-                      ? "Core Editor နှင့် ဖောင့် ၁၇ မျိုး အသင့်ဖြစ်ပါပြီ! စာစရေးနေစဉ် အဘိဓာန်၊ OCR နှင့် Local AI များကို နောက်ကွယ်မှ အလိုအလျောက် ဆက်ဒေါင်းပေးပါမည်။"
-                      : "Core Editor & 17 fonts are cached! Start writing immediately while Dictionaries, OCR & Local AI finish quietly in the background."}
+                      ? "Core Editor နှင့် ဖောင့် ၁၇ မျိုး အသင့်ဖြစ်ပါပြီ! စာစရေးနေစဉ် အဘိဓာန်နှင့် အခြားဖိုင်များကို နောက်ကွယ်မှ ဆက်ဒေါင်းပေးပါမည်။"
+                      : "Core Editor & 17 fonts are cached! Start writing immediately while remaining packs sync quietly in the background."}
                   </span>
-                ) : (
+                ) : isOnline ? (
                   <span>
                     💡{" "}
                     {lang === "my"
-                      ? "Core Editor (~17.5 MB) ပြီးသည်နှင့် ချက်ချင်းစာစရေးနိုင်ပါမည်။ ပြတ်တောက်ပါက အစမှပြန်မစဘဲ ဆက်ဒေါင်းပေးပါသည်။"
-                      : "Writing unlocks as soon as Core Editor (~17.5 MB) caches. Resumes automatically if interrupted."}
+                      ? "အင်တာနက်ချိတ်ထားသဖြင့် မစောင့်ဘဲ ချက်ချင်း Editor ဝင်ရေးနိုင်ပါသည်။ Offline ဖိုင်များကို နောက်ကွယ်မှ အလိုအလျောက် ဆက်သိမ်းပေးပါမည်။"
+                      : "You are online — enter the Core Editor immediately without waiting. Offline packs continue caching safely in the background."}
                     {lastStoredRecord ? " (Smart Delta active)" : ""}
+                  </span>
+                ) : (
+                  <span>
+                    📶{" "}
+                    {lang === "my"
+                      ? "ပထမဆုံးအကြိမ် Core Cache သိမ်းရန် အင်တာနက် ခဏချိတ်ဆက်ပေးပါ။"
+                      : "Reconnect briefly once to finish caching the offline Core Studio."}
                   </span>
                 )}
               </div>

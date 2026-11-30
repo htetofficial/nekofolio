@@ -90,7 +90,19 @@ class NekoFolioStudioDB extends Dexie {
   }
 }
 
+function isIndexedDbAvailable(): boolean {
+  try {
+    return typeof indexedDB !== "undefined" && indexedDB !== null;
+  } catch {
+    return false;
+  }
+}
+
 export const studioDb = new NekoFolioStudioDB();
+
+// In-memory safety mirror used ONLY when browser IndexedDB is blocked or throws.
+// Never overwrites or deletes real IndexedDB databases.
+let memoryFallbackProject: BookProject | null = null;
 
 // Save status pub/sub so App & StatusBar always know immediately when a save succeeds or fails
 type SaveListener = (evt: SaveStatusEvent) => void;
@@ -165,6 +177,9 @@ function stripOversizedDocxBase64(doc: ManuscriptDoc): ManuscriptDoc {
  * transparently migrating any legacy monolithic `projects["current"]` or `localStorage` entry.
  */
 export async function loadProjectFromIndexedDb(): Promise<BookProject | null> {
+  if (!isIndexedDbAvailable()) {
+    return memoryFallbackProject;
+  }
   // 1. Primary path: Normalized v4 tables
   try {
     const meta = await studioDb.projectMeta.get("current");
@@ -317,6 +332,25 @@ export async function saveProjectIncrementalToIndexedDb(
         ((typeof performance !== "undefined" ? performance.now() : Date.now()) - t0).toFixed(2)
       ),
     };
+    return evt;
+  }
+
+  if (!isIndexedDbAvailable()) {
+    memoryFallbackProject = project;
+    const evt: SaveStatusEvent = {
+      ok: false,
+      timestamp: Date.now(),
+      engine: "failed",
+      savedDocIds: [],
+      totalDocs: project.docs.length,
+      durationMs: Number(
+        ((typeof performance !== "undefined" ? performance.now() : Date.now()) - t0).toFixed(2)
+      ),
+      error:
+        "Browser IndexedDB storage is unavailable (restricted/private mode). Changes are kept in memory — export an Emergency JSON Backup before closing this tab.",
+      quotaExceeded: false,
+    };
+    emitSaveStatus(evt);
     return evt;
   }
 

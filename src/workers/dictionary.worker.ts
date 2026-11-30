@@ -8,6 +8,7 @@ import type {
   DictPackInfo,
   DictSenseSynonymGroup,
 } from "../types/studio";
+import { decompressGzipToUtf8 } from "../services/gzipDecompress";
 
 export type WorkerDictPackId = "ornagai" | "oewn" | "volubilis" | "cedict" | "edict2";
 
@@ -156,12 +157,7 @@ function withAppBase(relPath: string): string {
 }
 
 async function decompressGzip(buf: ArrayBuffer): Promise<string> {
-  if (typeof DecompressionStream !== "undefined") {
-    const ds = new DecompressionStream("gzip");
-    const stream = new Blob([buf]).stream().pipeThrough(ds);
-    return await new Response(stream).text();
-  }
-  return new TextDecoder("utf-8").decode(buf);
+  return await decompressGzipToUtf8(buf);
 }
 
 async function ensurePackLoaded(id: WorkerDictPackId): Promise<IndexedPack> {
@@ -180,7 +176,7 @@ async function ensurePackLoaded(id: WorkerDictPackId): Promise<IndexedPack> {
       const url = withAppBase(meta.file);
       let resp: Response | undefined;
       if (typeof caches !== "undefined") {
-        resp = (await caches.match(url)) ?? undefined;
+        resp = (await caches.match(url, { ignoreVary: true })) ?? undefined;
       }
       if (!resp) {
         resp = await fetch(url);

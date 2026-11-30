@@ -1,9 +1,8 @@
-import { LocalLinter } from "harper.js";
-import { slimBinary } from "harper.js/slimBinary";
+import type { LocalLinter } from "harper.js";
 import nspell from "nspell";
-import writeGood from "write-good";
 import enAff from "../assets/hunspell/en_US.aff?raw";
 import enDic from "../assets/hunspell/en_US.dic?raw";
+import { getLoadedWriteGood, loadWriteGoodSafe } from "./englishProse";
 import { checkMyanmarTextOffline } from "./myanmarSpellEngine";
 
 export type InlineLintSeverity = "spell" | "grammar" | "style";
@@ -53,7 +52,16 @@ export function getSharedHarperLinter(): Promise<LocalLinter | null> {
   if (sharedLinterReady) return sharedLinterReady;
   sharedLinterReady = (async () => {
     try {
-      const linter = new LocalLinter({ binary: slimBinary });
+      // Capability guard: skip Harper WASM cleanly if WebAssembly is disabled (e.g. Safari Lockdown Mode)
+      if (typeof WebAssembly !== "object" || typeof WebAssembly.instantiate !== "function") {
+        sharedLinter = null;
+        return null;
+      }
+      const [{ LocalLinter: HarperLocalLinter }, { slimBinary }] = await Promise.all([
+        import("harper.js"),
+        import("harper.js/slimBinary"),
+      ]);
+      const linter = new HarperLocalLinter({ binary: slimBinary });
       await linter.setup();
       sharedLinter = linter;
       return linter;
@@ -223,10 +231,11 @@ export function runFastEnglishBlockLint(
     }
   }
 
-  // 3. write-good English Style & Clarity hints
+  // 3. write-good English Style & Clarity hints (capability-gated for Safari < 16.4)
   if (opts.enableStyle) {
     try {
-      const wg = writeGood(text).slice(0, 8);
+      const writeGood = getLoadedWriteGood();
+      const wg = writeGood ? writeGood(text).slice(0, 8) : [];
       for (const item of wg) {
         const snippet = text.slice(item.index, item.index + item.offset);
         if (!snippet.trim() || !hasEnglishLetters(snippet)) continue;
@@ -276,6 +285,9 @@ export async function lintEnglishBlocksForEditor(
     dictLower.add(builtin);
   }
 
+  if (opts.enableStyle) {
+    await loadWriteGoodSafe();
+  }
   const linter = sharedLinter ?? (await getSharedHarperLinter());
   const allMatches: InlineLintMatch[] = [];
   const MAX_TOTAL = 140;

@@ -8,6 +8,8 @@ import {
 } from "./myanmarSpellEngine";
 import {
   canonicalizeMyanmarUnicode,
+  convertDigitsToAscii,
+  convertDigitsToBurmese,
   getMyanmarSegmenterEngineLabel,
   hasNativeMyanmarSegmenter,
   segmentBilingualSentences,
@@ -15,6 +17,8 @@ import {
 } from "./myanmarSegmenter";
 
 export {
+  convertDigitsToAscii,
+  convertDigitsToBurmese,
   getMyanmarSegmenterEngineLabel,
   hasNativeMyanmarSegmenter,
   segmentBilingualSentences as segmentMyanmarSentences,
@@ -55,8 +59,9 @@ const MYANMAR_CHAR_RE = /[\u1000-\u109F]/;
 export function segmentMyanmarSyllables(text: string): string[] {
   const normalized = text.normalize("NFC");
   const broken = normalized.replace(
-    /((?<![\u1039])[\u1000-\u1021\u1023-\u1027\u1029-\u102A\u104E](?![\u103A\u1039]))/g,
-    "|$1"
+    /([\u1000-\u1021\u1023-\u1027\u1029-\u102A\u104E](?![\u103A\u1039]))/g,
+    (match, _g1, offset: number, str: string) =>
+      offset > 0 && str.charCodeAt(offset - 1) === 0x1039 ? match : `|${match}`
   );
   return broken
     .split("|")
@@ -112,9 +117,18 @@ export function getMyanmarPosTag(word: string): string | undefined {
 
 export function detectZawgyi(text: string): boolean {
   if (!MYANMAR_CHAR_RE.test(text)) return false;
-  const strictZawgyi =
-    /[\u1060-\u1097\u1033\u1034]|(?<![\u1000-\u1021\u103B-\u103E])\u1031[\u1000-\u1021]|(?<![\u1000-\u1021\u103B-\u103E])[\u103B\u103C][\u1000-\u1021]/;
-  return strictZawgyi.test(text);
+  if (/[\u1060-\u1097\u1033\u1034]/.test(text)) return true;
+  // Lookbehind-free check for leading U+1031 or U+103B/U+103C before a consonant (Safari 15+ safe)
+  const re = /(?:\u1031|[\u103B\u103C])[\u1000-\u1021]/g;
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(text)) !== null) {
+    if (m.index === 0) return true;
+    const prev = text.charCodeAt(m.index - 1);
+    const isConsOrMedial =
+      (prev >= 0x1000 && prev <= 0x1021) || (prev >= 0x103b && prev <= 0x103e);
+    if (!isConsOrMedial) return true;
+  }
+  return false;
 }
 
 export function normalizeMyanmarUnicode(text: string): string {
@@ -135,16 +149,6 @@ export function convertZawgyiToUnicode(input: string): string {
  */
 export function convertUnicodeToZawgyi(input: string): string {
   return uni2zg(input);
-}
-
-const BURMESE_DIGITS = ["၀", "၁", "၂", "၃", "၄", "၅", "၆", "၇", "၈", "၉"];
-
-export function convertDigitsToBurmese(text: string): string {
-  return text.replace(/[0-9]/g, (d) => BURMESE_DIGITS[Number(d)]);
-}
-
-export function convertDigitsToAscii(text: string): string {
-  return text.replace(/[၀-၉]/g, (d) => String(BURMESE_DIGITS.indexOf(d)));
 }
 
 export function formatMyanmarDateCLDR(date = new Date()): string {

@@ -170,7 +170,7 @@ export const ManuscriptSidebar = memo(function ManuscriptSidebar({
       tables: (activeMd.match(/^\|.+\|/gm) ?? []).length > 0 ? 1 : 0,
       images: (activeMd.match(/!\[[^\]]*\]\(/g) ?? []).length,
       blockquotes: (activeMd.match(/^>\s+/gm) ?? []).length,
-      links: (activeMd.match(/(?<!!)\[[^\]]+\]\([^)]+\)/g) ?? []).length,
+      links: Array.from(activeMd.matchAll(/(!)?\[[^\]]+\]\([^)]+\)/g)).filter((m) => !m[1]).length,
       pageBreaks: (activeMd.match(/^(?:---|\*\*\*|\\pagebreak)$/gm) ?? []).length,
       bookmarks: bookmarks.length,
       footnotes: (activeMd.match(/\[\d+\]/g) ?? []).length,

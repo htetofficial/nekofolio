@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { lazy, useCallback, useEffect, useRef, useState } from "react";
 import {
   FileText,
   Code2,
@@ -66,22 +66,44 @@ import { DocumentTabsBar } from "./components/DocumentTabsBar";
 import { ManuscriptSidebar } from "./components/ManuscriptSidebar";
 import { TiptapEditor } from "./components/TiptapEditor";
 import { CodeMirrorEditor } from "./components/CodeMirrorEditor";
-import { DocxOnlyOfficeView } from "./components/DocxOnlyOfficeView";
 import { FormatInspector, type InspectorAction } from "./components/FormatInspector";
 import { EditorialPanel } from "./components/EditorialPanel";
-import { ParaphrasePanel } from "./components/ParaphrasePanel";
-import { GrammarPanel } from "./components/GrammarPanel";
-import { CitationPanel } from "./components/CitationPanel";
-import { CollaborationPanel } from "./components/CollaborationPanel";
-import { DictionaryPanel } from "./components/DictionaryPanel";
-import { ToolsPanel } from "./components/ToolsPanel";
 import { FloatingDock } from "./components/FloatingDock";
-import { ExportModal } from "./components/ExportModal";
 import { SettingsModal } from "./components/SettingsModal";
 import { AboutModal } from "./components/AboutModal";
 import { DmgUpdateAndSupportModal } from "./components/SupportAndUpdatePanels";
 import { DictationBar } from "./components/DictationBar";
-import { AppShowcaseScreen } from "./components/AppShowcaseScreen";
+import { OptionalPanelBoundary } from "./components/OptionalPanelBoundary";
+
+// Lazy-load optional heavy panels so PDF.js, Harper WASM, Citations, Collaboration/Yjs,
+// OnlyOffice, Dictionary, Paraphraser & Export engines NEVER block or crash the Core Editor.
+const DictionaryPanel = lazy(() =>
+  import("./components/DictionaryPanel").then((m) => ({ default: m.DictionaryPanel }))
+);
+const DocxOnlyOfficeView = lazy(() =>
+  import("./components/DocxOnlyOfficeView").then((m) => ({ default: m.DocxOnlyOfficeView }))
+);
+const ParaphrasePanel = lazy(() =>
+  import("./components/ParaphrasePanel").then((m) => ({ default: m.ParaphrasePanel }))
+);
+const GrammarPanel = lazy(() =>
+  import("./components/GrammarPanel").then((m) => ({ default: m.GrammarPanel }))
+);
+const CitationPanel = lazy(() =>
+  import("./components/CitationPanel").then((m) => ({ default: m.CitationPanel }))
+);
+const CollaborationPanel = lazy(() =>
+  import("./components/CollaborationPanel").then((m) => ({ default: m.CollaborationPanel }))
+);
+const ToolsPanel = lazy(() =>
+  import("./components/ToolsPanel").then((m) => ({ default: m.ToolsPanel }))
+);
+const ExportModal = lazy(() =>
+  import("./components/ExportModal").then((m) => ({ default: m.ExportModal }))
+);
+const AppShowcaseScreen = lazy(() =>
+  import("./components/AppShowcaseScreen").then((m) => ({ default: m.AppShowcaseScreen }))
+);
 import {
   SECRET_FLAG_PIN_KEY,
   SecretStarFlagSurprise,
@@ -504,9 +526,13 @@ export function App() {
     });
   }, []);
   const [showNewDocModal, setShowNewDocModal] = useState(false);
-  const [showTutorial, setShowTutorial] = useState(
-    () => !localStorage.getItem("inkwell_tutorial_seen_v1")
-  );
+  const [showTutorial, setShowTutorial] = useState(() => {
+    try {
+      return !localStorage.getItem("inkwell_tutorial_seen_v1");
+    } catch {
+      return false;
+    }
+  });
   const [saving, setSaving] = useState(false);
   const isFirstProjectLoad = useRef(true);
   const lastBackupAtRef = useRef<number>(Date.now());
@@ -850,7 +876,11 @@ export function App() {
       el.style.removeProperty("--sidebar-width");
     }
 
-    localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+    try {
+      localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+    } catch {
+      // Ignore Safari Private / quota storage failures so settings stay active in memory
+    }
   }, [settings]);
 
   const handleRecordClipboard = useCallback(
@@ -877,7 +907,11 @@ export function App() {
 
   const handleClearClipboardHistory = useCallback(() => {
     setClipboardHistory([]);
-    localStorage.removeItem(CLIPBOARD_KEY);
+    try {
+      localStorage.removeItem(CLIPBOARD_KEY);
+    } catch {
+      // ignore
+    }
   }, []);
 
   useEffect(() => {
@@ -2010,25 +2044,31 @@ export function App() {
               setSettings((s) => ({ ...s, uiLanguage }))
             }
             onClose={() => {
-              localStorage.setItem("inkwell_tutorial_seen_v1", "1");
+              try {
+                localStorage.setItem("inkwell_tutorial_seen_v1", "1");
+              } catch {
+                // ignore
+              }
               setShowTutorial(false);
             }}
           />
         )}
         {showExport && (
-          <ExportModal
-            project={project}
-            activeDocId={activeDocId || project.docs[0]?.id}
-            layout={layout}
-            settings={settings}
-            docStyles={ensureValidStyleList(project.styles)}
-            fontFamily={settings.fontFamily}
-            tools={tools}
-            onUpdateProjectMeta={(patch) =>
-              setProject((prev) => (prev ? { ...prev, ...patch } : prev))
-            }
-            onClose={() => setShowExport(false)}
-          />
+          <OptionalPanelBoundary name="Export & Publishing Studio">
+            <ExportModal
+              project={project}
+              activeDocId={activeDocId || project.docs[0]?.id}
+              layout={layout}
+              settings={settings}
+              docStyles={ensureValidStyleList(project.styles)}
+              fontFamily={settings.fontFamily}
+              tools={tools}
+              onUpdateProjectMeta={(patch) =>
+                setProject((prev) => (prev ? { ...prev, ...patch } : prev))
+              }
+              onClose={() => setShowExport(false)}
+            />
+          </OptionalPanelBoundary>
         )}
         {showSettings && (
           <SettingsModal
@@ -2073,23 +2113,25 @@ export function App() {
           onClose={() => setUpdateSupportModal((m) => ({ ...m, open: false }))}
         />
         {showShowcase && (
-          <AppShowcaseScreen
-            uiLanguage={settings.uiLanguage}
-            hasActiveSession={Boolean(activeDocId)}
-            activeDocTitle={activeDoc.title}
-            onClose={() => setShowShowcase(false)}
-            onStartWriting={() => {
-              setShowShowcase(false);
-              setShowStartScreen(false);
-            }}
-            onApplyTheme={(accent) =>
-              setSettings((s) => ({
-                ...s,
-                themeAccent: accent,
-                customAccentColor: "",
-              }))
-            }
-          />
+          <OptionalPanelBoundary name="App Guide & Showcase">
+            <AppShowcaseScreen
+              uiLanguage={settings.uiLanguage}
+              hasActiveSession={Boolean(activeDocId)}
+              activeDocTitle={activeDoc.title}
+              onClose={() => setShowShowcase(false)}
+              onStartWriting={() => {
+                setShowShowcase(false);
+                setShowStartScreen(false);
+              }}
+              onApplyTheme={(accent) =>
+                setSettings((s) => ({
+                  ...s,
+                  themeAccent: accent,
+                  customAccentColor: "",
+                }))
+              }
+            />
+          </OptionalPanelBoundary>
         )}
         {showSecretFlag && (
           <SecretStarFlagSurprise
@@ -2886,22 +2928,24 @@ export function App() {
               onOpenAbout={() => setShowAbout(true)}
             />
           ) : editorMode === "docx-render" ? (
-            <DocxOnlyOfficeView
-              docId={activeDoc.id}
-              docTitle={activeDoc.title}
-              authorName={project.author}
-              markdown={resolveDocMarkdown(activeDoc)}
-              docxBase64={activeDoc.docxBase64}
-              sourceFilePath={activeDoc.sourceFilePath}
-              layout={layout}
-              fontFamily={settings.fontFamily}
-              onlyofficeUrl={settings.onlyofficeUrl}
-              tools={tools}
-              onChangeOnlyOfficeUrl={(url) =>
-                setSettings((s) => ({ ...s, onlyofficeUrl: url }))
-              }
-              onSwitchBackToEditor={() => setEditorMode("rich")}
-            />
+            <OptionalPanelBoundary name="DOCX Preview">
+              <DocxOnlyOfficeView
+                docId={activeDoc.id}
+                docTitle={activeDoc.title}
+                authorName={project.author}
+                markdown={resolveDocMarkdown(activeDoc)}
+                docxBase64={activeDoc.docxBase64}
+                sourceFilePath={activeDoc.sourceFilePath}
+                layout={layout}
+                fontFamily={settings.fontFamily}
+                onlyofficeUrl={settings.onlyofficeUrl}
+                tools={tools}
+                onChangeOnlyOfficeUrl={(url) =>
+                  setSettings((s) => ({ ...s, onlyofficeUrl: url }))
+                }
+                onSwitchBackToEditor={() => setEditorMode("rich")}
+              />
+            </OptionalPanelBoundary>
           ) : (
             <CodeMirrorEditor
               docId={activeDoc.id}
@@ -3013,131 +3057,143 @@ export function App() {
                 )}
 
                 {rightTab === "paraphrase" && (
-                  <ParaphrasePanel
-                    selectedText={selectionCtx.selectedText}
-                    currentMarkdown={resolveDocMarkdown(activeDoc)}
-                    onReplaceSelection={(newText) => {
-                      if (editorMode === "rich") {
-                        window.dispatchEvent(
-                          new CustomEvent("inkwell:replace-selection", {
-                            detail: newText,
-                          })
-                        );
-                      } else if (
-                        selectionCtx.selectedText &&
-                        activeDoc.markdown.includes(selectionCtx.selectedText)
-                      ) {
-                        updateDoc(activeDoc.id, {
-                          markdown: activeDoc.markdown.replace(
-                            selectionCtx.selectedText,
-                            newText
-                          ),
-                          richHtml: undefined,
-                        });
-                      } else {
-                        updateDoc(activeDoc.id, {
-                          markdown: `${activeDoc.markdown}\n\n${newText}`,
-                          richHtml: undefined,
-                        });
-                      }
-                    }}
-                    onInsertBelow={(newText) => {
-                      if (editorMode === "rich") {
-                        window.dispatchEvent(
-                          new CustomEvent("inkwell:insert-text", {
-                            detail: `\n${newText}`,
-                          })
-                        );
-                      } else {
-                        updateDoc(activeDoc.id, {
-                          markdown: `${activeDoc.markdown}\n\n${newText}`,
-                          richHtml: undefined,
-                        });
-                      }
-                    }}
-                    onClose={() => setRightTab(null)}
-                  />
+                  <OptionalPanelBoundary name="Offline Paraphraser">
+                    <ParaphrasePanel
+                      selectedText={selectionCtx.selectedText}
+                      currentMarkdown={resolveDocMarkdown(activeDoc)}
+                      onReplaceSelection={(newText) => {
+                        if (editorMode === "rich") {
+                          window.dispatchEvent(
+                            new CustomEvent("inkwell:replace-selection", {
+                              detail: newText,
+                            })
+                          );
+                        } else if (
+                          selectionCtx.selectedText &&
+                          activeDoc.markdown.includes(selectionCtx.selectedText)
+                        ) {
+                          updateDoc(activeDoc.id, {
+                            markdown: activeDoc.markdown.replace(
+                              selectionCtx.selectedText,
+                              newText
+                            ),
+                            richHtml: undefined,
+                          });
+                        } else {
+                          updateDoc(activeDoc.id, {
+                            markdown: `${activeDoc.markdown}\n\n${newText}`,
+                            richHtml: undefined,
+                          });
+                        }
+                      }}
+                      onInsertBelow={(newText) => {
+                        if (editorMode === "rich") {
+                          window.dispatchEvent(
+                            new CustomEvent("inkwell:insert-text", {
+                              detail: `\n${newText}`,
+                            })
+                          );
+                        } else {
+                          updateDoc(activeDoc.id, {
+                            markdown: `${activeDoc.markdown}\n\n${newText}`,
+                            richHtml: undefined,
+                          });
+                        }
+                      }}
+                      onClose={() => setRightTab(null)}
+                    />
+                  </OptionalPanelBoundary>
                 )}
 
                 {rightTab === "dictionary" && (
-                  <DictionaryPanel
-                    selectedText={selectionCtx.selectedText}
-                    onInsertText={(snippet) => {
-                      if (editorMode === "rich") {
-                        window.dispatchEvent(
-                          new CustomEvent("inkwell:insert-text", { detail: snippet })
-                        );
-                      } else {
-                        updateDoc(activeDoc.id, {
-                          markdown: `${activeDoc.markdown}${snippet}`,
-                        });
-                      }
-                    }}
-                    onClose={() => setRightTab(null)}
-                  />
+                  <OptionalPanelBoundary name="5-Language Offline Dictionary">
+                    <DictionaryPanel
+                      selectedText={selectionCtx.selectedText}
+                      onInsertText={(snippet) => {
+                        if (editorMode === "rich") {
+                          window.dispatchEvent(
+                            new CustomEvent("inkwell:insert-text", { detail: snippet })
+                          );
+                        } else {
+                          updateDoc(activeDoc.id, {
+                            markdown: `${activeDoc.markdown}${snippet}`,
+                          });
+                        }
+                      }}
+                      onClose={() => setRightTab(null)}
+                    />
+                  </OptionalPanelBoundary>
                 )}
 
                 {rightTab === "grammar" && (
-                  <GrammarPanel
-                    currentMarkdown={resolveDocMarkdown(activeDoc)}
-                    onApplyMarkdown={(markdown) =>
-                      updateDoc(activeDoc.id, {
-                        markdown,
-                        richHtml: undefined,
-                        pmJson: undefined,
-                        markdownDirty: false,
-                        wordCountCache: markdown.trim() ? markdown.trim().split(/\s+/).length : 0,
-                      })
-                    }
-                  />
+                  <OptionalPanelBoundary name="Grammar & Myanmar Proofing">
+                    <GrammarPanel
+                      currentMarkdown={resolveDocMarkdown(activeDoc)}
+                      onApplyMarkdown={(markdown) =>
+                        updateDoc(activeDoc.id, {
+                          markdown,
+                          richHtml: undefined,
+                          pmJson: undefined,
+                          markdownDirty: false,
+                          wordCountCache: markdown.trim() ? markdown.trim().split(/\s+/).length : 0,
+                        })
+                      }
+                    />
+                  </OptionalPanelBoundary>
                 )}
 
                 {rightTab === "citations" && (
-                  <CitationPanel
-                    citations={project.citations ?? []}
-                    activeMarkdown={resolveDocMarkdown(activeDoc)}
-                    onUpdateCitations={(citations) =>
-                      setProject((prev) => (prev ? { ...prev, citations } : prev))
-                    }
-                    onInsertMarkdown={(snippet) => {
-                      if (editorMode === "rich") {
-                        window.dispatchEvent(
-                          new CustomEvent("inkwell:insert-text", { detail: snippet })
-                        );
-                      } else {
-                        updateDoc(activeDoc.id, {
-                          markdown: `${activeDoc.markdown}${snippet}`,
-                        });
+                  <OptionalPanelBoundary name="Citations Manager">
+                    <CitationPanel
+                      citations={project.citations ?? []}
+                      activeMarkdown={resolveDocMarkdown(activeDoc)}
+                      onUpdateCitations={(citations) =>
+                        setProject((prev) => (prev ? { ...prev, citations } : prev))
                       }
-                    }}
-                  />
+                      onInsertMarkdown={(snippet) => {
+                        if (editorMode === "rich") {
+                          window.dispatchEvent(
+                            new CustomEvent("inkwell:insert-text", { detail: snippet })
+                          );
+                        } else {
+                          updateDoc(activeDoc.id, {
+                            markdown: `${activeDoc.markdown}${snippet}`,
+                          });
+                        }
+                      }}
+                    />
+                  </OptionalPanelBoundary>
                 )}
 
                 {rightTab === "collab" && (
-                  <CollaborationPanel
-                    docId={activeDoc.id}
-                    currentMarkdown={activeDoc.markdown}
-                    onApplyMarkdown={(markdown) =>
-                      updateDoc(activeDoc.id, { markdown, richHtml: undefined })
-                    }
-                  />
+                  <OptionalPanelBoundary name="Collaboration Panel">
+                    <CollaborationPanel
+                      docId={activeDoc.id}
+                      currentMarkdown={activeDoc.markdown}
+                      onApplyMarkdown={(markdown) =>
+                        updateDoc(activeDoc.id, { markdown, richHtml: undefined })
+                      }
+                    />
+                  </OptionalPanelBoundary>
                 )}
 
                 {rightTab === "tools" && (
-                  <ToolsPanel
-                    onInsertMarkdown={(snippet) => {
-                      if (editorMode === "rich") {
-                        window.dispatchEvent(
-                          new CustomEvent("inkwell:insert-text", { detail: snippet })
-                        );
-                      } else {
-                        updateDoc(activeDoc.id, {
-                          markdown: `${activeDoc.markdown}${snippet}`,
-                          richHtml: undefined,
-                        });
-                      }
-                    }}
-                  />
+                  <OptionalPanelBoundary name="OCR & PDF Reader">
+                    <ToolsPanel
+                      onInsertMarkdown={(snippet) => {
+                        if (editorMode === "rich") {
+                          window.dispatchEvent(
+                            new CustomEvent("inkwell:insert-text", { detail: snippet })
+                          );
+                        } else {
+                          updateDoc(activeDoc.id, {
+                            markdown: `${activeDoc.markdown}${snippet}`,
+                            richHtml: undefined,
+                          });
+                        }
+                      }}
+                    />
+                  </OptionalPanelBoundary>
                 )}
               </div>
             )}
@@ -3313,31 +3369,33 @@ export function App() {
       )}
 
       {showExport && (
-        <ExportModal
-          project={{
-            ...project,
-            docs: project.docs.map((d) =>
-              d.markdownDirty
-                ? {
-                    ...d,
-                    markdown: resolveDocMarkdown(d),
-                    richHtml: resolveDocHtml(d),
-                    markdownDirty: false,
-                  }
-                : d
-            ),
-          }}
-          activeDocId={activeDoc.id}
-          layout={layout}
-          settings={settings}
-          docStyles={ensureValidStyleList(project.styles)}
-          fontFamily={settings.fontFamily}
-          tools={tools}
-          onUpdateProjectMeta={(patch) =>
-            setProject((prev) => (prev ? { ...prev, ...patch } : prev))
-          }
-          onClose={() => setShowExport(false)}
-        />
+        <OptionalPanelBoundary name="Export & Publishing Studio">
+          <ExportModal
+            project={{
+              ...project,
+              docs: project.docs.map((d) =>
+                d.markdownDirty
+                  ? {
+                      ...d,
+                      markdown: resolveDocMarkdown(d),
+                      richHtml: resolveDocHtml(d),
+                      markdownDirty: false,
+                    }
+                  : d
+              ),
+            }}
+            activeDocId={activeDoc.id}
+            layout={layout}
+            settings={settings}
+            docStyles={ensureValidStyleList(project.styles)}
+            fontFamily={settings.fontFamily}
+            tools={tools}
+            onUpdateProjectMeta={(patch) =>
+              setProject((prev) => (prev ? { ...prev, ...patch } : prev))
+            }
+            onClose={() => setShowExport(false)}
+          />
+        </OptionalPanelBoundary>
       )}
 
       <PerfBenchmarkModal
@@ -3390,20 +3448,22 @@ export function App() {
       />
 
       {showShowcase && (
-        <AppShowcaseScreen
-          uiLanguage={settings.uiLanguage}
-          hasActiveSession
-          activeDocTitle={activeDoc.title}
-          onClose={() => setShowShowcase(false)}
-          onStartWriting={() => setShowShowcase(false)}
-          onApplyTheme={(accent) =>
-            setSettings((s) => ({
-              ...s,
-              themeAccent: accent,
-              customAccentColor: "",
-            }))
-          }
-        />
+        <OptionalPanelBoundary name="App Guide & Showcase">
+          <AppShowcaseScreen
+            uiLanguage={settings.uiLanguage}
+            hasActiveSession
+            activeDocTitle={activeDoc.title}
+            onClose={() => setShowShowcase(false)}
+            onStartWriting={() => setShowShowcase(false)}
+            onApplyTheme={(accent) =>
+              setSettings((s) => ({
+                ...s,
+                themeAccent: accent,
+                customAccentColor: "",
+              }))
+            }
+          />
+        </OptionalPanelBoundary>
       )}
 
       {showNewDocModal && (
@@ -3429,7 +3489,11 @@ export function App() {
             setSettings((s) => ({ ...s, uiLanguage }))
           }
           onClose={() => {
-            localStorage.setItem("inkwell_tutorial_seen_v1", "1");
+            try {
+              localStorage.setItem("inkwell_tutorial_seen_v1", "1");
+            } catch {
+              // ignore
+            }
             setShowTutorial(false);
           }}
         />

@@ -1,0 +1,596 @@
+import { test, expect, type Page } from "@playwright/test";
+
+/**
+ * NekoFolio Production Safari & iPadOS Compatibility Audit Suite (Playwright WebKit)
+ *
+ * Covers:
+ * - Cold startup & entry chunk isolation (no PDF.js / Harper / 4.7MB NLP leak on first load)
+ * - Immediate online Core Editor access before Tier 1 offline caching completes
+ * - Cached startup & true 100% Offline Mode
+ * - Slow network resilience (exceeding legacy 2.8s nav / 4.5s manifest timeouts)
+ * - Interrupted downloads, resumable Smart Delta & SHA-256 integrity verification
+ * - Storage failures (blocked Cache API, QuotaExceededError, hanging SW.ready, blocked IDB/LS)
+ * - Version upgrades, stale HTML / missing JS chunk recovery & strict user-data preservation
+ * - Capability matrix across iPadOS 15, 16, 17, and 18 (iPad 7th Gen max OS)
+ * - Memory-aware Tier 3 pause protection on constrained WebKit/touch profiles
+ */
+
+async function openCoreEditorFromPortal(page: Page) {
+  const launchBtn = page.locator("button.wop-launch-btn").first();
+  await expect(launchBtn).toBeVisible({ timeout: 15_000 });
+  await expect(launchBtn).toBeEnabled({ timeout: 10_000 });
+  await launchBtn.click();
+
+  // Wait for StudioEntry to mount (Editor canvas, Start Dashboard, or Welcome Tutorial)
+  await page.waitForSelector(
+    '.ProseMirror, .tutorial-modal-card, button:has-text("Back to"), button:has-text("Blank Document")',
+    { timeout: 20_000 }
+  );
+
+  // Dismiss Welcome Tutorial modal if visible
+  const tutorialCard = page.locator(".tutorial-modal-card").first();
+  if (await tutorialCard.isVisible().catch(() => false)) {
+    const closeBtn = tutorialCard.locator("button.icon-btn").first();
+    if (await closeBtn.isVisible().catch(() => false)) {
+      await closeBtn.click().catch(() => undefined);
+    } else {
+      await page.keyboard.press("Escape").catch(() => undefined);
+    }
+    await page.waitForTimeout(250);
+  }
+
+  // If Start Dashboard is showing, enter the active document (or Blank Document)
+  const editor = page.locator(".ProseMirror").first();
+  if (!(await editor.isVisible().catch(() => false))) {
+    const backBtn = page.locator('main button:has-text("Back to"), button:has-text("Blank Document")').first();
+    if (await backBtn.isVisible().catch(() => false)) {
+      await backBtn.click();
+    }
+  }
+
+  await expect(editor).toBeVisible({ timeout: 15_000 });
+  return editor;
+}
+
+test.describe("NekoFolio Safari & iPad 7th Gen Production Audit", () => {
+  test("1. Cold startup: HTML boot shield hides cleanly & entry chunks stay isolated", async ({
+    page,
+  }) => {
+    const pageErrors: string[] = [];
+    const fetchedJs: string[] = [];
+
+    page.on("pageerror", (e) => pageErrors.push(e.message));
+    page.on("response", (res) => {
+      const url = res.url();
+      if (url.includes("/assets/") && (url.endsWith(".js") || url.endsWith(".mjs"))) {
+        fetchedJs.push(url.split("/").pop() || url);
+      }
+    });
+
+    // Pause manifest download briefly so we inspect ONLY the initial entry script graph
+    await page.route("**/offline-manifest.json*", (route) =>
+      setTimeout(() => route.continue(), 2000)
+    );
+
+    await page.goto("/", { waitUntil: "domcontentloaded" });
+
+    // Portal renders & independent HTML boot shield transitions to hidden
+    await expect(page.locator("button.wop-launch-btn").first()).toBeVisible();
+    const bootHidden = await page.evaluate(() =>
+      document.getElementById("nf-boot-shell")?.getAttribute("data-hidden")
+    );
+    expect(bootHidden).toBe("true");
+
+    // Verify NONE of the heavy optional vendor chunks leaked into the initial entry page!
+    for (const heavyPrefix of [
+      "vendor-pdf-",
+      "vendor-docx-",
+      "vendor-grammar-",
+      "vendor-academic-collab-",
+      "vendor-myanmar-nlp-",
+      "pdf.worker",
+    ]) {
+      expect(
+        fetchedJs.some((f) => f.startsWith(heavyPrefix)),
+        `Entry page must NOT statically load ${heavyPrefix} (loaded: ${fetchedJs.join(", ")})`
+      ).toBe(false);
+    }
+
+    expect(pageErrors).toEqual([]);
+  });
+
+  test("2. Online user enters Core Editor immediately before Tier 1 download completes", async ({
+    page,
+  }) => {
+    const pageErrors: string[] = [];
+    page.on("pageerror", (e) => pageErrors.push(e.message));
+
+    // Heavily throttle fonts & offline dictionaries so Tier 1 stays incomplete during launch
+    await page.route("**/fonts/**", (route) => setTimeout(() => route.continue(), 8000));
+    await page.route("**/offline-data/**", (route) => setTimeout(() => route.continue(), 8000));
+
+    await page.goto("/", { waitUntil: "domcontentloaded" });
+
+    // Launch button MUST be enabled immediately while online!
+    const editor = await openCoreEditorFromPortal(page);
+    await editor.click();
+    await page.keyboard.type(" iPad7-Online-OK မင်္ဂလာပါ");
+    await expect(editor).toContainText("iPad7-Online-OK");
+    expect(pageErrors).toEqual([]);
+  });
+
+  test("3. Slow network (>2.8s navigation & >4.5s manifest) still boots without SW timeout failure", async ({
+    page,
+  }) => {
+    const pageErrors: string[] = [];
+    page.on("pageerror", (e) => pageErrors.push(e.message));
+
+    // Exceed the legacy brittle 2800ms navigation & 4500ms manifest timeouts
+    let delayedNav = false;
+    await page.route("**/", async (route) => {
+      if (!delayedNav && route.request().isNavigationRequest()) {
+        delayedNav = true;
+        await new Promise((r) => setTimeout(r, 3400));
+      }
+      await route.continue();
+    });
+    await page.route("**/offline-manifest.json*", async (route) => {
+      await new Promise((r) => setTimeout(r, 5000));
+      await route.continue();
+    });
+
+    await page.goto("/", { waitUntil: "domcontentloaded" });
+    await expect(page.locator("button.wop-launch-btn").first()).toBeVisible({ timeout: 20_000 });
+    await expect(page.locator("button.wop-launch-btn").first()).toBeEnabled();
+    expect(pageErrors).toEqual([]);
+  });
+
+  test("4. Cached startup & 100% Offline Mode with Service Worker", async ({ page, context }) => {
+    const pageErrors: string[] = [];
+    page.on("pageerror", (e) => pageErrors.push(e.message));
+
+    // Keep test fast by fulfilling large Tier 2/3 payloads? No — test real manifest with Tier 1 & SW cache!
+    // Block Tier 3 AI shards only if needed? On iPad/WebKit constrained profile, Tier 3 pauses automatically,
+    // and on Desktop Safari we let Tier 1 complete then go offline to verify offline Core Studio launch!
+    await page.goto("/", { waitUntil: "load" });
+
+    // Wait for Tier 1 Core Editor & Fonts to finish caching (must be a synchronous predicate for waitForFunction!)
+    await page.waitForFunction(
+      () => Boolean(localStorage.getItem("inkwell_web_offline_ready_v1")),
+      undefined,
+      { timeout: 35_000 }
+    );
+
+    // Verify Smart Delta Cache Storage holds index.html, index chunk, and StudioEntry chunk
+    const cachedCorePaths = await page.evaluate(async () => {
+      const c = await caches.open("nekofolio-smart-assets-v2");
+      return (await c.keys()).map((r) => new URL(r.url).pathname);
+    });
+    expect(cachedCorePaths.some((p) => p.endsWith("/index.html") || p === "/")).toBe(true);
+    expect(cachedCorePaths.some((p) => p.includes("/assets/StudioEntry-"))).toBe(true);
+    expect(cachedCorePaths.some((p) => p.includes("/assets/index-"))).toBe(true);
+
+    // Ensure SW controls the page before going offline
+    await page.reload({ waitUntil: "load" });
+    const hasController = await page.evaluate(() => Boolean(navigator.serviceWorker?.controller));
+    expect(hasController).toBe(true);
+
+    // Switch completely OFFLINE and reload!
+    await context.setOffline(true);
+    pageErrors.length = 0;
+    await page.reload({ waitUntil: "domcontentloaded" });
+
+    const editor = await openCoreEditorFromPortal(page);
+    await editor.click();
+    await page.keyboard.type(" Offline-Verified-Text");
+    await expect(editor).toContainText("Offline-Verified-Text");
+    expect(pageErrors).toEqual([]);
+    await context.setOffline(false);
+  });
+
+  test("5. Interrupted download resumes & SHA-256 verification rejects tampered asset", async ({
+    browser,
+    baseURL,
+  }, testInfo) => {
+    // Isolate from active SW cache interception so Playwright deterministically tampers the font response
+    const ctx = await browser.newContext({
+      ...(testInfo.project.use.viewport ? { viewport: testInfo.project.use.viewport } : {}),
+      userAgent: testInfo.project.use.userAgent,
+      hasTouch: testInfo.project.use.hasTouch,
+      serviceWorkers: "block",
+    });
+    const page = await ctx.newPage();
+
+    // 5a: Corrupt a small Tier 1 asset (/offline-export/html-book.css) until we verify SHA-256 rejection!
+    let shouldTamper = true;
+    await page.route("**/offline-export/html-book.css*", async (route) => {
+      if (shouldTamper) {
+        await route.fulfill({
+          status: 200,
+          contentType: "text/css",
+          body: "/* CORRUPTED-TAMPERED-ASSET-BYTES */",
+        });
+      } else {
+        await route.continue();
+      }
+    });
+
+    await page.goto(baseURL || "http://127.0.0.1:4173/", { waitUntil: "domcontentloaded" });
+    // Wait until download error alert banner surfaces SHA-256 integrity mismatch
+    const errBanner = page.locator('.wop-error-banner[role="alert"]').first();
+    await expect(errBanner).toBeVisible({ timeout: 25_000 });
+    await expect(errBanner).toContainText(/SHA-256 integrity mismatch/i);
+
+    // Verify resumable index preserved other valid downloaded files (did NOT wipe progress to 0)
+    const savedIndexCount = await page.evaluate(() => {
+      try {
+        const raw = localStorage.getItem("nekofolio_smart_asset_index_v2");
+        return raw ? Object.keys(JSON.parse(raw)).length : 0;
+      } catch {
+        return 0;
+      }
+    });
+    expect(savedIndexCount).toBeGreaterThan(0);
+
+    // Online user is STILL not locked out even after a download error!
+    await expect(page.locator("button.wop-launch-btn").first()).toBeEnabled();
+
+    // Stop tampering and tap Resume -> authentic asset passes SHA-256 & commits to index!
+    shouldTamper = false;
+    const resumeBtn = errBanner.locator("button.wop-retry-btn").first();
+    await resumeBtn.click();
+    await page.waitForFunction(
+      () => {
+        const raw = localStorage.getItem("nekofolio_smart_asset_index_v2");
+        if (!raw) return false;
+        const idx = JSON.parse(raw);
+        return Object.keys(idx).some((k) => k.includes("html-book.css"));
+      },
+      undefined,
+      { timeout: 25_000 }
+    );
+    await ctx.close();
+  });
+
+  test("6a. Storage failures (Cache API disabled + hanging SW.ready): Core Editor still opens", async ({
+    page,
+  }) => {
+    const pageErrors: string[] = [];
+    page.on("pageerror", (e) => pageErrors.push(e.message));
+
+    await page.addInitScript(() => {
+      Object.defineProperty(window, "caches", { value: undefined, configurable: true });
+      if ("serviceWorker" in navigator) {
+        const never = new Promise(() => {});
+        Object.defineProperty(navigator.serviceWorker, "ready", {
+          get: () => never,
+          configurable: true,
+        });
+      }
+    });
+
+    await page.goto("/", { waitUntil: "domcontentloaded" });
+    const editor = await openCoreEditorFromPortal(page);
+    await editor.click();
+    await page.keyboard.type(" NoCache-NoSW-Works");
+    await expect(editor).toContainText("NoCache-NoSW-Works");
+    expect(pageErrors).toEqual([]);
+  });
+
+  test("6b. Storage quota & localStorage/IndexedDB blocked: Core Editor still works without crash", async ({
+    page,
+  }) => {
+    const pageErrors: string[] = [];
+    page.on("pageerror", (e) => pageErrors.push(e.message));
+
+    await page.addInitScript(() => {
+      // Simulate strict storage failure: QuotaExceeded on caches.open & localStorage.setItem, plus blocked IDB
+      if (window.caches) {
+        window.caches.open = () =>
+          Promise.reject(new DOMException("Storage quota exceeded", "QuotaExceededError"));
+      }
+      Storage.prototype.setItem = function () {
+        throw new DOMException("QuotaExceededError", "QuotaExceededError");
+      };
+      Object.defineProperty(window, "indexedDB", { value: undefined, configurable: true });
+    });
+
+    await page.goto("/", { waitUntil: "domcontentloaded" });
+    const editor = await openCoreEditorFromPortal(page);
+    await editor.click();
+    await page.keyboard.type(" QuotaBlocked-MemoryFallback");
+    await expect(editor).toContainText("QuotaBlocked-MemoryFallback");
+    expect(pageErrors).toEqual([]);
+  });
+
+  test("7. Missing JS chunk (stale HTML upgrade): independent HTML Boot Shield recovers & NEVER deletes IndexedDB or preferences", async ({
+    browser,
+    baseURL,
+  }, testInfo) => {
+    // Use SW-blocked context so Playwright deterministically serves stale HTML referencing a deleted chunk URL
+    const ctx = await browser.newContext({
+      ...(testInfo.project.use.viewport ? { viewport: testInfo.project.use.viewport } : {}),
+      userAgent: testInfo.project.use.userAgent,
+      hasTouch: testInfo.project.use.hasTouch,
+      serviceWorkers: "block",
+    });
+    const page = await ctx.newPage();
+    const targetUrl = baseURL || "http://127.0.0.1:4173/";
+
+    // Seed a real manuscript in IndexedDB (`InkwellStudioDB`) AND user preference in localStorage!
+    await page.goto(targetUrl, { waitUntil: "domcontentloaded" });
+    await expect(page.locator("button.wop-launch-btn").first()).toBeVisible();
+
+    await page.evaluate(async () => {
+      localStorage.setItem("inkwell_studio_settings_v1", JSON.stringify({ fontSize: 21, marker: "KEEP_ME" }));
+      await new Promise<void>((resolve, reject) => {
+        const req = indexedDB.open("InkwellStudioDB", 4);
+        req.onupgradeneeded = () => {
+          const db = req.result;
+          if (!db.objectStoreNames.contains("documents")) {
+            db.createObjectStore("documents", { keyPath: "id" });
+          }
+          if (!db.objectStoreNames.contains("projectMeta")) {
+            db.createObjectStore("projectMeta", { keyPath: "id" });
+          }
+        };
+        req.onsuccess = () => {
+          const db = req.result;
+          const tx = db.transaction(["documents", "projectMeta"], "readwrite");
+          tx.objectStore("documents").put({
+            id: "sacred-chapter-1",
+            title: "Sacred User Manuscript",
+            category: "chapter",
+            order: 0,
+            updatedAt: Date.now(),
+            markdown: "# Sacred Novel\n\nNever delete this manuscript!",
+          });
+          tx.objectStore("projectMeta").put({
+            id: "current",
+            projectId: "book-1",
+            title: "Sacred Novel",
+            author: "Htet",
+            language: "my-MM",
+            docOrder: ["sacred-chapter-1"],
+            updatedAt: Date.now(),
+          });
+          tx.oncomplete = () => {
+            db.close();
+            resolve();
+          };
+          tx.onerror = () => reject(tx.error);
+        };
+        req.onerror = () => reject(req.error);
+      });
+    });
+
+    // Simulate real stale-HTML version mismatch: HTML references a deleted old build chunk URL
+    // (`/assets/index-STALE-OLD.js`) which returns 404, while auto-repair cooldown lets us inspect Recovery UI.
+    let serveStaleHtml = true;
+    await page.context().route("**/*", async (route) => {
+      const req = route.request();
+      const url = new URL(req.url());
+      if (serveStaleHtml && req.isNavigationRequest()) {
+        const resp = await route.fetch();
+        const html = (await resp.text()).replace(
+          /\/assets\/index-[^"']+\.js/g,
+          "/assets/index-STALE-OLD.js"
+        );
+        await route.fulfill({
+          status: 200,
+          contentType: "text/html; charset=utf-8",
+          body: html,
+        });
+        return;
+      }
+      if (url.pathname.includes("/assets/index-STALE-OLD.js")) {
+        await route.fulfill({
+          status: 404,
+          contentType: "text/html",
+          body: "<html><body>Not Found</body></html>",
+        });
+        return;
+      }
+      await route.continue();
+    });
+
+    await page.evaluate(() => {
+      sessionStorage.setItem("__nf_auto_repair_ts__", String(Date.now()));
+    });
+
+    await page.reload({ waitUntil: "domcontentloaded" });
+
+    // Independent HTML Boot Shield MUST show Recovery & Diagnostics UI (NOT a blank white screen!)
+    const bootShell = page.locator("#nf-boot-shell");
+    await expect(bootShell).toHaveAttribute("data-show-recovery", "true", { timeout: 10_000 });
+    await expect(bootShell).toHaveAttribute("data-state", "error");
+    await expect(page.locator("#nf-boot-diag-text")).toContainText("NekoFolio Startup Diagnostics");
+
+    // Restore fresh HTML and click "Repair App Cache"
+    serveStaleHtml = false;
+    await page.locator("#nf-boot-repair").click();
+
+    // App recovers cleanly!
+    await expect(page.locator("button.wop-launch-btn").first()).toBeVisible({ timeout: 15_000 });
+
+    // STRICT REQUIREMENT #16: Verify IndexedDB manuscript & localStorage preferences are 100% PRESERVED!
+    const preserved = await page.evaluate(async () => {
+      const prefRaw = localStorage.getItem("inkwell_studio_settings_v1");
+      const docTitle = await new Promise<string | null>((resolve) => {
+        const req = indexedDB.open("InkwellStudioDB");
+        req.onsuccess = () => {
+          const db = req.result;
+          const tx = db.transaction(["documents"], "readonly");
+          const getReq = tx.objectStore("documents").get("sacred-chapter-1");
+          getReq.onsuccess = () => {
+            const res = getReq.result as { title?: string } | undefined;
+            db.close();
+            resolve(res?.title ?? null);
+          };
+          getReq.onerror = () => {
+            db.close();
+            resolve(null);
+          };
+        };
+        req.onerror = () => resolve(null);
+      });
+      return { prefRaw, docTitle };
+    });
+
+    expect(preserved.docTitle).toBe("Sacred User Manuscript");
+    expect(preserved.prefRaw).toContain("KEEP_ME");
+    await ctx.close();
+  });
+
+  for (const profile of [
+    {
+      name: "iPadOS 15.0–15.3 (No lookbehind, DecompressionStream, dialog.showModal, Promise.withResolvers, URL.parse, Map.getOrInsert)",
+      noLookbehind: true,
+      noDecompressionStream: true,
+      noDialogShowModal: true,
+      noWithResolvers: true,
+      noUrlParse: true,
+      noSafari26Apis: true,
+    },
+    {
+      name: "iPadOS 16.0–16.3 (No lookbehind, DecompressionStream, Promise.withResolvers, URL.parse, Map.getOrInsert)",
+      noLookbehind: true,
+      noDecompressionStream: true,
+      noDialogShowModal: false,
+      noWithResolvers: true,
+      noUrlParse: true,
+      noSafari26Apis: true,
+    },
+    {
+      name: "iPadOS 17.0–17.3 (No Promise.withResolvers, URL.parse, Map.getOrInsert, Math.sumPrecise)",
+      noLookbehind: false,
+      noDecompressionStream: false,
+      noDialogShowModal: false,
+      noWithResolvers: true,
+      noUrlParse: true,
+      noSafari26Apis: true,
+    },
+    {
+      name: "iPadOS 18.x (iPad 7th Gen max OS: No Map.getOrInsert, Map.getOrInsertComputed, Math.sumPrecise, dialog.closedBy)",
+      noLookbehind: false,
+      noDecompressionStream: false,
+      noDialogShowModal: false,
+      noWithResolvers: false,
+      noUrlParse: false,
+      noSafari26Apis: true,
+    },
+  ]) {
+    test(`8. Capability Matrix: ${profile.name}`, async ({ page }) => {
+      const pageErrors: string[] = [];
+      page.on("pageerror", (e) => pageErrors.push(e.message));
+
+      await page.addInitScript((cfg) => {
+        if (cfg.noLookbehind) {
+          const OrigRegExp = window.RegExp;
+          const PatchedRegExp = function (pattern: string | RegExp, flags?: string) {
+            if (typeof pattern === "string" && /\(\?<[=!]/.test(pattern)) {
+              throw new SyntaxError(
+                "Invalid regular expression: invalid group specifier name (Safari < 16.4)"
+              );
+            }
+            return new OrigRegExp(pattern, flags);
+          } as unknown as RegExpConstructor;
+          PatchedRegExp.prototype = OrigRegExp.prototype;
+          Object.setPrototypeOf(PatchedRegExp, OrigRegExp);
+          window.RegExp = PatchedRegExp;
+        }
+        if (cfg.noDecompressionStream) {
+          // @ts-expect-error simulating Safari < 16.4
+          delete window.DecompressionStream;
+        }
+        if (cfg.noDialogShowModal && typeof HTMLDialogElement !== "undefined") {
+          // @ts-expect-error simulating Safari 15.0-15.3
+          delete HTMLDialogElement.prototype.showModal;
+          // @ts-expect-error simulating Safari 15.0-15.3
+          delete HTMLDialogElement.prototype.close;
+        }
+        if (cfg.noWithResolvers) {
+          // @ts-expect-error simulating Safari < 17.4
+          delete Promise.withResolvers;
+        }
+        if (cfg.noUrlParse) {
+          // @ts-expect-error simulating Safari < 18.0
+          delete URL.parse;
+        }
+        if (cfg.noSafari26Apis) {
+          // @ts-expect-error simulating iPadOS <= 18 (lacks Safari 26+ APIs)
+          delete Map.prototype.getOrInsert;
+          // @ts-expect-error simulating iPadOS <= 18
+          delete Map.prototype.getOrInsertComputed;
+          // @ts-expect-error simulating iPadOS <= 18
+          delete Math.sumPrecise;
+          if (typeof HTMLDialogElement !== "undefined" && "closedBy" in HTMLDialogElement.prototype) {
+            try {
+              // @ts-expect-error simulating Safari without closedBy
+              delete HTMLDialogElement.prototype.closedBy;
+            } catch {
+              // ignore non-configurable
+            }
+          }
+        }
+      }, profile);
+
+      // Keep heavy network fast so test runs cleanly
+      await page.route("**/offline-ai/**", (route) => route.abort());
+      await page.route("**/offline-ocr/**", (route) => route.abort());
+
+      await page.goto("/", { waitUntil: "domcontentloaded" });
+      const editor = await openCoreEditorFromPortal(page);
+      await editor.click();
+      await page.keyboard.type(" SafariCompatOK မြန်မာ");
+      await expect(editor).toContainText("SafariCompatOK");
+
+      // Open Settings modal to verify <dialog> fallback works cleanly even without showModal/closedBy!
+      const settingsBtn = page.locator('button[title*="Settings"], button:has-text("Settings")').first();
+      if (await settingsBtn.isVisible().catch(() => false)) {
+        await settingsBtn.click();
+        await expect(page.locator("dialog.nf-settings-dialog").first()).toBeVisible({
+          timeout: 8000,
+        });
+      }
+
+      expect(pageErrors).toEqual([]);
+    });
+  }
+
+  test("9. Memory-aware sync pauses Tier 3 (~156 MB OCR/AI) automatically on constrained WebKit touch profile", async ({
+    page,
+  }, testInfo) => {
+    test.skip(
+      testInfo.project.name !== "webkit-ipad-gen7",
+      "Memory-constrained iPad touch profile check runs on webkit-ipad-gen7"
+    );
+
+    const requestedTier3Urls: string[] = [];
+    await page.route("**/offline-ai/**", (route) => {
+      requestedTier3Urls.push(route.request().url());
+      return route.abort();
+    });
+    await page.route("**/offline-ocr/**", (route) => {
+      requestedTier3Urls.push(route.request().url());
+      return route.abort();
+    });
+
+    await page.goto("/", { waitUntil: "domcontentloaded" });
+
+    // Wait for offline sync progress event showing either pausedReason="memory-quota" or Tier 1+2 ready
+    await page.waitForFunction(
+      () => {
+        const banner = document.querySelector(".wop-error-banner");
+        return Boolean(
+          banner && /Memory & Storage Safety|Heavy OCR & Local AI paused/i.test(banner.textContent || "")
+        );
+      },
+      undefined,
+      { timeout: 35_000 }
+    );
+
+    // Zero automatic 156 MB Tier 3 downloads should have fired without user opt-in!
+    expect(requestedTier3Urls).toEqual([]);
+  });
+});

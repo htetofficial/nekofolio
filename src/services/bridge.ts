@@ -1,14 +1,12 @@
 import { invoke } from "@tauri-apps/api/core";
+import { isTauriRuntime } from "./runtime";
 import { htmlToMarkdown, markdownToHtml } from "./markdown";
-import { buildDocxBytesFromHtml, importDocxBytesToRichDoc } from "./docxRoundTrip";
 import {
   getWebDictionaryStatus,
   lookupWebDictionary,
   lookupWebSynonyms,
   lookupWebWordnetSynonymsBatch,
 } from "./webDictionary";
-import { exportInBrowserAllFormats } from "./webExportEngine";
-import { runWebOfflineEditorialAi, runWebOfflineParaphrase } from "./webOfflineAi";
 import type { ExportPdfOptions } from "./exportCompiler";
 import { resolveDocMarkdown } from "../editor-core/documentModel";
 import {
@@ -50,9 +48,7 @@ interface WebFileHandleLike {
 }
 const webDocFileHandles = new Map<string, WebFileHandleLike>();
 
-export function isTauriRuntime(): boolean {
-  return typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
-}
+export { isTauriRuntime };
 
 const DEFAULT_PROJECT: BookProject = {
   id: "book-1",
@@ -280,6 +276,7 @@ export async function exportManuscriptWithPandoc(
   }
 
   // Full 10-format 100% offline browser exporter (PDF, EPUB3, ODT, RTF, HTML5, LaTeX, DocBook XML, MD, TXT)
+  const { exportInBrowserAllFormats } = await import("./webExportEngine");
   return await exportInBrowserAllFormats(markdownContent, outputFilename, format, options);
 }
 
@@ -313,6 +310,7 @@ export async function exportWysiwygDocx(
   },
   saveAsDialog = false
 ): Promise<string | null> {
+  const { buildDocxBytesFromHtml } = await import("./docxRoundTrip");
   const bytes = await buildDocxBytesFromHtml(richHtml, opts);
   const base64Data = uint8ArrayToBase64(bytes);
   if (isTauriRuntime()) {
@@ -541,6 +539,7 @@ export async function pickAndImportDocument(): Promise<ImportedDocResult | null>
 
     if (res.docx_base64) {
       try {
+        const { importDocxBytesToRichDoc } = await import("./docxRoundTrip");
         const bytes = base64ToUint8Array(res.docx_base64);
         const parsed = await importDocxBytesToRichDoc(bytes, cleanTitle);
         layoutPatch = parsed.layoutPatch;
@@ -600,6 +599,7 @@ export async function pickAndImportDocument(): Promise<ImportedDocResult | null>
         head[0] === 0xd0 && head[1] === 0xcf && head[2] === 0x11 && head[3] === 0xe0;
 
       if (isZipDocx || file.name.toLowerCase().endsWith(".docx")) {
+        const { importDocxBytesToRichDoc } = await import("./docxRoundTrip");
         const rich = await importDocxBytesToRichDoc(new Uint8Array(buf), title);
         resolve({
           title: rich.title,
@@ -635,6 +635,7 @@ export async function saveNativeDocxDocument(
   options?: { promptSaveAs?: boolean; createBackup?: boolean }
 ): Promise<{ savedPath?: string; docxBase64: string } | null> {
   const html = doc.richHtml || markdownToHtml(doc.markdown || "");
+  const { buildDocxBytesFromHtml } = await import("./docxRoundTrip");
   const bytes = await buildDocxBytesFromHtml(html, {
     title: doc.title || "Untitled Document",
     author: layout.coverAuthor || "Author",
@@ -880,6 +881,7 @@ export async function runBuiltinLocalAi(
   maxTokens = 320
 ): Promise<string> {
   if (!isTauriRuntime()) {
+    const { runWebOfflineEditorialAi } = await import("./webOfflineAi");
     return await runWebOfflineEditorialAi(systemPrompt, userPrompt, maxTokens);
   }
   return await invoke<string>("run_builtin_local_ai", {
@@ -992,6 +994,7 @@ export async function importDocumentFromPath(
 
   if (res.docx_base64 && (fmt === "docx" || fmt === "dotx")) {
     try {
+      const { importDocxBytesToRichDoc } = await import("./docxRoundTrip");
       const bin = Uint8Array.from(atob(res.docx_base64), (c) => c.charCodeAt(0));
       const rich = await importDocxBytesToRichDoc(bin, cleanTitle);
       richFallbackHtml = rich.richHtml;
@@ -1093,6 +1096,7 @@ export async function exportProjectDocToFile(
   }
   // Real 10-format browser export fallback
   const ext = targetFormat.replace(/^\./, "").toLowerCase() as ExportFormat;
+  const { exportInBrowserAllFormats } = await import("./webExportEngine");
   return await exportInBrowserAllFormats(doc.markdown || "", doc.title || "Untitled", ext);
 }
 
@@ -1106,6 +1110,7 @@ export async function saveFormattedDocumentFile(
   if (!isTauriRuntime()) {
     const mapped: ExportFormat =
       format === "dotx" ? "docx" : format === "ott" ? "odt" : (format as ExportFormat);
+    const { exportInBrowserAllFormats } = await import("./webExportEngine");
     await exportInBrowserAllFormats(doc.markdown || "", name, mapped);
     return `Downloads/${name}.${format}`;
   }
@@ -1213,6 +1218,7 @@ export async function runOfflineParaphraseNeural(
   temperature = 0.62
 ): Promise<string> {
   if (!isTauriRuntime()) {
+    const { runWebOfflineParaphrase } = await import("./webOfflineAi");
     return await runWebOfflineParaphrase(text, mode);
   }
   return await invoke<string>("run_offline_paraphrase_neural", {

@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="theme-color" content="#f8fafc" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#0f172a" media="(prefers-color-scheme: dark)" />
+    <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta
@@ -14,25 +15,527 @@
     <meta property="og:title" content="NekoFolio — 100% Offline Myanmar & English Word Studio" />
     <meta
       property="og:description"
-      content="Download once, write 100% offline forever in your browser (Myanmar No-VPN) or macOS desktop. 11 Myanmar fonts, 957,710-entry 5-language offline dictionary, spellchecker, 10 export formats, 20 themes & live Neko."
+      content="Download once, write 100% offline forever in your browser (Myanmar No-VPN) or macOS desktop. 17 publication fonts, 957,710-entry 5-language offline dictionary, spellchecker, 10 export formats, 20 themes & live Neko."
     />
     <meta property="og:type" content="website" />
     <meta property="og:url" content="https://inkwell-studio-ten.vercel.app/" />
-    <meta property="og:image" content="https://inkwell-studio-ten.vercel.app/screenshots/01-dashboard-start.jpg" />
+    <meta property="og:image" content="https://inkwell-studio-ten.vercel.app/screenshots/01-macos-dashboard-cozy.jpg" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="NekoFolio — 100% Offline Myanmar & English Word Studio" />
     <meta
       name="twitter:description"
       content="Free, zero-login 100% Offline Bilingual Word & Book Studio with 957,710-entry 5-language dictionary, Myanmar spellcheck, 10 export formats & Live Neko."
     />
-    <meta name="twitter:image" content="https://inkwell-studio-ten.vercel.app/screenshots/01-dashboard-start.jpg" />
+    <meta name="twitter:image" content="https://inkwell-studio-ten.vercel.app/screenshots/01-macos-dashboard-cozy.jpg" />
     <link rel="icon" type="image/png" href="./icons/favicon-32.png" />
     <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
     <link rel="manifest" href="./manifest.webmanifest" />
     <title>NekoFolio — Offline Myanmar &amp; English Writing Studio</title>
+    <style id="nf-boot-style">
+      html, body {
+        margin: 0;
+        padding: 0;
+        min-height: 100%;
+        background: #fff9fc;
+        color: #2c1630;
+        font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Pyidaungsu", "Padauk", "Noto Sans Myanmar", system-ui, sans-serif;
+        -webkit-text-size-adjust: 100%;
+      }
+      @media (prefers-color-scheme: dark) {
+        html, body { background: #141221; color: #f6f2ff; }
+      }
+      #nf-boot-shell {
+        position: fixed;
+        inset: 0;
+        z-index: 2147483000;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 20px;
+        background: linear-gradient(155deg, #fff7fb 0%, #fdf2f8 52%, #f5f3ff 100%);
+        color: #2c1630;
+        box-sizing: border-box;
+        overflow-y: auto;
+        -webkit-overflow-scrolling: touch;
+      }
+      #nf-boot-shell[data-hidden="true"] {
+        display: none !important;
+      }
+      .nf-boot-card {
+        width: 100%;
+        max-width: 520px;
+        background: #ffffff;
+        border: 1px solid rgba(113, 98, 217, 0.22);
+        border-radius: 20px;
+        padding: 24px 22px;
+        box-shadow: 0 18px 48px rgba(44, 22, 48, 0.12);
+        box-sizing: border-box;
+      }
+      .nf-boot-head {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        margin-bottom: 14px;
+      }
+      .nf-boot-logo {
+        width: 44px;
+        height: 44px;
+        border-radius: 12px;
+        background: #fdf2f8;
+        border: 1px solid rgba(236, 72, 153, 0.24);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 24px;
+        flex-shrink: 0;
+      }
+      .nf-boot-title {
+        margin: 0;
+        font-size: 18px;
+        font-weight: 800;
+        line-height: 1.25;
+      }
+      .nf-boot-sub {
+        margin: 3px 0 0;
+        font-size: 13px;
+        color: #6b4e71;
+        line-height: 1.45;
+      }
+      .nf-boot-bar {
+        height: 6px;
+        border-radius: 999px;
+        background: #f3e8ff;
+        overflow: hidden;
+        margin: 14px 0 10px;
+      }
+      .nf-boot-bar-fill {
+        width: 42%;
+        height: 100%;
+        border-radius: 999px;
+        background: linear-gradient(90deg, #ec4899, #7162d9);
+        animation: nfBootSlide 1.3s ease-in-out infinite;
+      }
+      @keyframes nfBootSlide {
+        0% { transform: translateX(-100%); }
+        100% { transform: translateX(260%); }
+      }
+      #nf-boot-shell[data-state="error"] .nf-boot-bar-fill {
+        width: 100%;
+        background: #dc2626;
+        animation: none;
+      }
+      .nf-boot-status {
+        margin: 0;
+        font-size: 12.5px;
+        color: #4c3554;
+        line-height: 1.5;
+      }
+      .nf-boot-recovery {
+        display: none;
+        margin-top: 16px;
+        padding-top: 14px;
+        border-top: 1px solid rgba(113, 98, 217, 0.16);
+      }
+      #nf-boot-shell[data-show-recovery="true"] .nf-boot-recovery {
+        display: block;
+      }
+      .nf-boot-alert {
+        background: #fff1f2;
+        border: 1px solid #fecdd3;
+        color: #881337;
+        border-radius: 12px;
+        padding: 10px 12px;
+        font-size: 12.5px;
+        line-height: 1.45;
+        margin-bottom: 12px;
+        word-break: break-word;
+      }
+      .nf-boot-safe-note {
+        background: #ecfdf5;
+        border: 1px solid #a7f3d0;
+        color: #065f46;
+        border-radius: 10px;
+        padding: 8px 10px;
+        font-size: 12px;
+        line-height: 1.45;
+        margin-bottom: 12px;
+      }
+      .nf-boot-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-bottom: 12px;
+      }
+      .nf-boot-btn {
+        appearance: none;
+        -webkit-appearance: none;
+        border: 1px solid rgba(113, 98, 217, 0.3);
+        background: #ffffff;
+        color: #2c1630;
+        border-radius: 10px;
+        padding: 10px 14px;
+        min-height: 44px;
+        font-size: 13px;
+        font-weight: 700;
+        cursor: pointer;
+        font-family: inherit;
+      }
+      .nf-boot-btn.primary {
+        background: #7162d9;
+        border-color: #7162d9;
+        color: #ffffff;
+      }
+      .nf-boot-btn.warn {
+        background: #fff7ed;
+        border-color: #fdba74;
+        color: #9a3412;
+      }
+      .nf-boot-diag-wrap {
+        margin-top: 8px;
+      }
+      .nf-boot-diag-wrap summary {
+        font-size: 12px;
+        font-weight: 600;
+        color: #5b4566;
+        cursor: pointer;
+        padding: 4px 0;
+      }
+      .nf-boot-diag {
+        margin: 8px 0 0;
+        padding: 10px;
+        border-radius: 10px;
+        background: #1e1b2e;
+        color: #e9e4ff;
+        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        font-size: 11px;
+        line-height: 1.45;
+        max-height: 180px;
+        overflow: auto;
+        white-space: pre-wrap;
+        word-break: break-word;
+      }
+      @media (prefers-color-scheme: dark) {
+        #nf-boot-shell { background: linear-gradient(155deg, #141221 0%, #1d1730 100%); color: #f6f2ff; }
+        .nf-boot-card { background: #1f1b30; border-color: rgba(167, 139, 250, 0.25); }
+        .nf-boot-logo { background: #2c2444; }
+        .nf-boot-sub, .nf-boot-status { color: #cdc4e2; }
+        .nf-boot-btn { background: #2a2440; color: #f6f2ff; border-color: rgba(167, 139, 250, 0.35); }
+        .nf-boot-alert { background: rgba(190, 24, 93, 0.18); border-color: rgba(251, 113, 133, 0.45); color: #fecdd3; }
+        .nf-boot-safe-note { background: rgba(16, 185, 129, 0.14); border-color: rgba(52, 211, 153, 0.4); color: #a7f3d0; }
+      }
+    </style>
   </head>
   <body>
+    <noscript>
+      <div style="max-width:520px;margin:40px auto;padding:20px;border-radius:14px;border:1px solid #fecdd3;background:#fff1f2;color:#881337;font-family:-apple-system,sans-serif;">
+        <h2 style="margin-top:0">JavaScript is required to run NekoFolio</h2>
+        <p>Please enable JavaScript in Safari Settings → Advanced → JavaScript and reload this page.</p>
+      </div>
+    </noscript>
+
+    <!-- Independent ES5-Safe Startup Screen, Diagnostics & Recovery Shield (Zero React / Module Dependencies) -->
+    <div id="nf-boot-shell" role="status" aria-live="polite" data-state="loading" data-show-recovery="false">
+      <div class="nf-boot-card">
+        <div class="nf-boot-head">
+          <div class="nf-boot-logo" aria-hidden="true">🐱</div>
+          <div>
+            <h1 class="nf-boot-title">NekoFolio Studio</h1>
+            <p class="nf-boot-sub" id="nf-boot-subtitle">NekoFolio ကို စတင်နေပါသည်… · Starting Bilingual Offline Studio…</p>
+          </div>
+        </div>
+        <div class="nf-boot-bar" aria-hidden="true"><div class="nf-boot-bar-fill"></div></div>
+        <p class="nf-boot-status" id="nf-boot-status">Loading application shell…</p>
+
+        <div class="nf-boot-recovery" id="nf-boot-recovery">
+          <div class="nf-boot-alert" id="nf-boot-error-box" style="display:none"></div>
+          <div class="nf-boot-safe-note">
+            🔒 <strong>Your manuscripts &amp; preferences are safe:</strong> Retry and Cache Repair only refresh NekoFolio's app shell files and <strong>never delete</strong> IndexedDB documents, backups, or settings.
+          </div>
+          <div class="nf-boot-actions">
+            <button type="button" class="nf-boot-btn primary" id="nf-boot-retry">🔄 Retry Load</button>
+            <button type="button" class="nf-boot-btn warn" id="nf-boot-repair">🛠️ Repair App Cache</button>
+            <button type="button" class="nf-boot-btn" id="nf-boot-copy">📋 Copy Diagnostics</button>
+          </div>
+          <details class="nf-boot-diag-wrap" id="nf-boot-diag-details">
+            <summary>Technical Diagnostics (Safari / iPadOS Audit)</summary>
+            <pre class="nf-boot-diag" id="nf-boot-diag-text"></pre>
+          </details>
+        </div>
+      </div>
+    </div>
+
     <div id="root"></div>
+
+    <!-- Pure ES5 Boot Watchdog & Safe Recovery Controller (Runs even on iOS/iPadOS 12-18 if ESM fails) -->
+    <script>
+      (function () {
+        var startedAt = Date.now();
+        var ready = false;
+        var stage = "html-parsed";
+        var errors = [];
+        var shell = document.getElementById("nf-boot-shell");
+        var statusEl = document.getElementById("nf-boot-status");
+        var subtitleEl = document.getElementById("nf-boot-subtitle");
+        var errBox = document.getElementById("nf-boot-error-box");
+        var diagText = document.getElementById("nf-boot-diag-text");
+        var diagDetails = document.getElementById("nf-boot-diag-details");
+
+        function safeMeta(name) {
+          try {
+            var el = document.querySelector('meta[name="' + name + '"]');
+            return el ? el.getAttribute("content") || "" : "";
+          } catch (e) {
+            return "";
+          }
+        }
+
+        function probeCapabilities() {
+          var lookbehind = false;
+          try { lookbehind = new RegExp("(?<=a)b").test("ab"); } catch (e) {}
+          var lsOk = false;
+          try { localStorage.setItem("__nf_p", "1"); localStorage.removeItem("__nf_p"); lsOk = true; } catch (e) {}
+          var idbOk = false;
+          try { idbOk = typeof indexedDB !== "undefined" && indexedDB !== null; } catch (e) {}
+          var cacheOk = false;
+          try { cacheOk = typeof caches !== "undefined" && typeof caches.open === "function"; } catch (e) {}
+          return {
+            version: safeMeta("nekofolio-version") || "dev",
+            online: typeof navigator !== "undefined" ? navigator.onLine : true,
+            sw: typeof navigator !== "undefined" && "serviceWorker" in navigator,
+            caches: cacheOk,
+            indexedDB: idbOk,
+            localStorage: lsOk,
+            worker: typeof Worker === "function",
+            wasm: typeof WebAssembly === "object",
+            decompressionStream: typeof DecompressionStream === "function",
+            intlSegmenter: typeof Intl !== "undefined" && typeof Intl.Segmenter === "function",
+            dialogModal: typeof HTMLDialogElement !== "undefined" && typeof HTMLDialogElement.prototype.showModal === "function",
+            lookbehind: lookbehind,
+            promiseWithResolvers: typeof Promise !== "undefined" && typeof Promise.withResolvers === "function",
+            mapGetOrInsert: typeof Map !== "undefined" && typeof Map.prototype.getOrInsert === "function",
+            viewport: (window.innerWidth || 0) + "x" + (window.innerHeight || 0) + " @" + (window.devicePixelRatio || 1) + "x",
+            ua: (typeof navigator !== "undefined" && navigator.userAgent) || "unknown"
+          };
+        }
+
+        function buildDiagnosticsText() {
+          var caps = probeCapabilities();
+          var lines = [
+            "NekoFolio Startup Diagnostics",
+            "Timestamp: " + new Date().toISOString(),
+            "Elapsed: " + (Date.now() - startedAt) + " ms | Stage: " + stage,
+            "URL: " + window.location.href,
+            "Build: " + caps.version + " | Online: " + caps.online,
+            "Viewport: " + caps.viewport,
+            "Capabilities: SW=" + caps.sw + " Caches=" + caps.caches + " IDB=" + caps.indexedDB + " LS=" + caps.localStorage + " Worker=" + caps.worker + " WASM=" + caps.wasm,
+            "Safari/ES APIs: Lookbehind=" + caps.lookbehind + " DecompStream=" + caps.decompressionStream + " Intl.Segmenter=" + caps.intlSegmenter + " Dialog=" + caps.dialogModal + " WithResolvers=" + caps.promiseWithResolvers + " Map.getOrInsert=" + caps.mapGetOrInsert,
+            "UA: " + caps.ua
+          ];
+          if (errors.length > 0) {
+            lines.push("Captured Errors (" + errors.length + "):");
+            for (var i = 0; i < errors.length; i++) {
+              lines.push("  [" + (i + 1) + "] " + errors[i]);
+            }
+          }
+          return lines.join("\n");
+        }
+
+        function refreshDiagnostics() {
+          if (diagText) diagText.textContent = buildDiagnosticsText();
+        }
+
+        function showRecovery(headline, detail, isFatal) {
+          if (!shell || ready) return;
+          shell.setAttribute("data-show-recovery", "true");
+          if (isFatal) shell.setAttribute("data-state", "error");
+          if (subtitleEl && headline) subtitleEl.textContent = headline;
+          if (errBox && detail) {
+            errBox.style.display = "block";
+            errBox.textContent = detail;
+          }
+          if (isFatal && diagDetails) diagDetails.open = true;
+          refreshDiagnostics();
+        }
+
+        function isChunkOrModuleError(msg) {
+          if (!msg) return false;
+          return /failed to fetch dynamically imported module|importing a module script failed|loading chunk|chunkloaderror|error loading dynamically imported module|script load failed|unexpected token '<'/i.test(msg);
+        }
+
+        function safeRepairShellCache(autoReload) {
+          if (statusEl) statusEl.textContent = "Repairing app shell cache (preserving all documents & IndexedDB)…";
+          var tasks = [];
+          try {
+            if (navigator.serviceWorker && navigator.serviceWorker.getRegistrations) {
+              tasks.push(
+                navigator.serviceWorker.getRegistrations().then(function (regs) {
+                  return Promise.all(regs.map(function (r) { return r.unregister().catch(function () {}); }));
+                }).catch(function () {})
+              );
+            }
+          } catch (e) {}
+          try {
+            if (typeof caches !== "undefined" && caches.keys) {
+              tasks.push(
+                caches.keys().then(function (keys) {
+                  return Promise.all(
+                    keys.filter(function (k) {
+                      return k.indexOf("nekofolio-") === 0 || k.indexOf("inkwell-studio-offline-") === 0;
+                    }).map(function (k) {
+                      return caches.delete(k).catch(function () {});
+                    })
+                  );
+                }).catch(function () {})
+              );
+            }
+          } catch (e) {}
+          try {
+            localStorage.removeItem("inkwell_web_offline_ready_v1");
+            localStorage.removeItem("nekofolio_smart_asset_index_v2");
+          } catch (e) {}
+
+          Promise.all(tasks).then(function () {
+            if (autoReload) {
+              var base = window.location.pathname + window.location.hash;
+              var sep = base.indexOf("?") >= 0 ? "&" : "?";
+              window.location.replace(window.location.pathname + "?_nf_recovered=" + Date.now() + window.location.hash);
+            }
+          });
+        }
+
+        function tryOneShotAutoRepair(reason) {
+          try {
+            var key = "__nf_auto_repair_ts__";
+            var prev = Number(sessionStorage.getItem(key) || "0");
+            if (Date.now() - prev < 60000) return false;
+            if (typeof navigator !== "undefined" && navigator.onLine === false) return false;
+            sessionStorage.setItem(key, String(Date.now()));
+            if (statusEl) statusEl.textContent = "Detected updated build (" + reason + ") — refreshing app shell safely…";
+            safeRepairShellCache(true);
+            return true;
+          } catch (e) {
+            return false;
+          }
+        }
+
+        function recordBootError(msg, canAutoRepair) {
+          if (ready) return;
+          var clean = String(msg || "Unknown startup error").slice(0, 320);
+          errors.push(clean);
+          if (canAutoRepair && isChunkOrModuleError(clean) && tryOneShotAutoRepair("stale asset")) {
+            return;
+          }
+          showRecovery(
+            "Startup interrupted · စတင်ရာတွင် အခက်အခဲရှိနေပါသည်",
+            clean,
+            true
+          );
+        }
+
+        // Capture runtime errors AND resource load errors (<script> / <link> 404 or MIME mismatch)
+        window.addEventListener("error", function (ev) {
+          if (ready) return;
+          if (ev && ev.target && ev.target !== window) {
+            var tag = (ev.target.tagName || "").toUpperCase();
+            if (tag === "SCRIPT" || tag === "LINK") {
+              var src = ev.target.src || ev.target.href || "";
+              if (src.indexOf("/assets/") >= 0 || src.indexOf("src/main") >= 0) {
+                recordBootError("Script/asset load failed: " + src, true);
+              }
+            }
+            return;
+          }
+          var m = (ev && ev.message) || (ev && ev.error && ev.error.message) || "Uncaught startup error";
+          recordBootError(m, isChunkOrModuleError(m));
+        }, true);
+
+        window.addEventListener("unhandledrejection", function (ev) {
+          if (ready) return;
+          var reason = ev && ev.reason;
+          var m = (reason && reason.message) ? reason.message : String(reason || "Unhandled promise rejection");
+          recordBootError(m, isChunkOrModuleError(m));
+        });
+
+        window.addEventListener("vite:preloadError", function (ev) {
+          if (ev && typeof ev.preventDefault === "function") ev.preventDefault();
+          var m = (ev && ev.payload && ev.payload.message) || "Module chunk mismatch after app update";
+          if (!ready) {
+            recordBootError("Chunk preload failed: " + m, true);
+          } else {
+            tryOneShotAutoRepair("chunk update");
+          }
+        });
+
+        var retryBtn = document.getElementById("nf-boot-retry");
+        var repairBtn = document.getElementById("nf-boot-repair");
+        var copyBtn = document.getElementById("nf-boot-copy");
+
+        if (retryBtn) {
+          retryBtn.addEventListener("click", function () {
+            if (statusEl) statusEl.textContent = "Reloading NekoFolio…";
+            window.location.replace(window.location.pathname + "?_nf_retry=" + Date.now() + window.location.hash);
+          });
+        }
+        if (repairBtn) {
+          repairBtn.addEventListener("click", function () {
+            safeRepairShellCache(true);
+          });
+        }
+        if (copyBtn) {
+          copyBtn.addEventListener("click", function () {
+            var txt = buildDiagnosticsText();
+            refreshDiagnostics();
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+              navigator.clipboard.writeText(txt).then(function () {
+                copyBtn.textContent = "✓ Copied!";
+                setTimeout(function () { copyBtn.textContent = "📋 Copy Diagnostics"; }, 2000);
+              }).catch(function () {
+                if (diagDetails) diagDetails.open = true;
+              });
+            } else {
+              if (diagDetails) diagDetails.open = true;
+            }
+          });
+        }
+
+        // Progressive patience timers: gentle help at 5s on slow networks, full diagnostics at 14s
+        var slowTimer = setTimeout(function () {
+          if (ready) return;
+          if (statusEl) statusEl.textContent = "Still loading over a slow connection… You can wait or tap Retry below.";
+          showRecovery(null, null, false);
+        }, 5000);
+
+        var stallTimer = setTimeout(function () {
+          if (ready) return;
+          showRecovery(
+            "Startup is taking longer than expected · စတင်ချိန် ကြာမြင့်နေပါသည်",
+            "The application module has not finished starting after 14s (stage: " + stage + "). Tap Retry Load or Repair App Cache below — your documents are safe.",
+            true
+          );
+        }, 14000);
+
+        window.__NEKOFOLIO_BOOT__ = {
+          markStage: function (nextStage, label) {
+            stage = nextStage;
+            if (!ready && statusEl && label) statusEl.textContent = label;
+          },
+          markReady: function () {
+            ready = true;
+            stage = "ready";
+            clearTimeout(slowTimer);
+            clearTimeout(stallTimer);
+            if (shell) shell.setAttribute("data-hidden", "true");
+          },
+          reportError: function (msg) {
+            recordBootError(msg, false);
+          },
+          repairCache: function () {
+            safeRepairShellCache(true);
+          },
+          getDiagnostics: buildDiagnosticsText
+        };
+      })();
+    </script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

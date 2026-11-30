@@ -1,15 +1,21 @@
-/* Smart Delta Resumable Offline Web Bundle Manager (v2)
+/* Smart Delta Resumable Offline Web Bundle Manager (v2.1 — Safari & iPadOS Hardened)
  *
- * Philosophy: Keep NekoFolio's Full Offline Studio identity while making downloads smart & gentle:
+ * Philosophy: Keep NekoFolio's Full Offline Studio identity while guaranteeing zero lockouts & safe RAM use:
  * 1. Download full assets ONLY ONCE into one persistent cache bucket (nekofolio-smart-assets-v2).
- * 2. On future updates, ONLY download files whose SHA-256 content hash changed (~2 MB delta vs 236 MB = ~98% bandwidth saved!).
- * 3. Zero-bandwidth local migration from legacy nekofolio-offline-* caches (copies unchanged files locally without hitting servers).
- * 4. 100% resumable per-file commit: if internet drops mid-download, never restarts from 0%.
- * 5. Editor-First Tiering: Tier 1 (Core Editor + 17 Fonts, ~11 MB) unlocks writing immediately while Tier 2 (Dicts + NLP)
- *    & Tier 3 (OCR + Local AI) continue downloading smoothly in the background at gentle concurrency!
- * 6. Stale-Cache Auto-Update: detects when live manifest.version !== running index.html meta version, caches tiny delta,
- *    and prompts a 1-click reload so old 100% cached users NEVER stay stuck on outdated builds!
+ * 2. On future updates, ONLY download files whose SHA-256 content hash changed (~2 MB delta vs 236 MB).
+ * 3. Cryptographic SHA-256 verification (via crypto.subtle when available) for downloaded assets.
+ * 4. Zero-bandwidth local migration from legacy nekofolio-offline-* caches.
+ * 5. 100% resumable per-file commit: if internet drops mid-download, never restarts from 0%.
+ * 6. Editor-First & Online-First: when online, users can enter the Core Editor IMMEDIATELY without
+ *    waiting for Tier 1; Tier 1/2/3 sync gently in background with memory- & quota-aware concurrency!
+ * 7. Safe build-version transitions: never prune the running build's chunks until after reload,
+ *    and never hang on navigator.serviceWorker.ready in restricted Safari / iPadOS contexts.
  */
+import {
+  detectBrowserCapabilities,
+  estimateBrowserStorage,
+  getAdaptiveNetworkTimeoutMs,
+} from "./browserCapabilities";
 
 export type OfflineGroupKey = "core" | "nlp" | "dictionary" | "fonts" | "neko" | "ocr" | "ai";
 
@@ -64,6 +70,9 @@ export interface OfflineDownloadProgress {
   runningVersion: string;
   updateReadyToReload: boolean;
   pausedForSaveData?: boolean;
+  pausedReason?: "save-data" | "memory-quota" | null;
+  storageQuotaExceeded?: boolean;
+  cacheStorageUnavailable?: boolean;
   backgroundMode?: boolean;
   cachedReadyAt?: number;
   errorMessage?: string;
@@ -88,6 +97,9 @@ const OFFLINE_READY_STORAGE_KEY = "inkwell_web_offline_ready_v1";
 const SMART_INDEX_STORAGE_KEY = "nekofolio_smart_asset_index_v2";
 const LEGACY_CACHE_PREFIX = "nekofolio-offline-";
 export const SMART_CACHE_NAME = "nekofolio-smart-assets-v2";
+
+const LARGE_FILE_THRESHOLD_BYTES = 2 * 1024 * 1024; // 2 MB
+const TIER3_MIN_HEADROOM_BYTES = 260 * 1024 * 1024; // 260 MB safety headroom for 156 MB OCR+AI
 
 export const APP_BASE = (
   ((import.meta as unknown as { env?: { BASE_URL?: string } }).env?.BASE_URL || "/")
@@ -118,7 +130,7 @@ function saveSmartAssetIndex(index: Record<string, StoredAssetMeta>): void {
   try {
     localStorage.setItem(SMART_INDEX_STORAGE_KEY, JSON.stringify(index));
   } catch {
-    // ignore quota errors
+    // ignore quota / private mode errors
   }
 }
 
@@ -149,6 +161,9 @@ export function cacheNameForVersion(_version: string): string {
   return SMART_CACHE_NAME;
 }
 
+/**
+ * Registers the Service Worker without EVER hanging if Safari/iPadOS stalls `serviceWorker.ready`.
+ */
 export async function registerOfflineServiceWorker(): Promise<ServiceWorkerRegistration | null> {
   if (typeof window === "undefined" || !("serviceWorker" in navigator)) {
     return null;
@@ -158,9 +173,12 @@ export async function registerOfflineServiceWorker(): Promise<ServiceWorkerRegis
       scope: APP_BASE,
       updateViaCache: "none",
     });
-    // Proactively ask the browser to check if sw.js updated on the server
     void reg.update().catch(() => undefined);
-    await navigator.serviceWorker.ready.catch(() => undefined);
+    const readyTimeoutMs = getAdaptiveNetworkTimeoutMs("sw-ready");
+    await Promise.race([
+      navigator.serviceWorker.ready.catch(() => undefined),
+      new Promise<void>((resolve) => window.setTimeout(resolve, readyTimeoutMs)),
+    ]);
     return reg;
   } catch {
     return null;
@@ -181,27 +199,124 @@ export function notifyServiceWorkerCache(cacheName: string): void {
 export function applyPendingAppUpdate(): void {
   try {
     if ("serviceWorker" in navigator) {
-      navigator.serviceWorker.getRegistration(APP_BASE).then((reg) => {
-        if (reg?.waiting) {
-          reg.waiting.postMessage({ type: "SKIP_WAITING" });
-        }
-      }).catch(() => undefined);
+      navigator.serviceWorker
+        .getRegistration(APP_BASE)
+        .then((reg) => {
+          if (reg?.waiting) {
+            reg.waiting.postMessage({ type: "SKIP_WAITING" });
+          }
+          if (navigator.serviceWorker.controller) {
+            navigator.serviceWorker.controller.postMessage({ type: "CLEAR_SHELL_CACHE" });
+          }
+        })
+        .catch(() => undefined);
     }
   } catch {
     // ignore
   }
-  window.location.reload();
+  window.setTimeout(() => {
+    window.location.reload();
+  }, 80);
+}
+
+async function fetchWithAdaptiveTimeout(
+  url: string,
+  init: RequestInit,
+  timeoutMs: number
+): Promise<Response> {
+  const localCtrl = typeof AbortController !== "undefined" ? new AbortController() : null;
+  const externalSignal = init.signal;
+  let timedOut = false;
+
+  const onExternalAbort = () => {
+    try {
+      localCtrl?.abort();
+    } catch {
+      // ignore
+    }
+  };
+
+  if (externalSignal) {
+    if (externalSignal.aborted) {
+      throw new DOMException("Download canceled", "AbortError");
+    }
+    externalSignal.addEventListener("abort", onExternalAbort, { once: true });
+  }
+
+  const timer =
+    localCtrl && timeoutMs > 0
+      ? setTimeout(() => {
+          timedOut = true;
+          try {
+            localCtrl.abort();
+          } catch {
+            // ignore
+          }
+        }, timeoutMs)
+      : null;
+
+  try {
+    return await fetch(url, {
+      ...init,
+      signal: localCtrl ? localCtrl.signal : externalSignal,
+    });
+  } catch (err) {
+    if (timedOut) {
+      throw new Error(`Request timed out after ${Math.round(timeoutMs / 1000)}s`);
+    }
+    throw err;
+  } finally {
+    if (timer !== null) clearTimeout(timer);
+    if (externalSignal) {
+      externalSignal.removeEventListener("abort", onExternalAbort);
+    }
+  }
+}
+
+async function computeSha256HexPrefix(buffer: ArrayBuffer, length = 12): Promise<string | null> {
+  try {
+    if (
+      typeof crypto === "undefined" ||
+      !crypto.subtle ||
+      typeof crypto.subtle.digest !== "function"
+    ) {
+      return null;
+    }
+    const digest = await crypto.subtle.digest("SHA-256", buffer);
+    const bytes = new Uint8Array(digest);
+    let hex = "";
+    for (let i = 0; i < bytes.length && hex.length < length; i++) {
+      hex += bytes[i].toString(16).padStart(2, "0");
+    }
+    return hex.slice(0, length);
+  } catch {
+    return null;
+  }
+}
+
+function isQuotaError(err: unknown): boolean {
+  if (!err) return false;
+  if (err instanceof DOMException) {
+    return (
+      err.name === "QuotaExceededError" ||
+      err.name === "NS_ERROR_DOM_QUOTA_REACHED" ||
+      err.code === 22 ||
+      err.code === 1014
+    );
+  }
+  const msg = err instanceof Error ? err.message : String(err);
+  return /quota|storage.*full|exceeded.*quota|disk.*full/i.test(msg);
 }
 
 export async function fetchOfflineManifest(): Promise<OfflinePackManifest | null> {
   const manifestUrl = withBase("offline-manifest.json");
+  const timeoutMs = getAdaptiveNetworkTimeoutMs("manifest");
   try {
-    // Cache-busting query + no-store guarantees online browsers ALWAYS discover fresh updates!
     const bustUrl =
       typeof navigator !== "undefined" && navigator.onLine
         ? `${manifestUrl}?t=${Date.now()}`
         : manifestUrl;
-    const res = await fetch(bustUrl, { cache: "no-store" });
+    const res = await fetchWithAdaptiveTimeout(bustUrl, { cache: "no-store" }, timeoutMs);
     if (res.ok) {
       const data = (await res.json()) as OfflinePackManifest;
       if (data && Array.isArray(data.assets) && data.assets.length > 0) {
@@ -214,8 +329,8 @@ export async function fetchOfflineManifest(): Promise<OfflinePackManifest | null
       try {
         const smart = await caches.open(SMART_CACHE_NAME);
         const cached =
-          (await smart.match(manifestUrl, { ignoreSearch: true })) ||
-          (await caches.match(manifestUrl, { ignoreSearch: true }));
+          (await smart.match(manifestUrl, { ignoreSearch: true, ignoreVary: true })) ||
+          (await caches.match(manifestUrl, { ignoreSearch: true, ignoreVary: true }));
         if (cached && cached.ok) {
           return (await cached.json()) as OfflinePackManifest;
         }
@@ -278,13 +393,6 @@ function isViteContentHashedAsset(url: string): boolean {
   return /\/assets\/.+-[A-Za-z0-9_-]{6,}\.(js|mjs|css|wasm|woff2?|ttf)$/i.test(url);
 }
 
-function isBrowserSaveDataEnabled(): boolean {
-  if (typeof navigator === "undefined") return false;
-  const conn = (navigator as unknown as { connection?: { saveData?: boolean; effectiveType?: string } })
-    .connection;
-  return Boolean(conn?.saveData);
-}
-
 export async function verifyOfflineCacheComplete(
   manifest: OfflinePackManifest
 ): Promise<{ complete: boolean; cachedCount: number; cachedBytes: number }> {
@@ -297,7 +405,7 @@ export async function verifyOfflineCacheComplete(
     let cachedCount = 0;
     let cachedBytes = 0;
     for (const asset of manifest.assets) {
-      const hit = await cache.match(asset.url);
+      const hit = await cache.match(asset.url, { ignoreVary: true });
       if (!hit) continue;
       const meta = index[asset.url];
       const hashMatches =
@@ -363,15 +471,15 @@ export function createInitialOfflineProgress(): OfflineDownloadProgress {
     runningVersion: getRunningAppVersion(),
     updateReadyToReload: false,
     pausedForSaveData: false,
+    pausedReason: null,
+    storageQuotaExceeded: false,
+    cacheStorageUnavailable: false,
     backgroundMode: false,
   };
 }
 
 /**
- * Smart Delta + Resumable + Editor-First Offline Bundle Downloader
- * - Preserves already-cached files across app updates (saving ~98% bandwidth!)
- * - Migrates unchanged files locally from legacy nekofolio-offline-* caches (0 bytes over network!)
- * - Unlocks Editor immediately after Tier 1 (Core + Fonts) finishes, while continuing Tier 2 & 3 seamlessly!
+ * Smart Delta + Resumable + Memory-Aware + Editor-First Offline Bundle Downloader
  */
 export async function downloadAndCacheOfflineBundle(
   onProgress: (p: OfflineDownloadProgress) => void,
@@ -384,6 +492,7 @@ export async function downloadAndCacheOfflineBundle(
 ): Promise<OfflineDownloadProgress> {
   const groupsInit = buildEmptyGroups();
   const runningVersion = getRunningAppVersion();
+  const caps = detectBrowserCapabilities();
   const emit = (p: OfflineDownloadProgress) => onProgress(p);
 
   emit({
@@ -394,7 +503,8 @@ export async function downloadAndCacheOfflineBundle(
     runningVersion,
   });
 
-  await registerOfflineServiceWorker();
+  // Never let Service Worker registration block manifest lookup
+  await registerOfflineServiceWorker().catch(() => null);
 
   const manifest = await fetchOfflineManifest();
   if (!manifest) {
@@ -406,7 +516,7 @@ export async function downloadAndCacheOfflineBundle(
       editorReady: true,
       completedFiles: 1,
       totalFiles: 1,
-      currentFileLabel: "Development mode ready",
+      currentFileLabel: "Online / Development mode ready",
       groups: groupsInit,
       version: "dev-local",
       runningVersion,
@@ -430,31 +540,64 @@ export async function downloadAndCacheOfflineBundle(
     await purgeOfflineCaches();
   }
 
-  if (typeof caches === "undefined") {
+  if (!caps.hasCacheStorage) {
     const errState: OfflineDownloadProgress = {
       ...createInitialOfflineProgress(),
       phase: "error",
       totalBytes,
       totalFiles,
-      currentFileLabel: "Browser Cache Storage unavailable (requires HTTPS or localhost)",
+      editorReady: typeof navigator !== "undefined" ? navigator.onLine : true,
+      cacheStorageUnavailable: true,
+      currentFileLabel: "Browser Cache Storage unavailable — Online Editor still works!",
       groups,
       version: manifest.version,
       runningVersion,
       updateReadyToReload: false,
       errorMessage:
-        "Your browser disabled Cache Storage in this context. Please open over HTTPS (not private/restricted mode).",
+        "Cache Storage is disabled in this browser context (e.g. Private Browsing). You can still open and write in the Core Editor immediately while online.",
     };
     emit(errState);
     return errState;
   }
 
-  const cache = await caches.open(SMART_CACHE_NAME);
+  let cache: Cache;
+  try {
+    cache = await caches.open(SMART_CACHE_NAME);
+  } catch (err) {
+    const quota = isQuotaError(err);
+    const errState: OfflineDownloadProgress = {
+      ...createInitialOfflineProgress(),
+      phase: "error",
+      totalBytes,
+      totalFiles,
+      editorReady: typeof navigator !== "undefined" ? navigator.onLine : true,
+      storageQuotaExceeded: quota,
+      cacheStorageUnavailable: !quota,
+      currentFileLabel: quota
+        ? "Browser storage quota full — Core Editor still available online"
+        : "Cache Storage unavailable — Core Editor still available online",
+      groups,
+      version: manifest.version,
+      runningVersion,
+      updateReadyToReload: false,
+      errorMessage: quota
+        ? "Browser storage is full. You can still write in the Core Editor immediately while online."
+        : err instanceof Error
+        ? err.message
+        : "Could not open offline cache.",
+    };
+    emit(errState);
+    return errState;
+  }
+
   const smartIndex = options?.forceRedownload ? {} : loadSmartAssetIndex();
 
   // Discover any legacy caches for zero-bandwidth local migration of unchanged heavy files
   const allCacheKeys = await caches.keys().catch(() => [] as string[]);
   const legacyCacheNames = allCacheKeys.filter((k) => k.startsWith(LEGACY_CACHE_PREFIX));
-  const legacyCaches = await Promise.all(legacyCacheNames.map((name) => caches.open(name)));
+  const legacyCaches = await Promise.all(
+    legacyCacheNames.map((name) => caches.open(name).catch(() => null))
+  );
 
   // Tier-first order: Tier 1 (core -> fonts) -> Tier 2 (neko -> dictionary -> nlp) -> Tier 3 (ocr -> ai)
   const groupOrder: Record<OfflineGroupKey, number> = {
@@ -497,7 +640,7 @@ export async function downloadAndCacheOfflineBundle(
     let alreadyValid = false;
 
     if (!options?.forceRedownload) {
-      const smartHit = await cache.match(asset.url);
+      const smartHit = await cache.match(asset.url, { ignoreVary: true }).catch(() => undefined);
       if (smartHit) {
         const meta = smartIndex[asset.url];
         if (
@@ -519,10 +662,10 @@ export async function downloadAndCacheOfflineBundle(
       // Zero-bandwidth migration from legacy nekofolio-offline-* cache for unchanged static assets
       if (!alreadyValid && legacyCaches.length > 0 && !isMutableShellUrl(asset.url)) {
         for (const leg of legacyCaches) {
-          const legHit = await leg.match(asset.url);
+          if (!leg) continue;
+          const legHit = await leg.match(asset.url, { ignoreVary: true }).catch(() => undefined);
           if (!legHit) continue;
           const cl = Number(legHit.headers.get("content-length") || 0);
-          // Safe to reuse if exact byte match OR Vite content-hashed filename
           if (cl === asset.bytes || isViteContentHashedAsset(asset.url)) {
             try {
               await cache.put(asset.url, legHit.clone());
@@ -568,9 +711,47 @@ export async function downloadAndCacheOfflineBundle(
   const isDeltaUpdate = reusedBytes > 0 && toDownload.length > 0;
   let deltaBytesDownloaded = 0;
 
+  // If browser is currently OFFLINE and Core Tier 1 is already cached, unlock Editor immediately
+  // without wasting retries fetching remaining Tier 2/3 packs over a disconnected network!
+  if (
+    toDownload.length > 0 &&
+    typeof navigator !== "undefined" &&
+    navigator.onLine === false &&
+    tier1CompletedCount >= tier1Assets.length
+  ) {
+    const existingRecord = getStoredOfflineReady();
+    const offlineReadyState: OfflineDownloadProgress = {
+      phase: "ready",
+      percent: Number(((downloadedBytes / totalBytes) * 100).toFixed(1)),
+      tier1Percent: 100,
+      editorReady: true,
+      downloadedBytes,
+      totalBytes,
+      reusedBytes,
+      reusedFiles,
+      deltaBytesTotal,
+      deltaBytesDownloaded: 0,
+      isDeltaUpdate: false,
+      completedFiles,
+      totalFiles,
+      speedBytesPerSec: 0,
+      currentFileLabel:
+        "Core Studio & Fonts Ready Offline — reconnect anytime to sync remaining packs.",
+      currentGroup: null,
+      groups,
+      version: manifest.version,
+      runningVersion,
+      updateReadyToReload: false,
+      pausedForSaveData: false,
+      pausedReason: null,
+      cachedReadyAt: existingRecord?.completedAt || Date.now(),
+    };
+    emit(offlineReadyState);
+    return offlineReadyState;
+  }
+
   // Already 100% up-to-date locally!
   if (toDownload.length === 0) {
-    // Persist manifest & clean obsolete caches
     await cache
       .put(
         withBase("offline-manifest.json"),
@@ -626,16 +807,33 @@ export async function downloadAndCacheOfflineBundle(
       version: manifest.version,
       runningVersion,
       updateReadyToReload: versionMismatchWithRunning,
+      pausedForSaveData: false,
+      pausedReason: null,
       cachedReadyAt: record.completedAt,
     };
     emit(readyState);
     return readyState;
   }
 
-  // Respect Save-Data on mobile: download Tier 1 & Tier 2 automatically, pause Tier 3 until requested
-  const skipTier3ForSaveData =
-    isBrowserSaveDataEnabled() && !options?.includeHeavyOnSaveData && !options?.forceRedownload;
-  const activeQueue = skipTier3ForSaveData
+  // Memory- & Storage-Aware Tier 3 Guard:
+  // On Save-Data, constrained-memory touch/Safari devices (e.g. 3 GB iPad 7th Gen),
+  // or low storage headroom (<260 MB), automatically complete Tier 1 (Core+Fonts) & Tier 2 (Dicts+NLP)
+  // and pause heavy Tier 3 (~156 MB OCR + Local AI) until explicitly opted in!
+  const storageEst = await estimateBrowserStorage();
+  const lowStorageHeadroom =
+    storageEst.availableBytes !== null && storageEst.availableBytes < TIER3_MIN_HEADROOM_BYTES;
+
+  const hasTier3ToDownload = toDownload.some((a) => assetTier(a) === 3);
+  const pauseReason: "save-data" | "memory-quota" | null =
+    !options?.includeHeavyOnSaveData && !options?.forceRedownload && hasTier3ToDownload
+      ? caps.saveData
+        ? "save-data"
+        : caps.isConstrainedMemoryProfile || lowStorageHeadroom
+        ? "memory-quota"
+        : null
+      : null;
+
+  const activeQueue = pauseReason
     ? toDownload.filter((a) => assetTier(a) < 3)
     : toDownload;
 
@@ -643,12 +841,14 @@ export async function downloadAndCacheOfflineBundle(
   const startedAt = performance.now();
   let lastEmitAt = 0;
   let lastIndexFlushAt = 0;
+  let poolStopped = false;
   let activeLabel = activeQueue[0]?.label ?? "Preparing offline assets...";
   let activeGroup: OfflineGroupKey | null = activeQueue[0]?.group ?? null;
 
   const pushProgress = (force = false) => {
+    if (poolStopped) return;
     const now = performance.now();
-    if (!force && now - lastEmitAt < 90) return;
+    if (!force && now - lastEmitAt < 100) return;
     lastEmitAt = now;
     const elapsedSec = Math.max(0.25, (now - startedAt) / 1000);
     const speed = Math.round(streamedSinceStart / elapsedSec);
@@ -686,11 +886,14 @@ export async function downloadAndCacheOfflineBundle(
       runningVersion,
       updateReadyToReload: false,
       pausedForSaveData: false,
+      pausedReason: null,
       backgroundMode: singletonBackgroundMode,
     });
   };
 
   pushProgress(true);
+
+  const assetTimeoutMs = getAdaptiveNetworkTimeoutMs("asset");
 
   const fetchOneWithRetry = async (asset: OfflineAssetEntry): Promise<void> => {
     if (options?.signal?.aborted) {
@@ -699,20 +902,26 @@ export async function downloadAndCacheOfflineBundle(
 
     const g = groups[asset.group];
     const isT1 = assetTier(asset) === 1;
+    const isLarge = asset.bytes >= LARGE_FILE_THRESHOLD_BYTES;
     if (g.status === "queued") g.status = "downloading";
     activeLabel = asset.label;
     activeGroup = asset.group;
 
     let lastErr: unknown = null;
     for (let attempt = 0; attempt < 3; attempt++) {
+      let accountedForAsset = 0;
       try {
         const fetchUrl = isMutableShellUrl(asset.url)
           ? `${asset.url}?v=${encodeURIComponent(manifest.version)}`
           : asset.url;
-        const resp = await fetch(fetchUrl, {
-          cache: isMutableShellUrl(asset.url) ? "no-store" : "default",
-          signal: options?.signal,
-        });
+        const resp = await fetchWithAdaptiveTimeout(
+          fetchUrl,
+          {
+            cache: isMutableShellUrl(asset.url) ? "no-store" : "default",
+            signal: options?.signal,
+          },
+          isLarge ? Math.max(assetTimeoutMs, 35000) : assetTimeoutMs
+        );
         if (!resp.ok) {
           throw new Error(`HTTP ${resp.status} for ${asset.url}`);
         }
@@ -720,11 +929,19 @@ export async function downloadAndCacheOfflineBundle(
         const contentLength = Number(resp.headers.get("content-length") || 0);
         const expectedBytes = asset.bytes > 0 ? asset.bytes : contentLength || 1;
 
-        if (resp.body && typeof resp.body.getReader === "function") {
+        // Avoid 3x transient RAM amplification on constrained devices & large >2MB shards:
+        // Use single ArrayBuffer allocation (immediately released after SHA-256 check + cache.put)
+        // instead of accumulating Uint8Array[] + Blob + Response copies!
+        let payloadBuf: ArrayBuffer;
+        if (
+          !isLarge &&
+          !caps.isConstrainedMemoryProfile &&
+          resp.body &&
+          typeof resp.body.getReader === "function"
+        ) {
           const reader = resp.body.getReader();
           const chunks: Uint8Array[] = [];
           let fileRead = 0;
-          let accountedForAsset = 0;
 
           while (true) {
             const { done, value } = await reader.read();
@@ -755,47 +972,67 @@ export async function downloadAndCacheOfflineBundle(
             }
           }
 
-          const remainder = Math.max(0, expectedBytes - accountedForAsset);
-          if (remainder > 0) {
-            downloadedBytes += remainder;
-            deltaBytesDownloaded += remainder;
-            g.downloadedBytes += remainder;
-            if (isT1) tier1CachedBytes += remainder;
+          const merged = new Uint8Array(fileRead);
+          let pos = 0;
+          for (const ch of chunks) {
+            merged.set(ch, pos);
+            pos += ch.byteLength;
           }
-
-          const blob = new Blob(chunks as BlobPart[], { type: contentType });
-          const cacheHeaders = new Headers();
-          cacheHeaders.set("Content-Type", contentType);
-          cacheHeaders.set("Content-Length", String(blob.size));
-          await cache.put(
-            asset.url,
-            new Response(blob, { status: 200, statusText: "OK", headers: cacheHeaders })
-          );
+          payloadBuf = merged.buffer;
         } else {
-          const buf = await resp.arrayBuffer();
-          streamedSinceStart += buf.byteLength;
-          downloadedBytes += expectedBytes;
-          deltaBytesDownloaded += expectedBytes;
-          g.downloadedBytes += expectedBytes;
-          if (isT1) tier1CachedBytes += expectedBytes;
-          await cache.put(
-            asset.url,
-            new Response(buf, {
-              status: 200,
-              statusText: "OK",
-              headers: { "Content-Type": contentType },
-            })
-          );
+          payloadBuf = await resp.arrayBuffer();
+          streamedSinceStart += payloadBuf.byteLength;
         }
 
-        // Resumable commit: immediately record this asset's hash so interruptions NEVER lose progress!
+        // Preserve Smart Delta cryptographic SHA-256 integrity verification when manifest provides a 12-hex hash.
+        // Note: Some servers (e.g. vite preview) serve pre-compressed `.gz` files with `Content-Encoding: gzip`,
+        // causing browser `fetch()` to transparently gunzip them before JS reads `payloadBuf`.
+        // Skip compressed-byte hash comparison ONLY for transparently gunzipped `.gz` payloads whose bytes expanded.
+        const headBytes = new Uint8Array(payloadBuf, 0, Math.min(2, payloadBuf.byteLength));
+        const isTransparentlyGunzippedAsset =
+          asset.url.toLowerCase().endsWith(".gz") &&
+          !(headBytes[0] === 0x1f && headBytes[1] === 0x8b) &&
+          payloadBuf.byteLength > asset.bytes;
+
+        if (
+          !isTransparentlyGunzippedAsset &&
+          asset.hash &&
+          /^[0-9a-f]{12}$/i.test(asset.hash) &&
+          caps.hasCryptoSubtle
+        ) {
+          const actualHash = await computeSha256HexPrefix(payloadBuf, 12);
+          if (actualHash && actualHash !== asset.hash.toLowerCase()) {
+            throw new Error(
+              `SHA-256 integrity mismatch for ${asset.url} (expected ${asset.hash}, got ${actualHash})`
+            );
+          }
+        }
+
+        const cacheHeaders = new Headers();
+        cacheHeaders.set("Content-Type", contentType);
+        cacheHeaders.set("Content-Length", String(payloadBuf.byteLength));
+        await cache.put(
+          asset.url,
+          new Response(payloadBuf, { status: 200, statusText: "OK", headers: cacheHeaders })
+        );
+
+        const remainder = Math.max(0, expectedBytes - accountedForAsset);
+        if (remainder > 0) {
+          accountedForAsset += remainder;
+          downloadedBytes += remainder;
+          deltaBytesDownloaded += remainder;
+          g.downloadedBytes += remainder;
+          if (isT1) tier1CachedBytes += remainder;
+        }
+
+        // Resumable per-file commit: immediately record verified hash so interruptions never lose progress!
         smartIndex[asset.url] = {
           hash: asset.hash || `size-${asset.bytes}`,
           bytes: asset.bytes,
           cachedAt: Date.now(),
         };
         const nowFlush = performance.now();
-        if (nowFlush - lastIndexFlushAt > 600 || isT1) {
+        if (nowFlush - lastIndexFlushAt > 600 || isT1 || isLarge) {
           saveSmartAssetIndex(smartIndex);
           lastIndexFlushAt = nowFlush;
         }
@@ -811,38 +1048,107 @@ export async function downloadAndCacheOfflineBundle(
           g.percent = 100;
           g.status = "done";
         }
+        if (isT1 && tier1CompletedCount === tier1Assets.length) {
+          // Atomically persist shell route + manifest + ready record so offline reload works immediately!
+          const cachedIdxHtml = await cache
+            .match(withBase("index.html"), { ignoreVary: true })
+            .catch(() => undefined);
+          if (cachedIdxHtml) {
+            await cache.put(APP_BASE, cachedIdxHtml.clone()).catch(() => undefined);
+          }
+          await cache
+            .put(
+              withBase("offline-manifest.json"),
+              new Response(JSON.stringify(manifest), {
+                headers: { "Content-Type": "application/json; charset=utf-8" },
+              })
+            )
+            .catch(() => undefined);
+          saveSmartAssetIndex(smartIndex);
+          try {
+            const existing = getStoredOfflineReady();
+            localStorage.setItem(
+              OFFLINE_READY_STORAGE_KEY,
+              JSON.stringify({
+                version: manifest.version,
+                completedAt: existing?.completedAt || Date.now(),
+                totalBytes,
+                totalFiles,
+                lastSavedBandwidthBytes: reusedBytes,
+                lastDeltaBytes: deltaBytesTotal,
+              } satisfies OfflineReadyRecord)
+            );
+          } catch {
+            // ignore
+          }
+        }
         pushProgress(isT1 && tier1CompletedCount === tier1Assets.length);
         return;
       } catch (err) {
+        // Roll back partial progress counters for failed attempt before retry
+        if (accountedForAsset > 0) {
+          downloadedBytes = Math.max(0, downloadedBytes - accountedForAsset);
+          deltaBytesDownloaded = Math.max(0, deltaBytesDownloaded - accountedForAsset);
+          g.downloadedBytes = Math.max(0, g.downloadedBytes - accountedForAsset);
+          if (isT1) tier1CachedBytes = Math.max(0, tier1CachedBytes - accountedForAsset);
+        }
         lastErr = err;
-        if (options?.signal?.aborted) throw err;
-        await new Promise((r) => setTimeout(r, 500 * (attempt + 1)));
+        if (options?.signal?.aborted || isQuotaError(err)) throw err;
+        await new Promise((r) => setTimeout(r, 600 * (attempt + 1)));
       }
     }
     throw lastErr instanceof Error ? lastErr : new Error(`Failed to download ${asset.url}`);
   };
 
   try {
-    // Dynamic worker pool: finishes Tier 1 fast (up to 4 streams), then throttles gracefully to 2 streams
-    // whenever the user enters the Editor so typing stays 60 FPS!
+    // Memory-aware dynamic worker pool:
+    // - Heavy files (>2 MB) run strictly 1 at a time on constrained/Safari/background profiles
+    //   so iPad 7th Gen (3 GB RAM) never hits WebKit Jetsam OOM!
+    // - Small Tier 1 files run 2 streams on constrained profiles, up to 4 on high-memory desktop foreground.
     let cursor = 0;
-    const maxWorkers = 4;
     let activeWorkers = 0;
+    let activeLargeWorkers = 0;
+
+    const poolAbortCtrl = typeof AbortController !== "undefined" ? new AbortController() : null;
+    const onOuterAbort = () => {
+      poolStopped = true;
+      try {
+        poolAbortCtrl?.abort();
+      } catch {
+        // ignore
+      }
+    };
+    options?.signal?.addEventListener("abort", onOuterAbort, { once: true });
 
     await new Promise<void>((resolve, reject) => {
       let rejected = false;
       const launchMore = () => {
-        if (rejected) return;
-        const allowed = Math.max(
-          1,
-          Math.min(maxWorkers, options?.getConcurrency ? options.getConcurrency() : 4)
-        );
-        while (activeWorkers < allowed && cursor < activeQueue.length) {
-          const nextAsset = activeQueue[cursor++];
+        if (rejected || poolStopped) return;
+        const requested = options?.getConcurrency ? options.getConcurrency() : 4;
+        const maxSmallConcurrency = caps.isConstrainedMemoryProfile
+          ? singletonBackgroundMode
+            ? 1
+            : 2
+          : Math.max(1, Math.min(4, requested));
+        const maxLargeConcurrency =
+          caps.isConstrainedMemoryProfile || singletonBackgroundMode ? 1 : 2;
+
+        while (activeWorkers < maxSmallConcurrency && cursor < activeQueue.length) {
+          const nextAsset = activeQueue[cursor];
+          const isLarge = nextAsset.bytes >= LARGE_FILE_THRESHOLD_BYTES;
+          // Ensure heavy files never overlap past maxLargeConcurrency (1 on iPad/Safari/background)
+          if (isLarge && (activeLargeWorkers >= maxLargeConcurrency || (caps.isConstrainedMemoryProfile && activeWorkers > 0))) {
+            break;
+          }
+          cursor += 1;
           activeWorkers += 1;
+          if (isLarge) activeLargeWorkers += 1;
+
           void fetchOneWithRetry(nextAsset)
             .then(() => {
               activeWorkers -= 1;
+              if (isLarge) activeLargeWorkers -= 1;
+              if (rejected || poolStopped) return;
               if (cursor >= activeQueue.length && activeWorkers === 0) {
                 resolve();
               } else {
@@ -851,8 +1157,15 @@ export async function downloadAndCacheOfflineBundle(
             })
             .catch((err) => {
               activeWorkers -= 1;
+              if (isLarge) activeLargeWorkers -= 1;
               if (!rejected) {
                 rejected = true;
+                poolStopped = true;
+                try {
+                  poolAbortCtrl?.abort();
+                } catch {
+                  // ignore
+                }
                 reject(err);
               }
             });
@@ -862,12 +1175,14 @@ export async function downloadAndCacheOfflineBundle(
         }
       };
       launchMore();
+    }).finally(() => {
+      options?.signal?.removeEventListener("abort", onOuterAbort);
     });
 
     saveSmartAssetIndex(smartIndex);
 
     // Ensure base route, index.html, and manifest are atomically updated in SMART_CACHE
-    const cachedHtml = await cache.match(withBase("index.html"));
+    const cachedHtml = await cache.match(withBase("index.html"), { ignoreVary: true }).catch(() => undefined);
     if (cachedHtml) {
       await cache.put(APP_BASE, cachedHtml.clone()).catch(() => undefined);
     }
@@ -880,8 +1195,24 @@ export async function downloadAndCacheOfflineBundle(
       )
       .catch(() => undefined);
 
-    // If Save-Data paused Tier 3 heavy packs, report Editor Ready + Save-Data pause cleanly
-    if (skipTier3ForSaveData && activeQueue.length < toDownload.length) {
+    // If Save-Data or constrained memory/storage paused Tier 3 heavy packs, report Tier 1+2 Ready cleanly!
+    if (pauseReason && activeQueue.length < toDownload.length) {
+      const completedAt = Date.now();
+      try {
+        localStorage.setItem(
+          OFFLINE_READY_STORAGE_KEY,
+          JSON.stringify({
+            version: manifest.version,
+            completedAt,
+            totalBytes,
+            totalFiles,
+            lastSavedBandwidthBytes: reusedBytes,
+            lastDeltaBytes: deltaBytesTotal,
+          } satisfies OfflineReadyRecord)
+        );
+      } catch {
+        // ignore
+      }
       const pausedState: OfflineDownloadProgress = {
         phase: "ready",
         percent: Number(((downloadedBytes / totalBytes) * 100).toFixed(1)),
@@ -898,39 +1229,46 @@ export async function downloadAndCacheOfflineBundle(
         totalFiles,
         speedBytesPerSec: 0,
         currentFileLabel:
-          "Core Studio & Dictionaries Ready · Heavy OCR/AI paused (Data Saver ON)",
+          pauseReason === "save-data"
+            ? "Core Studio & Dictionaries Ready · Heavy OCR/AI paused (Data Saver ON)"
+            : "Core Studio, Fonts & Dictionaries Ready · Heavy OCR/AI (~156 MB) opt-in for memory safety",
         currentGroup: null,
         groups,
         version: manifest.version,
         runningVersion,
         updateReadyToReload: versionMismatchWithRunning,
         pausedForSaveData: true,
-        cachedReadyAt: Date.now(),
+        pausedReason: pauseReason,
+        cachedReadyAt: completedAt,
       };
       emit(pausedState);
       return pausedState;
     }
 
-    // Prune obsolete old hashed assets from SMART_CACHE so browser disk never bloats across updates
-    const validUrls = new Set<string>([
-      APP_BASE,
-      withBase("index.html"),
-      withBase("offline-manifest.json"),
-      withBase("manifest.webmanifest"),
-      ...manifest.assets.map((a) => a.url),
-    ]);
-    try {
-      const cachedRequests = await cache.keys();
-      for (const req of cachedRequests) {
-        const pathname = new URL(req.url).pathname;
-        if (!validUrls.has(pathname)) {
-          await cache.delete(req);
-          delete smartIndex[pathname];
+    // SAFE BUILD-VERSION PRUNING:
+    // ONLY delete old hashed /assets/* once this tab is ALREADY running `manifest.version`!
+    // Never delete the active page's own lazy chunks while a delta update is waiting for reload!
+    if (!versionMismatchWithRunning) {
+      const validUrls = new Set<string>([
+        APP_BASE,
+        withBase("index.html"),
+        withBase("offline-manifest.json"),
+        withBase("manifest.webmanifest"),
+        ...manifest.assets.map((a) => a.url),
+      ]);
+      try {
+        const cachedRequests = await cache.keys();
+        for (const req of cachedRequests) {
+          const pathname = new URL(req.url).pathname;
+          if (!validUrls.has(pathname)) {
+            await cache.delete(req);
+            delete smartIndex[pathname];
+          }
         }
+        saveSmartAssetIndex(smartIndex);
+      } catch {
+        // ignore pruning errors
       }
-      saveSmartAssetIndex(smartIndex);
-    } catch {
-      // ignore pruning errors
     }
 
     // Clean up legacy nekofolio-offline-* caches after migration completes
@@ -991,6 +1329,7 @@ export async function downloadAndCacheOfflineBundle(
       runningVersion,
       updateReadyToReload: versionMismatchWithRunning,
       pausedForSaveData: false,
+      pausedReason: null,
       cachedReadyAt: completedAt,
     };
     emit(doneState);
@@ -998,18 +1337,24 @@ export async function downloadAndCacheOfflineBundle(
   } catch (err) {
     saveSmartAssetIndex(smartIndex);
     const aborted = err instanceof DOMException && err.name === "AbortError";
+    const quota = isQuotaError(err);
     const msg = aborted
       ? "Download paused — progress saved! Tap Resume anytime to continue without restarting."
+      : quota
+      ? "Device browser storage quota reached — already cached files are kept safely, and you can continue writing immediately!"
       : err instanceof Error
       ? err.message
       : "Network error during offline download.";
-    const isEditorReadyNow = tier1CompletedCount >= tier1Assets.length;
+    const isEditorReadyNow =
+      tier1CompletedCount >= tier1Assets.length ||
+      (typeof navigator !== "undefined" && navigator.onLine);
     const errState: OfflineDownloadProgress = {
       phase: "error",
       percent: Math.min(99, Number(((downloadedBytes / totalBytes) * 100).toFixed(1))),
-      tier1Percent: isEditorReadyNow
-        ? 100
-        : Math.min(99, Math.round((tier1CachedBytes / tier1TotalBytes) * 100)),
+      tier1Percent:
+        tier1CompletedCount >= tier1Assets.length
+          ? 100
+          : Math.min(99, Math.round((tier1CachedBytes / tier1TotalBytes) * 100)),
       editorReady: isEditorReadyNow,
       downloadedBytes,
       totalBytes,
@@ -1027,6 +1372,7 @@ export async function downloadAndCacheOfflineBundle(
       version: manifest.version,
       runningVersion,
       updateReadyToReload: false,
+      storageQuotaExceeded: quota,
       errorMessage: msg,
     };
     emit(errState);
@@ -1054,9 +1400,13 @@ function broadcastProgress(next: OfflineDownloadProgress) {
     }
   }
   if (typeof window !== "undefined") {
-    window.dispatchEvent(
-      new CustomEvent("inkwell:offline-sync-progress", { detail: singletonProgress })
-    );
+    try {
+      window.dispatchEvent(
+        new CustomEvent("inkwell:offline-sync-progress", { detail: singletonProgress })
+      );
+    } catch {
+      // ignore
+    }
   }
 }
 
@@ -1087,6 +1437,14 @@ export function pauseSmartOfflineSync(): void {
   }
 }
 
+// Gracefully abort in-flight background fetches during Safari/WebKit page unload
+// so WebKit does not emit spurious "Context is stopped" rejections during navigation.
+if (typeof window !== "undefined") {
+  window.addEventListener("pagehide", () => {
+    pauseSmartOfflineSync();
+  });
+}
+
 export function startSmartOfflineSync(options?: {
   forceRedownload?: boolean;
   includeHeavyOnSaveData?: boolean;
@@ -1104,13 +1462,19 @@ export function startSmartOfflineSync(options?: {
   const ctrl = new AbortController();
   singletonAbort = ctrl;
 
+  const caps = detectBrowserCapabilities();
   const p = downloadAndCacheOfflineBundle(
     (next) => broadcastProgress(next),
     {
       forceRedownload: options?.forceRedownload,
       includeHeavyOnSaveData: options?.includeHeavyOnSaveData,
       signal: ctrl.signal,
-      getConcurrency: () => (singletonBackgroundMode ? 2 : 4),
+      getConcurrency: () => {
+        if (caps.isConstrainedMemoryProfile) {
+          return singletonBackgroundMode ? 1 : 2;
+        }
+        return singletonBackgroundMode ? 2 : 4;
+      },
     }
   ).finally(() => {
     if (singletonAbort === ctrl) {

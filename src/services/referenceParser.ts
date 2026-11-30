@@ -48,7 +48,8 @@ function parseAuthorsString(rawAuthors: string): {
 
   // Also handle pairs like "Callahan, M. P." (kept together) vs "South, A., Lall, M." (split after initial period + comma)
   const segments = normalizedAmp
-    .split(/\s*\|\s*|(?<=[A-Z]\.),\s*(?=[A-Z][^,]+,)/g)
+    .replace(/([A-Z]\.),\s*(?=[A-Z][^,]+,)/g, "$1 | ")
+    .split(/\s*\|\s*/g)
     .map((s) => s.trim())
     .filter(Boolean);
 

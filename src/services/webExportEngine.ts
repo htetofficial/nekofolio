@@ -56,7 +56,9 @@ function htmlToXhtmlSafe(html: string): string {
   return html
     .replace(/<br\s*>/gi, "<br/>")
     .replace(/<hr\s*>/gi, "<hr/>")
-    .replace(/<img([^>]*?)(?<!\/)>/gi, "<img$1/>")
+    .replace(/<img([^>]*?)>/gi, (m, attrs: string) =>
+      attrs.trimEnd().endsWith("/") ? m : `<img${attrs}/>`
+    )
     .replace(/&nbsp;/g, "&#160;");
 }
 

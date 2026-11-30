@@ -457,8 +457,20 @@ const FUTURE_ADVERBS = ["မနက်ဖြန်", "နက်ဖြန်", "�
 // 5. Syllable Phonotactic & Orthography Checks (mySpellChecker)
 // ---------------------------------------------------------------------------
 
-const ZAWGYI_PATTERNS =
-  /[\u1060-\u1097\u1033\u1034]|(?<![\u1000-\u1021\u103B-\u103E])\u1031[\u1000-\u1021]|(?<![\u1000-\u1021\u103B-\u103E])[\u103B\u103C][\u1000-\u1021]/;
+function hasStrictZawgyiPattern(text: string): boolean {
+  if (/[\u1060-\u1097\u1033\u1034]/.test(text)) return true;
+  // Lookbehind-free check for leading U+1031 or U+103B/U+103C before a consonant (Safari 15+ safe)
+  const re = /(?:\u1031|[\u103B\u103C])[\u1000-\u1021]/g;
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(text)) !== null) {
+    if (m.index === 0) return true;
+    const prev = text.charCodeAt(m.index - 1);
+    const isConsOrMedial =
+      (prev >= 0x1000 && prev <= 0x1021) || (prev >= 0x103b && prev <= 0x103e);
+    if (!isConsOrMedial) return true;
+  }
+  return false;
+}
 
 function fixZeroDigitToWa(token: string): string {
   // Replace Myanmar digit zero (U+1040 ၀) with letter Wa (U+101D ဝ) when surrounded by Myanmar letters
@@ -473,7 +485,18 @@ function fixDiacriticOrder(token: string): string {
     .replace(/\u103E([\u103B\u103C\u103D])/g, "$1\u103E")
     .replace(/\u103D([\u103B\u103C])/g, "$1\u103D")
     // Leading vowel E (U+1031) placed at start before consonant (not preceded by a consonant/medial)
-    .replace(/(?<![\u1000-\u1021\u103B-\u103E])\u1031([\u1000-\u1021][\u103B-\u103E]*)/g, "$1\u1031")
+    .replace(
+      /\u1031([\u1000-\u1021][\u103B-\u103E]*)/g,
+      (match, group: string, offset: number, str: string) => {
+        if (offset > 0) {
+          const prev = str.charCodeAt(offset - 1);
+          if ((prev >= 0x1000 && prev <= 0x1021) || (prev >= 0x103b && prev <= 0x103e)) {
+            return match;
+          }
+        }
+        return `${group}\u1031`;
+      }
+    )
     // Remove invisible zero-width characters inside word
     .replace(/[\u200B-\u200D\uFEFF]/g, "");
 }
@@ -517,11 +540,11 @@ export function checkMyanmarTextOffline(
   };
 
   // --- Pass 1: Zawgyi Encoding Detection (per offending run) ---
-  if (enableGrammar && ZAWGYI_PATTERNS.test(text)) {
+  if (enableGrammar && hasStrictZawgyiPattern(text)) {
     const zgRunRe = /[\u1000-\u109F\u200B]+/g;
     let zm: RegExpExecArray | null;
     while ((zm = zgRunRe.exec(text)) !== null) {
-      if (!ZAWGYI_PATTERNS.test(zm[0])) continue;
+      if (!hasStrictZawgyiPattern(zm[0])) continue;
       const converted = zg2uni(zm[0]).normalize("NFC");
       if (converted && converted !== zm[0]) {
         push({
@@ -753,7 +776,7 @@ export function checkMyanmarTextOffline(
 
   // --- Pass 7: Sentence-Level Myanmar Tense & Register Checks (mySpellChecker) ---
   if (enableGrammar || enableStyle) {
-    const sentences = text.split(/(?<=[။\n])/);
+    const sentences = text.match(/[^။\n]+[။\n]?|[။\n]/g) ?? [];
     let offset = 0;
     for (const sent of sentences) {
       const sLen = sent.length;
@@ -846,8 +869,9 @@ function segmentSyllablesLocal(text: string): string[] {
   const broken = text
     .normalize("NFC")
     .replace(
-      /((?<![\u1039])[\u1000-\u1021\u1023-\u1027\u1029-\u102A\u104E](?![\u103A\u1039]))/g,
-      "|$1"
+      /([\u1000-\u1021\u1023-\u1027\u1029-\u102A\u104E](?![\u103A\u1039]))/g,
+      (match, _g1, offset: number, str: string) =>
+        offset > 0 && str.charCodeAt(offset - 1) === 0x1039 ? match : `|${match}`
     );
   return broken
     .split("|")

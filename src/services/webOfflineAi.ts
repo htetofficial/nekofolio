@@ -52,7 +52,7 @@ async function fetchCachedOrNetwork(relPath: string): Promise<Response | null> {
   const url = withBase(relPath);
   try {
     if (typeof caches !== "undefined") {
-      const hit = await caches.match(url);
+      const hit = await caches.match(url, { ignoreVary: true });
       if (hit && hit.ok) return hit;
     }
     const resp = await fetch(url);
@@ -203,7 +203,8 @@ function cleanTypography(text: string): string {
 function summarizeExtractive(text: string): string {
   const sentences = text
     .replace(/[#*_`>]/g, "")
-    .split(/(?<=[.!?။])\s+|\n+/)
+    .replace(/([.!?။])\s+/g, "$1\n")
+    .split(/\n+/)
     .map((s) => s.trim())
     .filter((s) => s.length > 18);
   if (sentences.length <= 3) {

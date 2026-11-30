@@ -24,7 +24,7 @@ import {
   getCachedDmgUpdateCheck,
   type DmgUpdateCheckResult,
 } from "../services/updateChecker";
-import { isTauriRuntime } from "../services/bridge";
+import { isTauriRuntime } from "../services/runtime";
 
 export type PanelLang = "en" | "my" | "bilingual";
 

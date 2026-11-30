@@ -83,11 +83,13 @@ export function canonicalizeMyanmarUnicode(text: string): string {
 }
 
 function fallbackSyllableBreak(text: string): string[] {
+  // Lookbehind-free Myanmar syllable breaker (100% compatible with Safari 15 / iPadOS 15-16.3)
   const broken = text
     .normalize("NFC")
     .replace(
-      /((?<![\u1039])[\u1000-\u1021\u1023-\u1027\u1029-\u102A\u104E](?![\u103A\u1039]))/g,
-      "|$1"
+      /([\u1000-\u1021\u1023-\u1027\u1029-\u102A\u104E](?![\u103A\u1039]))/g,
+      (match, _g1, offset: number, str: string) =>
+        offset > 0 && str.charCodeAt(offset - 1) === 0x1039 ? match : `|${match}`
     );
   return broken
     .split("|")
@@ -181,11 +183,22 @@ export function segmentBilingualSentences(text: string): string[] {
     return out;
   }
   return text
-    .split(/(?<=[။.!?])\s+|\n+/)
+    .replace(/([။.!?])\s+/g, "$1\n")
+    .split(/\n+/)
     .map((s) => s.trim())
     .filter(Boolean);
 }
 
 export function countBilingualSentences(text: string): number {
   return segmentBilingualSentences(text).length;
+}
+
+const BURMESE_DIGITS = ["၀", "၁", "၂", "၃", "၄", "၅", "၆", "၇", "၈", "၉"];
+
+export function convertDigitsToBurmese(text: string): string {
+  return text.replace(/[0-9]/g, (d) => BURMESE_DIGITS[Number(d)]);
+}
+
+export function convertDigitsToAscii(text: string): string {
+  return text.replace(/[၀-၉]/g, (d) => String(BURMESE_DIGITS.indexOf(d)));
 }

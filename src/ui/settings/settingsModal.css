@@ -59,6 +59,16 @@ dialog.nf-settings-dialog[open] {
   flex-direction: column;
 }
 
+/* Safari 15.0–15.3 fallback when HTMLDialogElement.prototype.showModal is unavailable */
+dialog.nf-settings-dialog[open]:not(:modal) {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 9999;
+  margin: 0;
+}
+
 /* Mandatory (modern-web-guidance: dialog): prevent background page scroll chaining */
 dialog.nf-settings-dialog:modal {
   overscroll-behavior: contain;
@@ -68,6 +78,7 @@ dialog.nf-settings-dialog::backdrop {
   overflow: hidden;
   overscroll-behavior: contain;
   background: rgba(18, 16, 32, 0.48);
+  -webkit-backdrop-filter: blur(4px);
   backdrop-filter: blur(4px);
 }
 

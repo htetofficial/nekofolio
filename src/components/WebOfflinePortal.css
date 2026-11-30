@@ -2050,6 +2050,7 @@ progress.wop-progress-bar::-moz-progress-bar {
 /* Native <dialog closedby="any"> Fullscreen Lightbox */
 dialog.wop-lightbox-dialog {
   width: min(1080px, 94vw);
+  max-height: 92vh;
   max-height: 92dvh;
   padding: 0;
   border: 1.5px solid var(--wop-border);
@@ -2058,6 +2059,15 @@ dialog.wop-lightbox-dialog {
   color: var(--wop-text);
   box-shadow: 0 28px 80px rgba(15, 23, 42, 0.45);
   overflow: hidden;
+}
+
+dialog.wop-lightbox-dialog[open]:not(:modal) {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 9999;
+  margin: 0;
 }
 
 dialog.wop-lightbox-dialog::backdrop {

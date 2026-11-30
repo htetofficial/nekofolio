@@ -8,6 +8,7 @@ import type {
   DictSenseSynonymGroup,
 } from "../types/studio";
 import { withBase } from "./offlineWebPack";
+import { decompressGzipToUtf8 } from "./gzipDecompress";
 import {
   getDictionaryStatusWorker,
   lookupDictionaryWorker,
@@ -121,12 +122,7 @@ function normalizePosShort(pos: string): string {
 }
 
 async function decompressGzipBuffer(buf: ArrayBuffer): Promise<string> {
-  if (typeof DecompressionStream !== "undefined") {
-    const ds = new DecompressionStream("gzip");
-    const stream = new Blob([buf]).stream().pipeThrough(ds);
-    return await new Response(stream).text();
-  }
-  return new TextDecoder("utf-8").decode(buf);
+  return await decompressGzipToUtf8(buf);
 }
 
 function buildWordnetSynonymIndex(rows: WebDictRow[]): void {
@@ -174,7 +170,7 @@ async function ensurePackLoaded(id: WebDictPackId): Promise<WebDictRow[]> {
       const url = withBase(meta.file);
       let resp: Response | undefined;
       if (typeof caches !== "undefined") {
-        resp = (await caches.match(url)) ?? undefined;
+        resp = (await caches.match(url, { ignoreVary: true })) ?? undefined;
       }
       if (!resp) {
         resp = await fetch(url);

@@ -209,20 +209,34 @@ export function SettingsModal({
     contentRef.current?.scrollTo({ top: 0, behavior: "instant" as ScrollBehavior });
   }, [activeMainId, activeSubId, filterMode]);
 
-  // Native <dialog> modal lifecycle + Safari light-dismiss pointer fallback (modern-web-guidance: dialog & light-dismiss-a-dialog)
+  // Native <dialog> modal lifecycle + Safari 15.0-15.3 & light-dismiss pointer fallback
   useEffect(() => {
     const dialog = dialogRef.current;
     if (!dialog) return;
     if (!dialog.open) {
-      dialog.showModal();
+      if (typeof dialog.showModal === "function") {
+        try {
+          dialog.showModal();
+        } catch {
+          dialog.setAttribute("open", "");
+        }
+      } else {
+        dialog.setAttribute("open", "");
+      }
     }
     const handleClose = () => {
-      dialog.returnValue = "";
+      try {
+        dialog.returnValue = "";
+      } catch {
+        // ignore
+      }
       onClose();
     };
     dialog.addEventListener("close", handleClose);
 
     // Safari fallback for browsers without native closedBy support: require pointerdown AND pointerup outside dialog rect
+    const supportsClosedBy =
+      typeof HTMLDialogElement !== "undefined" && "closedBy" in HTMLDialogElement.prototype;
     let pressedOutside = false;
     const isOutside = (e: PointerEvent) => {
       const r = dialog.getBoundingClientRect();
@@ -234,13 +248,17 @@ export function SettingsModal({
       );
     };
     const onPointerDown = (e: PointerEvent) => {
-      if ("closedBy" in HTMLDialogElement.prototype) return;
+      if (supportsClosedBy) return;
       pressedOutside = isOutside(e);
     };
     const onPointerUp = (e: PointerEvent) => {
-      if ("closedBy" in HTMLDialogElement.prototype) return;
+      if (supportsClosedBy) return;
       if (pressedOutside && isOutside(e)) {
-        dialog.close();
+        if (typeof dialog.close === "function") dialog.close();
+        else {
+          dialog.removeAttribute("open");
+          onClose();
+        }
       }
       pressedOutside = false;
     };

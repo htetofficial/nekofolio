@@ -1,17 +1,16 @@
 /* Off-Main-Thread Proofing & Grammar Client
  * Offloads Harper WASM, Hunspell, write-good, and Myanmar 68k SymSpell to proofing.worker.ts
- * with automatic sequence-cancellation (stale edits discarded) and graceful fallback.
+ * with automatic sequence-cancellation and lazy-loaded main-thread fallback so heavy NLP/WASM
+ * bundles NEVER bloat or block Core Studio startup.
  */
-import {
-  lintEnglishBlocksForEditor,
-  type InlineLintMatch,
-  type InlineLintOptions,
-  type TextBlockSlice,
+import type {
+  InlineLintMatch,
+  InlineLintOptions,
+  TextBlockSlice,
 } from "../services/inlineEnglishGrammar";
-import {
-  checkMyanmarTextOffline,
-  type MyanmarSpellMatch,
-  type MyanmarSpellOptions,
+import type {
+  MyanmarSpellMatch,
+  MyanmarSpellOptions,
 } from "../services/myanmarSpellEngine";
 
 interface PendingCall {
@@ -92,13 +91,18 @@ export async function lintEditorBlocksOffMainThread(
     lastProofingMs = res.durationMs;
     return res.matches;
   } catch {
-    // Graceful fallback when Web Worker is unavailable
-    const t0 = typeof performance !== "undefined" ? performance.now() : Date.now();
-    const matches = await lintEnglishBlocksForEditor(blocks, options);
-    lastProofingMs = Number(
-      ((typeof performance !== "undefined" ? performance.now() : Date.now()) - t0).toFixed(2)
-    );
-    return matches;
+    // Graceful lazy fallback when Web Worker is unavailable or fails (Safari Lockdown / restricted WebView)
+    try {
+      const t0 = typeof performance !== "undefined" ? performance.now() : Date.now();
+      const { lintEnglishBlocksForEditor } = await import("../services/inlineEnglishGrammar");
+      const matches = await lintEnglishBlocksForEditor(blocks, options);
+      lastProofingMs = Number(
+        ((typeof performance !== "undefined" ? performance.now() : Date.now()) - t0).toFixed(2)
+      );
+      return matches;
+    } catch {
+      return [];
+    }
   }
 }
 
@@ -115,6 +119,11 @@ export async function checkMyanmarOffMainThread(
     lastProofingMs = res.durationMs;
     return res.matches;
   } catch {
-    return checkMyanmarTextOffline(text, options);
+    try {
+      const { checkMyanmarTextOffline } = await import("../services/myanmarSpellEngine");
+      return checkMyanmarTextOffline(text, options);
+    } catch {
+      return [];
+    }
   }
 }

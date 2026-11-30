@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { LocalLinter, type Lint } from "harper.js";
-import { slimBinary } from "harper.js/slimBinary";
+import type { LocalLinter, Lint } from "harper.js";
 import {
   ShieldCheck,
   RefreshCw,
@@ -21,7 +20,7 @@ import {
   applyAllSafeMyanmarFixes,
   getMyanmarSpellEngineStats,
 } from "../services/myanmarSpellEngine";
-import { checkEnglishProse } from "../services/englishProse";
+import { checkEnglishProse, loadWriteGoodSafe } from "../services/englishProse";
 import { lookupDictionary, lookupSynonyms } from "../services/bridge";
 import type { DictEntryResult } from "../types/studio";
 import { DictionaryCardItem } from "./DictionaryCardView";
@@ -54,23 +53,51 @@ export function GrammarPanel({
   const [dictEntries, setDictEntries] = useState<DictEntryResult[]>([]);
   const [dictFallbackMsg, setDictFallbackMsg] = useState<string | null>(null);
   const [dictBusy, setDictBusy] = useState(false);
+  const [writeGoodReady, setWriteGoodReady] = useState(false);
 
   const myStats = useMemo(() => getMyanmarSpellEngineStats(), []);
 
   useEffect(() => {
+    let alive = true;
+    void loadWriteGoodSafe().then((fn) => {
+      if (alive && fn) setWriteGoodReady(true);
+    });
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  useEffect(() => {
     let cancelled = false;
-    const linter = new LocalLinter({ binary: slimBinary });
-    linterRef.current = linter;
-    linter
-      .setup()
-      .then(() => {
-        if (!cancelled) setReady(true);
-      })
-      .catch((err) => {
-        if (!cancelled) {
-          setError(err instanceof Error ? err.message : "Failed to load Harper");
+    void (async () => {
+      try {
+        if (typeof WebAssembly !== "object" || typeof WebAssembly.instantiate !== "function") {
+          if (!cancelled) {
+            setError(
+              "WebAssembly is disabled in this browser context (e.g. Lockdown Mode). Lightweight offline Hunspell & Myanmar spellchecking remain active."
+            );
+          }
+          return;
         }
-      });
+        const [{ LocalLinter: HarperLocalLinter }, { slimBinary }] = await Promise.all([
+          import("harper.js"),
+          import("harper.js/slimBinary"),
+        ]);
+        if (cancelled) return;
+        const linter = new HarperLocalLinter({ binary: slimBinary });
+        linterRef.current = linter;
+        await linter.setup();
+        if (!cancelled) setReady(true);
+      } catch (err) {
+        if (!cancelled) {
+          setError(
+            err instanceof Error
+              ? err.message
+              : "Harper WASM unavailable — lightweight Hunspell & Myanmar proofing still active."
+          );
+        }
+      }
+    })();
 
     return () => {
       cancelled = true;
@@ -124,7 +151,7 @@ export function GrammarPanel({
 
   const proseHints = useMemo(
     () => checkEnglishProse(currentMarkdown),
-    [currentMarkdown]
+    [currentMarkdown, writeGoodReady]
   );
 
   const handleFix = async (issue: LintIssue, sugIndex: number) => {

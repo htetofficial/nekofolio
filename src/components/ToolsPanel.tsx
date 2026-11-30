@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import * as pdfjsLib from "pdfjs-dist";
-import pdfWorkerUrl from "pdfjs-dist/build/pdf.worker.min.mjs?url";
+import type { PDFDocumentProxy } from "pdfjs-dist";
 import {
   ScanText,
   FileUp,
@@ -17,7 +16,32 @@ import {
 import { fetchUrlAsDocument, isTauriRuntime, runTesseractOcr } from "../services/bridge";
 import { runWebOfflineOcr } from "../services/webOfflineOcr";
 
-pdfjsLib.GlobalWorkerOptions.workerSrc = pdfWorkerUrl;
+let pdfJsPromise: Promise<typeof import("pdfjs-dist")> | null = null;
+
+/**
+ * Lazy-load PDF.js 6.5.438 LEGACY build on demand ONLY when the user opens a PDF.
+ * - Never blocks or bloats Core Studio startup.
+ * - Uses pdfjs-dist/legacy/build/pdf.mjs + legacy worker, which bundle core-js polyfills
+ *   for Safari/iPadOS 15–18 (Map.getOrInsertComputed, Math.sumPrecise, URL.parse,
+ *   Promise.withResolvers, Uint8Array.fromBase64/toBase64, AbortSignal.any).
+ */
+async function loadPdfJsCompat(): Promise<typeof import("pdfjs-dist")> {
+  if (!pdfJsPromise) {
+    pdfJsPromise = (async () => {
+      const [pdfMod, workerUrlMod] = await Promise.all([
+        import("pdfjs-dist/legacy/build/pdf.mjs"),
+        import("pdfjs-dist/legacy/build/pdf.worker.min.mjs?url"),
+      ]);
+      const lib = pdfMod as unknown as typeof import("pdfjs-dist");
+      lib.GlobalWorkerOptions.workerSrc = workerUrlMod.default;
+      return lib;
+    })().catch((err) => {
+      pdfJsPromise = null;
+      throw err;
+    });
+  }
+  return pdfJsPromise;
+}
 
 interface ToolsPanelProps {
   onInsertMarkdown: (snippet: string) => void;
@@ -33,8 +57,10 @@ export function ToolsPanel({ onInsertMarkdown }: ToolsPanelProps) {
   const [ocrBusy, setOcrBusy] = useState(false);
   const [ocrError, setOcrError] = useState<string | null>(null);
 
-  const [pdfDoc, setPdfDoc] = useState<pdfjsLib.PDFDocumentProxy | null>(null);
+  const [pdfDoc, setPdfDoc] = useState<PDFDocumentProxy | null>(null);
   const [pdfName, setPdfName] = useState("");
+  const [pdfBusy, setPdfBusy] = useState(false);
+  const [pdfError, setPdfError] = useState<string | null>(null);
   const [pageNum, setPageNum] = useState(1);
   const [totalPages, setTotalPages] = useState(0);
   const [pageText, setPageText] = useState("");
@@ -157,12 +183,26 @@ export function ToolsPanel({ onInsertMarkdown }: ToolsPanelProps) {
   const handlePdfSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    const data = await file.arrayBuffer();
-    const loaded = await pdfjsLib.getDocument({ data }).promise;
-    setPdfDoc(loaded);
-    setPdfName(file.name);
-    setTotalPages(loaded.numPages);
-    setPageNum(1);
+    setPdfBusy(true);
+    setPdfError(null);
+    try {
+      const pdfjsLib = await loadPdfJsCompat();
+      const data = await file.arrayBuffer();
+      const loaded = await pdfjsLib.getDocument({ data }).promise;
+      setPdfDoc(loaded);
+      setPdfName(file.name);
+      setTotalPages(loaded.numPages);
+      setPageNum(1);
+    } catch (err) {
+      setPdfDoc(null);
+      setPdfError(
+        err instanceof Error
+          ? `PDF reader error: ${err.message}`
+          : "Could not open PDF on this browser."
+      );
+    } finally {
+      setPdfBusy(false);
+    }
   };
 
   return (
@@ -257,14 +297,22 @@ export function ToolsPanel({ onInsertMarkdown }: ToolsPanelProps) {
         </div>
         <label className="secondary-btn pdf-upload-btn">
           <FileUp size={14} />
-          <span>{pdfName || "Open Local PDF…"}</span>
+          <span>{pdfBusy ? "Loading PDF.js…" : pdfName || "Open Local PDF…"}</span>
           <input
             type="file"
             accept="application/pdf"
+            disabled={pdfBusy}
             onChange={(e) => void handlePdfSelect(e)}
             hidden
           />
         </label>
+
+        {pdfError && (
+          <div className="ai-error">
+            <AlertCircle size={14} />
+            <span>{pdfError}</span>
+          </div>
+        )}
 
         {pdfDoc && (
           <>

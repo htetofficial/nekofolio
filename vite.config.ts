@@ -74,12 +74,23 @@ function classifyOfflineAsset(relUrl: string): {
     lower.includes("myanmar-nlp") ||
     lower.includes("harper") ||
     lower.includes("vendor-grammar") ||
+    lower.includes("proofing.worker") ||
+    lower.includes("vendor-pdf") ||
+    lower.includes("pdf.worker") ||
+    lower.includes("vendor-docx") ||
+    lower.includes("vendor-academic-collab") ||
     lower.includes("paraphras")
   ) {
     return {
       group: "nlp",
       label: lower.endsWith(".wasm")
         ? "Harper Grammar WASM Engine"
+        : lower.includes("pdf")
+        ? `PDF Reader Engine (${base})`
+        : lower.includes("docx")
+        ? `DOCX & Export Engine (${base})`
+        : lower.includes("academic-collab")
+        ? `Citations, Math & Collab (${base})`
         : `Myanmar NLP & Proofing (${base})`,
     };
   }
@@ -211,6 +222,42 @@ function offlineManifestPlugin(baseUrl: string): Plugin {
       };
 
       walk(distDir);
+
+      // Guarantee Tier 1 Static Import Closure:
+      // Every JS/CSS chunk statically imported by `index-*.js` or `StudioEntry-*.js` (transitively)
+      // MUST be Tier 1 so offline launch NEVER hits a 503 missing-chunk error after Tier 1 completes!
+      const assetsDirPath = path.join(distDir, "assets");
+      if (fs.existsSync(assetsDirPath)) {
+        const assetFiles = fs.readdirSync(assetsDirPath);
+        const queue: string[] = assetFiles.filter(
+          (f) => /^(?:index|StudioEntry)-.+\.(?:js|css)$/i.test(f)
+        );
+        const requiredCoreFiles = new Set<string>(queue);
+        while (queue.length > 0) {
+          const cur = queue.shift()!;
+          if (!cur.endsWith(".js") && !cur.endsWith(".mjs")) continue;
+          const fullPath = path.join(assetsDirPath, cur);
+          if (!fs.existsSync(fullPath)) continue;
+          const code = fs.readFileSync(fullPath, "utf-8");
+          for (const m of code.matchAll(
+            /import[^;]*?from\s*["']\.\/([^"']+)["']|import\s*["']\.\/([^"']+)["']/g
+          )) {
+            const dep = m[1] || m[2];
+            if (dep && !requiredCoreFiles.has(dep)) {
+              requiredCoreFiles.add(dep);
+              queue.push(dep);
+            }
+          }
+        }
+        for (const a of assets) {
+          const fname = path.basename(a.url);
+          if (a.url.includes("/assets/") && requiredCoreFiles.has(fname) && a.tier !== 1) {
+            a.tier = 1;
+            a.group = "core";
+          }
+        }
+      }
+
       const totalBytes = assets.reduce((sum, a) => sum + a.bytes, 0);
       const versionHash = hash.digest("hex").slice(0, 8);
       const versionStr = `0.2.0-${versionHash}`;
@@ -274,31 +321,54 @@ export default defineConfig({
   },
   clearScreen: false,
   build: {
+    target: ["es2020", "safari15", "chrome89", "firefox89"],
+    cssTarget: ["safari15", "chrome89", "firefox89"],
     rollupOptions: {
       output: {
         manualChunks(id) {
-          if (id.includes("node_modules/react") || id.includes("node_modules/react-dom")) {
+          // Keep tiny shared boot utilities & Vite's preload-helper in their own lightweight chunk
+          // so Rollup NEVER drags heavy NLP/PDF/Grammar/Tiptap bundles into the initial page load!
+          if (
+            id.includes("vite/preload-helper") ||
+            id.includes("/src/services/offlineWebPack") ||
+            id.includes("/src/services/browserCapabilities") ||
+            id.includes("/src/services/runtime") ||
+            id.includes("/src/services/updateChecker") ||
+            id.includes("/src/services/webVitalsMonitor")
+          ) {
+            return "boot-core";
+          }
+          if (id.includes("\0")) {
+            return undefined;
+          }
+          if (
+            /[\\/]node_modules[\\/](react|react-dom|scheduler)[\\/]/.test(id)
+          ) {
             return "vendor-react";
           }
-          if (id.includes("node_modules/@tiptap") || id.includes("node_modules/prosemirror")) {
+          if (/[\\/]node_modules[\\/]lucide-react[\\/]/.test(id)) {
+            return "vendor-icons";
+          }
+          if (
+            /[\\/]node_modules[\\/](@tiptap|prosemirror-)/.test(id)
+          ) {
             return "vendor-tiptap";
           }
-          if (id.includes("node_modules/@codemirror") || id.includes("node_modules/@lezer")) {
+          if (
+            /[\\/]node_modules[\\/](@codemirror|@lezer)[\\/]/.test(id)
+          ) {
             return "vendor-codemirror";
           }
-          if (
-            id.includes("node_modules/docx") ||
-            id.includes("node_modules/mammoth") ||
-            id.includes("node_modules/jszip") ||
-            id.includes("node_modules/pdfjs-dist")
-          ) {
-            return "vendor-docx-pdf";
+          if (/[\\/]node_modules[\\/]pdfjs-dist[\\/]/.test(id)) {
+            return "vendor-pdf";
           }
           if (
-            id.includes("node_modules/harper.js") ||
-            id.includes("node_modules/dictionary-en") ||
-            id.includes("node_modules/nspell") ||
-            id.includes("node_modules/write-good")
+            /[\\/]node_modules[\\/](docx|docx-preview|mammoth|jszip)[\\/]/.test(id)
+          ) {
+            return "vendor-docx";
+          }
+          if (
+            /[\\/]node_modules[\\/](harper\.js|dictionary-en|nspell|write-good)[\\/]/.test(id)
           ) {
             return "vendor-grammar";
           }
@@ -311,10 +381,7 @@ export default defineConfig({
             return "vendor-myanmar-nlp";
           }
           if (
-            id.includes("node_modules/@citation-js") ||
-            id.includes("node_modules/katex") ||
-            id.includes("node_modules/yjs") ||
-            id.includes("node_modules/@hocuspocus")
+            /[\\/]node_modules[\\/](@citation-js|katex|yjs|@hocuspocus)[\\/]/.test(id)
           ) {
             return "vendor-academic-collab";
           }

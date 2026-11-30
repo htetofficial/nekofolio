@@ -1,9 +1,57 @@
-import writeGood from "write-good";
 import nspell from "nspell";
 import enAff from "../assets/hunspell/en_US.aff?raw";
 import enDic from "../assets/hunspell/en_US.dic?raw";
 
+export type WriteGoodFn = (
+  text: string
+) => Array<{ index: number; offset: number; reason: string }>;
+
 let spellChecker: ReturnType<typeof nspell> | null = null;
+let cachedWriteGood: WriteGoodFn | null | undefined;
+let writeGoodPromise: Promise<WriteGoodFn | null> | null = null;
+
+function supportsRegexLookbehind(): boolean {
+  try {
+    return new RegExp("(?<=a)b").test("ab");
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Capability-gated lazy loader for `write-good`.
+ * Its transitive dependency `too-wordy` compiles a RegExp lookbehind (`(?<!-)`)
+ * at module evaluation time, which throws a SyntaxError on Safari 15.0–16.3.
+ * Loading it dynamically behind a lookbehind capability check prevents crashes
+ * on iPadOS 15–16.3 while preserving full write-good clarity checks everywhere else.
+ */
+export async function loadWriteGoodSafe(): Promise<WriteGoodFn | null> {
+  if (cachedWriteGood !== undefined) return cachedWriteGood;
+  if (!supportsRegexLookbehind()) {
+    cachedWriteGood = null;
+    return null;
+  }
+  if (!writeGoodPromise) {
+    writeGoodPromise = import("write-good")
+      .then((mod) => {
+        const fn = (mod.default ?? mod) as WriteGoodFn;
+        cachedWriteGood = typeof fn === "function" ? fn : null;
+        return cachedWriteGood;
+      })
+      .catch(() => {
+        cachedWriteGood = null;
+        return null;
+      });
+  }
+  return writeGoodPromise;
+}
+
+export function getLoadedWriteGood(): WriteGoodFn | null {
+  if (cachedWriteGood === undefined && supportsRegexLookbehind()) {
+    void loadWriteGoodSafe();
+  }
+  return cachedWriteGood ?? null;
+}
 
 function getSpeller() {
   if (!spellChecker) {
@@ -26,9 +74,10 @@ export function checkEnglishProse(text: string): ProseLintItem[] {
     .replace(/```[\s\S]*?```/g, " ")
     .replace(/[#>*_`~\[\]()]/g, " ");
 
-  // 1. write-good style suggestions (limit to top 10)
+  // 1. write-good style suggestions (limit to top 10, only when lookbehind is supported)
   try {
-    const wg = writeGood(plain).slice(0, 10);
+    const writeGood = getLoadedWriteGood();
+    const wg = writeGood ? writeGood(plain).slice(0, 10) : [];
     wg.forEach((item, idx) => {
       const snippet = plain.slice(item.index, item.index + item.offset).trim();
       if (snippet) {
