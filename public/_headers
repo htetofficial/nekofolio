@@ -1,3 +1,6 @@
+/*
+  X-Content-Type-Options: nosniff
+
 /
   Cache-Control: no-cache, no-store, must-revalidate
 
@@ -6,6 +9,7 @@
 
 /sw.js
   Cache-Control: no-cache, no-store, must-revalidate
+  Content-Type: application/javascript; charset=utf-8
   Service-Worker-Allowed: /
 
 /offline-manifest.json
@@ -15,6 +19,14 @@
 /manifest.webmanifest
   Cache-Control: public, max-age=3600
   Content-Type: application/manifest+json; charset=utf-8
+
+/assets/*.mjs
+  Cache-Control: public, max-age=31536000, immutable
+  Content-Type: application/javascript; charset=utf-8
+
+/assets/*.wasm
+  Cache-Control: public, max-age=31536000, immutable
+  Content-Type: application/wasm
 
 /assets/*
   Cache-Control: public, max-age=31536000, immutable
