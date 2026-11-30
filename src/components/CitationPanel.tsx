@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { Cite, plugins } from "@citation-js/core";
 import "@citation-js/plugin-bibtex";
 import "@citation-js/plugin-csl";
@@ -7,10 +7,13 @@ import {
   PlusCircle,
   Copy,
   Check,
+  Download,
   Globe,
+  RefreshCw,
   Sparkles,
   Trash2,
   ScanSearch,
+  Upload,
 } from "lucide-react";
 import {
   formatInlineCitation,
@@ -19,6 +22,12 @@ import {
   parseReferenceListToCSL,
   scanInlineCitationsInText,
 } from "../services/referenceParser";
+import {
+  exportCitationsAsCslJson,
+  fetchZoteroLocalLibrary,
+  looksLikeRis,
+  parseRisToCsl,
+} from "../services/zoteroImport";
 import type { CslCitationItem } from "../types/studio";
 import chicagoCsl from "../assets/csl/chicago-author-date.csl?raw";
 import mlaCsl from "../assets/csl/modern-language-association.csl?raw";
@@ -63,12 +72,27 @@ export function CitationPanel({
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
+  const [syncingZotero, setSyncingZotero] = useState(false);
+  const importFileRef = useRef<HTMLInputElement | null>(null);
 
   const importRawReferences = (raw: string) => {
     const trimmed = raw.trim();
     if (!trimmed) return;
     setError(null);
     setStatusMsg(null);
+
+    // 0. Native offline RIS (.ris) parser (Zotero / EndNote / Mendeley / JSTOR)
+    if (looksLikeRis(trimmed)) {
+      const parsedRis = parseRisToCsl(trimmed);
+      if (parsedRis.length > 0) {
+        const { merged, addedCount } = mergeCitationsUnique(citations, parsedRis);
+        onUpdateCitations(merged);
+        setStatusMsg(
+          `Imported ${parsedRis.length} RIS reference(s) (${addedCount} new saved).`
+        );
+        return;
+      }
+    }
 
     // 1. Try plain formatted Academic Reference List (APA / Chicago / Legal / DOI lines)
     if (
@@ -218,6 +242,56 @@ export function CitationPanel({
     setStatusMsg(`Added quick reference: ${authorKey} (${year})`);
   };
 
+  const handleSyncZoteroLocal = async () => {
+    setSyncingZotero(true);
+    setError(null);
+    setStatusMsg(null);
+    try {
+      const zItems = await fetchZoteroLocalLibrary(100);
+      if (zItems.length === 0) {
+        setStatusMsg("Connected to Zotero Local API — no top-level items found.");
+      } else {
+        const { merged, addedCount } = mergeCitationsUnique(citations, zItems);
+        onUpdateCitations(merged);
+        setStatusMsg(
+          `Synced ${zItems.length} item(s) from local Zotero Desktop (${addedCount} new added) ✓`
+        );
+      }
+    } catch {
+      setError(
+        "Zotero Desktop (127.0.0.1:23119) မတွေ့ပါ — Zotero 7 ကိုဖွင့်ပြီး Settings → Advanced → 'Allow other applications to communicate with Zotero' ဖွင့်ထားပါ (သို့) .ris / .bib / .json ဖိုင်ကို တိုက်ရိုက် Import လုပ်နိုင်ပါသည်။"
+      );
+    } finally {
+      setSyncingZotero(false);
+    }
+  };
+
+  const handleImportFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      const text = await file.text();
+      importRawReferences(text);
+    } catch {
+      setError("Could not read reference file.");
+    }
+    e.target.value = "";
+  };
+
+  const handleExportCslJson = () => {
+    if (citations.length === 0) return;
+    const blob = new Blob([exportCitationsAsCslJson(citations)], {
+      type: "application/json;charset=utf-8",
+    });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "nekofolio-references.csl.json";
+    a.click();
+    URL.revokeObjectURL(url);
+    setStatusMsg(`Exported ${citations.length} citation(s) as CSL-JSON ✓`);
+  };
+
   const handleCopy = async () => {
     if (!formattedBibliography) return;
     await navigator.clipboard.writeText(formattedBibliography);
@@ -281,6 +355,46 @@ export function CitationPanel({
             Clear Box
           </button>
         </div>
+
+        <input
+          ref={importFileRef}
+          type="file"
+          accept=".ris,.bib,.bibtex,.json,.txt"
+          hidden
+          onChange={handleImportFile}
+        />
+
+        <div className="fi-btn-grid">
+          <button
+            type="button"
+            className="secondary-btn"
+            onClick={() => void handleSyncZoteroLocal()}
+            disabled={syncingZotero}
+            title="Sync directly from running Zotero 7 Desktop app (localhost:23119)"
+          >
+            <RefreshCw size={12} className={syncingZotero ? "nf-spin" : ""} />{" "}
+            {syncingZotero ? "Syncing…" : "Zotero Local"}
+          </button>
+          <button
+            type="button"
+            className="secondary-btn"
+            onClick={() => importFileRef.current?.click()}
+            title="Import .ris, .bib, or .json (CSL-JSON) exported from Zotero, Mendeley, EndNote, or Scholar"
+          >
+            <Upload size={12} /> Import .RIS/.BIB
+          </button>
+        </div>
+
+        {citations.length > 0 && (
+          <button
+            type="button"
+            className="secondary-btn"
+            style={{ width: "100%" }}
+            onClick={handleExportCslJson}
+          >
+            <Download size={12} /> Export CSL-JSON Library ({citations.length})
+          </button>
+        )}
 
         <label className="field-label">
           Crossref DOI Lookup

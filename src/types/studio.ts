@@ -97,6 +97,14 @@ export interface DictPackInfo {
   count: number;
 }
 
+export interface DictSenseSynonymGroup {
+  synsetId: string;
+  pos: string;
+  gloss: string;
+  register?: "archaic" | "general";
+  synonyms: string[];
+}
+
 export interface DictEntryResult {
   packId: string;
   packTitle: string;
@@ -107,6 +115,9 @@ export interface DictEntryResult {
   definition: string;
   examples: string;
   synonyms: string[];
+  synsetId?: string;
+  senseRegister?: "archaic" | "general";
+  senseGroups?: DictSenseSynonymGroup[];
 }
 
 export interface SelectedObjectContext {

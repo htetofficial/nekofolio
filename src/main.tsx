@@ -10,6 +10,9 @@ import {
   subscribeOfflineProgress,
   type OfflineDownloadProgress,
 } from "./services/offlineWebPack";
+import { initWebVitalsMonitor } from "./services/webVitalsMonitor";
+
+initWebVitalsMonitor();
 
 const StudioEntry = lazy(() => import("./StudioEntry"));
 

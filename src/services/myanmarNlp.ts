@@ -6,6 +6,19 @@ import {
   getMyanmarSpellEngineStats,
   type MyanmarSpellMatch,
 } from "./myanmarSpellEngine";
+import {
+  canonicalizeMyanmarUnicode,
+  getMyanmarSegmenterEngineLabel,
+  hasNativeMyanmarSegmenter,
+  segmentBilingualSentences,
+  segmentBilingualWords,
+} from "./myanmarSegmenter";
+
+export {
+  getMyanmarSegmenterEngineLabel,
+  hasNativeMyanmarSegmenter,
+  segmentBilingualSentences as segmentMyanmarSentences,
+};
 
 const LEXICON_SET = new Set<string>(myanmarLexicon as string[]);
 const POS_MAP = myanmarPosMap as Record<string, string>;
@@ -54,7 +67,7 @@ export function segmentMyanmarSyllables(text: string): string[] {
 /**
  * Lexicon-based Myanmar word segmentation (Maximum Matching over 57,483 words).
  */
-export function segmentMyanmarWords(text: string): string[] {
+export function segmentMyanmarWordsLexicon(text: string): string[] {
   const syllables = segmentMyanmarSyllables(text);
   const words: string[] = [];
   let i = 0;
@@ -80,8 +93,21 @@ export function segmentMyanmarWords(text: string): string[] {
   return words;
 }
 
+/**
+ * Hybrid Myanmar Word Segmentation:
+ * Prefers Browser-native ICU Intl.Segmenter("my") for accurate Burmese word boundaries,
+ * seamlessly backed by 57,483-word Lexicon Maximum Matching on older runtimes!
+ */
+export function segmentMyanmarWords(text: string): string[] {
+  if (hasNativeMyanmarSegmenter()) {
+    const icuWords = segmentBilingualWords(text).filter((w) => MYANMAR_CHAR_RE.test(w));
+    if (icuWords.length > 0) return icuWords;
+  }
+  return segmentMyanmarWordsLexicon(text);
+}
+
 export function getMyanmarPosTag(word: string): string | undefined {
-  return POS_MAP[word.normalize("NFC")];
+  return POS_MAP[canonicalizeMyanmarUnicode(word)];
 }
 
 export function detectZawgyi(text: string): boolean {
@@ -92,9 +118,7 @@ export function detectZawgyi(text: string): boolean {
 }
 
 export function normalizeMyanmarUnicode(text: string): string {
-  return text
-    .normalize("NFC")
-    .replace(/[\u200B-\u200D\uFEFF]/g, "")
+  return canonicalizeMyanmarUnicode(text)
     .replace(/\s+([၊။])/g, "$1")
     .replace(/ {2,}/g, " ");
 }

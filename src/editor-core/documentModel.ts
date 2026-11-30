@@ -5,6 +5,7 @@
  * repeated full-book HTML→Markdown conversion on every keystroke.
  */
 import { htmlToMarkdown, markdownToHtml } from "../services/markdown";
+import { countBilingualWords } from "../services/myanmarSegmenter";
 import type { ManuscriptDoc } from "../types/studio";
 
 export interface PmJsonMark {
@@ -71,8 +72,8 @@ export function extractPlainTextFromPmJson(node: PmJsonNode | null | undefined):
 }
 
 /**
- * Fast word counter operating directly on ProseMirror JSON.
- * Handles both whitespace-delimited languages and Myanmar script syllables/words.
+ * Fast, linguistically accurate bilingual word counter operating directly on ProseMirror JSON.
+ * Uses Browser-native ICU Intl.Segmenter("my") for Myanmar/Thai/CJK scripts and zero-alloc scanning for Latin.
  */
 export function countWordsFromPmJson(node: PmJsonNode | null | undefined): number {
   if (!node) return 0;
@@ -80,20 +81,7 @@ export function countWordsFromPmJson(node: PmJsonNode | null | undefined): numbe
 
   const walk = (n: PmJsonNode) => {
     if (typeof n.text === "string" && n.text.length > 0) {
-      const trimmed = n.text.trim();
-      if (trimmed) {
-        const tokens = trimmed.split(/\s+/);
-        for (let i = 0; i < tokens.length; i++) {
-          const tok = tokens[i];
-          if (!tok) continue;
-          // Myanmar runs often omit spaces between words; approximate syllable groups if long run
-          if (/[\u1000-\u109F]/.test(tok) && tok.length > 12) {
-            total += Math.max(1, Math.round(tok.length / 4.5));
-          } else {
-            total += 1;
-          }
-        }
-      }
+      total += countBilingualWords(n.text);
       return;
     }
     if (Array.isArray(n.content)) {

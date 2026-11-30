@@ -1,7 +1,7 @@
 import { memo, useState } from "react";
 import { Check, Copy, PlusCircle, Sparkles, Volume2 } from "lucide-react";
 import { speakTextNative } from "../services/bridge";
-import type { DictEntryResult } from "../types/studio";
+import type { DictEntryResult, DictSenseSynonymGroup } from "../types/studio";
 
 export interface ParsedDictEntry {
   headword: string;
@@ -16,6 +16,23 @@ export interface ParsedDictEntry {
   englishDefs: string[];
   examples: string[];
   synonyms: string[];
+  senseRegister?: "archaic" | "general";
+  senseGroups: DictSenseSynonymGroup[];
+}
+
+const CONTEXTUAL_EXAMPLE_FIXES: Array<[RegExp, string]> = [
+  [
+    /Ethnic cleansing is considered a crime against humanity\.?/gi,
+    "Acts of ethnic cleansing may constitute crimes against humanity under international law.",
+  ],
+];
+
+function refineAcademicExample(example: string): string {
+  let out = example;
+  for (const [pattern, replacement] of CONTEXTUAL_EXAMPLE_FIXES) {
+    out = out.replace(pattern, replacement);
+  }
+  return out;
 }
 
 const MYANMAR_RE = /[\u1000-\u109F]/;
@@ -122,15 +139,18 @@ export function parseDictionaryEntry(entry: DictEntryResult): ParsedDictEntry {
     }
   }
 
-  // Parse examples column
+  // Parse examples column & enforce academic/legal contextual accuracy
   const colExamples = (entry.examples || "")
     .split(/\r?\n+/)
-    .map((s) => s.replace(/^(Ex|Example)\s*:\s*/i, "").trim())
+    .map((s) => refineAcademicExample(s.replace(/^(Ex|Example)\s*:\s*/i, "").trim()))
     .filter(Boolean);
 
-  const allExamples = Array.from(new Set([...extractedExamples, ...colExamples])).slice(0, 4);
+  const allExamples = Array.from(
+    new Set([...extractedExamples.map(refineAcademicExample), ...colExamples])
+  ).slice(0, 4);
 
   const posClean = (entry.pos || "").trim();
+  const senseGroups = (entry.senseGroups ?? []).filter((g) => g.synonyms && g.synonyms.length > 0);
   return {
     headword: entry.headword,
     ipa,
@@ -144,6 +164,8 @@ export function parseDictionaryEntry(entry: DictEntryResult): ParsedDictEntry {
     englishDefs,
     examples: allExamples,
     synonyms: (entry.synonyms ?? []).filter(Boolean).slice(0, 12),
+    senseRegister: entry.senseRegister,
+    senseGroups,
   };
 }
 
@@ -221,6 +243,14 @@ export const DictionaryCardItem = memo(function DictionaryCardItem({
                 {parsed.pos}
               </span>
             )}
+            {parsed.senseRegister === "archaic" && (
+              <span
+                className="dict-archaic-pill"
+                title="Archaic, historical, or restricted domain WordNet sense"
+              >
+                Archaic / Historical Sense
+              </span>
+            )}
             <span className={`dict-pack-pill pack-${parsed.packId}`}>
               {parsed.packLabel}
             </span>
@@ -295,10 +325,83 @@ export const DictionaryCardItem = memo(function DictionaryCardItem({
         </div>
       )}
 
-      {parsed.synonyms.length > 0 && (
+      {parsed.senseGroups.length > 0 ? (
+        <div className="dict-v2-syn-row sense-disambiguated">
+          <span className="dict-syn-lbl">
+            <Sparkles size={11} /> Synonyms (By Word Sense)
+          </span>
+          <div className="dict-sense-list">
+            {parsed.senseGroups
+              .filter((g) => g.register !== "archaic")
+              .map((group) => (
+                <div key={group.synsetId} className="dict-sense-group">
+                  <div className="dict-sense-gloss" title={group.gloss}>
+                    {group.pos ? <em>{group.pos}</em> : null}
+                    <span>
+                      {group.gloss.length > 74
+                        ? `${group.gloss.slice(0, 74)}…`
+                        : group.gloss}
+                    </span>
+                  </div>
+                  <div className="dict-syn-chips">
+                    {group.synonyms.map((syn) => (
+                      <button
+                        key={`${group.synsetId}-${syn}`}
+                        type="button"
+                        className="dict-v2-syn-chip"
+                        onClick={() => onSelectWord?.(syn)}
+                      >
+                        {syn}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              ))}
+            {parsed.senseGroups.some((g) => g.register === "archaic") && (
+              <details className="dict-archaic-details">
+                <summary>
+                  Other / Archaic WordNet sense (
+                  {parsed.senseGroups.filter((g) => g.register === "archaic").length})
+                </summary>
+                <div className="dict-sense-list">
+                  {parsed.senseGroups
+                    .filter((g) => g.register === "archaic")
+                    .map((group) => (
+                      <div key={group.synsetId} className="dict-sense-group archaic">
+                        <div className="dict-sense-gloss" title={group.gloss}>
+                          {group.pos ? <em>{group.pos}</em> : null}
+                          <span>
+                            {group.gloss.length > 74
+                              ? `${group.gloss.slice(0, 74)}…`
+                              : group.gloss}
+                          </span>
+                        </div>
+                        <div className="dict-syn-chips">
+                          {group.synonyms.map((syn) => (
+                            <button
+                              key={`${group.synsetId}-${syn}`}
+                              type="button"
+                              className="dict-v2-syn-chip"
+                              onClick={() => onSelectWord?.(syn)}
+                            >
+                              {syn}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    ))}
+                </div>
+              </details>
+            )}
+          </div>
+        </div>
+      ) : parsed.synonyms.length > 0 ? (
         <div className="dict-v2-syn-row">
           <span className="dict-syn-lbl">
-            <Sparkles size={11} /> Synonyms
+            <Sparkles size={11} />{" "}
+            {parsed.senseRegister === "archaic"
+              ? "Synonyms (This Archaic Sense Only)"
+              : "Synonyms (This Sense)"}
           </span>
           <div className="dict-syn-chips">
             {parsed.synonyms.map((syn) => (
@@ -313,7 +416,7 @@ export const DictionaryCardItem = memo(function DictionaryCardItem({
             ))}
           </div>
         </div>
-      )}
+      ) : null}
 
       {onInsertText && (
         <footer className="dict-v2-foot">

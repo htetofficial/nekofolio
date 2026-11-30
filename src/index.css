@@ -18634,3 +18634,90 @@ select,
   padding: 4px;
   display: inline-flex;
 }
+
+/* ============================================================================
+   WORDNET SYNSET-BASED SENSE DISAMBIGUATION STYLES
+   ============================================================================ */
+.dict-archaic-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 700;
+  background: rgba(217, 119, 6, 0.14);
+  color: #b45309;
+  border: 1px solid rgba(217, 119, 6, 0.28);
+}
+
+[data-theme="dark"] .dict-archaic-pill {
+  background: rgba(251, 191, 36, 0.16);
+  color: #fcd34d;
+  border-color: rgba(251, 191, 36, 0.3);
+}
+
+.dict-v2-syn-row.sense-disambiguated {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.dict-sense-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+}
+
+.dict-sense-group {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 7px 9px;
+  border-radius: 9px;
+  background: rgba(113, 98, 217, 0.05);
+  border: 1px solid rgba(113, 98, 217, 0.14);
+}
+
+.dict-sense-group.archaic {
+  background: rgba(217, 119, 6, 0.06);
+  border-color: rgba(217, 119, 6, 0.2);
+}
+
+.dict-sense-gloss {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  font-size: 11px;
+  line-height: 1.4;
+  color: var(--text-muted, #5c5773);
+}
+
+.dict-sense-gloss em {
+  font-style: normal;
+  font-weight: 700;
+  font-size: 10px;
+  text-transform: uppercase;
+  padding: 1px 5px;
+  border-radius: 5px;
+  background: rgba(113, 98, 217, 0.12);
+  color: var(--accent, #7162d9);
+  flex-shrink: 0;
+}
+
+.dict-archaic-details {
+  width: 100%;
+  font-size: 11.5px;
+}
+
+.dict-archaic-details summary {
+  cursor: pointer;
+  color: var(--text-muted, #5c5773);
+  font-weight: 600;
+  padding: 4px 2px;
+  user-select: none;
+}
+
+.dict-archaic-details[open] summary {
+  margin-bottom: 6px;
+}

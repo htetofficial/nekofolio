@@ -1,6 +1,7 @@
 /* 100% Offline Browser Export Engine — Real EPUB3, ODT, RTF, LaTeX, DocBook XML, HTML5, PDF, MD, TXT */
 import JSZip from "jszip";
 import { markdownToHtml } from "./markdown";
+import { validateEpubPackage } from "../publishing/epubValidator";
 import type { ExportFormat } from "./bridge";
 import type { ExportPdfOptions } from "./exportCompiler";
 
@@ -382,13 +383,16 @@ export async function exportInBrowserAllFormats(
 
   if (format === "epub") {
     const bytes = await buildWebEpubBytes(markdownContent, safeBase, options?.author);
+    const report = await validateEpubPackage(bytes);
     triggerBlobDownload(
       new Blob([bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer], {
         type: "application/epub+zip",
       }),
       `${safeBase}.epub`
     );
-    return `Downloaded valid EPUB 3 E-Book: ${safeBase}.epub`;
+    return report.valid
+      ? `Downloaded valid EPUB 3 E-Book: ${safeBase}.epub (EPUB3 Check: ${report.checksPassed}/${report.totalChecks} passed ✓)`
+      : `Downloaded EPUB 3: ${safeBase}.epub (Check ${report.checksPassed}/${report.totalChecks}: ${report.errors[0] || "review metadata"})`;
   }
 
   if (format === "odt") {

@@ -22,6 +22,8 @@ import {
 import { lookupDictionaryWorker, warmupDictionaryWorker } from "../dictionary/dictionaryClient";
 import { getLastProofingDurationMs } from "../proofing/proofingClient";
 import { getLastSaveStatus } from "../persistence/incrementalStore";
+import { getCoreWebVitalsSnapshot } from "../services/webVitalsMonitor";
+import { getMyanmarSegmenterEngineLabel } from "../services/myanmarSegmenter";
 import type { PageLayoutConfig } from "../types/studio";
 
 export interface PerfBenchmarkModalProps {
@@ -229,7 +231,24 @@ export function PerfBenchmarkModal({
         detail: `Virtualization: ${livePaginationTelemetry?.virtualizationActive ? "Active (>120 blocks)" : "Standby (auto-activates >120 blocks)"}`,
       });
 
-      // 6. Incremental Persistence & Worker Proofing status
+      // 6. Core Web Vitals (Real Browser INP, LCP, CLS, FCP, TTFB)
+      const vitals = getCoreWebVitalsSnapshot();
+      const inpPass = vitals.inpMs === null || vitals.inpMs <= 200;
+      const clsPass = vitals.cls === null || vitals.cls <= 0.1;
+      nextRows.push({
+        label: "Core Web Vitals (Live INP · LCP · CLS)",
+        target: "INP ≤ 200 ms · CLS ≤ 0.1",
+        measured:
+          vitals.inpMs !== null
+            ? `INP ${vitals.inpMs} ms`
+            : vitals.lcpMs !== null
+            ? `LCP ${vitals.lcpMs} ms`
+            : "Observing",
+        pass: inpPass && clsPass,
+        detail: `INP: ${vitals.inpMs !== null ? `${vitals.inpMs} ms (${vitals.interactionCount} events)` : "n/a"} · LCP: ${vitals.lcpMs !== null ? `${vitals.lcpMs} ms` : "n/a"} · FCP: ${vitals.fcpMs !== null ? `${vitals.fcpMs} ms` : "n/a"} · CLS: ${vitals.cls !== null ? vitals.cls : 0} · Segmenter: ${getMyanmarSegmenterEngineLabel()}`,
+      });
+
+      // 7. Incremental Persistence & Worker Proofing status
       const lastSave = getLastSaveStatus();
       nextRows.push({
         label: "Incremental IndexedDB Save (No localStorage block)",

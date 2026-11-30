@@ -2529,6 +2529,16 @@ pub struct DictPackInfo {
     pub count: usize,
 }
 
+#[derive(Serialize, Clone)]
+pub struct DictSenseSynonymGroup {
+    #[serde(rename = "synsetId")]
+    pub synset_id: String,
+    pub pos: String,
+    pub gloss: String,
+    pub register: String,
+    pub synonyms: Vec<String>,
+}
+
 #[derive(Serialize)]
 pub struct DictEntryResult {
     #[serde(rename = "packId")]
@@ -2543,6 +2553,12 @@ pub struct DictEntryResult {
     pub definition: String,
     pub examples: String,
     pub synonyms: Vec<String>,
+    #[serde(rename = "synsetId", skip_serializing_if = "Option::is_none")]
+    pub synset_id: Option<String>,
+    #[serde(rename = "senseRegister", skip_serializing_if = "Option::is_none")]
+    pub sense_register: Option<String>,
+    #[serde(rename = "senseGroups", skip_serializing_if = "Vec::is_empty")]
+    pub sense_groups: Vec<DictSenseSynonymGroup>,
 }
 
 fn resolve_dicts_dir() -> Option<PathBuf> {
@@ -2632,7 +2648,61 @@ fn read_pack_meta(con: &rusqlite::Connection) -> DictPackInfo {
     }
 }
 
-fn query_oewn_synonyms(word_lower: &str) -> Vec<String> {
+fn classify_sense_register(gloss: &str) -> &'static str {
+    let g = gloss.to_lowercase();
+    if g.contains("not acknowledging the god of")
+        || g.contains("archaic")
+        || g.contains("obsolete")
+        || g.contains("slang")
+        || g.contains("derogatory")
+        || g.contains("offensive")
+        || g.contains("vulgar")
+        || g.contains("pejorative")
+        || g.contains("disparaging")
+    {
+        "archaic"
+    } else {
+        "general"
+    }
+}
+
+fn normalize_pos_short(pos: &str) -> &'static str {
+    let p = pos.trim().to_lowercase();
+    if p.starts_with("adj") {
+        "adj"
+    } else if p.starts_with("adv") {
+        "adv"
+    } else if p.starts_with("noun") || p == "n" || p == "n." {
+        "noun"
+    } else if p.starts_with("verb") || p == "v" || p == "v." {
+        "verb"
+    } else {
+        ""
+    }
+}
+
+fn query_oewn_synonyms_for_synset(con: &rusqlite::Connection, synset_id: &str, word_lower: &str) -> Vec<String> {
+    if synset_id.is_empty() {
+        return Vec::new();
+    }
+    let mut out = Vec::new();
+    if let Ok(mut stmt) = con.prepare(
+        "SELECT DISTINCT headword
+         FROM entries
+         WHERE synset_id = ?1
+           AND head_lower != ?2
+         LIMIT 10",
+    ) {
+        if let Ok(rows) = stmt.query_map(rusqlite::params![synset_id, word_lower], |r| r.get::<_, String>(0)) {
+            for w in rows.flatten() {
+                out.push(w);
+            }
+        }
+    }
+    out
+}
+
+fn query_oewn_sense_groups(word_lower: &str, target_pos: Option<&str>) -> Vec<DictSenseSynonymGroup> {
     let Some(dir) = resolve_dicts_dir() else {
         return Vec::new();
     };
@@ -2643,19 +2713,71 @@ fn query_oewn_synonyms(word_lower: &str) -> Vec<String> {
     let Ok(con) = open_dict_ro(&oewn_path) else {
         return Vec::new();
     };
-    let mut out = Vec::new();
+    let mut synsets: Vec<(String, String, String)> = Vec::new();
     if let Ok(mut stmt) = con.prepare(
-        "SELECT DISTINCT e2.headword
-         FROM entries e1
-         JOIN entries e2 ON e1.synset_id = e2.synset_id
-         WHERE e1.head_lower = ?1
-           AND e1.synset_id != ''
-           AND e2.head_lower != ?1
-         LIMIT 20",
+        "SELECT DISTINCT synset_id, pos, definition
+         FROM entries
+         WHERE head_lower = ?1
+           AND synset_id != ''
+         LIMIT 16",
     ) {
-        if let Ok(rows) = stmt.query_map([word_lower], |r| r.get::<_, String>(0)) {
-            for w in rows.flatten() {
-                out.push(w);
+        if let Ok(rows) = stmt.query_map([word_lower], |r| {
+            Ok((
+                r.get::<_, String>(0)?,
+                r.get::<_, String>(1)?,
+                r.get::<_, String>(2)?,
+            ))
+        }) {
+            for row in rows.flatten() {
+                synsets.push(row);
+            }
+        }
+    }
+
+    let mut groups: Vec<DictSenseSynonymGroup> = Vec::new();
+    for (sid, pos, def) in synsets {
+        let syns = query_oewn_synonyms_for_synset(&con, &sid, word_lower);
+        if syns.is_empty() {
+            continue;
+        }
+        let gloss = def.lines().next().unwrap_or("").trim().to_string();
+        let register = classify_sense_register(&gloss).to_string();
+        groups.push(DictSenseSynonymGroup {
+            synset_id: sid,
+            pos,
+            gloss,
+            register,
+            synonyms: syns,
+        });
+    }
+    let norm_target = target_pos.map(normalize_pos_short).unwrap_or("");
+    groups.sort_by(|a, b| {
+        let ra = if a.register == "archaic" { 1 } else { 0 };
+        let rb = if b.register == "archaic" { 1 } else { 0 };
+        ra.cmp(&rb).then_with(|| {
+            if !norm_target.is_empty() {
+                let pa = if normalize_pos_short(&a.pos) == norm_target { 0 } else { 1 };
+                let pb = if normalize_pos_short(&b.pos) == norm_target { 0 } else { 1 };
+                pa.cmp(&pb)
+            } else {
+                std::cmp::Ordering::Equal
+            }
+        })
+    });
+    groups
+}
+
+fn query_oewn_synonyms(word_lower: &str) -> Vec<String> {
+    // Only return modern non-archaic synset synonyms (prevents "ethnic" -> "heathen"/"pagan")
+    let groups = query_oewn_sense_groups(word_lower, None);
+    let mut out = Vec::new();
+    for g in groups.into_iter().filter(|g| g.register != "archaic") {
+        for s in g.synonyms {
+            if !out.contains(&s) {
+                out.push(s);
+            }
+            if out.len() >= 16 {
+                return out;
             }
         }
     }
@@ -2707,13 +2829,13 @@ async fn lookup_wordnet_synonyms_batch(
             return Ok(map);
         };
         let Ok(mut stmt) = con.prepare(
-            "SELECT DISTINCT e2.headword
+            "SELECT DISTINCT e2.headword, e1.definition
              FROM entries e1
              JOIN entries e2 ON e1.synset_id = e2.synset_id
              WHERE e1.head_lower = ?1
                AND e1.synset_id != ''
                AND e2.head_lower != ?1
-             LIMIT 12",
+             LIMIT 20",
         ) else {
             return Ok(map);
         };
@@ -2723,9 +2845,19 @@ async fn lookup_wordnet_synonyms_batch(
                 continue;
             }
             let mut syns = Vec::new();
-            if let Ok(rows) = stmt.query_map([&w], |r| r.get::<_, String>(0)) {
-                for s in rows.flatten() {
-                    syns.push(s);
+            if let Ok(rows) = stmt.query_map([&w], |r| {
+                Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?))
+            }) {
+                for (s, def) in rows.flatten() {
+                    if classify_sense_register(&def) == "archaic" {
+                        continue;
+                    }
+                    if !syns.contains(&s) {
+                        syns.push(s);
+                    }
+                    if syns.len() >= 10 {
+                        break;
+                    }
                 }
             }
             if !syns.is_empty() {
@@ -2849,7 +2981,6 @@ async fn lookup_dictionary(
             6
         };
 
-        let synonyms_cache = query_oewn_synonyms(&q_lower);
         let safe_fts = q
             .split_whitespace()
             .filter(|tok| !tok.is_empty())
@@ -2872,9 +3003,9 @@ async fn lookup_dictionary(
             let mut seen_keys: Vec<(String, String)> = Vec::new();
             let mut pack_hits: Vec<DictEntryResult> = Vec::new();
 
-            // 1. Exact headword match
+            // 1. Exact headword match (with per-synset sense disambiguation!)
             if let Ok(mut stmt) = con.prepare(
-                "SELECT headword, reading, pos, definition, examples FROM entries WHERE head_lower = ?1 LIMIT ?2",
+                "SELECT headword, reading, pos, definition, examples, synset_id FROM entries WHERE head_lower = ?1 LIMIT ?2",
             ) {
                 if let Ok(rows) = stmt.query_map(rusqlite::params![&q_lower, per_pack_cap as i64], |r| {
                     Ok((
@@ -2883,12 +3014,34 @@ async fn lookup_dictionary(
                         r.get::<_, String>(2)?,
                         r.get::<_, String>(3)?,
                         r.get::<_, String>(4)?,
+                        r.get::<_, String>(5).unwrap_or_default(),
                     ))
                 }) {
                     for row in rows.flatten() {
                         let key = (row.0.clone(), row.3.clone());
                         if !seen_keys.contains(&key) {
                             seen_keys.push(key);
+                            let (entry_syns, entry_synset, entry_register, entry_groups) =
+                                if meta.id == "oewn" {
+                                    let syns = query_oewn_synonyms_for_synset(&con, &row.5, &q_lower);
+                                    let reg = classify_sense_register(&row.3).to_string();
+                                    (
+                                        syns,
+                                        if row.5.is_empty() { None } else { Some(row.5.clone()) },
+                                        Some(reg),
+                                        Vec::new(),
+                                    )
+                                } else if meta.id == "ornagai" {
+                                    let groups = query_oewn_sense_groups(&q_lower, Some(&row.2));
+                                    let primary_syns = groups
+                                        .iter()
+                                        .find(|g| g.register != "archaic")
+                                        .map(|g| g.synonyms.clone())
+                                        .unwrap_or_default();
+                                    (primary_syns, None, None, groups)
+                                } else {
+                                    (Vec::new(), None, None, Vec::new())
+                                };
                             pack_hits.push(DictEntryResult {
                                 pack_id: meta.id.clone(),
                                 pack_title: meta.title.clone(),
@@ -2898,11 +3051,10 @@ async fn lookup_dictionary(
                                 pos: row.2,
                                 definition: row.3,
                                 examples: row.4,
-                                synonyms: if meta.id == "oewn" || meta.id == "ornagai" {
-                                    synonyms_cache.clone()
-                                } else {
-                                    Vec::new()
-                                },
+                                synonyms: entry_syns,
+                                synset_id: entry_synset,
+                                sense_register: entry_register,
+                                sense_groups: entry_groups,
                             });
                         }
                     }
@@ -2913,7 +3065,7 @@ async fn lookup_dictionary(
             if pack_hits.len() < per_pack_cap {
                 let prefix_pat = format!("{}%", q_lower);
                 if let Ok(mut stmt) = con.prepare(
-                    "SELECT headword, reading, pos, definition, examples FROM entries WHERE head_lower LIKE ?1 AND head_lower != ?2 LIMIT ?3",
+                    "SELECT headword, reading, pos, definition, examples, synset_id FROM entries WHERE head_lower LIKE ?1 AND head_lower != ?2 LIMIT ?3",
                 ) {
                     if let Ok(rows) = stmt.query_map(
                         rusqlite::params![&prefix_pat, &q_lower, (per_pack_cap - pack_hits.len()) as i64],
@@ -2924,6 +3076,7 @@ async fn lookup_dictionary(
                                 r.get::<_, String>(2)?,
                                 r.get::<_, String>(3)?,
                                 r.get::<_, String>(4)?,
+                                r.get::<_, String>(5).unwrap_or_default(),
                             ))
                         },
                     ) {
@@ -2931,6 +3084,16 @@ async fn lookup_dictionary(
                             let key = (row.0.clone(), row.3.clone());
                             if !seen_keys.contains(&key) {
                                 seen_keys.push(key);
+                                let syns = if meta.id == "oewn" && !row.5.is_empty() {
+                                    query_oewn_synonyms_for_synset(&con, &row.5, &row.0.to_lowercase())
+                                } else {
+                                    Vec::new()
+                                };
+                                let reg = if meta.id == "oewn" {
+                                    Some(classify_sense_register(&row.3).to_string())
+                                } else {
+                                    None
+                                };
                                 pack_hits.push(DictEntryResult {
                                     pack_id: meta.id.clone(),
                                     pack_title: meta.title.clone(),
@@ -2940,7 +3103,10 @@ async fn lookup_dictionary(
                                     pos: row.2,
                                     definition: row.3,
                                     examples: row.4,
-                                    synonyms: Vec::new(),
+                                    synonyms: syns,
+                                    synset_id: if row.5.is_empty() { None } else { Some(row.5) },
+                                    sense_register: reg,
+                                    sense_groups: Vec::new(),
                                 });
                             }
                         }
@@ -2983,6 +3149,9 @@ async fn lookup_dictionary(
                                     definition: row.3,
                                     examples: row.4,
                                     synonyms: Vec::new(),
+                                    synset_id: None,
+                                    sense_register: None,
+                                    sense_groups: Vec::new(),
                                 });
                             }
                         }
@@ -3016,6 +3185,9 @@ async fn lookup_dictionary(
                                 definition: row.3,
                                 examples: row.4,
                                 synonyms: Vec::new(),
+                                synset_id: None,
+                                sense_register: None,
+                                sense_groups: Vec::new(),
                             });
                         }
                     }

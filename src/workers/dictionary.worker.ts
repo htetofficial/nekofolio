@@ -3,7 +3,11 @@
  * and Open English WordNet synset synonym lookup across all 5 packs (957,710 entries)
  * without ever blocking the Editor UI thread.
  */
-import type { DictEntryResult, DictPackInfo } from "../types/studio";
+import type {
+  DictEntryResult,
+  DictPackInfo,
+  DictSenseSynonymGroup,
+} from "../types/studio";
 
 export type WorkerDictPackId = "ornagai" | "oewn" | "volubilis" | "cedict" | "edict2";
 
@@ -84,8 +88,67 @@ const PACK_META: PackMeta[] = [
 let appBase = "/";
 const loadedPacks = new Map<WorkerDictPackId, IndexedPack>();
 const loadingPacks = new Map<WorkerDictPackId, Promise<IndexedPack>>();
+interface SynsetMeta {
+  synsetId: string;
+  pos: string;
+  gloss: string;
+  register: "archaic" | "general";
+  words: string[];
+}
+
 let wordToSynsets: Map<string, string[]> | null = null;
-let synsetToWords: Map<string, string[]> | null = null;
+let synsetMetaMap: Map<string, SynsetMeta> | null = null;
+
+function classifySenseRegister(gloss: string): "archaic" | "general" {
+  const g = (gloss || "").toLowerCase();
+  if (
+    g.includes("not acknowledging the god of") ||
+    /\b(archaic|obsolete|dated|slang|derogatory|offensive|vulgar|pejorative|disparaging)\b/.test(g)
+  ) {
+    return "archaic";
+  }
+  return "general";
+}
+
+function normalizePosShort(pos: string): string {
+  const p = (pos || "").toLowerCase().trim();
+  if (p.startsWith("adj")) return "adj";
+  if (p.startsWith("adv")) return "adv";
+  if (p.startsWith("noun") || p === "n" || p === "n.") return "noun";
+  if (p.startsWith("verb") || p === "v" || p === "v.") return "verb";
+  return p;
+}
+
+function buildWordnetSynonyms(rows: DictRow[]): void {
+  const w2s = new Map<string, string[]>();
+  const sMeta = new Map<string, SynsetMeta>();
+  for (let i = 0; i < rows.length; i++) {
+    const r = rows[i];
+    if (!r.synsetId) continue;
+    let synList = w2s.get(r.headLower);
+    if (!synList) {
+      synList = [];
+      w2s.set(r.headLower, synList);
+    }
+    if (!synList.includes(r.synsetId)) synList.push(r.synsetId);
+
+    let meta = sMeta.get(r.synsetId);
+    if (!meta) {
+      const gloss = (r.definition || "").split("\n")[0].trim();
+      meta = {
+        synsetId: r.synsetId,
+        pos: r.pos || "",
+        gloss,
+        register: classifySenseRegister(gloss),
+        words: [],
+      };
+      sMeta.set(r.synsetId, meta);
+    }
+    if (!meta.words.includes(r.headword)) meta.words.push(r.headword);
+  }
+  wordToSynsets = w2s;
+  synsetMetaMap = sMeta;
+}
 
 function withAppBase(relPath: string): string {
   const base = appBase.endsWith("/") ? appBase : `${appBase}/`;
@@ -99,30 +162,6 @@ async function decompressGzip(buf: ArrayBuffer): Promise<string> {
     return await new Response(stream).text();
   }
   return new TextDecoder("utf-8").decode(buf);
-}
-
-function buildWordnetSynonyms(rows: DictRow[]): void {
-  const w2s = new Map<string, string[]>();
-  const s2w = new Map<string, string[]>();
-  for (let i = 0; i < rows.length; i++) {
-    const r = rows[i];
-    if (!r.synsetId) continue;
-    let synList = w2s.get(r.headLower);
-    if (!synList) {
-      synList = [];
-      w2s.set(r.headLower, synList);
-    }
-    if (!synList.includes(r.synsetId)) synList.push(r.synsetId);
-
-    let wordList = s2w.get(r.synsetId);
-    if (!wordList) {
-      wordList = [];
-      s2w.set(r.synsetId, wordList);
-    }
-    if (!wordList.includes(r.headword)) wordList.push(r.headword);
-  }
-  wordToSynsets = w2s;
-  synsetToWords = s2w;
 }
 
 async function ensurePackLoaded(id: WorkerDictPackId): Promise<IndexedPack> {
@@ -218,9 +257,47 @@ async function ensurePackLoaded(id: WorkerDictPackId): Promise<IndexedPack> {
 }
 
 function getSynonymsForSynset(synsetId: string, excludeLower: string): string[] {
-  if (!synsetId || !synsetToWords) return [];
-  const words = synsetToWords.get(synsetId) ?? [];
-  return words.filter((w) => w.toLowerCase() !== excludeLower).slice(0, 8);
+  if (!synsetId || !synsetMetaMap) return [];
+  const meta = synsetMetaMap.get(synsetId);
+  if (!meta) return [];
+  return meta.words.filter((w) => w.toLowerCase() !== excludeLower).slice(0, 8);
+}
+
+function getSenseGroupsForWord(
+  wordLower: string,
+  targetPos?: string
+): DictSenseSynonymGroup[] {
+  if (!wordToSynsets || !synsetMetaMap) return [];
+  const sids = wordToSynsets.get(wordLower);
+  if (!sids || sids.length === 0) return [];
+  const normTarget = normalizePosShort(targetPos || "");
+  const groups: DictSenseSynonymGroup[] = [];
+  for (const sid of sids) {
+    const meta = synsetMetaMap.get(sid);
+    if (!meta) continue;
+    const syns = meta.words.filter((w) => w.toLowerCase() !== wordLower).slice(0, 8);
+    if (syns.length === 0) continue;
+    groups.push({
+      synsetId: sid,
+      pos: meta.pos,
+      gloss: meta.gloss,
+      register: meta.register,
+      synonyms: syns,
+    });
+  }
+  // Rank: general before archaic, matching POS before other POS
+  groups.sort((a, b) => {
+    const regA = a.register === "archaic" ? 1 : 0;
+    const regB = b.register === "archaic" ? 1 : 0;
+    if (regA !== regB) return regA - regB;
+    if (normTarget) {
+      const posA = normalizePosShort(a.pos) === normTarget ? 0 : 1;
+      const posB = normalizePosShort(b.pos) === normTarget ? 0 : 1;
+      if (posA !== posB) return posA - posB;
+    }
+    return 0;
+  });
+  return groups;
 }
 
 function chooseTargetPacks(query: string, pack: string): WorkerDictPackId[] {
@@ -301,18 +378,59 @@ async function handleLookup(
       }
     }
 
+    if (packId === "ornagai" && !synsetMetaMap) {
+      // Load OEWN lazily if already in memory or when ornagai exact hit benefits from sense-disambiguated synonyms
+      if (targetIds.includes("oewn")) {
+        await ensurePackLoaded("oewn");
+      }
+    }
+
     for (const r of picked) {
-      results.push({
-        packId: meta.id,
-        packTitle: meta.shortTitle,
-        langPair: meta.langPair,
-        headword: r.headword,
-        reading: r.reading,
-        pos: r.pos,
-        definition: r.definition,
-        examples: r.examples,
-        synonyms: packId === "oewn" ? getSynonymsForSynset(r.synsetId, r.headLower) : [],
-      });
+      if (packId === "oewn") {
+        const synMeta = r.synsetId && synsetMetaMap ? synsetMetaMap.get(r.synsetId) : undefined;
+        const senseSyns = getSynonymsForSynset(r.synsetId, r.headLower);
+        const register = synMeta?.register ?? classifySenseRegister(r.definition);
+        results.push({
+          packId: meta.id,
+          packTitle: meta.shortTitle,
+          langPair: meta.langPair,
+          headword: r.headword,
+          reading: r.reading,
+          pos: r.pos,
+          definition: r.definition,
+          examples: r.examples,
+          synonyms: senseSyns,
+          synsetId: r.synsetId || undefined,
+          senseRegister: register,
+        });
+      } else if (packId === "ornagai" && r.headLower === clean) {
+        const senseGroups = getSenseGroupsForWord(r.headLower, r.pos);
+        const primaryGeneral = senseGroups.find((g) => g.register !== "archaic");
+        results.push({
+          packId: meta.id,
+          packTitle: meta.shortTitle,
+          langPair: meta.langPair,
+          headword: r.headword,
+          reading: r.reading,
+          pos: r.pos,
+          definition: r.definition,
+          examples: r.examples,
+          synonyms: primaryGeneral ? primaryGeneral.synonyms : [],
+          senseGroups: senseGroups.length > 0 ? senseGroups : undefined,
+        });
+      } else {
+        results.push({
+          packId: meta.id,
+          packTitle: meta.shortTitle,
+          langPair: meta.langPair,
+          headword: r.headword,
+          reading: r.reading,
+          pos: r.pos,
+          definition: r.definition,
+          examples: r.examples,
+          synonyms: [],
+        });
+      }
     }
   }
 
@@ -326,13 +444,12 @@ async function handleSynonyms(word: string): Promise<string[]> {
   const clean = word.trim().toLowerCase();
   if (!clean) return [];
   await ensurePackLoaded("oewn");
-  if (!wordToSynsets || !synsetToWords) return [];
-  const syns = wordToSynsets.get(clean);
-  if (!syns || syns.length === 0) return [];
+  // Strictly prefer non-archaic / modern WordNet senses so e.g. "ethnic" never yields "heathen"/"pagan"
+  const groups = getSenseGroupsForWord(clean).filter((g) => g.register !== "archaic");
   const out = new Set<string>();
-  for (const sid of syns) {
-    for (const w of synsetToWords.get(sid) ?? []) {
-      if (w.toLowerCase() !== clean) out.add(w);
+  for (const g of groups) {
+    for (const w of g.synonyms) {
+      out.add(w);
       if (out.size >= 16) break;
     }
     if (out.size >= 16) break;
@@ -343,19 +460,17 @@ async function handleSynonyms(word: string): Promise<string[]> {
 async function handleSynonymsBatch(words: string[]): Promise<Record<string, string[]>> {
   if (!words.length) return {};
   await ensurePackLoaded("oewn");
-  if (!wordToSynsets || !synsetToWords) return {};
+  if (!wordToSynsets || !synsetMetaMap) return {};
   const result: Record<string, string[]> = {};
   for (const raw of words) {
     const clean = raw.trim().toLowerCase();
     if (!clean || result[clean]) continue;
-    const syns = wordToSynsets.get(clean);
-    if (!syns) continue;
+    // Exclude archaic/religious-only/derogatory senses from automatic paraphrasing substitutions
+    const groups = getSenseGroupsForWord(clean).filter((g) => g.register !== "archaic");
     const set = new Set<string>();
-    for (const sid of syns) {
-      for (const w of synsetToWords.get(sid) ?? []) {
-        if (w.toLowerCase() !== clean && !w.includes("_")) {
-          set.add(w);
-        }
+    for (const g of groups) {
+      for (const w of g.synonyms) {
+        if (!w.includes("_")) set.add(w);
         if (set.size >= 10) break;
       }
       if (set.size >= 10) break;

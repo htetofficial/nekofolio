@@ -2,7 +2,11 @@
  * Delegates to dedicated off-main-thread dictionary.worker.ts (with O(1) exact + prefix index),
  * falling back cleanly to main-thread execution only when Web Workers are unavailable.
  */
-import type { DictEntryResult, DictPackInfo } from "../types/studio";
+import type {
+  DictEntryResult,
+  DictPackInfo,
+  DictSenseSynonymGroup,
+} from "../types/studio";
 import { withBase } from "./offlineWebPack";
 import {
   getDictionaryStatusWorker,
@@ -84,9 +88,37 @@ const PACK_META: PackMeta[] = [
 const loadedPacks = new Map<WebDictPackId, WebDictRow[]>();
 const loadingPacks = new Map<WebDictPackId, Promise<WebDictRow[]>>();
 
-// Lazy WordNet synonym maps built once when oewn loads
+interface WebSynsetMeta {
+  synsetId: string;
+  pos: string;
+  gloss: string;
+  register: "archaic" | "general";
+  words: string[];
+}
+
+// Lazy WordNet synonym maps built once when oewn loads (grouped strictly by synset!)
 let wordToSynsets: Map<string, string[]> | null = null;
-let synsetToWords: Map<string, string[]> | null = null;
+let synsetMetaMap: Map<string, WebSynsetMeta> | null = null;
+
+function classifySenseRegister(gloss: string): "archaic" | "general" {
+  const g = (gloss || "").toLowerCase();
+  if (
+    g.includes("not acknowledging the god of") ||
+    /\b(archaic|obsolete|dated|slang|derogatory|offensive|vulgar|pejorative|disparaging)\b/.test(g)
+  ) {
+    return "archaic";
+  }
+  return "general";
+}
+
+function normalizePosShort(pos: string): string {
+  const p = (pos || "").toLowerCase().trim();
+  if (p.startsWith("adj")) return "adj";
+  if (p.startsWith("adv")) return "adv";
+  if (p.startsWith("noun") || p === "n" || p === "n.") return "noun";
+  if (p.startsWith("verb") || p === "v" || p === "v.") return "verb";
+  return p;
+}
 
 async function decompressGzipBuffer(buf: ArrayBuffer): Promise<string> {
   if (typeof DecompressionStream !== "undefined") {
@@ -99,7 +131,7 @@ async function decompressGzipBuffer(buf: ArrayBuffer): Promise<string> {
 
 function buildWordnetSynonymIndex(rows: WebDictRow[]): void {
   const w2s = new Map<string, string[]>();
-  const s2w = new Map<string, string[]>();
+  const sMeta = new Map<string, WebSynsetMeta>();
   for (let i = 0; i < rows.length; i++) {
     const r = rows[i];
     if (!r.synsetId) continue;
@@ -110,15 +142,22 @@ function buildWordnetSynonymIndex(rows: WebDictRow[]): void {
     }
     if (!synList.includes(r.synsetId)) synList.push(r.synsetId);
 
-    let wordList = s2w.get(r.synsetId);
-    if (!wordList) {
-      wordList = [];
-      s2w.set(r.synsetId, wordList);
+    let meta = sMeta.get(r.synsetId);
+    if (!meta) {
+      const gloss = (r.definition || "").split("\n")[0].trim();
+      meta = {
+        synsetId: r.synsetId,
+        pos: r.pos || "",
+        gloss,
+        register: classifySenseRegister(gloss),
+        words: [],
+      };
+      sMeta.set(r.synsetId, meta);
     }
-    if (!wordList.includes(r.headword)) wordList.push(r.headword);
+    if (!meta.words.includes(r.headword)) meta.words.push(r.headword);
   }
   wordToSynsets = w2s;
-  synsetToWords = s2w;
+  synsetMetaMap = sMeta;
 }
 
 async function ensurePackLoaded(id: WebDictPackId): Promise<WebDictRow[]> {
@@ -197,9 +236,46 @@ export async function getWebDictionaryStatus(): Promise<DictPackInfo[]> {
 }
 
 function getSynonymsForSynset(synsetId: string, excludeLower: string): string[] {
-  if (!synsetId || !synsetToWords) return [];
-  const words = synsetToWords.get(synsetId) ?? [];
-  return words.filter((w) => w.toLowerCase() !== excludeLower).slice(0, 8);
+  if (!synsetId || !synsetMetaMap) return [];
+  const meta = synsetMetaMap.get(synsetId);
+  if (!meta) return [];
+  return meta.words.filter((w) => w.toLowerCase() !== excludeLower).slice(0, 8);
+}
+
+function getSenseGroupsForWord(
+  wordLower: string,
+  targetPos?: string
+): DictSenseSynonymGroup[] {
+  if (!wordToSynsets || !synsetMetaMap) return [];
+  const sids = wordToSynsets.get(wordLower);
+  if (!sids || sids.length === 0) return [];
+  const normTarget = normalizePosShort(targetPos || "");
+  const groups: DictSenseSynonymGroup[] = [];
+  for (const sid of sids) {
+    const meta = synsetMetaMap.get(sid);
+    if (!meta) continue;
+    const syns = meta.words.filter((w) => w.toLowerCase() !== wordLower).slice(0, 8);
+    if (syns.length === 0) continue;
+    groups.push({
+      synsetId: sid,
+      pos: meta.pos,
+      gloss: meta.gloss,
+      register: meta.register,
+      synonyms: syns,
+    });
+  }
+  groups.sort((a, b) => {
+    const regA = a.register === "archaic" ? 1 : 0;
+    const regB = b.register === "archaic" ? 1 : 0;
+    if (regA !== regB) return regA - regB;
+    if (normTarget) {
+      const posA = normalizePosShort(a.pos) === normTarget ? 0 : 1;
+      const posB = normalizePosShort(b.pos) === normTarget ? 0 : 1;
+      if (posA !== posB) return posA - posB;
+    }
+    return 0;
+  });
+  return groups;
 }
 
 function chooseTargetPacks(query: string, pack: string): WebDictPackId[] {
@@ -258,19 +334,55 @@ export async function lookupWebDictionary(
       }
     }
 
+    if (packId === "ornagai" && !synsetMetaMap && targetIds.includes("oewn")) {
+      await ensurePackLoaded("oewn");
+    }
+
     const merged = [...exact, ...prefix, ...contains].slice(0, perPackLimit);
     for (const r of merged) {
-      results.push({
-        packId: meta.id,
-        packTitle: meta.shortTitle,
-        langPair: meta.langPair,
-        headword: r.headword,
-        reading: r.reading,
-        pos: r.pos,
-        definition: r.definition,
-        examples: r.examples,
-        synonyms: packId === "oewn" ? getSynonymsForSynset(r.synsetId, r.headLower) : [],
-      });
+      if (packId === "oewn") {
+        const synMeta = r.synsetId && synsetMetaMap ? synsetMetaMap.get(r.synsetId) : undefined;
+        results.push({
+          packId: meta.id,
+          packTitle: meta.shortTitle,
+          langPair: meta.langPair,
+          headword: r.headword,
+          reading: r.reading,
+          pos: r.pos,
+          definition: r.definition,
+          examples: r.examples,
+          synonyms: getSynonymsForSynset(r.synsetId, r.headLower),
+          synsetId: r.synsetId || undefined,
+          senseRegister: synMeta?.register ?? classifySenseRegister(r.definition),
+        });
+      } else if (packId === "ornagai" && r.headLower === clean) {
+        const senseGroups = getSenseGroupsForWord(r.headLower, r.pos);
+        const primaryGeneral = senseGroups.find((g) => g.register !== "archaic");
+        results.push({
+          packId: meta.id,
+          packTitle: meta.shortTitle,
+          langPair: meta.langPair,
+          headword: r.headword,
+          reading: r.reading,
+          pos: r.pos,
+          definition: r.definition,
+          examples: r.examples,
+          synonyms: primaryGeneral ? primaryGeneral.synonyms : [],
+          senseGroups: senseGroups.length > 0 ? senseGroups : undefined,
+        });
+      } else {
+        results.push({
+          packId: meta.id,
+          packTitle: meta.shortTitle,
+          langPair: meta.langPair,
+          headword: r.headword,
+          reading: r.reading,
+          pos: r.pos,
+          definition: r.definition,
+          examples: r.examples,
+          synonyms: [],
+        });
+      }
     }
   }
 
@@ -283,13 +395,11 @@ export async function lookupWebSynonyms(word: string): Promise<string[]> {
   const fromWorker = await lookupSynonymsWorker(clean);
   if (fromWorker !== null) return fromWorker;
   await ensurePackLoaded("oewn");
-  if (!wordToSynsets || !synsetToWords) return [];
-  const syns = wordToSynsets.get(clean);
-  if (!syns || syns.length === 0) return [];
+  const groups = getSenseGroupsForWord(clean).filter((g) => g.register !== "archaic");
   const out = new Set<string>();
-  for (const sid of syns) {
-    for (const w of synsetToWords.get(sid) ?? []) {
-      if (w.toLowerCase() !== clean) out.add(w);
+  for (const g of groups) {
+    for (const w of g.synonyms) {
+      out.add(w);
       if (out.size >= 16) break;
     }
     if (out.size >= 16) break;
@@ -304,19 +414,16 @@ export async function lookupWebWordnetSynonymsBatch(
   const fromWorker = await lookupSynonymsBatchWorker(words);
   if (fromWorker !== null) return fromWorker;
   await ensurePackLoaded("oewn");
-  if (!wordToSynsets || !synsetToWords) return {};
+  if (!wordToSynsets || !synsetMetaMap) return {};
   const result: Record<string, string[]> = {};
   for (const raw of words) {
     const clean = raw.trim().toLowerCase();
     if (!clean || result[clean]) continue;
-    const syns = wordToSynsets.get(clean);
-    if (!syns) continue;
+    const groups = getSenseGroupsForWord(clean).filter((g) => g.register !== "archaic");
     const set = new Set<string>();
-    for (const sid of syns) {
-      for (const w of synsetToWords.get(sid) ?? []) {
-        if (w.toLowerCase() !== clean && !w.includes("_")) {
-          set.add(w);
-        }
+    for (const g of groups) {
+      for (const w of g.synonyms) {
+        if (!w.includes("_")) set.add(w);
         if (set.size >= 10) break;
       }
       if (set.size >= 10) break;
