@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import {
   FilePlus2,
   FileText,
@@ -235,7 +236,7 @@ export function MenuBar({
     const vh = window.innerHeight;
     const menuWidth = isTabletMode ? Math.min(340, vw - 24) : Math.min(286, vw - 20);
     const clampedLeft = Math.max(10, Math.min(rect.left, vw - menuWidth - 10));
-    const top = Math.min(rect.bottom + 6, vh - 160);
+    const top = Math.max(44, Math.min(rect.bottom + 6, vh - 160));
     const maxHeight = Math.max(200, vh - top - 16);
     setDropdownStyle({
       position: "fixed",
@@ -246,6 +247,7 @@ export function MenuBar({
       maxWidth: `calc(100vw - 20px)`,
       maxHeight: `${maxHeight}px`,
       overflowY: "auto",
+      zIndex: 1510,
     });
   }, [openMenu, isPhoneMode, isTabletMode, viewportWidth]);
 
@@ -749,20 +751,23 @@ export function MenuBar({
           <span>{openMenu ? menuLabels[openMenu] : uiLanguage === "my" ? "မီနူး" : "Menu"}</span>
         </button>
 
-        {openMenu && (
-          <div
-            className="menubar-sheet-backdrop"
-            onClick={() => setOpenMenu(null)}
-            role="presentation"
-          >
+        {openMenu &&
+          typeof document !== "undefined" &&
+          createPortal(
             <div
-              ref={dropdownRef}
-              className="menubar-sheet"
-              role="menu"
-              aria-label="Document Commands"
-              onClick={(e) => e.stopPropagation()}
-              onKeyDown={handleDropdownKeyDown}
+              className="menubar-sheet-backdrop"
+              onClick={() => setOpenMenu(null)}
+              role="presentation"
             >
+              <div
+                ref={dropdownRef}
+                className="menubar-sheet"
+                role="menu"
+                aria-label="Document Commands"
+                onPointerDown={(e) => e.stopPropagation()}
+                onClick={(e) => e.stopPropagation()}
+                onKeyDown={handleDropdownKeyDown}
+              >
               <div className="menubar-sheet-handle" aria-hidden="true" />
               <div className="menubar-sheet-quickrow" aria-label="Quick Studio Actions">
                 <button type="button" onClick={() => run(onSaveDocx)}>
@@ -847,8 +852,9 @@ export function MenuBar({
               </div>
               <div className="menubar-sheet-body">{renderMenuItems(openMenu)}</div>
             </div>
-          </div>
-        )}
+          </div>,
+            document.body
+          )}
       </div>
     );
   }
@@ -887,54 +893,58 @@ export function MenuBar({
         );
       })}
 
-      {openMenu && (
-        <>
-          {isTabletMode && (
-            <div
-              className="menubar-tablet-backdrop"
-              onClick={() => setOpenMenu(null)}
-              aria-hidden="true"
-            />
-          )}
-          <div
-            ref={dropdownRef}
-            className={`menu-dropdown upgraded ${isTabletMode ? "tablet-popover" : "desktop-popover"}`}
-            role="menu"
-            aria-label={menuLabels[openMenu]}
-            style={dropdownStyle}
-            onKeyDown={handleDropdownKeyDown}
-          >
+      {openMenu &&
+        typeof document !== "undefined" &&
+        createPortal(
+          <>
             {isTabletMode && (
-              <div className="menubar-tablet-pop-head">
-                <div className="menubar-tablet-pills">
-                  {MENU_ORDER.map((key, idx) => (
-                    <button
-                      key={key}
-                      type="button"
-                      className={openMenu === key ? "active" : ""}
-                      onClick={() => {
-                        setRovingIdx(idx);
-                        setOpenMenu(key);
-                      }}
-                    >
-                      {menuLabels[key]}
-                    </button>
-                  ))}
-                </div>
-                <button
-                  type="button"
-                  className="menubar-sheet-close"
-                  onClick={() => setOpenMenu(null)}
-                  aria-label="Close Menu"
-                >
-                  <X size={15} />
-                </button>
-              </div>
+              <div
+                className="menubar-tablet-backdrop"
+                onClick={() => setOpenMenu(null)}
+                aria-hidden="true"
+              />
             )}
-            {renderMenuItems(openMenu)}
-          </div>
-        </>
-      )}
+            <div
+              ref={dropdownRef}
+              className={`menu-dropdown upgraded ${isTabletMode ? "tablet-popover" : "desktop-popover"}`}
+              role="menu"
+              aria-label={menuLabels[openMenu]}
+              style={dropdownStyle}
+              onPointerDown={(e) => e.stopPropagation()}
+              onKeyDown={handleDropdownKeyDown}
+            >
+              {isTabletMode && (
+                <div className="menubar-tablet-pop-head">
+                  <div className="menubar-tablet-pills">
+                    {MENU_ORDER.map((key, idx) => (
+                      <button
+                        key={key}
+                        type="button"
+                        className={openMenu === key ? "active" : ""}
+                        onClick={() => {
+                          setRovingIdx(idx);
+                          setOpenMenu(key);
+                        }}
+                      >
+                        {menuLabels[key]}
+                      </button>
+                    ))}
+                  </div>
+                  <button
+                    type="button"
+                    className="menubar-sheet-close"
+                    onClick={() => setOpenMenu(null)}
+                    aria-label="Close Menu"
+                  >
+                    <X size={15} />
+                  </button>
+                </div>
+              )}
+              {renderMenuItems(openMenu)}
+            </div>
+          </>,
+          document.body
+        )}
     </div>
   );
 }

@@ -1,4 +1,5 @@
 import { lazy, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { useEditor, EditorContent } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import Placeholder from "@tiptap/extension-placeholder";
@@ -4660,32 +4661,34 @@ export function TiptapEditor({
         </div>
       )}
 
-      {/* Upgraded Built-in Context Menu (2-column non-clipping + touch backdrop & header) */}
-      {ctxMenu && (
-        <>
-        <div
-          className="ctx-menu-backdrop"
-          aria-hidden="true"
-          onMouseDown={(e) => {
-            e.preventDefault();
-            setCtxMenu(null);
-          }}
-          onTouchStart={(e) => {
-            e.preventDefault();
-            setCtxMenu(null);
-          }}
-        />
-        <div
-          ref={ctxMenuRef}
-          role="dialog"
-          aria-label="Built-in Editing Actions"
-          className={`ctx-menu ${ctxMenu.kind === "text" ? "ctx-menu-wide" : ""} ${
-            ctxMenu.centered ? "ctx-menu-touch" : ""
-          }`}
-          style={{ top: ctxMenuPos.top, left: ctxMenuPos.left }}
-          onMouseDown={(e) => e.preventDefault()}
-          onClick={(e) => e.stopPropagation()}
-        >
+      {/* Upgraded Built-in Context Menu (Portaled to body so iPad overflow/mask NEVER clips it!) */}
+      {ctxMenu &&
+        typeof document !== "undefined" &&
+        createPortal(
+          <>
+          <div
+            className="ctx-menu-backdrop"
+            aria-hidden="true"
+            onMouseDown={(e) => {
+              e.preventDefault();
+              setCtxMenu(null);
+            }}
+            onTouchStart={(e) => {
+              e.preventDefault();
+              setCtxMenu(null);
+            }}
+          />
+          <div
+            ref={ctxMenuRef}
+            role="dialog"
+            aria-label="Built-in Editing Actions"
+            className={`ctx-menu ${ctxMenu.kind === "text" ? "ctx-menu-wide" : ""} ${
+              ctxMenu.centered ? "ctx-menu-touch" : ""
+            }`}
+            style={{ top: ctxMenuPos.top, left: ctxMenuPos.left }}
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={(e) => e.stopPropagation()}
+          >
           <div className="ctx-menu-header">
             <span>
               {ctxMenu.kind === "image"
@@ -4970,8 +4973,9 @@ export function TiptapEditor({
             </>
           )}
         </div>
-        </>
-      )}
+        </>,
+          document.body
+        )}
 
       <div className="canvas-with-comments">
         <div
@@ -6216,7 +6220,7 @@ export function TiptapEditor({
 
       {showReadingComfort && (
         <ReadingComfortPopover
-          pos={{ bottom: 34, right: 16 }}
+          pos={{ bottom: 52, right: 16 }}
           settings={settings}
           layout={layout}
           zenMode={zenMode}

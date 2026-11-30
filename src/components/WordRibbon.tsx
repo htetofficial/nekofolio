@@ -2849,7 +2849,10 @@ export const WordRibbon = memo(function WordRibbon({
                   <button
                     type="button"
                     className="ribbon-pill-btn"
-                    onClick={onOpenReadingComfort}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onOpenReadingComfort();
+                    }}
                     title="Sepia, Warm Paper, Reading Ruler, Focus Line & Accessibility"
                   >
                     <Eye size={12} /> Reading Comfort

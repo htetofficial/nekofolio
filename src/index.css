@@ -16895,8 +16895,8 @@ select,
    (iPad, Android Tablet, Phone Bottom Sheet, Windows Laptop, Desktop & Ultrawide)
    ============================================================================ */
 
-/* Instant switching between open menubar dropdowns (native desktop menubar feel) */
-.menubar.has-open-menu .menu-dropdown {
+/* Instant switching between open menubar dropdowns (works cleanly when portaled to body!) */
+.menu-dropdown.upgraded {
   animation: none !important;
   transition: none !important;
 }
@@ -16989,12 +16989,16 @@ select,
 .menubar-tablet-backdrop {
   position: fixed;
   inset: 0;
-  z-index: 1380;
-  background: rgba(15, 23, 42, 0.14);
+  z-index: 1500;
+  background: rgba(15, 23, 42, 0.2);
+}
+
+.menu-dropdown.tablet-popover,
+.menu-dropdown.desktop-popover {
+  z-index: 1510;
 }
 
 .menu-dropdown.tablet-popover {
-  z-index: 1400;
   padding: 8px;
   border-radius: 16px;
   box-shadow: 0 22px 54px rgba(15, 23, 42, 0.28);
@@ -19377,8 +19381,6 @@ select,
   flex: 1 1 auto;
   min-width: 0;
   max-width: none !important;
-  mask-image: linear-gradient(to right, #000 calc(100% - 14px), transparent 100%);
-  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 14px), transparent 100%);
 }
 
 [data-screen="tablet"][data-tablet-tier="mini"] .menubar.menubar-tablet-mode .menu-trigger {
@@ -20534,4 +20536,10 @@ dialog.nf-device-guide-dialog[open]:not(:modal) {
 [data-screen="tablet"] .editor-canvas,
 [data-screen="phone"] .editor-canvas {
   padding-bottom: 132px !important;
+}
+
+.reading-comfort-popover {
+  z-index: 1450 !important;
+  max-height: calc(100dvh - 84px) !important;
+  overflow-y: auto !important;
 }
