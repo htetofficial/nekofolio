@@ -518,6 +518,7 @@ export function WebOfflinePortal({
   const [previewTab, setPreviewTab] = useState<PreviewTab>("editor");
   const [activeShotIdx, setActiveShotIdx] = useState<number>(0);
   const [lightboxIdx, setLightboxIdx] = useState<number | null>(null);
+  const [galleryInView, setGalleryInView] = useState<boolean>(false);
   const [motionPaused, setMotionPaused] = useState(false);
   const [allFaqExpanded, setAllFaqExpanded] = useState(false);
   const [progress, setProgress] = useState<OfflineDownloadProgress>(() =>
@@ -539,6 +540,7 @@ export function WebOfflinePortal({
   const deferredPromptRef = useRef<BeforeInstallPromptEvent | null>(null);
   const progressRingRef = useRef<HTMLProgressElement | null>(null);
   const faqSectionRef = useRef<HTMLElement | null>(null);
+  const shotsSectionRef = useRef<HTMLElement | null>(null);
   const lightboxDialogRef = useRef<HTMLDialogElement | null>(null);
   const audioIdxRef = useRef(0);
   const lastStoredRecord = getStoredOfflineReady();
@@ -548,6 +550,26 @@ export function WebOfflinePortal({
     if (lang === "en") return en;
     return `${en} · ${my}`;
   };
+
+  useEffect(() => {
+    const el = shotsSectionRef.current;
+    if (!el || galleryInView) return;
+    if (typeof IntersectionObserver !== "function") {
+      setGalleryInView(true);
+      return;
+    }
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) {
+          setGalleryInView(true);
+          observer.disconnect();
+        }
+      },
+      { rootMargin: "160px 0px" }
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [galleryInView]);
 
   useEffect(() => {
     const onOnline = () => setIsOnline(true);
@@ -1439,6 +1461,7 @@ export function WebOfflinePortal({
 
         {/* REAL APP SCREENSHOTS GALLERY (RIGHT AT WEBSITE ENTRY) */}
         <section
+          ref={shotsSectionRef}
           className="wop-section wop-shots-section"
           id="wop-screenshots"
           aria-labelledby="wop-shots-heading"
@@ -1479,17 +1502,37 @@ export function WebOfflinePortal({
                   <button
                     type="button"
                     className="wop-shot-zoom-trigger"
-                    onClick={() => setLightboxIdx(activeShotIdx)}
+                    onClick={() => {
+                      setGalleryInView(true);
+                      setLightboxIdx(activeShotIdx);
+                    }}
                     aria-label={`Open ${shot.titleEn} fullscreen`}
                   >
-                    <img
-                      src={shot.src}
-                      alt={shot.titleEn}
-                      width={shot.width}
-                      height={shot.height}
-                      fetchPriority={activeShotIdx === 0 ? "high" : undefined}
-                      className="wop-shot-main-img"
-                    />
+                    {galleryInView ? (
+                      <img
+                        src={shot.src}
+                        alt={shot.titleEn}
+                        width={shot.width}
+                        height={shot.height}
+                        decoding="async"
+                        fetchPriority="low"
+                        className="wop-shot-main-img"
+                      />
+                    ) : (
+                      <div
+                        className="wop-shot-main-img"
+                        style={{
+                          aspectRatio: `${shot.width} / ${shot.height}`,
+                          display: "grid",
+                          placeItems: "center",
+                          background: "rgba(113, 98, 217, 0.06)",
+                          color: "var(--wop-ink-soft)",
+                          fontSize: 13,
+                        }}
+                      >
+                        Scroll or tap to view {shot.titleEn}
+                      </div>
+                    )}
                     <span className="wop-shot-zoom-badge">🔍 Fullscreen</span>
                   </button>
 
@@ -1527,13 +1570,27 @@ export function WebOfflinePortal({
                       className={`wop-shot-thumb ${activeShotIdx === idx ? "active" : ""}`}
                       onClick={() => setActiveShotIdx(idx)}
                     >
-                      <img
-                        src={item.src}
-                        alt={item.tag}
-                        width={item.width}
-                        height={item.height}
-                        loading="lazy"
-                      />
+                      {galleryInView ? (
+                        <img
+                          src={item.src}
+                          alt={item.tag}
+                          width={item.width}
+                          height={item.height}
+                          loading="lazy"
+                          decoding="async"
+                          fetchPriority="low"
+                        />
+                      ) : (
+                        <div
+                          aria-hidden="true"
+                          style={{
+                            width: "100%",
+                            aspectRatio: `${item.width} / ${item.height}`,
+                            background: "rgba(113, 98, 217, 0.08)",
+                            borderRadius: 6,
+                          }}
+                        />
+                      )}
                       <span>{item.tag}</span>
                     </button>
                   ))}

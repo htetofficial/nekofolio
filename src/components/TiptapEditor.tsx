@@ -103,10 +103,6 @@ import {
   parseParentheticalCitationEntries,
   parseReferenceListToCSL,
 } from "../services/referenceParser";
-import {
-  analyzeMyanmarText,
-  getMyanmarPosTag,
-} from "../services/myanmarNlp";
 import { speakTextNative, stopSpeakingNative, lookupDictionary, lookupSynonyms, getDictionaryStatus } from "../services/bridge";
 import { buildStylesheetCss, DEFAULT_DOCUMENT_STYLES, ensureValidStyleList } from "../services/stylesEngine";
 import { buildAllTableStylesCss, TABLE_STYLE_PRESETS } from "../services/tableStyles";
@@ -2133,11 +2129,20 @@ export function TiptapEditor({
 
   useEffect(() => {
     if (!showWordCountModal) return;
-    const stats = analyzeMyanmarText(markdown);
-    setMyanmarStats({
-      myanmarWords: stats.myanmarWords,
-      myanmarSyllables: stats.myanmarSyllables,
-    });
+    let alive = true;
+    void import("../services/myanmarNlp")
+      .then(({ analyzeMyanmarText }) => {
+        if (!alive) return;
+        const stats = analyzeMyanmarText(markdown);
+        setMyanmarStats({
+          myanmarWords: stats.myanmarWords,
+          myanmarSyllables: stats.myanmarSyllables,
+        });
+      })
+      .catch(() => undefined);
+    return () => {
+      alive = false;
+    };
   }, [showWordCountModal, markdown]);
 
   const fastDocMeta = useMemo(() => {
@@ -2279,21 +2284,23 @@ export function TiptapEditor({
       // Immediately clear mini-toolbar & context menu so they NEVER overlap the dictionary card
       setMiniBarPos(null);
       setCtxMenu(null);
-      const myPos = getMyanmarPosTag(word) ?? null;
       setLookupDialog({
         title: `Dictionary`,
         kind: "dict",
         query: word,
         packFilter: targetPack,
-        myanmarPos: myPos,
+        myanmarPos: null,
         entries: [],
         synonyms: [],
         loading: true,
       });
       try {
-        const [entries, syns] = await Promise.all([
+        const [entries, syns, myPos] = await Promise.all([
           lookupDictionary(word, targetPack, 12),
           lookupSynonyms(word),
+          import("../services/myanmarNlp")
+            .then(({ getMyanmarPosTag }) => getMyanmarPosTag(word) ?? null)
+            .catch(() => null),
         ]);
         const enriched = entries.map((e, idx) =>
           idx === 0 && syns.length > 0 && e.synonyms.length === 0
@@ -2316,7 +2323,7 @@ export function TiptapEditor({
           kind: "dict",
           query: word,
           packFilter: targetPack,
-          myanmarPos: myPos,
+          myanmarPos: null,
           entries: [],
           synonyms: [],
           loading: false,

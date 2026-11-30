@@ -5,6 +5,7 @@ import {
   applyPendingAppUpdate,
   formatBytes,
   getLatestOfflineProgress,
+  pauseSmartOfflineSync,
   setOfflineSyncBackgroundMode,
   startSmartOfflineSync,
   subscribeOfflineProgress,
@@ -39,19 +40,46 @@ if (typeof window !== "undefined") {
 }
 
 /**
- * Resilient lazy loader for StudioEntry: retries transient chunk fetch errors once,
- * and allows clean recovery if an outdated SW/HTML requested a pruned Vite chunk.
+ * Resilient lazy loader for StudioEntry:
+ * 1) Temporarily yields in-flight background offline caching so Core Editor chunks
+ *    get 100% of HTTP/2 bandwidth on slow cellular / iPad connections.
+ * 2) Retries transient chunk fetch errors once.
+ * 3) Resumes background Smart Offline Sync quietly after StudioEntry resolves.
  */
-function importStudioEntryWithRetry() {
-  return import("./StudioEntry").catch(async (firstErr) => {
-    // Wait briefly and retry once in case of flaky mobile/iPad connection
-    await new Promise((r) => setTimeout(r, 700));
-    try {
-      return await import("./StudioEntry");
-    } catch {
-      throw firstErr;
+async function importStudioEntryWithRetry() {
+  const shouldYieldSync =
+    typeof navigator !== "undefined" &&
+    navigator.onLine &&
+    !isTauriRuntime() &&
+    !getLatestOfflineProgress().editorReady;
+
+  if (shouldYieldSync) {
+    pauseSmartOfflineSync();
+  }
+
+  try {
+    const mod = await import("./StudioEntry").catch(async (firstErr) => {
+      await new Promise((r) => setTimeout(r, 700));
+      try {
+        return await import("./StudioEntry");
+      } catch {
+        throw firstErr;
+      }
+    });
+    if (shouldYieldSync && typeof window !== "undefined") {
+      window.setTimeout(() => {
+        void startSmartOfflineSync({ background: true });
+      }, 1200);
     }
-  });
+    return mod;
+  } catch (err) {
+    if (shouldYieldSync && typeof window !== "undefined") {
+      window.setTimeout(() => {
+        void startSmartOfflineSync({ background: false });
+      }, 1500);
+    }
+    throw err;
+  }
 }
 
 const StudioEntry = lazy(importStudioEntryWithRetry);

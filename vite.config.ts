@@ -373,6 +373,18 @@ export default defineConfig({
             return "vendor-grammar";
           }
           if (
+            id.includes("/src/services/bridge") ||
+            id.includes("/src/services/myanmarSegmenter") ||
+            id.includes("/src/services/webDictionary") ||
+            id.includes("/src/services/gzipDecompress") ||
+            id.includes("/src/persistence/") ||
+            id.includes("/src/components/CuteFeedback") ||
+            id.includes("/src/components/DictionaryCardView") ||
+            /[\\/]node_modules[\\/]dexie[\\/]/.test(id)
+          ) {
+            return "studio-services";
+          }
+          if (
             id.includes("/src/assets/myanmar-") ||
             id.includes("/src/services/myanmarSpellEngine") ||
             id.includes("/src/services/myanmarNlp") ||

@@ -633,7 +633,8 @@ export async function downloadAndCacheOfflineBundle(
 
   for (const asset of orderedAssets) {
     if (options?.signal?.aborted) {
-      throw new DOMException("Download canceled", "AbortError");
+      saveSmartAssetIndex(smartIndex);
+      return singletonProgress;
     }
     const g = groups[asset.group];
     const isT1 = assetTier(asset) === 1;
@@ -1476,12 +1477,32 @@ export function startSmartOfflineSync(options?: {
         return singletonBackgroundMode ? 2 : 4;
       },
     }
-  ).finally(() => {
-    if (singletonAbort === ctrl) {
-      singletonAbort = null;
-      singletonRunningPromise = null;
-    }
-  });
+  )
+    .catch((err) => {
+      // Absorb intentional pauses/aborts and Safari/WebKit page-unload "Context is stopped" errors
+      // so background offline sync can NEVER produce an unhandled promise rejection.
+      const msg = err instanceof Error ? err.message : String(err || "");
+      const isBenignCancel =
+        ctrl.signal.aborted ||
+        (err instanceof DOMException && err.name === "AbortError") ||
+        /context is stopped|abort|canceled|cancelled/i.test(msg);
+      if (!isBenignCancel) {
+        const fallback: OfflineDownloadProgress = {
+          ...singletonProgress,
+          phase: "error",
+          errorMessage: msg || "Offline sync interrupted",
+        };
+        broadcastProgress(fallback);
+        return fallback;
+      }
+      return singletonProgress;
+    })
+    .finally(() => {
+      if (singletonAbort === ctrl) {
+        singletonAbort = null;
+        singletonRunningPromise = null;
+      }
+    });
   singletonRunningPromise = p;
   return p;
 }
