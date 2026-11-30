@@ -560,12 +560,12 @@ export function WebOfflinePortal({
     }
     const observer = new IntersectionObserver(
       (entries) => {
-        if (entries.some((e) => e.isIntersecting)) {
+        if (entries.some((e) => e.isIntersecting && e.intersectionRatio >= 0.15)) {
           setGalleryInView(true);
           observer.disconnect();
         }
       },
-      { rootMargin: "160px 0px" }
+      { threshold: [0.15, 0.35] }
     );
     observer.observe(el);
     return () => observer.disconnect();
@@ -1559,7 +1559,7 @@ export function WebOfflinePortal({
                   <p>{lang === "my" ? shot.captionMy : shot.captionEn}</p>
                 </div>
 
-                {/* 7-Screenshot Filmstrip */}
+                {/* 12-Screenshot Selector Strip (zero-bandwidth pills so 12 full-res JPEGs never saturate Safari/iPad startup) */}
                 <div className="wop-shots-strip" role="tablist" aria-label="Select screenshot">
                   {APP_SCREENSHOTS.map((item, idx) => (
                     <button
@@ -1568,29 +1568,29 @@ export function WebOfflinePortal({
                       role="tab"
                       aria-selected={activeShotIdx === idx}
                       className={`wop-shot-thumb ${activeShotIdx === idx ? "active" : ""}`}
-                      onClick={() => setActiveShotIdx(idx)}
+                      onClick={() => {
+                        setGalleryInView(true);
+                        setActiveShotIdx(idx);
+                      }}
                     >
-                      {galleryInView ? (
-                        <img
-                          src={item.src}
-                          alt={item.tag}
-                          width={item.width}
-                          height={item.height}
-                          loading="lazy"
-                          decoding="async"
-                          fetchPriority="low"
-                        />
-                      ) : (
-                        <div
-                          aria-hidden="true"
-                          style={{
-                            width: "100%",
-                            aspectRatio: `${item.width} / ${item.height}`,
-                            background: "rgba(113, 98, 217, 0.08)",
-                            borderRadius: 6,
-                          }}
-                        />
-                      )}
+                      <div
+                        aria-hidden="true"
+                        style={{
+                          width: "100%",
+                          padding: "8px 6px",
+                          borderRadius: 6,
+                          background:
+                            activeShotIdx === idx
+                              ? "linear-gradient(135deg, rgba(113, 98, 217, 0.2), rgba(217, 70, 143, 0.16))"
+                              : "rgba(113, 98, 217, 0.07)",
+                          color: "var(--wop-ink)",
+                          fontWeight: 800,
+                          fontSize: 12,
+                          textAlign: "center",
+                        }}
+                      >
+                        {String(idx + 1).padStart(2, "0")}
+                      </div>
                       <span>{item.tag}</span>
                     </button>
                   ))}

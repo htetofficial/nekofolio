@@ -65,7 +65,6 @@ import { MenuBar } from "./components/MenuBar";
 import { DocumentTabsBar } from "./components/DocumentTabsBar";
 import { ManuscriptSidebar } from "./components/ManuscriptSidebar";
 import { TiptapEditor } from "./components/TiptapEditor";
-import { CodeMirrorEditor } from "./components/CodeMirrorEditor";
 import { FormatInspector, type InspectorAction } from "./components/FormatInspector";
 import { EditorialPanel } from "./components/EditorialPanel";
 import { FloatingDock } from "./components/FloatingDock";
@@ -103,6 +102,9 @@ const ExportModal = lazy(() =>
 );
 const AppShowcaseScreen = lazy(() =>
   import("./components/AppShowcaseScreen").then((m) => ({ default: m.AppShowcaseScreen }))
+);
+const CodeMirrorEditor = lazy(() =>
+  import("./components/CodeMirrorEditor").then((m) => ({ default: m.CodeMirrorEditor }))
 );
 import {
   SECRET_FLAG_PIN_KEY,
@@ -2947,35 +2949,37 @@ export function App() {
               />
             </OptionalPanelBoundary>
           ) : (
-            <CodeMirrorEditor
-              docId={activeDoc.id}
-              markdown={resolveDocMarkdown(activeDoc)}
-              onChangeMarkdown={(md) => {
-                setProject((prev) => {
-                  if (!prev) return prev;
-                  const target =
-                    prev.docs.find((d) => d.id === activeDocId) ?? prev.docs[0];
-                  if (!target) return prev;
-                  dirtyDocIdsRef.current.add(target.id);
-                  return {
-                    ...prev,
-                    docs: prev.docs.map((d) =>
-                      d.id === target.id
-                        ? {
-                            ...d,
-                            markdown: md,
-                            richHtml: undefined,
-                            pmJson: undefined,
-                            markdownDirty: false,
-                            wordCountCache: md.trim() ? md.trim().split(/\s+/).length : 0,
-                            updatedAt: Date.now(),
-                          }
-                        : d
-                    ),
-                  };
-                });
-              }}
-            />
+            <OptionalPanelBoundary name="Markdown Source Editor">
+              <CodeMirrorEditor
+                docId={activeDoc.id}
+                markdown={resolveDocMarkdown(activeDoc)}
+                onChangeMarkdown={(md) => {
+                  setProject((prev) => {
+                    if (!prev) return prev;
+                    const target =
+                      prev.docs.find((d) => d.id === activeDocId) ?? prev.docs[0];
+                    if (!target) return prev;
+                    dirtyDocIdsRef.current.add(target.id);
+                    return {
+                      ...prev,
+                      docs: prev.docs.map((d) =>
+                        d.id === target.id
+                          ? {
+                              ...d,
+                              markdown: md,
+                              richHtml: undefined,
+                              pmJson: undefined,
+                              markdownDirty: false,
+                              wordCountCache: md.trim() ? md.trim().split(/\s+/).length : 0,
+                              updatedAt: Date.now(),
+                            }
+                          : d
+                      ),
+                    };
+                  });
+                }}
+              />
+            </OptionalPanelBoundary>
           )}
         </main>
 

@@ -378,7 +378,6 @@ export default defineConfig({
             id.includes("/src/services/webDictionary") ||
             id.includes("/src/services/gzipDecompress") ||
             id.includes("/src/persistence/") ||
-            id.includes("/src/components/CuteFeedback") ||
             id.includes("/src/components/DictionaryCardView") ||
             /[\\/]node_modules[\\/]dexie[\\/]/.test(id)
           ) {

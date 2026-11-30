@@ -1009,13 +1009,24 @@ export async function downloadAndCacheOfflineBundle(
           }
         }
 
+        if (options?.signal?.aborted || poolStopped) {
+          return;
+        }
         const cacheHeaders = new Headers();
         cacheHeaders.set("Content-Type", contentType);
         cacheHeaders.set("Content-Length", String(payloadBuf.byteLength));
-        await cache.put(
-          asset.url,
-          new Response(payloadBuf, { status: 200, statusText: "OK", headers: cacheHeaders })
-        );
+        await cache
+          .put(
+            asset.url,
+            new Response(payloadBuf, { status: 200, statusText: "OK", headers: cacheHeaders })
+          )
+          .catch((putErr) => {
+            const m = putErr instanceof Error ? putErr.message : String(putErr || "");
+            if (options?.signal?.aborted || poolStopped || /context is stopped/i.test(m)) {
+              return;
+            }
+            throw putErr;
+          });
 
         const remainder = Math.max(0, expectedBytes - accountedForAsset);
         if (remainder > 0) {
@@ -1438,10 +1449,16 @@ export function pauseSmartOfflineSync(): void {
   }
 }
 
-// Gracefully abort in-flight background fetches during Safari/WebKit page unload
-// so WebKit does not emit spurious "Context is stopped" rejections during navigation.
+// Gracefully abort in-flight background fetches during Safari/WebKit page unload or network drop
+// so WebKit does not emit spurious "Context is stopped" Cache API rejections during navigation.
 if (typeof window !== "undefined") {
+  window.addEventListener("beforeunload", () => {
+    pauseSmartOfflineSync();
+  });
   window.addEventListener("pagehide", () => {
+    pauseSmartOfflineSync();
+  });
+  window.addEventListener("offline", () => {
     pauseSmartOfflineSync();
   });
 }
