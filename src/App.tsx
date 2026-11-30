@@ -396,6 +396,7 @@ export function App() {
   const [showExport, setShowExport] = useState(false);
   const [showSaveAs, setShowSaveAs] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
+  const [initialSettingKey, setInitialSettingKey] = useState<string | null>(null);
   const [showShortcuts, setShowShortcuts] = useState(false);
   const [showAbout, setShowAbout] = useState(false);
   const [updateSupportModal, setUpdateSupportModal] = useState<{
@@ -454,6 +455,29 @@ export function App() {
     window.addEventListener("inkwell:toggle-dictate", onToggleDictateEvt);
     window.addEventListener("inkwell:open-local-doc", onOpenLocalDocEvt);
     window.addEventListener("keydown", onSecretShortcut);
+
+    const openSettingFromHash = () => {
+      const m = window.location.hash.match(/setting=([a-zA-Z0-9_-]+)/);
+      if (m?.[1]) {
+        setInitialSettingKey(m[1]);
+        setShowSettings(true);
+      }
+    };
+    const onOpenSettingEvt = (e: Event) => {
+      const detail = (e as CustomEvent<string | { key?: string } | undefined>).detail;
+      const key =
+        typeof detail === "string"
+          ? detail
+          : detail && typeof detail === "object"
+          ? detail.key
+          : undefined;
+      setInitialSettingKey(key || null);
+      setShowSettings(true);
+    };
+    openSettingFromHash();
+    window.addEventListener("hashchange", openSettingFromHash);
+    window.addEventListener("inkwell:open-setting", onOpenSettingEvt);
+
     return () => {
       window.removeEventListener("inkwell:secret-star-flag", onRevealFlag);
       window.removeEventListener("inkwell:open-showcase", onOpenShowcaseEvt);
@@ -462,6 +486,8 @@ export function App() {
       window.removeEventListener("inkwell:toggle-dictate", onToggleDictateEvt);
       window.removeEventListener("inkwell:open-local-doc", onOpenLocalDocEvt);
       window.removeEventListener("keydown", onSecretShortcut);
+      window.removeEventListener("hashchange", openSettingFromHash);
+      window.removeEventListener("inkwell:open-setting", onOpenSettingEvt);
     };
   }, []);
 
@@ -719,6 +745,7 @@ export function App() {
     el.dataset.smoothScroll = prefs.smoothScrolling === false ? "off" : "on";
     el.dataset.loadingAnim = prefs.loadingAnimations === false || !motionEnabled ? "off" : "on";
     el.dataset.focusRing = prefs.focusIndicators === false ? "off" : "on";
+    el.dataset.textBoundaries = prefs.showTextBoundaries === true ? "on" : "off";
     el.dataset.keyboardNav = prefs.a11yKeyboardNav === false ? "off" : "on";
     el.dataset.caret = String(prefs.caretVisibility || "normal");
     el.dataset.selContrast = prefs.highSelectionContrast ? "high" : "standard";
@@ -950,7 +977,32 @@ export function App() {
 
   const handleToggleSidebar = useCallback(() => setShowSidebar((s) => !s), []);
   const handleToggleZen = useCallback(() => setZenMode((z) => !z), []);
-  const handleOpenSettings = useCallback(() => setShowSettings(true), []);
+  const handleOpenSettings = useCallback(() => {
+    setInitialSettingKey(null);
+    setShowSettings(true);
+  }, []);
+  const handleCloseSettings = useCallback(() => {
+    setShowSettings(false);
+    setInitialSettingKey(null);
+    try {
+      if (window.location.hash.includes("setting=")) {
+        window.history.replaceState(
+          null,
+          "",
+          window.location.pathname + window.location.search
+        );
+      }
+    } catch {
+      // ignore
+    }
+  }, []);
+  const handleRestoreBackupProject = useCallback((restored: BookProject) => {
+    if (!restored || !Array.isArray(restored.docs) || restored.docs.length === 0) return;
+    setProject(restored);
+    setOpenTabIds([restored.docs[0].id]);
+    setActiveDocId(restored.docs[0].id);
+    void saveProject(restored, { forceAll: true });
+  }, []);
   const handleChangeSettings = useCallback(
     (patch: Partial<StudioSettings>) => setSettings((s) => ({ ...s, ...patch })),
     []
@@ -1935,7 +1987,7 @@ export function App() {
           }
           onOpenLocalDocument={() => void handleOpenDocument()}
           onOpenExport={() => setShowExport(true)}
-          onOpenSettings={() => setShowSettings(true)}
+          onOpenSettings={handleOpenSettings}
           onOpenAbout={() => setShowAbout(true)}
           onOpenShowcase={() => setShowShowcase(true)}
           cleanUi={cleanUi}
@@ -1982,15 +2034,22 @@ export function App() {
           <SettingsModal
             settings={settings}
             layout={layout}
+            project={project}
+            activeDocTitle={
+              project.docs.find((d) => d.id === activeDocId)?.title ||
+              project.docs[0]?.title
+            }
+            initialSettingKey={initialSettingKey}
             fonts={fonts}
             voices={voices}
             tools={tools}
             onChange={setSettings}
             onChangeLayout={updateLayout}
+            onRestoreBackupProject={handleRestoreBackupProject}
             onResetDefaults={() => setSettings(DEFAULT_SETTINGS)}
             onClearClipboardHistory={handleClearClipboardHistory}
             onOpenAbout={() => setShowAbout(true)}
-            onClose={() => setShowSettings(false)}
+            onClose={handleCloseSettings}
           />
         )}
         {showAbout && (
@@ -2250,6 +2309,7 @@ export function App() {
             showCuteCats={settings.preferences?.showCuteCats !== false}
             nekoSoundsOn={settings.preferences?.nekoSoundsEnabled !== false}
             showFloatingDock={settings.showFloatingDock}
+            showTextBoundaries={settings.preferences?.showTextBoundaries === true}
             inlineGrammarOn={settings.preferences?.inlineGrammarUnderlines !== false}
             displayLayoutMode={
               (settings.preferences?.displayLayoutMode || "auto") as DisplayLayoutModePref
@@ -2269,6 +2329,15 @@ export function App() {
             }
             onToggleFloatingDock={() =>
               setSettings((s) => ({ ...s, showFloatingDock: !s.showFloatingDock }))
+            }
+            onToggleTextBoundaries={() =>
+              setSettings((s) => ({
+                ...s,
+                preferences: {
+                  ...(s.preferences ?? {}),
+                  showTextBoundaries: s.preferences?.showTextBoundaries !== true,
+                },
+              }))
             }
             onToggleCleanUi={toggleCleanUi}
             onToggleCuteMode={() =>
@@ -3282,15 +3351,19 @@ export function App() {
         <SettingsModal
           settings={settings}
           layout={layout}
+          project={project}
+          activeDocTitle={activeDoc.title}
+          initialSettingKey={initialSettingKey}
           fonts={fonts}
           voices={voices}
           tools={tools}
           onChange={setSettings}
           onChangeLayout={updateLayout}
+          onRestoreBackupProject={handleRestoreBackupProject}
           onResetDefaults={() => setSettings(DEFAULT_SETTINGS)}
           onClearClipboardHistory={handleClearClipboardHistory}
           onOpenAbout={() => setShowAbout(true)}
-          onClose={() => setShowSettings(false)}
+          onClose={handleCloseSettings}
         />
       )}
 

@@ -58,6 +58,7 @@ interface MenuBarProps {
   showCuteCats?: boolean;
   nekoSoundsOn?: boolean;
   showFloatingDock?: boolean;
+  showTextBoundaries?: boolean;
   inlineGrammarOn?: boolean;
   displayLayoutMode?: DisplayLayoutModePref;
   screenProfile?: DisplayScreenProfile;
@@ -72,6 +73,7 @@ interface MenuBarProps {
   onToggleZen: () => void;
   onToggleMode: () => void;
   onToggleFloatingDock?: () => void;
+  onToggleTextBoundaries?: () => void;
   onToggleCleanUi?: () => void;
   onToggleCuteMode?: () => void;
   onToggleCuteCats?: () => void;
@@ -98,6 +100,7 @@ export function MenuBar({
   showCuteCats = true,
   nekoSoundsOn = true,
   showFloatingDock = true,
+  showTextBoundaries = false,
   inlineGrammarOn = true,
   displayLayoutMode = "auto",
   screenProfile,
@@ -112,6 +115,7 @@ export function MenuBar({
   onToggleZen,
   onToggleMode,
   onToggleFloatingDock,
+  onToggleTextBoundaries,
   onToggleCleanUi,
   onToggleCuteMode,
   onToggleCuteCats,
@@ -496,6 +500,13 @@ export function MenuBar({
             <button type="button" role="menuitem" onClick={() => run(onToggleZen)}>
               <span className="m-left"><Maximize2 size={14} /> Toggle Zen Focus Mode</span>
             </button>
+            {onToggleTextBoundaries && (
+              <button type="button" role="menuitem" onClick={() => run(onToggleTextBoundaries)}>
+                <span className="m-left">
+                  <CheckSquare size={14} /> {showTextBoundaries ? "✓ " : ""}Show Margin Guides (ဘေးမျဉ်းပြမည်)
+                </span>
+              </button>
+            )}
             {onToggleCleanUi && (
               <button type="button" role="menuitem" onClick={() => run(onToggleCleanUi)}>
                 <span className="m-left">

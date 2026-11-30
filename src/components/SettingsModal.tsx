@@ -1,9 +1,22 @@
-import { useMemo, useRef, useState } from "react";
+/* NekoFolio Settings Modal — Redesigned (Apple System Settings + Windows 11 Fluent + VS Code)
+ * Philosophy: Simple by default. Powerful when needed. Beautiful by choice.
+ *
+ * Key Architecture:
+ * - Native accessible <dialog closedby="any"> with Safari pointer-outside light-dismiss fallback
+ * - 3-level Progressive Disclosure: 10 Main Categories -> Subcategories -> Calm Grouped Cards
+ * - Bilingual MiniSearch with English + Myanmar synonyms
+ * - Visual Theme Preview Cards (colors only) separated from Workspace Profiles (explicit change summaries)
+ * - Dedicated Offline & Storage Status UI (Automatic Setup + collapsible Advanced Resource Management)
+ * - Application Default vs Current Document scope tags
+ * - Undo Last Change, Recently Changed strip, Deep Links (#setting=...), Platform-Aware hiding, Safe Mode
+ * - Reset All Defaults safely housed inside Advanced -> Reset & Recovery
+ */
+import { useEffect, useMemo, useRef, useState } from "react";
+import "../ui/settings/settingsModal.css";
 import { playNekoSound, syncNekoSoundPrefs } from "../services/nekoSound";
 import { DmgUpdateCheckerCard, SupportDonateCard } from "./SupportAndUpdatePanels";
 import {
   X,
-  Settings as SettingsIcon,
   Search,
   Star,
   RotateCcw,
@@ -17,35 +30,21 @@ import {
   Mail,
   MapPin,
   Heart,
-  Info,
   Sliders,
   Palette,
   Edit3,
-  Type,
-  FileText,
   BookOpen,
   Languages,
   Keyboard,
   Eye,
-  Sparkles,
-  Volume2,
   HardDrive,
-  Shield,
-  Users,
-  Printer,
-  Plug,
-  Bell,
-  Monitor,
-  Gauge,
-  RefreshCw,
-  LayoutGrid,
-  FileCheck2,
-  Table as TableIcon,
-  BookMarked,
-  Terminal,
-  Database,
   Code2,
-  Layers,
+  Undo2,
+  Link2,
+  ShieldAlert,
+  Activity,
+  ChevronRight,
+  Menu,
 } from "lucide-react";
 import { isTauriRuntime } from "../services/bridge";
 import {
@@ -54,20 +53,38 @@ import {
   type SettingItemDef,
   type SettingsProfile,
 } from "../services/settingsSchema";
+import {
+  DOCUMENT_SCOPED_KEYS,
+  MAIN_SETTINGS_CATEGORIES,
+  THEME_VISUAL_CARDS,
+  WORKSPACE_PROFILE_PRESETS,
+  resolveSettingCardGroup,
+  type MainSettingsCategoryId,
+} from "../ui/settings/settingsTaxonomy";
+import {
+  getAllIndexedSettings,
+  searchSettingsBilingual,
+} from "../ui/settings/settingsSearch";
+import { OfflineStoragePanel } from "../ui/settings/OfflineStoragePanel";
 import type {
+  BookProject,
   PageLayoutConfig,
   StudioSettings,
   SystemToolsStatus,
 } from "../types/studio";
 
-interface SettingsModalProps {
+export interface SettingsModalProps {
   settings: StudioSettings;
   layout: PageLayoutConfig;
+  project?: BookProject | null;
+  activeDocTitle?: string;
   fonts: string[];
   voices: string[];
   tools: SystemToolsStatus;
+  initialSettingKey?: string | null;
   onChange: (next: StudioSettings) => void;
   onChangeLayout: (patch: Partial<PageLayoutConfig>) => void;
+  onRestoreBackupProject?: (project: BookProject) => void;
   onResetDefaults: () => void;
   onClearClipboardHistory?: () => void;
   onOpenAbout?: () => void;
@@ -76,40 +93,20 @@ interface SettingsModalProps {
 
 const PROFILES_KEY = "inkwell_studio_settings_profiles_v1";
 
-const CATEGORY_ICON_MAP: Record<string, { icon: typeof Sliders; bg: string }> = {
-  general: { icon: Sliders, bg: "#3b82f6" },
-  appearance: { icon: Palette, bg: "#ec4899" },
-  editing: { icon: Edit3, bg: "#8b5cf6" },
-  fonts: { icon: Type, bg: "#0d9488" },
-  documents: { icon: FileText, bg: "#2563eb" },
-  layout: { icon: BookOpen, bg: "#d97706" },
-  language: { icon: Languages, bg: "#10b981" },
-  shortcuts: { icon: Keyboard, bg: "#64748b" },
-  accessibility: { icon: Eye, bg: "#0284c7" },
-  ai: { icon: Sparkles, bg: "#a855f7" },
-  speech: { icon: Volume2, bg: "#f43f5e" },
-  storage: { icon: HardDrive, bg: "#059669" },
-  privacy: { icon: Shield, bg: "#ef4444" },
-  collaboration: { icon: Users, bg: "#6366f1" },
-  printing: { icon: Printer, bg: "#475569" },
-  extensions: { icon: Plug, bg: "#7c3aed" },
-  notifications: { icon: Bell, bg: "#f59e0b" },
-  devices: { icon: Monitor, bg: "#0ea5e9" },
-  performance: { icon: Gauge, bg: "#16a34a" },
-  updates: { icon: RefreshCw, bg: "#2563eb" },
-  about: { icon: Heart, bg: "#f43f5e" },
-  templates: { icon: LayoutGrid, bg: "#db2777" },
-  compatibility: { icon: FileCheck2, bg: "#0f766e" },
-  search_nav: { icon: Search, bg: "#4f46e5" },
-  tables_objects: { icon: TableIcon, bg: "#0891b2" },
-  citations: { icon: BookMarked, bg: "#9333ea" },
-  macros: { icon: Terminal, bg: "#334155" },
-  database: { icon: Database, bg: "#475569" },
-  developer: { icon: Code2, bg: "#1e293b" },
-  profiles: { icon: Layers, bg: "#ec4899" },
+const MAIN_ICON_MAP: Record<MainSettingsCategoryId, typeof Sliders> = {
+  general: Sliders,
+  appearance: Palette,
+  editor: Edit3,
+  language_ai: Languages,
+  documents: BookOpen,
+  offline_storage: HardDrive,
+  accessibility: Eye,
+  shortcuts: Keyboard,
+  advanced: Code2,
+  about_support: Heart,
 };
 
-const QUICK_THEME_SWATCHES: Array<{
+const ALL_THEME_SWATCHES: Array<{
   id: StudioSettings["themeAccent"];
   label: string;
   bg: string;
@@ -120,27 +117,18 @@ const QUICK_THEME_SWATCHES: Array<{
   { id: "peachy-kawaii", label: "Peachy 🍑", bg: "linear-gradient(135deg,#fb7185,#fdba74)" },
   { id: "sakura-blush", label: "Sakura 🌸", bg: "#f43f5e" },
   { id: "rose", label: "Rose", bg: "#db2777" },
-  { id: "lavender", label: "Lavender 💜", bg: "#7c3aed" },
-  { id: "blue", label: "Academic Blue", bg: "#2563eb" },
-  { id: "emerald", label: "Emerald", bg: "#059669" },
-  { id: "ocean-teal", label: "Ocean Teal", bg: "#0d9488" },
-  { id: "amber-gold", label: "Amber Gold", bg: "#d97706" },
+  { id: "lavender", label: "Lavender 💜", bg: "#7162D9" },
+  { id: "blue", label: "Academic Blue", bg: "#2563EB" },
+  { id: "emerald", label: "Emerald", bg: "#299C79" },
+  { id: "ocean-teal", label: "Ocean Teal", bg: "#0D9488" },
+  { id: "amber-gold", label: "Amber Gold", bg: "#D97706" },
   { id: "nordic-slate", label: "Nordic Slate", bg: "#475569" },
-  { id: "crimson-ink", label: "Crimson Ink", bg: "#be123c" },
-  { id: "forest-sage", label: "Forest Sage", bg: "#3f6212" },
+  { id: "crimson-ink", label: "Crimson Ink", bg: "#BE123C" },
+  { id: "forest-sage", label: "Forest Sage", bg: "#3F6212" },
   { id: "midnight-aurora", label: "Aurora", bg: "linear-gradient(135deg,#312e81,#6366f1,#06b6d4)" },
   { id: "pride", label: "Pride 🏳️‍🌈", bg: "linear-gradient(135deg,#e11d48,#f59e0b,#10b981,#3b82f6,#8b5cf6)" },
   { id: "trans-pastel", label: "Pastel 🏳️‍⚧️", bg: "linear-gradient(135deg,#5bcefa,#f5a9b8,#ffffff)" },
-  { id: "high-contrast", label: "High Contrast", bg: "#000000" },
-];
-
-const CATEGORY_GROUPS: { label: string; ids: string[] }[] = [
-  { label: "Core Workspace", ids: ["general", "appearance", "editing", "fonts"] },
-  { label: "Documents & Layout", ids: ["documents", "layout", "templates", "compatibility"] },
-  { label: "Language, AI & Speech", ids: ["language", "ai", "speech", "accessibility"] },
-  { label: "Tables, Research & Search", ids: ["search_nav", "tables_objects", "citations"] },
-  { label: "Sync, Security & Devices", ids: ["shortcuts", "storage", "privacy", "collaboration", "printing", "extensions", "notifications", "devices"] },
-  { label: "System, Profiles & About", ids: ["performance", "updates", "about", "macros", "database", "developer", "profiles"] },
+  { id: "high-contrast", label: "High Contrast", bg: "#111827" },
 ];
 
 function loadSavedProfiles(): SettingsProfile[] {
@@ -160,34 +148,149 @@ function loadSavedProfiles(): SettingsProfile[] {
   ];
 }
 
+interface UndoEntry {
+  label: string;
+  prevSettings: StudioSettings;
+  prevLayout: PageLayoutConfig;
+}
+
 export function SettingsModal({
   settings,
   layout,
+  project,
+  activeDocTitle,
   fonts,
   voices,
   tools,
+  initialSettingKey,
   onChange,
   onChangeLayout,
+  onRestoreBackupProject,
   onResetDefaults,
   onClearClipboardHistory,
   onOpenAbout,
   onClose,
 }: SettingsModalProps) {
-  const [activeCatId, setActiveCatId] = useState<string>("general");
+  const dialogRef = useRef<HTMLDialogElement | null>(null);
+  const importInputRef = useRef<HTMLInputElement | null>(null);
+
+  const [activeMainId, setActiveMainId] = useState<MainSettingsCategoryId>("general");
+  const [activeSubId, setActiveSubId] = useState<string>("all");
   const [searchQuery, setSearchQuery] = useState("");
   const [filterMode, setFilterMode] = useState<
-    "all" | "recommended" | "favorites" | "changed" | "advanced"
+    "all" | "recommended" | "favorites" | "modified" | "advanced"
   >("all");
+  const [showDesktopOnWeb, setShowDesktopOnWeb] = useState(false);
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const [highlightedKey, setHighlightedKey] = useState<string | null>(null);
+  const [undoStack, setUndoStack] = useState<UndoEntry[]>([]);
+  const [recentKeys, setRecentKeys] = useState<string[]>([]);
+  const [confirmResetOpen, setConfirmResetOpen] = useState(false);
+
   const [newWord, setNewWord] = useState("");
   const [profiles, setProfiles] = useState<SettingsProfile[]>(loadSavedProfiles);
   const [newProfileName, setNewProfileName] = useState("");
   const [statusBanner, setStatusBanner] = useState<string | null>(null);
-  const importInputRef = useRef<HTMLInputElement | null>(null);
 
   const prefs = settings.preferences ?? buildDefaultPreferences();
-  const favKeys = new Set(settings.favoriteSettingKeys ?? []);
-  const changedKeys = new Set(settings.changedSettingKeys ?? []);
+  const favKeys = useMemo(
+    () => new Set(settings.favoriteSettingKeys ?? []),
+    [settings.favoriteSettingKeys]
+  );
+  const changedKeys = useMemo(
+    () => new Set(settings.changedSettingKeys ?? []),
+    [settings.changedSettingKeys]
+  );
   const isDesktop = isTauriRuntime();
+  const safeModeOn = Boolean(prefs.safeMode);
+
+  // Native <dialog> modal lifecycle + Safari light-dismiss pointer fallback (modern-web-guidance: dialog & light-dismiss-a-dialog)
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (!dialog) return;
+    if (!dialog.open) {
+      dialog.showModal();
+    }
+    const handleClose = () => {
+      dialog.returnValue = "";
+      onClose();
+    };
+    dialog.addEventListener("close", handleClose);
+
+    // Safari fallback for browsers without native closedBy support: require pointerdown AND pointerup outside dialog rect
+    let pressedOutside = false;
+    const isOutside = (e: PointerEvent) => {
+      const r = dialog.getBoundingClientRect();
+      return (
+        e.clientX < r.left ||
+        e.clientX > r.right ||
+        e.clientY < r.top ||
+        e.clientY > r.bottom
+      );
+    };
+    const onPointerDown = (e: PointerEvent) => {
+      if ("closedBy" in HTMLDialogElement.prototype) return;
+      pressedOutside = isOutside(e);
+    };
+    const onPointerUp = (e: PointerEvent) => {
+      if ("closedBy" in HTMLDialogElement.prototype) return;
+      if (pressedOutside && isOutside(e)) {
+        dialog.close();
+      }
+      pressedOutside = false;
+    };
+    dialog.addEventListener("pointerdown", onPointerDown);
+    dialog.addEventListener("pointerup", onPointerUp);
+
+    return () => {
+      dialog.removeEventListener("close", handleClose);
+      dialog.removeEventListener("pointerdown", onPointerDown);
+      dialog.removeEventListener("pointerup", onPointerUp);
+    };
+  }, [onClose]);
+
+  // Support deep links (#setting=<key> or initialSettingKey prop)
+  useEffect(() => {
+    const hashMatch =
+      typeof window !== "undefined"
+        ? window.location.hash.match(/setting=([a-zA-Z0-9_-]+)/)?.[1]
+        : undefined;
+    const targetKey = initialSettingKey || hashMatch;
+    if (!targetKey) return;
+    const found = getAllIndexedSettings().find((e) => e.key === targetKey);
+    if (found) {
+      setActiveMainId(found.mainCategoryId);
+      setActiveSubId(found.subCategoryId);
+      setFilterMode("all");
+      setSearchQuery("");
+      setHighlightedKey(found.key);
+      window.setTimeout(() => {
+        document
+          .getElementById(`nf-setting-row-${found.key}`)
+          ?.scrollIntoView({ behavior: "smooth", block: "center" });
+      }, 120);
+    }
+  }, [initialSettingKey]);
+
+  const flashStatus = (msg: string) => {
+    setStatusBanner(msg);
+  };
+
+  const pushUndo = (label: string) => {
+    setUndoStack((prev) => [
+      ...prev.slice(-19),
+      { label, prevSettings: settings, prevLayout: layout },
+    ]);
+  };
+
+  const handleUndoLastChange = () => {
+    const last = undoStack[undoStack.length - 1];
+    if (!last) return;
+    setUndoStack((prev) => prev.slice(0, -1));
+    onChange(last.prevSettings);
+    onChangeLayout(last.prevLayout);
+    flashStatus(`Undid: ${last.label}`);
+  };
 
   const persistProfiles = (next: SettingsProfile[]) => {
     setProfiles(next);
@@ -213,7 +316,11 @@ export function SettingsModal({
     return prefs[item.key] ?? item.defaultValue;
   };
 
-  const markChanged = (key: string, val: string | number | boolean, def: string | number | boolean) => {
+  const markChanged = (
+    key: string,
+    val: string | number | boolean,
+    def: string | number | boolean
+  ) => {
     const nextChanged = new Set(settings.changedSettingKeys ?? []);
     if (String(val) === String(def)) nextChanged.delete(key);
     else nextChanged.add(key);
@@ -221,7 +328,10 @@ export function SettingsModal({
   };
 
   const setItemValue = (item: SettingItemDef, val: string | number | boolean) => {
+    pushUndo(item.label);
+    setRecentKeys((prev) => [item.key, ...prev.filter((k) => k !== item.key)].slice(0, 6));
     const nextChanged = markChanged(item.key, val, item.defaultValue);
+
     if (item.binding === "settings") {
       const patch: Record<string, unknown> = {
         [item.key]: val,
@@ -266,25 +376,41 @@ export function SettingsModal({
     onChange({ ...settings, favoriteSettingKeys: Array.from(next) });
   };
 
-  const resetCategory = (catId: string) => {
-    const cat = SETTINGS_CATEGORIES.find((c) => c.id === catId);
-    if (!cat) return;
+  const copySettingDeepLink = async (key: string, label: string) => {
+    const url = `${window.location.origin}${window.location.pathname}#setting=${key}`;
+    try {
+      await navigator.clipboard.writeText(url);
+      flashStatus(`Copied link for “${label}”`);
+    } catch {
+      window.location.hash = `setting=${key}`;
+      flashStatus(`Linked #setting=${key}`);
+    }
+  };
+
+  const resetMainCategory = (mainId: MainSettingsCategoryId) => {
+    const main = MAIN_SETTINGS_CATEGORIES.find((m) => m.id === mainId);
+    if (!main) return;
+    pushUndo(`Reset ${main.titleEn}`);
     const nextPrefs = { ...prefs };
     const nextChanged = new Set(settings.changedSettingKeys ?? []);
     const settingsPatch: Record<string, unknown> = {};
     const layoutPatch: Record<string, unknown> = {};
 
-    for (const item of cat.items) {
-      nextChanged.delete(item.key);
-      if (item.binding === "settings") {
-        settingsPatch[item.key] = item.defaultValue;
-      } else if (item.binding === "layout") {
-        layoutPatch[item.key] =
-          item.key === "columns" || item.key === "bleedMm"
-            ? Number(item.defaultValue)
-            : item.defaultValue;
-      } else {
-        nextPrefs[item.key] = item.defaultValue;
+    for (const subId of main.subcategoryIds) {
+      const cat = SETTINGS_CATEGORIES.find((c) => c.id === subId);
+      if (!cat) continue;
+      for (const item of cat.items) {
+        nextChanged.delete(item.key);
+        if (item.binding === "settings") {
+          settingsPatch[item.key] = item.defaultValue;
+        } else if (item.binding === "layout") {
+          layoutPatch[item.key] =
+            item.key === "columns" || item.key === "bleedMm"
+              ? Number(item.defaultValue)
+              : item.defaultValue;
+        } else {
+          nextPrefs[item.key] = item.defaultValue;
+        }
       }
     }
     if (Object.keys(layoutPatch).length > 0) {
@@ -296,69 +422,57 @@ export function SettingsModal({
       changedSettingKeys: Array.from(nextChanged),
       preferences: nextPrefs,
     } as StudioSettings);
-    setStatusBanner(`Reset ${cat.title} to defaults.`);
+    flashStatus(`Reset ${main.titleEn} to defaults.`);
+  };
+
+  const handleToggleSafeMode = () => {
+    const nextSafe = !safeModeOn;
+    pushUndo(nextSafe ? "Enable Safe Mode" : "Disable Safe Mode");
+    onChange({
+      ...settings,
+      animations: nextSafe ? false : true,
+      preferences: {
+        ...prefs,
+        safeMode: nextSafe,
+        reducedMotion: nextSafe ? true : false,
+        experimentalFeatures: false,
+        enablePlugins: !nextSafe,
+        enableMacros: !nextSafe,
+      },
+    });
+    flashStatus(
+      nextSafe
+        ? "Safe Mode enabled — experimental features & plugins paused."
+        : "Safe Mode turned off — normal studio features restored."
+    );
   };
 
   const handleAction = (key: string) => {
     switch (key) {
       case "resetWorkspaceBtn":
-        onResetDefaults();
-        setStatusBanner("All settings restored to factory defaults.");
+        setConfirmResetOpen(true);
         break;
       case "clearClipboardHistoryBtn":
         onClearClipboardHistory?.();
-        setStatusBanner("Clipboard history cleared.");
+        flashStatus("Clipboard history cleared.");
         break;
       case "clearCacheBtn":
       case "rebuildSearchIndexBtn":
-        setStatusBanner("Index & render caches refreshed cleanly.");
+        flashStatus("Index & render caches refreshed cleanly.");
         break;
       case "testNekoSoundBtn": {
         const clip = playNekoSound("pet", { force: true });
-        setStatusBanner(clip ? `Playing ${clip.label} 🐱🔊` : "Played Neko sound 🐱");
+        flashStatus(clip ? `Playing ${clip.label} 🐱🔊` : "Played Neko sound 🐱");
         break;
       }
       case "aboutNotes":
-        if (onOpenAbout) {
-          onOpenAbout();
-        } else {
-          setActiveCatId("about");
-        }
+        if (onOpenAbout) onOpenAbout();
+        else setActiveMainId("about_support");
         break;
       default:
-        setStatusBanner("Action executed.");
+        flashStatus("Action completed.");
     }
   };
-
-  const visibleItems = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
-    const sourceCats =
-      q || filterMode !== "all"
-        ? SETTINGS_CATEGORIES
-        : SETTINGS_CATEGORIES.filter((c) => c.id === activeCatId);
-
-    const out: { categoryTitle: string; categoryId: string; item: SettingItemDef }[] = [];
-    for (const cat of sourceCats) {
-      for (const item of cat.items) {
-        if (filterMode === "favorites" && !favKeys.has(item.key)) continue;
-        if (filterMode === "changed" && !changedKeys.has(item.key)) continue;
-        if (filterMode === "recommended" && !item.recommended) continue;
-        if (filterMode === "advanced" && !item.advanced && !cat.isAdvanced) continue;
-        if (
-          q &&
-          !item.label.toLowerCase().includes(q) &&
-          !item.description.toLowerCase().includes(q) &&
-          !cat.title.toLowerCase().includes(q)
-        ) {
-          continue;
-        }
-        out.push({ categoryTitle: cat.title, categoryId: cat.id, item });
-      }
-    }
-    return out;
-  }, [activeCatId, searchQuery, filterMode, favKeys, changedKeys]);
-
-  const activeCategory = SETTINGS_CATEGORIES.find((c) => c.id === activeCatId);
 
   const exportSettingsJson = () => {
     const payload = JSON.stringify({ settings, layout, profiles }, null, 2);
@@ -366,10 +480,10 @@ export function SettingsModal({
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = "nekofolio-settings.json";
+    a.download = "nekofolio-preferences.json";
     a.click();
     URL.revokeObjectURL(url);
-    setStatusBanner("Exported settings & profiles to JSON.");
+    flashStatus("Exported preferences & profiles to JSON ✓");
   };
 
   const importSettingsJson = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -381,12 +495,13 @@ export function SettingsModal({
         layout?: Partial<PageLayoutConfig>;
         profiles?: SettingsProfile[];
       };
+      pushUndo(`Import ${file.name}`);
       if (parsed.settings) onChange({ ...settings, ...parsed.settings });
       if (parsed.layout) onChangeLayout(parsed.layout);
       if (Array.isArray(parsed.profiles)) persistProfiles(parsed.profiles);
-      setStatusBanner(`Imported settings from ${file.name}.`);
+      flashStatus(`Imported preferences from ${file.name} ✓`);
     } catch {
-      setStatusBanner("Invalid settings JSON file.");
+      flashStatus("Invalid settings JSON file.");
     }
     e.target.value = "";
   };
@@ -405,18 +520,103 @@ export function SettingsModal({
     return item.options ?? [];
   };
 
-  const customWords = settings.customDictionary ?? ["Pyidaungsu", "NekoFolio", "Myanmar"];
   const catById = useMemo(
     () => new Map(SETTINGS_CATEGORIES.map((c) => [c.id, c])),
     []
   );
 
+  const activeMain =
+    MAIN_SETTINGS_CATEGORIES.find((m) => m.id === activeMainId) ?? MAIN_SETTINGS_CATEGORIES[0];
+
+  // Subcategories under the active main category
+  const activeSubcategories = useMemo(() => {
+    return activeMain.subcategoryIds
+      .map((id) => catById.get(id))
+      .filter((c): c is NonNullable<typeof c> => Boolean(c));
+  }, [activeMain, catById]);
+
+  // Compute filtered & platform-aware items (hides macOS Desktop Only items on Web by default!)
+  const { visibleEntries, hiddenDesktopCount } = useMemo(() => {
+    const q = searchQuery.trim();
+    const baseEntries = q
+      ? searchSettingsBilingual(q)
+      : filterMode !== "all"
+      ? getAllIndexedSettings()
+      : getAllIndexedSettings().filter((e) => {
+          if (e.mainCategoryId !== activeMainId) return false;
+          if (activeSubId !== "all" && e.subCategoryId !== activeSubId) return false;
+          return true;
+        });
+
+    let hiddenDesktop = 0;
+    const filtered = baseEntries.filter((entry) => {
+      const { item, subCategoryId } = entry;
+      const cat = catById.get(subCategoryId);
+      if (filterMode === "favorites" && !favKeys.has(item.key)) return false;
+      if (filterMode === "modified" && !changedKeys.has(item.key)) return false;
+      if (filterMode === "recommended" && !item.recommended) return false;
+      if (filterMode === "advanced" && !item.advanced && !cat?.isAdvanced) return false;
+      // Platform-aware hiding: keep Web Settings clean by hiding macOS Desktop Only controls by default
+      if (!isDesktop && item.desktopOnly && !showDesktopOnWeb) {
+        hiddenDesktop++;
+        return false;
+      }
+      return true;
+    });
+
+    return { visibleEntries: filtered, hiddenDesktopCount: hiddenDesktop };
+  }, [
+    searchQuery,
+    filterMode,
+    activeMainId,
+    activeSubId,
+    favKeys,
+    changedKeys,
+    isDesktop,
+    showDesktopOnWeb,
+    catById,
+  ]);
+
+  // Group visible entries into calm section cards (e.g. Startup & Launch, Colors & Paper, etc.)
+  const groupedCards = useMemo(() => {
+    const groups = new Map<string, typeof visibleEntries>();
+    for (const entry of visibleEntries) {
+      const subClean = entry.subCategoryTitle;
+      const logicalGroup = resolveSettingCardGroup(entry.subCategoryId, entry.key);
+      const cardTitle =
+        searchQuery.trim() || filterMode !== "all"
+          ? subClean
+          : logicalGroup === "Settings"
+          ? subClean
+          : activeSubId === "all" && activeSubcategories.length > 1
+          ? `${subClean} · ${logicalGroup}`
+          : logicalGroup;
+      const list = groups.get(cardTitle) ?? [];
+      list.push(entry);
+      groups.set(cardTitle, list);
+    }
+    return Array.from(groups.entries());
+  }, [visibleEntries, searchQuery, filterMode, activeSubId, activeSubcategories.length]);
+
+  const customWords = settings.customDictionary ?? ["Pyidaungsu", "NekoFolio", "Myanmar"];
+  const isBrowsingCategory = !searchQuery.trim() && filterMode === "all";
+
+  const selectMainCategory = (id: MainSettingsCategoryId) => {
+    setActiveMainId(id);
+    setActiveSubId("all");
+    setFilterMode("all");
+    setSearchQuery("");
+    setMobileNavOpen(false);
+  };
+
   return (
-    <div className="modal-backdrop" onClick={onClose}>
-      <div
-        className="modal-card settings-modal settings-modal-xl"
-        onClick={(e) => e.stopPropagation()}
-      >
+    <dialog
+      ref={dialogRef}
+      className="nf-settings-dialog"
+      aria-labelledby="nf-settings-title"
+      {...({ closedby: "any" } as Record<string, string>)}
+    >
+      <div className="nf-st-frame">
         <input
           ref={importInputRef}
           type="file"
@@ -425,320 +625,563 @@ export function SettingsModal({
           onChange={importSettingsJson}
         />
 
-        <div className="modal-header st-top-header">
-          <div className="ai-title">
-            <SettingsIcon size={17} />
+        {/* Calm Unified Top Header */}
+        <header className="nf-st-header">
+          <div className="nf-st-header-left">
+            <button
+              type="button"
+              className="nf-st-mobile-menu-btn"
+              onClick={() => setMobileNavOpen((v) => !v)}
+              aria-label="Toggle Settings Categories"
+            >
+              <Menu size={17} />
+            </button>
             <div>
-              <div style={{ fontSize: 15, fontWeight: 700 }}>Studio Settings &amp; Preferences</div>
-              <div style={{ fontSize: 11, color: "var(--text-muted)", fontWeight: 400 }}>
-                30 Categories · Changes save &amp; apply live
-              </div>
+              <h1 id="nf-settings-title" className="nf-st-title">
+                Settings &amp; Preferences
+              </h1>
+              <p className="nf-st-subtitle">
+                Simple by default · Changes apply &amp; save live
+              </p>
             </div>
           </div>
-          <div className="diff-actions">
+
+          <div className="nf-st-header-actions">
             {statusBanner && (
-              <span className="settings-toast-pill">
-                <CheckCircle2 size={12} /> {statusBanner}
+              <span className="nf-st-toast" role="status" aria-live="polite">
+                <CheckCircle2 size={13} /> {statusBanner}
               </span>
             )}
-            {onOpenAbout && (
-              <button type="button" className="secondary-btn" onClick={onOpenAbout}>
-                <Info size={12} /> About
+            {undoStack.length > 0 && (
+              <button
+                type="button"
+                className="nf-st-btn"
+                onClick={handleUndoLastChange}
+                title={`Undo last change: ${undoStack[undoStack.length - 1].label}`}
+              >
+                <Undo2 size={13} /> Undo
               </button>
             )}
-            <button type="button" className="secondary-btn" onClick={exportSettingsJson}>
-              <Download size={12} /> Export
+            <button
+              type="button"
+              className="nf-st-btn"
+              onClick={exportSettingsJson}
+              title="Export Preferences JSON"
+            >
+              <Download size={13} /> Export
             </button>
             <button
               type="button"
-              className="secondary-btn"
+              className="nf-st-btn"
               onClick={() => importInputRef.current?.click()}
+              title="Import Preferences JSON"
             >
-              <Upload size={12} /> Import
+              <Upload size={13} /> Import
             </button>
-            <button type="button" className="icon-btn" onClick={onClose}>
-              <X size={16} />
-            </button>
+            <form method="dialog">
+              <button
+                type="submit"
+                className="nf-st-close-btn"
+                aria-label="Close Settings"
+                title="Close (Esc)"
+              >
+                <X size={16} />
+              </button>
+            </form>
           </div>
-        </div>
+        </header>
 
-        <div className="settings-shell-split">
-          <aside className="settings-nav-pane">
-            <div className="search-box" style={{ marginBottom: 8 }}>
-              <Search size={14} className="search-icon" />
+        <div className="nf-st-body">
+          {/* Calm 256px Apple/Fluent Sidebar (10 Main Categories + Bilingual Search) */}
+          <aside className={`nf-st-sidebar ${mobileNavOpen ? "open" : ""}`}>
+            <div className="nf-st-search-wrap">
+              <Search size={14} className="nf-st-search-ico" />
               <input
-                type="text"
+                type="search"
+                className="nf-st-search-input"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search any setting…"
+                placeholder="Search · မြန်မာ / English (font, ဖောင့်, ဘေးမျဉ်း)…"
+                aria-label="Search settings in English or Myanmar"
                 autoFocus
               />
               {searchQuery && (
                 <button
                   type="button"
-                  className="search-clear-btn"
+                  className="nf-st-search-clear"
                   onClick={() => setSearchQuery("")}
-                  title="Clear search"
+                  aria-label="Clear search"
                 >
                   ×
                 </button>
               )}
             </div>
 
-            <div className="settings-filter-pills">
+            {/* Redesigned Filter Chips: All · Recommended · Favorites · Modified · Advanced */}
+            <div className="nf-st-filters" role="tablist" aria-label="Filter settings">
               {(
                 [
                   ["all", "All"],
-                  ["recommended", "★ Top Picks"],
-                  ["favorites", `⭐ Saved (${favKeys.size})`],
-                  ["changed", `✎ Edited (${changedKeys.size})`],
+                  ["recommended", "★ Recommended"],
+                  ["favorites", `♥ Favorites (${favKeys.size})`],
+                  ["modified", `✎ Modified (${changedKeys.size})`],
                   ["advanced", "⚙ Advanced"],
                 ] as const
-              ).map(([id, lbl]) => (
+              ).map(([id, label]) => (
                 <button
                   key={id}
                   type="button"
-                  className={`st-filter-pill ${filterMode === id ? "active" : ""}`}
-                  onClick={() => setFilterMode(id)}
+                  role="tab"
+                  aria-selected={filterMode === id}
+                  className={`nf-st-filter-chip ${filterMode === id ? "active" : ""}`}
+                  onClick={() => {
+                    setFilterMode(id);
+                    setMobileNavOpen(false);
+                  }}
                 >
-                  {lbl}
+                  {label}
                 </button>
               ))}
             </div>
 
-            <div className="settings-cat-scroll">
-              {CATEGORY_GROUPS.map((grp) => (
-                <div key={grp.label} className="st-nav-group">
-                  <div className="st-nav-group-label">{grp.label}</div>
-                  {grp.ids.map((cid) => {
-                    const cat = catById.get(cid);
-                    if (!cat) return null;
-                    const isAct =
-                      !searchQuery && filterMode === "all" && activeCatId === cat.id;
-                    const cleanTitle = cat.title.replace(/^\d+\.\s*/, "");
-                    const meta = CATEGORY_ICON_MAP[cat.id] ?? { icon: Sliders, bg: "#64748b" };
-                    const CatIcon = meta.icon;
-                    return (
-                      <button
-                        key={cat.id}
-                        type="button"
-                        className={`st-cat-btn ${isAct ? "active" : ""}`}
-                        onClick={() => {
-                          setSearchQuery("");
-                          setFilterMode("all");
-                          setActiveCatId(cat.id);
-                        }}
-                      >
-                        <span className="st-cat-left">
-                          <span
-                            className="st-cat-icon-badge"
-                            style={{ background: meta.bg }}
-                            aria-hidden="true"
-                          >
-                            <CatIcon size={12} color="#ffffff" />
-                          </span>
-                          <span className="st-cat-name">{cleanTitle}</span>
-                        </span>
-                        <span className="st-cat-count">
-                          {cat.items.length > 0 ? cat.items.length : "•"}
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
-              ))}
-            </div>
+            {/* 10 Main Categories */}
+            <nav className="nf-st-nav-list" aria-label="Settings Categories">
+              {MAIN_SETTINGS_CATEGORIES.map((main) => {
+                const IconComp = MAIN_ICON_MAP[main.id];
+                const isActive = isBrowsingCategory && activeMainId === main.id;
+                return (
+                  <button
+                    key={main.id}
+                    type="button"
+                    className={`nf-st-nav-item ${isActive ? "active" : ""}`}
+                    onClick={() => selectMainCategory(main.id)}
+                  >
+                    <span
+                      className="nf-st-nav-ico"
+                      style={{ background: main.iconBg }}
+                      aria-hidden="true"
+                    >
+                      <IconComp size={13} color="#ffffff" />
+                    </span>
+                    <span className="nf-st-nav-copy">
+                      <strong>{main.titleEn}</strong>
+                      <small>{main.titleMy}</small>
+                    </span>
+                    <ChevronRight size={13} className="nf-st-nav-chev" aria-hidden="true" />
+                  </button>
+                );
+              })}
+            </nav>
 
+            {/* Brand Attribution kept respectfully in About/Branding footer */}
             <button
               type="button"
-              className="st-dev-mini-card"
-              onClick={() => (onOpenAbout ? onOpenAbout() : setActiveCatId("about"))}
+              className="nf-st-brand-footer"
+              onClick={() => selectMainCategory("about_support")}
             >
               <div className="pride-ribbon-bar slim" aria-hidden="true" />
-              <div className="st-dev-mini-row">
+              <div className="nf-st-brand-row">
                 <strong>Built by Htet (She/Her)</strong>
                 <span>Myanmar · 🏳️‍🌈 Inclusive</span>
               </div>
             </button>
           </aside>
 
-          <div className="settings-content-pane">
-            {/* 1-Click Studio Mood & Workspace Presets */}
-            <div className="st-quick-presets-strip">
-              <span className="st-qp-title">✨ Quick Presets:</span>
-              <button
-                type="button"
-                className="st-qp-pill pink"
-                onClick={() => {
-                  onChange({
-                    ...settings,
-                    themeMode: "light",
-                    dark: false,
-                    themeAccent: "coquette-ribbon",
-                    customAccentColor: "",
-                    docBackground: "warm",
-                    animations: true,
-                    preferences: { ...prefs, cuteMode: true, reducedMotion: false },
-                  });
-                  setStatusBanner("Applied Coquette Pastel Studio 🎀");
-                }}
-              >
-                🎀 Coquette Pastel
-              </button>
-              <button
-                type="button"
-                className="st-qp-pill sky"
-                onClick={() => {
-                  onChange({
-                    ...settings,
-                    themeMode: "light",
-                    dark: false,
-                    themeAccent: "cotton-candy",
-                    customAccentColor: "",
-                    docBackground: "white",
-                    animations: true,
-                    preferences: { ...prefs, cuteMode: true },
-                  });
-                  setStatusBanner("Applied Cotton Candy Dream ✨");
-                }}
-              >
-                ✨ Cotton Candy
-              </button>
-              <button
-                type="button"
-                className="st-qp-pill green"
-                onClick={() => {
-                  onChange({
-                    ...settings,
-                    themeMode: "light",
-                    dark: false,
-                    themeAccent: "matcha-milk",
-                    customAccentColor: "",
-                    docBackground: "sepia",
-                    preferences: { ...prefs, cuteMode: true },
-                  });
-                  setStatusBanner("Applied Matcha Cozy Desk 🍵");
-                }}
-              >
-                🍵 Matcha Cozy
-              </button>
-              <button
-                type="button"
-                className="st-qp-pill blue"
-                onClick={() => {
-                  onChange({
-                    ...settings,
-                    themeMode: "light",
-                    dark: false,
-                    themeAccent: "blue",
-                    customAccentColor: "",
-                    docBackground: "white",
-                    preferences: {
-                      ...prefs,
-                      cuteMode: false,
-                      inlineGrammarUnderlines: true,
-                      inlineSpellUnderline: true,
-                      inlineGrammarUnderline: true,
-                    },
-                  });
-                  setStatusBanner("Applied Academic Publishing Standard 🎓");
-                }}
-              >
-                🎓 Academic Pro
-              </button>
-              <button
-                type="button"
-                className="st-qp-pill dark"
-                onClick={() => {
-                  onChange({
-                    ...settings,
-                    themeMode: "dark",
-                    dark: true,
-                    themeAccent: "midnight-aurora",
-                    customAccentColor: "",
-                    docBackground: "dark",
-                    preferences: { ...prefs, focusLine: true },
-                  });
-                  setStatusBanner("Applied Midnight Focus Mode 🌙");
-                }}
-              >
-                🌙 Night Focus
-              </button>
-            </div>
-
-            {!searchQuery && filterMode === "all" && activeCategory && (() => {
-              const hMeta = CATEGORY_ICON_MAP[activeCategory.id] ?? { icon: Sliders, bg: "#64748b" };
-              const HeroIcon = hMeta.icon;
-              return (
-                <div className="st-cat-header sticky-cat-head upgraded">
-                  <div className="st-hero-title-wrap">
-                    <span className="st-hero-icon" style={{ background: hMeta.bg }}>
-                      <HeroIcon size={18} color="#ffffff" />
-                    </span>
-                    <div>
-                      <h3>{activeCategory.title.replace(/^\d+\.\s*/, "")}</h3>
-                      <p>{activeCategory.subtitle}</p>
-                    </div>
-                  </div>
-                  {activeCategory.items.length > 0 && (
+          {/* Main Settings Content Column */}
+          <main className="nf-st-content">
+            {/* Recently Changed Strip */}
+            {recentKeys.length > 0 && (
+              <div className="nf-st-recent-bar">
+                <span>Recently changed:</span>
+                {recentKeys.map((rk) => {
+                  const ent = getAllIndexedSettings().find((e) => e.key === rk);
+                  if (!ent) return null;
+                  return (
                     <button
+                      key={rk}
                       type="button"
-                      className="secondary-btn"
-                      onClick={() => resetCategory(activeCategory.id)}
-                    >
-                      <RotateCcw size={12} /> Reset
-                    </button>
-                  )}
-                </div>
-              );
-            })()}
-
-            {!searchQuery && filterMode === "all" && activeCatId === "appearance" && (
-              <div className="st-extra-card st-theme-gallery-card">
-                <div className="fi-sec-title" style={{ marginBottom: 8 }}>
-                  Visual Theme Palette Gallery (18 Themes · Light &amp; Dark)
-                </div>
-                <div className="st-theme-pill-grid">
-                  {QUICK_THEME_SWATCHES.map((sw) => (
-                    <button
-                      key={sw.id}
-                      type="button"
-                      className={`st-theme-card-btn ${settings.themeAccent === sw.id ? "active" : ""}`}
+                      className="nf-st-recent-chip"
                       onClick={() => {
-                        onChange({
-                          ...settings,
-                          themeAccent: sw.id,
-                          customAccentColor: "",
-                        });
-                        setStatusBanner(`Switched theme to ${sw.label}`);
+                        setActiveMainId(ent.mainCategoryId);
+                        setActiveSubId(ent.subCategoryId);
+                        setFilterMode("all");
+                        setSearchQuery("");
+                        setHighlightedKey(ent.key);
                       }}
                     >
-                      <span className="st-theme-dot" style={{ background: sw.bg }} />
-                      <span>{sw.label}</span>
+                      {ent.label}
                     </button>
-                  ))}
+                  );
+                })}
+              </div>
+            )}
+
+            {/* Category Page Heading + Subcategory Pills */}
+            {isBrowsingCategory ? (
+              <div className="nf-st-page-head">
+                <div>
+                  <h2>{activeMain.titleEn}</h2>
+                  <p>
+                    {activeMain.subtitleEn} · {activeMain.subtitleMy}
+                  </p>
+                </div>
+                {activeMainId !== "about_support" && activeMainId !== "offline_storage" && (
+                  <button
+                    type="button"
+                    className="nf-st-btn"
+                    onClick={() => resetMainCategory(activeMainId)}
+                  >
+                    <RotateCcw size={13} /> Reset Section
+                  </button>
+                )}
+              </div>
+            ) : (
+              <div className="nf-st-search-head">
+                <strong>{visibleEntries.length}</strong> setting
+                {visibleEntries.length === 1 ? "" : "s"}
+                {searchQuery.trim() ? ` matching “${searchQuery.trim()}”` : ` in ${filterMode}`}
+                <button
+                  type="button"
+                  className="nf-st-link-btn"
+                  onClick={() => {
+                    setSearchQuery("");
+                    setFilterMode("all");
+                  }}
+                >
+                  Clear filter
+                </button>
+              </div>
+            )}
+
+            {/* Level 2 Progressive Disclosure: Subcategory Tabs */}
+            {isBrowsingCategory && activeSubcategories.length > 1 && (
+              <div className="nf-st-subtabs" role="tablist" aria-label="Subcategories">
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={activeSubId === "all"}
+                  className={`nf-st-subtab ${activeSubId === "all" ? "active" : ""}`}
+                  onClick={() => setActiveSubId("all")}
+                >
+                  All in {activeMain.titleEn}
+                </button>
+                {activeSubcategories.map((sub) => (
+                  <button
+                    key={sub.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={activeSubId === sub.id}
+                    className={`nf-st-subtab ${activeSubId === sub.id ? "active" : ""}`}
+                    onClick={() => setActiveSubId(sub.id)}
+                  >
+                    {sub.title.replace(/^\d+\.\s*/, "")}
+                  </button>
+                ))}
+              </div>
+            )}
+
+            {/* SPECIAL PANEL: Appearance -> Visual Theme Preview Cards + Workspace Profiles */}
+            {isBrowsingCategory && activeMainId === "appearance" && (
+              <div className="nf-st-stack">
+                <div className="nf-st-group-card">
+                  <div className="nf-st-group-head">
+                    <span>Theme Presets (Visual Colors &amp; Paper Surface Only)</span>
+                    <small>Never changes your page size, margins, or fonts</small>
+                  </div>
+                  <div className="nf-st-group-body">
+                    <div className="nf-st-theme-card-grid">
+                      {THEME_VISUAL_CARDS.map((card) => {
+                        const isSelected =
+                          settings.themeAccent === card.themeAccent &&
+                          settings.themeMode === card.themeMode;
+                        return (
+                          <button
+                            key={card.id}
+                            type="button"
+                            className={`nf-st-theme-visual-card ${isSelected ? "active" : ""}`}
+                            onClick={() => {
+                              pushUndo(`Theme: ${card.label}`);
+                              onChange({
+                                ...settings,
+                                themeMode: card.themeMode,
+                                dark: card.dark,
+                                themeAccent: card.themeAccent,
+                                customAccentColor: "",
+                                docBackground: card.docBackground,
+                                preferences: { ...prefs, cuteMode: card.cuteMode },
+                              });
+                              flashStatus(`Applied ${card.label} theme`);
+                            }}
+                          >
+                            <div
+                              className="nf-st-mini-mockup"
+                              style={{ background: card.previewBg }}
+                              aria-hidden="true"
+                            >
+                              <span
+                                className="nf-st-mini-side"
+                                style={{ background: card.previewSidebar }}
+                              />
+                              <span
+                                className="nf-st-mini-paper"
+                                style={{ background: card.previewPaper }}
+                              >
+                                <i style={{ background: card.previewAccent, width: "42%" }} />
+                                <i style={{ background: card.previewText, opacity: 0.45, width: "86%" }} />
+                                <i style={{ background: card.previewText, opacity: 0.3, width: "68%" }} />
+                              </span>
+                            </div>
+                            <div className="nf-st-theme-visual-meta">
+                              <strong>{card.label}</strong>
+                              <small>{card.subtitle}</small>
+                            </div>
+                          </button>
+                        );
+                      })}
+                    </div>
+
+                    <details className="nf-st-inline-details">
+                      <summary>All 18 accent palettes (including Pride &amp; Pastel)</summary>
+                      <div className="nf-st-swatch-grid">
+                        {ALL_THEME_SWATCHES.map((sw) => (
+                          <button
+                            key={sw.id}
+                            type="button"
+                            className={`nf-st-swatch-pill ${settings.themeAccent === sw.id ? "active" : ""}`}
+                            onClick={() => {
+                              pushUndo(`Accent: ${sw.label}`);
+                              onChange({
+                                ...settings,
+                                themeAccent: sw.id,
+                                customAccentColor: "",
+                              });
+                              flashStatus(`Switched palette to ${sw.label}`);
+                            }}
+                          >
+                            <span className="nf-st-swatch-dot" style={{ background: sw.bg }} />
+                            <span>{sw.label}</span>
+                          </button>
+                        ))}
+                      </div>
+                    </details>
+                  </div>
+                </div>
+
+                {/* Separated Workspace Profiles with explicit disclosure of what changes */}
+                <div className="nf-st-group-card">
+                  <div className="nf-st-group-head">
+                    <span>Workspace Profiles (Layout + Proofing + Typography Presets)</span>
+                    <small>Preview what changes before applying</small>
+                  </div>
+                  <div className="nf-st-group-body">
+                    <div className="nf-st-profile-cards">
+                      {WORKSPACE_PROFILE_PRESETS.map((wp) => (
+                        <div key={wp.id} className="nf-st-wp-card">
+                          <div>
+                            <strong>
+                              {wp.icon} {wp.label} <span>· {wp.labelMy}</span>
+                            </strong>
+                            <small>{wp.changesSummary}</small>
+                          </div>
+                          <button
+                            type="button"
+                            className="nf-st-btn primary-soft"
+                            onClick={() => {
+                              pushUndo(`Workspace Profile: ${wp.label}`);
+                              const patch = wp.applySettings(settings, prefs);
+                              onChange({ ...settings, ...patch });
+                              if (wp.applyLayout) onChangeLayout(wp.applyLayout);
+                              flashStatus(`Applied ${wp.label} profile ✓`);
+                            }}
+                          >
+                            Apply
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+
+                {/* Custom Saved User Profiles */}
+                {(activeSubId === "all" || activeSubId === "profiles") && (
+                  <div className="nf-st-group-card">
+                    <div className="nf-st-group-head">
+                      <span>Your Custom Saved Profiles</span>
+                    </div>
+                    <div className="nf-st-group-body">
+                      <div className="nf-st-inline-form">
+                        <input
+                          className="nf-st-input"
+                          value={newProfileName}
+                          onChange={(e) => setNewProfileName(e.target.value)}
+                          placeholder="Save current setup as a profile (e.g. My Novel)…"
+                        />
+                        <button
+                          type="button"
+                          className="nf-st-btn primary"
+                          onClick={() => {
+                            const nm = newProfileName.trim() || `Profile ${profiles.length + 1}`;
+                            persistProfiles([
+                              ...profiles,
+                              {
+                                id: `prof-${Date.now()}`,
+                                name: nm,
+                                createdAt: Date.now(),
+                                preferences: { ...prefs },
+                              },
+                            ]);
+                            setNewProfileName("");
+                            flashStatus(`Saved profile “${nm}”`);
+                          }}
+                        >
+                          <Plus size={13} /> Save
+                        </button>
+                      </div>
+                      <div className="nf-st-saved-list">
+                        {profiles.map((prof) => {
+                          const diffCount = Object.keys(prof.preferences).filter(
+                            (k) => String(prof.preferences[k]) !== String(buildDefaultPreferences()[k])
+                          ).length;
+                          return (
+                            <div key={prof.id} className="nf-st-status-row">
+                              <div>
+                                <strong>{prof.name}</strong>
+                                <small>
+                                  {new Date(prof.createdAt).toLocaleDateString()} · {diffCount} custom values
+                                </small>
+                              </div>
+                              <div className="nf-st-row-btns">
+                                <button
+                                  type="button"
+                                  className="nf-st-btn"
+                                  onClick={() => {
+                                    pushUndo(`Profile: ${prof.name}`);
+                                    onChange({ ...settings, preferences: { ...prof.preferences } });
+                                    flashStatus(`Loaded profile “${prof.name}”`);
+                                  }}
+                                >
+                                  Apply
+                                </button>
+                                <button
+                                  type="button"
+                                  className="nf-st-icon-btn"
+                                  title="Duplicate profile"
+                                  onClick={() =>
+                                    persistProfiles([
+                                      ...profiles,
+                                      {
+                                        id: `prof-${Date.now()}`,
+                                        name: `${prof.name} Copy`,
+                                        createdAt: Date.now(),
+                                        preferences: { ...prof.preferences },
+                                      },
+                                    ])
+                                  }
+                                >
+                                  <Copy size={13} />
+                                </button>
+                                {profiles.length > 1 && (
+                                  <button
+                                    type="button"
+                                    className="nf-st-icon-btn danger"
+                                    title="Delete profile"
+                                    onClick={() =>
+                                      persistProfiles(profiles.filter((p) => p.id !== prof.id))
+                                    }
+                                  >
+                                    <Trash2 size={13} />
+                                  </button>
+                                )}
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* SPECIAL PANEL: Editor -> Live Bilingual Typography Preview */}
+            {isBrowsingCategory && activeMainId === "editor" && (
+              <div className="nf-st-live-preview-card">
+                <div className="nf-st-live-preview-tag">
+                  Live Typography Preview · {settings.fontFamily} + {settings.myanmarFontFamily || "Pyidaungsu"} · {settings.fontSize}px · {settings.lineHeight}×
+                </div>
+                <p
+                  style={{
+                    fontFamily: `"${settings.fontFamily}", "${settings.myanmarFontFamily || "Pyidaungsu"}", "Pyidaungsu", serif`,
+                    fontSize: `${settings.fontSize}px`,
+                    lineHeight: settings.lineHeight,
+                    margin: 0,
+                  }}
+                >
+                  မြန်မာစာနှင့် English စာကြောင်းများကို တစ်ပြိုင်နက် ညီညာလှပစွာ ဖတ်ရှုရေးသားနိုင်ပါသည်။
+                  The quick brown fox jumps over the cozy inkwell desk.
+                </p>
+              </div>
+            )}
+
+            {/* SPECIAL PANEL: Documents -> Application vs Current Document Scope Banner */}
+            {isBrowsingCategory && activeMainId === "documents" && (
+              <div className="nf-st-scope-banner">
+                <div className="nf-st-scope-pill doc">
+                  <strong>📄 Current Document Scope</strong>
+                  <span>
+                    Page size, margins, headers/footers &amp; layout apply only to{" "}
+                    <em>“{activeDocTitle || "Active Document"}”</em> — other books keep their own layout.
+                  </span>
+                </div>
+                <div className="nf-st-scope-pill app">
+                  <strong>🌐 Application Default Scope</strong>
+                  <span>
+                    UI language, theme, shortcuts &amp; offline resources apply across all manuscripts.
+                  </span>
                 </div>
               </div>
             )}
 
-            {(searchQuery || filterMode !== "all") && (
-              <div className="st-search-summary">
-                Showing <strong>{visibleItems.length}</strong> settings
-                {searchQuery ? ` matching “${searchQuery}”` : ""}
-              </div>
+            {/* SPECIAL PANEL: Offline, Storage & Backup */}
+            {isBrowsingCategory && activeMainId === "offline_storage" && (
+              <OfflineStoragePanel
+                project={project}
+                tools={tools}
+                onRestoreBackupJson={onRestoreBackupProject}
+                onStatusMessage={flashStatus}
+              />
             )}
 
-            {!searchQuery && filterMode === "all" && activeCatId === "language" && (
-              <div className="st-extra-card">
-                <div className="fi-sec-title">Custom Dictionary ({customWords.length} words)</div>
-                <div className="mm-input-row" style={{ marginBottom: 10 }}>
-                  <input
-                    className="text-input"
-                    value={newWord}
-                    onChange={(e) => setNewWord(e.target.value)}
-                    placeholder="Add custom spelling, pronoun, or Burmese term…"
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter" && newWord.trim()) {
+            {/* SPECIAL PANEL: Language, Dictionary & AI -> Custom Dictionary */}
+            {isBrowsingCategory && activeMainId === "language_ai" && (
+              <div className="nf-st-group-card">
+                <div className="nf-st-group-head">
+                  <span>Personal Custom Dictionary ({customWords.length} words)</span>
+                </div>
+                <div className="nf-st-group-body">
+                  <div className="nf-st-inline-form">
+                    <input
+                      className="nf-st-input"
+                      value={newWord}
+                      onChange={(e) => setNewWord(e.target.value)}
+                      placeholder="Add name, pronoun, or Burmese term to ignore in spellcheck…"
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter" && newWord.trim()) {
+                          onChange({
+                            ...settings,
+                            customDictionary: Array.from(
+                              new Set([...customWords, newWord.trim()])
+                            ),
+                          });
+                          setNewWord("");
+                        }
+                      }}
+                    />
+                    <button
+                      type="button"
+                      className="nf-st-btn primary"
+                      onClick={() => {
+                        if (!newWord.trim()) return;
                         onChange({
                           ...settings,
                           customDictionary: Array.from(
@@ -746,426 +1189,471 @@ export function SettingsModal({
                           ),
                         });
                         setNewWord("");
-                      }
-                    }}
-                  />
-                  <button
-                    type="button"
-                    className="primary-btn"
-                    onClick={() => {
-                      if (!newWord.trim()) return;
-                      onChange({
-                        ...settings,
-                        customDictionary: Array.from(
-                          new Set([...customWords, newWord.trim()])
-                        ),
-                      });
-                      setNewWord("");
-                    }}
-                  >
-                    <Plus size={13} /> Add Word
-                  </button>
-                </div>
-                <div className="dict-syn-row">
-                  {customWords.map((w) => (
-                    <span key={w} className="dict-syn-chip" style={{ display: "inline-flex", alignItems: "center", gap: 5 }}>
-                      {w}
-                      <button
-                        type="button"
-                        style={{ border: "none", background: "transparent", cursor: "pointer", padding: 0 }}
-                        onClick={() =>
-                          onChange({
-                            ...settings,
-                            customDictionary: customWords.filter((x) => x !== w),
-                          })
-                        }
-                        title="Remove word"
-                      >
-                        ×
-                      </button>
-                    </span>
-                  ))}
+                      }}
+                    >
+                      <Plus size={13} /> Add Word
+                    </button>
+                  </div>
+                  <div className="nf-st-chip-wrap">
+                    {customWords.map((w) => (
+                      <span key={w} className="nf-st-word-chip">
+                        {w}
+                        <button
+                          type="button"
+                          onClick={() =>
+                            onChange({
+                              ...settings,
+                              customDictionary: customWords.filter((x) => x !== w),
+                            })
+                          }
+                          aria-label={`Remove ${w}`}
+                        >
+                          ×
+                        </button>
+                      </span>
+                    ))}
+                  </div>
                 </div>
               </div>
             )}
 
-            {!searchQuery && filterMode === "all" && activeCatId === "about" && (
-              <>
-                <div className="about-dev-card" style={{ marginBottom: 14 }}>
-                  <div className="pride-ribbon-bar slim" style={{ marginBottom: 10 }} />
-                  <div className="about-dev-head">
-                    <div>
-                      <div className="about-dev-name">
-                        <strong>Developer: Htet</strong>
-                        <span className="pronoun-badge">She / Her</span>
+            {/* SPECIAL PANEL: Advanced -> Safe Mode, 500-Page Benchmark & Reset & Recovery */}
+            {isBrowsingCategory && activeMainId === "advanced" && (
+              <div className="nf-st-stack">
+                <div className="nf-st-group-card">
+                  <div className="nf-st-group-head">
+                    <span>Diagnostics &amp; Safe Mode</span>
+                  </div>
+                  <div className="nf-st-group-body">
+                    <div className="nf-st-setting-row">
+                      <div className="nf-st-setting-info">
+                        <div className="nf-st-setting-title-row">
+                          <strong>Safe Mode (Disable Experimental Features)</strong>
+                          {safeModeOn && <span className="nf-st-tag warn">Active</span>}
+                        </div>
+                        <p>
+                          Temporarily disables experimental features, plugins, macros &amp; heavy animations if troubleshooting an issue.
+                        </p>
                       </div>
-                      <div className="about-dev-sub">
-                        <MapPin size={13} /> Myanmar ·{" "}
-                        <Mail size={13} />{" "}
-                        <a href="mailto:htethtet2025ideahub@gmail.com">
-                          htethtet2025ideahub@gmail.com
-                        </a>
+                      <div className="nf-st-setting-ctrl">
+                        <button
+                          type="button"
+                          role="switch"
+                          aria-checked={safeModeOn}
+                          className={`nf-st-switch ${safeModeOn ? "on" : ""}`}
+                          onClick={handleToggleSafeMode}
+                        >
+                          <span className="nf-st-switch-thumb" />
+                        </button>
                       </div>
                     </div>
-                    <Heart size={18} className="about-heart" />
-                  </div>
-                  <p className="about-inclusive-note" style={{ marginTop: 8 }}>
-                    NekoFolio is crafted in Myanmar with pride and inclusive representation
-                    for all communities including LGBTQIA+ writers and creators 🏳️‍🌈 🏳️‍⚧️.
-                  </p>
-                </div>
 
-                <div className="info-card" style={{ marginBottom: 14 }}>
-                  <div>
-                    <span>
-                      <Cpu size={12} /> Application Version
-                    </span>
-                    <strong>NekoFolio v0.1.0-alpha (Early Preview · Work in Progress)</strong>
-                  </div>
-                  <div>
-                    <span>Built-in Offline AI (SmolLM2-360M · 8192 ctx)</span>
-                    <strong>{tools.builtinAi ? "Bundled (Offline)" : "Desktop Only"}</strong>
-                  </div>
-                  <div>
-                    <span>Ollama External Models</span>
-                    <strong>{tools.ollama ? "Installed" : "Not detected"}</strong>
-                  </div>
-                  <div>
-                    <span>WordCraft OOXML Engine</span>
-                    <strong>{tools.wordcraft ? "Bundled" : "Desktop Only"}</strong>
-                  </div>
-                  <div>
-                    <span>Pandoc &amp; Typst Publishing</span>
-                    <strong>
-                      {tools.pandoc ? "Pandoc " : ""}
-                      {tools.typst ? "Typst " : ""}
-                      {!tools.pandoc && !tools.typst ? "Optional" : "Ready"}
-                    </strong>
-                  </div>
-                  <div>
-                    <span>Tesseract OCR (mya+eng) &amp; Git</span>
-                    <strong>
-                      {tools.tesseract ? "OCR Ready" : "No OCR"} ·{" "}
-                      {tools.git ? "Git OK" : "No Git"}
-                    </strong>
+                    <div className="nf-st-setting-row">
+                      <div className="nf-st-setting-info">
+                        <strong>500-Page Performance Benchmark Inspector</strong>
+                        <p>
+                          Test live typing p95 latency, 60 FPS scrolling, off-main-thread dictionary worker &amp; incremental pagination.
+                        </p>
+                      </div>
+                      <div className="nf-st-setting-ctrl">
+                        <button
+                          type="button"
+                          className="nf-st-btn"
+                          onClick={() => {
+                            dialogRef.current?.close();
+                            window.dispatchEvent(new CustomEvent("inkwell:open-perf-benchmark"));
+                          }}
+                        >
+                          <Activity size={13} /> Open Benchmarks
+                        </button>
+                      </div>
+                    </div>
                   </div>
                 </div>
 
-                <div style={{ display: "grid", gap: 12, marginBottom: 14 }}>
+                {/* Reset & Recovery safely placed here (NOT in the modal footer!) */}
+                <div className="nf-st-group-card danger-zone">
+                  <div className="nf-st-group-head">
+                    <span>Reset &amp; Recovery</span>
+                  </div>
+                  <div className="nf-st-group-body">
+                    <div className="nf-st-setting-row">
+                      <div className="nf-st-setting-info">
+                        <strong>Reset All Settings to Factory Defaults</strong>
+                        <p>
+                          Restores every preference, theme, and shortcut to default. Your manuscripts and documents are NOT deleted.
+                        </p>
+                      </div>
+                      <div className="nf-st-setting-ctrl">
+                        {!confirmResetOpen ? (
+                          <button
+                            type="button"
+                            className="nf-st-btn danger"
+                            onClick={() => setConfirmResetOpen(true)}
+                          >
+                            <RotateCcw size={13} /> Reset All Defaults…
+                          </button>
+                        ) : (
+                          <div className="nf-st-row-btns">
+                            <button
+                              type="button"
+                              className="nf-st-btn"
+                              onClick={() => setConfirmResetOpen(false)}
+                            >
+                              Cancel
+                            </button>
+                            <button
+                              type="button"
+                              className="nf-st-btn danger-solid"
+                              onClick={() => {
+                                pushUndo("Reset All Defaults");
+                                onResetDefaults();
+                                setConfirmResetOpen(false);
+                                flashStatus("Restored all settings to factory defaults.");
+                              }}
+                            >
+                              <ShieldAlert size={13} /> Confirm Reset
+                            </button>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* SPECIAL PANEL: About & Support */}
+            {isBrowsingCategory && activeMainId === "about_support" && (
+              <div className="nf-st-stack">
+                <div className="nf-st-group-card">
+                  <div className="pride-ribbon-bar slim" aria-hidden="true" />
+                  <div className="nf-st-group-body" style={{ padding: "16px 18px" }}>
+                    <div className="nf-st-about-head">
+                      <div>
+                        <div className="nf-st-about-name">
+                          <strong>Developer: Htet</strong>
+                          <span className="pronoun-badge">She / Her</span>
+                        </div>
+                        <div className="nf-st-about-meta">
+                          <MapPin size={13} /> Myanmar · <Mail size={13} />{" "}
+                          <a href="mailto:htethtet2025ideahub@gmail.com">
+                            htethtet2025ideahub@gmail.com
+                          </a>
+                        </div>
+                      </div>
+                      <Heart size={18} className="about-heart" />
+                    </div>
+                    <p className="nf-st-about-note">
+                      NekoFolio is crafted in Myanmar with pride and inclusive representation
+                      for all communities including LGBTQIA+ writers and creators 🏳️‍🌈 🏳️‍⚧️.
+                    </p>
+                  </div>
+                </div>
+
+                <div className="nf-st-group-card">
+                  <div className="nf-st-group-head">
+                    <span>Application &amp; Engine Info</span>
+                  </div>
+                  <div className="nf-st-group-body">
+                    <div className="nf-st-status-row">
+                      <div>
+                        <strong>
+                          <Cpu size={13} style={{ verticalAlign: "-2px" }} /> Version
+                        </strong>
+                        <small>Early Alpha Preview · Work in Progress</small>
+                      </div>
+                      <span className="nf-st-default-chip">v0.1.0-alpha</span>
+                    </div>
+                    <div className="nf-st-status-row">
+                      <div>
+                        <strong>Built-in Offline AI</strong>
+                        <small>
+                          {isDesktop
+                            ? "SmolLM2-360M Native GGUF + Ollama"
+                            : "SmolLM2-135M Browser WASM + Editorial NLP"}
+                        </small>
+                      </div>
+                      <span className="nf-st-status-tag ok">
+                        {tools.builtinAi ? "Ready" : "Optional"}
+                      </span>
+                    </div>
+                    <div className="nf-st-status-row">
+                      <div>
+                        <strong>Offline Myanmar + English OCR &amp; Publishing</strong>
+                        <small>Tesseract OCR (mya+eng), DOCX, PDF, EPUB3</small>
+                      </div>
+                      <span className="nf-st-status-tag ok">
+                        {tools.tesseract ? "Ready" : "Optional"}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="nf-st-support-cards">
                   <DmgUpdateCheckerCard lang={settings.uiLanguage} compact />
                   <SupportDonateCard lang={settings.uiLanguage} compact />
                 </div>
-              </>
+              </div>
             )}
 
-            {!searchQuery && filterMode === "all" && activeCatId === "profiles" && (
-              <div className="settings-grid">
-                <div className="st-extra-card">
-                  <div className="fi-sec-title">Create &amp; Manage Settings Profiles</div>
-                  <div className="mm-input-row" style={{ marginBottom: 10 }}>
-                    <input
-                      className="text-input"
-                      value={newProfileName}
-                      onChange={(e) => setNewProfileName(e.target.value)}
-                      placeholder="New profile name (e.g. Academic Thesis)…"
-                    />
-                    <button
-                      type="button"
-                      className="primary-btn"
-                      onClick={() => {
-                        const nm = newProfileName.trim() || `Profile ${profiles.length + 1}`;
-                        persistProfiles([
-                          ...profiles,
-                          {
-                            id: `prof-${Date.now()}`,
-                            name: nm,
-                            createdAt: Date.now(),
-                            preferences: { ...prefs },
-                          },
-                        ]);
-                        setNewProfileName("");
-                        setStatusBanner(`Created profile "${nm}".`);
-                      }}
-                    >
-                      <Plus size={13} /> Save Profile
-                    </button>
-                  </div>
-                  <div className="ls-stack">
-                    {profiles.map((prof) => {
-                      const diffCount = Object.keys(prof.preferences).filter(
-                        (k) => String(prof.preferences[k]) !== String(buildDefaultPreferences()[k])
-                      ).length;
-                      return (
-                        <div key={prof.id} className="st-profile-row">
-                          <div>
-                            <strong>{prof.name}</strong>
-                            <small>
-                              {new Date(prof.createdAt).toLocaleDateString()} · {diffCount} overrides
-                            </small>
+            {/* LEVEL 3: CALM GROUPED SETTING CARDS */}
+            {groupedCards.length === 0 &&
+              activeMainId !== "offline_storage" &&
+              activeMainId !== "about_support" && (
+                <div className="nf-st-empty">
+                  <p>No settings match your current search or filter.</p>
+                </div>
+              )}
+
+            {groupedCards.map(([groupTitle, entries]) => (
+              <section key={groupTitle} className="nf-st-group-card">
+                <div className="nf-st-group-head">
+                  <span>{groupTitle}</span>
+                  <small>{entries.length}</small>
+                </div>
+                <div className="nf-st-group-body">
+                  {entries.map(({ item, subCategoryTitle }) => {
+                    const val = getItemValue(item);
+                    const isModified = String(val) !== String(item.defaultValue);
+                    const isDisabled = Boolean(item.desktopOnly && !isDesktop);
+                    const isDocScoped =
+                      item.binding === "layout" || DOCUMENT_SCOPED_KEYS.has(item.key);
+                    const opts = resolveDynamicOptions(item);
+
+                    return (
+                      <div
+                        key={item.key}
+                        id={`nf-setting-row-${item.key}`}
+                        className={`nf-st-setting-row ${isModified ? "modified" : ""} ${
+                          isDisabled ? "disabled" : ""
+                        } ${highlightedKey === item.key ? "highlighted" : ""}`}
+                      >
+                        <div className="nf-st-setting-info">
+                          <div className="nf-st-setting-title-row">
+                            <strong>{item.label}</strong>
+                            {item.recommended && (
+                              <span className="nf-st-tag rec">Recommended</span>
+                            )}
+                            {isDocScoped && (
+                              <span
+                                className="nf-st-tag scope-doc"
+                                title="Applies only to the currently open manuscript"
+                              >
+                                Current Doc
+                              </span>
+                            )}
+                            {isModified && <span className="nf-st-tag mod">Modified</span>}
+                            {(searchQuery.trim() || filterMode !== "all") && (
+                              <span className="nf-st-tag sub">{subCategoryTitle}</span>
+                            )}
+                            {item.requiresRestart && (
+                              <span className="nf-st-tag">Restart</span>
+                            )}
+                            {isDisabled && (
+                              <span className="nf-st-tag">macOS Desktop Only</span>
+                            )}
                           </div>
-                          <div className="diff-actions">
+                          <p>{item.description}</p>
+                        </div>
+
+                        <div className="nf-st-setting-ctrl">
+                          {item.type === "toggle" && (
                             <button
                               type="button"
-                              className="secondary-btn"
-                              onClick={() => {
-                                onChange({ ...settings, preferences: { ...prof.preferences } });
-                                setStatusBanner(`Switched to profile "${prof.name}".`);
-                              }}
+                              role="switch"
+                              aria-checked={Boolean(val)}
+                              disabled={isDisabled}
+                              className={`nf-st-switch ${Boolean(val) ? "on" : ""}`}
+                              onClick={() => setItemValue(item, !Boolean(val))}
+                              aria-label={item.label}
                             >
-                              Apply
+                              <span className="nf-st-switch-thumb" />
                             </button>
-                            <button
-                              type="button"
-                              className="icon-btn"
-                              title="Duplicate Profile"
-                              onClick={() =>
-                                persistProfiles([
-                                  ...profiles,
-                                  {
-                                    id: `prof-${Date.now()}`,
-                                    name: `${prof.name} Copy`,
-                                    createdAt: Date.now(),
-                                    preferences: { ...prof.preferences },
-                                  },
-                                ])
+                          )}
+
+                          {(item.type === "select" || item.type === "radio") && (
+                            <select
+                              className="nf-st-select"
+                              value={String(val)}
+                              disabled={isDisabled}
+                              aria-label={item.label}
+                              onChange={(e) => setItemValue(item, e.target.value)}
+                            >
+                              {opts.map((o) => (
+                                <option key={o.value} value={o.value}>
+                                  {o.label}
+                                </option>
+                              ))}
+                            </select>
+                          )}
+
+                          {item.type === "segmented" && (
+                            <div className="nf-st-segmented" role="group" aria-label={item.label}>
+                              {opts.map((o) => (
+                                <button
+                                  key={o.value}
+                                  type="button"
+                                  disabled={isDisabled}
+                                  className={String(val) === o.value ? "active" : ""}
+                                  onClick={() => setItemValue(item, o.value)}
+                                >
+                                  {o.label}
+                                </button>
+                              ))}
+                            </div>
+                          )}
+
+                          {item.type === "slider" && (
+                            <div className="nf-st-slider-wrap">
+                              <input
+                                type="range"
+                                className="nf-st-range"
+                                min={item.min ?? 0}
+                                max={item.max ?? 100}
+                                step={item.step ?? 1}
+                                disabled={isDisabled}
+                                aria-label={item.label}
+                                value={Number(val)}
+                                onChange={(e) => setItemValue(item, Number(e.target.value))}
+                              />
+                              <span className="nf-st-slider-val">
+                                {val}
+                                {item.unit ?? ""}
+                              </span>
+                            </div>
+                          )}
+
+                          {item.type === "number" && (
+                            <input
+                              type="number"
+                              className="nf-st-input num"
+                              min={item.min}
+                              max={item.max}
+                              step={item.step ?? 1}
+                              disabled={isDisabled}
+                              aria-label={item.label}
+                              value={Number(val)}
+                              onChange={(e) =>
+                                setItemValue(
+                                  item,
+                                  Number(e.target.value) || Number(item.defaultValue)
+                                )
                               }
+                            />
+                          )}
+
+                          {(item.type === "text" ||
+                            item.type === "folder" ||
+                            item.type === "file") && (
+                            <input
+                              type="text"
+                              className="nf-st-input txt"
+                              disabled={isDisabled}
+                              aria-label={item.label}
+                              value={String(val)}
+                              onChange={(e) => setItemValue(item, e.target.value)}
+                            />
+                          )}
+
+                          {item.type === "color" && (
+                            <input
+                              type="color"
+                              className="nf-st-color"
+                              aria-label={item.label}
+                              value={String(val).startsWith("#") ? String(val) : "#7162D9"}
+                              onChange={(e) => setItemValue(item, e.target.value)}
+                            />
+                          )}
+
+                          {item.type === "action" && (
+                            <button
+                              type="button"
+                              className="nf-st-btn"
+                              onClick={() => handleAction(item.key)}
                             >
-                              <Copy size={12} />
+                              {item.actionLabel ?? "Run"}
                             </button>
-                            {profiles.length > 1 && (
+                          )}
+
+                          {/* Subtle row utility icons (Favorite, Deep Link, Reset Single) */}
+                          <div className="nf-st-row-utils">
+                            <button
+                              type="button"
+                              className={`nf-st-icon-btn ${favKeys.has(item.key) ? "fav" : ""}`}
+                              onClick={() => toggleFavorite(item.key)}
+                              title={
+                                favKeys.has(item.key)
+                                  ? "Remove from Favorites"
+                                  : "Add to Favorites"
+                              }
+                              aria-label={`Favorite ${item.label}`}
+                            >
+                              <Star size={13} />
+                            </button>
+                            <button
+                              type="button"
+                              className="nf-st-icon-btn"
+                              onClick={() => void copySettingDeepLink(item.key, item.label)}
+                              title="Copy direct link to this setting"
+                              aria-label={`Copy link to ${item.label}`}
+                            >
+                              <Link2 size={13} />
+                            </button>
+                            {isModified && item.type !== "action" && (
                               <button
                                 type="button"
-                                className="icon-btn danger"
-                                title="Delete Profile"
-                                onClick={() =>
-                                  persistProfiles(profiles.filter((p) => p.id !== prof.id))
-                                }
+                                className="nf-st-icon-btn"
+                                onClick={() => setItemValue(item, item.defaultValue)}
+                                title="Reset this setting to default"
+                                aria-label={`Reset ${item.label}`}
                               >
-                                <Trash2 size={12} />
+                                <RotateCcw size={13} />
                               </button>
                             )}
                           </div>
                         </div>
-                      );
-                    })}
-                  </div>
+                      </div>
+                    );
+                  })}
                 </div>
-                <div className="st-extra-card">
-                  <div className="fi-sec-title">Backup, Export &amp; Full Reset</div>
-                  <div className="fi-btn-grid">
-                    <button type="button" className="secondary-btn" onClick={exportSettingsJson}>
-                      <Download size={13} /> Export All Settings
-                    </button>
-                    <button
-                      type="button"
-                      className="secondary-btn"
-                      onClick={() => importInputRef.current?.click()}
-                    >
-                      <Upload size={13} /> Import Settings
-                    </button>
-                    <button
-                      type="button"
-                      className="reject-btn"
-                      onClick={() => {
-                        onResetDefaults();
-                        setStatusBanner("Restored all factory defaults.");
-                      }}
-                    >
-                      <RotateCcw size={13} /> Reset All Settings
-                    </button>
-                  </div>
-                </div>
+              </section>
+            ))}
+
+            {/* Platform-Aware Disclosure Footer on Web */}
+            {!isDesktop && (hiddenDesktopCount > 0 || showDesktopOnWeb) && (
+              <div className="nf-st-platform-note">
+                <span>
+                  {showDesktopOnWeb
+                    ? "Showing macOS Desktop-only options (read-only on Web)."
+                    : `${hiddenDesktopCount} macOS Desktop-only setting${
+                        hiddenDesktopCount === 1 ? "" : "s"
+                      } hidden on Web.`}
+                </span>
+                <button
+                  type="button"
+                  className="nf-st-link-btn"
+                  onClick={() => setShowDesktopOnWeb((v) => !v)}
+                >
+                  {showDesktopOnWeb ? "Hide Desktop-only" : "Show anyway"}
+                </button>
               </div>
             )}
-
-            <div className="st-items-list">
-              {visibleItems.length === 0 && activeCatId !== "profiles" && (
-                <p className="empty-hint">No settings match the current search/filter.</p>
-              )}
-              {visibleItems.map(({ categoryTitle, item }) => {
-                const val = getItemValue(item);
-                const isModified = String(val) !== String(item.defaultValue);
-                const isDisabled = Boolean(item.desktopOnly && !isDesktop);
-                const opts = resolveDynamicOptions(item);
-
-                return (
-                  <div
-                    key={item.key}
-                    className={`st-item-row ${isDisabled ? "disabled" : ""} ${
-                      isModified ? "modified" : ""
-                    }`}
-                  >
-                    <div className="st-item-meta">
-                      <div className="st-item-title-line">
-                        <strong>{item.label}</strong>
-                        {item.recommended && <span className="st-cat-badge top">Top</span>}
-                        {(searchQuery || filterMode !== "all") && (
-                          <span className="st-cat-badge">
-                            {categoryTitle.replace(/^\d+\.\s*/, "")}
-                          </span>
-                        )}
-                        {item.requiresRestart && (
-                          <span className="st-cat-badge">Restart</span>
-                        )}
-                        {isDisabled && (
-                          <span className="st-cat-badge">macOS Desktop Only</span>
-                        )}
-                      </div>
-                      <p>{item.description}</p>
-                    </div>
-
-                    <div className="st-item-control">
-                      {item.type === "toggle" && (
-                        <button
-                          type="button"
-                          role="switch"
-                          aria-checked={Boolean(val)}
-                          disabled={isDisabled}
-                          className={`st-switch ${Boolean(val) ? "on" : ""}`}
-                          onClick={() => setItemValue(item, !Boolean(val))}
-                          title={Boolean(val) ? "Enabled" : "Disabled"}
-                        >
-                          <span className="st-switch-thumb" />
-                        </button>
-                      )}
-
-                      {(item.type === "select" || item.type === "radio") && (
-                        <select
-                          className="text-input st-select"
-                          value={String(val)}
-                          disabled={isDisabled}
-                          onChange={(e) => setItemValue(item, e.target.value)}
-                        >
-                          {opts.map((o) => (
-                            <option key={o.value} value={o.value}>
-                              {o.label}
-                            </option>
-                          ))}
-                        </select>
-                      )}
-
-                      {item.type === "segmented" && (
-                        <div className="st-segmented">
-                          {opts.map((o) => (
-                            <button
-                              key={o.value}
-                              type="button"
-                              disabled={isDisabled}
-                              className={String(val) === o.value ? "active" : ""}
-                              onClick={() => setItemValue(item, o.value)}
-                            >
-                              {o.label}
-                            </button>
-                          ))}
-                        </div>
-                      )}
-
-                      {item.type === "slider" && (
-                        <div className="mm-input-row" style={{ minWidth: 185 }}>
-                          <input
-                            type="range"
-                            min={item.min ?? 0}
-                            max={item.max ?? 100}
-                            step={item.step ?? 1}
-                            disabled={isDisabled}
-                            value={Number(val)}
-                            onChange={(e) => setItemValue(item, Number(e.target.value))}
-                          />
-                          <span className="st-slider-val">
-                            {val}
-                            {item.unit ?? ""}
-                          </span>
-                        </div>
-                      )}
-
-                      {item.type === "number" && (
-                        <input
-                          type="number"
-                          className="text-input"
-                          style={{ width: 96 }}
-                          min={item.min}
-                          max={item.max}
-                          step={item.step ?? 1}
-                          disabled={isDisabled}
-                          value={Number(val)}
-                          onChange={(e) =>
-                            setItemValue(item, Number(e.target.value) || Number(item.defaultValue))
-                          }
-                        />
-                      )}
-
-                      {(item.type === "text" || item.type === "folder" || item.type === "file") && (
-                        <input
-                          type="text"
-                          className="text-input"
-                          style={{ width: 190 }}
-                          disabled={isDisabled}
-                          value={String(val)}
-                          onChange={(e) => setItemValue(item, e.target.value)}
-                        />
-                      )}
-
-                      {item.type === "color" && (
-                        <input
-                          type="color"
-                          className="st-color-input"
-                          value={String(val).startsWith("#") ? String(val) : "#2563eb"}
-                          onChange={(e) => setItemValue(item, e.target.value)}
-                        />
-                      )}
-
-                      {item.type === "action" && (
-                        <button
-                          type="button"
-                          className="secondary-btn"
-                          onClick={() => handleAction(item.key)}
-                        >
-                          {item.actionLabel ?? "Run"}
-                        </button>
-                      )}
-
-                      <button
-                        type="button"
-                        className={`icon-btn ${favKeys.has(item.key) ? "active-icon" : ""}`}
-                        onClick={() => toggleFavorite(item.key)}
-                        title="Favorite Setting"
-                      >
-                        <Star size={13} />
-                      </button>
-                      {isModified && item.type !== "action" && (
-                        <button
-                          type="button"
-                          className="icon-btn"
-                          onClick={() => setItemValue(item, item.defaultValue)}
-                          title="Reset to Default"
-                        >
-                          <RotateCcw size={13} />
-                        </button>
-                      )}
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
+          </main>
         </div>
 
-        <div className="modal-footer">
-          <button
-            type="button"
-            className="secondary-btn"
-            onClick={() => {
-              onResetDefaults();
-              setStatusBanner("Restored all defaults.");
-            }}
-          >
-            <RotateCcw size={13} /> Reset All Defaults
-          </button>
-          <button type="button" className="primary-btn" onClick={onClose}>
-            Done
-          </button>
-        </div>
+        {/* Clean Minimal Footer (Reset moved safely into Advanced -> Reset & Recovery) */}
+        <footer className="nf-st-footer">
+          <span className="nf-st-footer-hint">
+            All changes save automatically · Press <kbd>Esc</kbd> or click outside to close
+          </span>
+          <form method="dialog">
+            <button type="submit" className="nf-st-btn primary">
+              Done
+            </button>
+          </form>
+        </footer>
       </div>
-    </div>
+    </dialog>
   );
 }

@@ -9139,13 +9139,27 @@ select,
   font-size: calc(12px * var(--text-scale, 1));
 }
 
-/* Enhanced Focus Indicators & Full Keyboard Focus Navigation */
-[data-focus-ring="on"] :focus-visible,
+/* Enhanced Focus Indicators & Full Keyboard Focus Navigation
+   NOTE: Never draw a giant focus outline around .ProseMirror / [contenteditable="true"]
+   (which caused tall vertical blue bars down every page when clicking to type). */
+[data-focus-ring="on"] :focus-visible:not(.ProseMirror):not([contenteditable="true"]),
 [data-keyboard-nav="on"] button:focus-visible,
 [data-keyboard-nav="on"] select:focus-visible,
 [data-keyboard-nav="on"] input:focus-visible {
   outline: 2.5px solid var(--accent);
   outline-offset: 2px;
+}
+
+.tiptap-prose .ProseMirror,
+.tiptap-prose .ProseMirror:focus,
+.tiptap-prose .ProseMirror:focus-visible {
+  outline: none !important;
+}
+
+/* Optional Margin Text Boundaries — OFF by default; user can enable anytime in View or Settings */
+[data-text-boundaries="on"] .paper-sheet.paper-print-strict .tiptap-prose {
+  border-left: 1px dashed color-mix(in srgb, var(--accent) 46%, transparent);
+  border-right: 1px dashed color-mix(in srgb, var(--accent) 46%, transparent);
 }
 
 [data-focus-ring="off"] :focus-visible {
