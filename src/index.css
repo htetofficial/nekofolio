@@ -7616,11 +7616,38 @@ textarea,
 
 .startscreen-root,
 .studio-layout {
+  position: fixed;
+  inset: 0;
   width: 100%;
-  height: calc(100vh / var(--ui-scale, 1));
-  min-height: calc(100vh / var(--ui-scale, 1));
-  max-height: calc(100vh / var(--ui-scale, 1));
+  height: calc(100dvh / var(--ui-scale, 1));
+  min-height: 0;
+  max-height: calc(100dvh / var(--ui-scale, 1));
   overflow: hidden;
+  overscroll-behavior: none;
+}
+
+[data-screen="tablet"] .studio-layout,
+[data-screen="phone"] .studio-layout {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-height: 100dvh;
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
+[data-screen="tablet"] .topbar {
+  height: auto;
+  min-height: calc(44px + env(safe-area-inset-top, 0px));
+  padding-top: max(4px, env(safe-area-inset-top, 0px));
+  padding-bottom: 4px;
+  flex-shrink: 0;
+}
+
+[data-screen="tablet"] .editor-canvas,
+[data-screen="phone"] .editor-canvas {
+  padding-bottom: 128px !important;
 }
 
 /* Never-clipping 3-Zone StartScreen Backstage Rail */
@@ -12821,12 +12848,14 @@ select,
 /* Status Bar Zero-Clipping Rich Web & Desktop Experience */
 .word-statusbar {
   max-width: 100%;
-  min-height: 32px;
-  height: 32px;
+  height: auto !important;
+  min-height: 34px;
+  flex-shrink: 0;
   flex-wrap: nowrap !important;
+  align-items: center;
   overflow: hidden;
   gap: 8px;
-  padding: 0 10px env(safe-area-inset-bottom, 0px);
+  padding: 4px 10px calc(4px + env(safe-area-inset-bottom, 0px));
   background: color-mix(in srgb, var(--bg-surface) 94%, var(--bg-app));
   border-top: 1px solid var(--border);
   box-shadow: 0 -1px 6px rgba(15, 23, 42, 0.04);
@@ -12836,6 +12865,8 @@ select,
 .ws-left {
   flex: 1 1 0;
   min-width: 0;
+  min-height: 26px;
+  align-items: center;
   overflow-x: auto;
   overflow-y: hidden;
   scrollbar-width: none;
@@ -12855,6 +12886,8 @@ select,
 .ws-right {
   flex: 0 0 auto;
   min-width: 0;
+  min-height: 26px;
+  align-items: center;
   overflow-x: auto;
   overflow-y: hidden;
   scrollbar-width: none;
@@ -12865,11 +12898,11 @@ select,
 
 /* Keep floating docks comfortably clear above the single-row status bar */
 .floating-dock {
-  bottom: calc(44px + env(safe-area-inset-bottom, 0px)) !important;
+  bottom: calc(48px + env(safe-area-inset-bottom, 0px)) !important;
 }
 
 [data-screen="tablet"] .tablet-quick-bar {
-  bottom: calc(42px + env(safe-area-inset-bottom, 0px) + var(--vk-offset, 0px)) !important;
+  bottom: calc(48px + env(safe-area-inset-bottom, 0px) + var(--vk-offset, 0px)) !important;
 }
 
 .ws-btn {
@@ -20452,4 +20485,53 @@ dialog.nf-device-guide-dialog[open]:not(:modal) {
     padding-left: 14px;
     padding-right: 14px;
   }
+}
+
+/* ============================================================================
+   iPAD / TABLET PWA SAFE-AREA & ZERO-CLIPPING VIEWPORT LOCK (AUTHORITATIVE)
+   Prevents iPadOS text-selection outer scroll from pushing .topbar under the
+   clock bar, and prevents 100vh / fixed-height statusbar clipping at bottom.
+   ============================================================================ */
+[data-screen="tablet"] .studio-layout,
+[data-screen="phone"] .studio-layout {
+  position: fixed !important;
+  inset: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  min-height: 0 !important;
+  max-height: 100dvh !important;
+  overflow: hidden !important;
+  overscroll-behavior: none !important;
+}
+
+[data-screen="tablet"] .topbar {
+  height: auto !important;
+  min-height: calc(44px + env(safe-area-inset-top, 0px)) !important;
+  padding-top: max(4px, env(safe-area-inset-top, 0px)) !important;
+  padding-bottom: 4px !important;
+  flex-shrink: 0 !important;
+}
+
+.word-statusbar {
+  height: auto !important;
+  min-height: 34px !important;
+  flex-shrink: 0 !important;
+  flex-wrap: nowrap !important;
+  align-items: center !important;
+  padding: 5px 10px calc(5px + env(safe-area-inset-bottom, 0px)) !important;
+}
+
+.word-statusbar .ws-left,
+.word-statusbar .ws-right {
+  min-height: 26px !important;
+  align-items: center !important;
+}
+
+[data-screen="tablet"] .tablet-quick-bar {
+  bottom: calc(48px + env(safe-area-inset-bottom, 0px) + var(--vk-offset, 0px)) !important;
+}
+
+[data-screen="tablet"] .editor-canvas,
+[data-screen="phone"] .editor-canvas {
+  padding-bottom: 132px !important;
 }

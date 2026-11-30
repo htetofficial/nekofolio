@@ -483,7 +483,7 @@ export function App() {
     document.documentElement.dataset.cleanUi = cleanUi ? "on" : "off";
   }, [cleanUi]);
 
-  // Android / iPhone / iPad virtual keyboard awareness (prevents fixed bars from covering typing cursor!)
+  // Android / iPhone / iPad virtual keyboard awareness + prevent iPadOS outer window scroll clipping topbar/statusbar
   useEffect(() => {
     const vv = window.visualViewport;
     if (!vv) return;
@@ -493,13 +493,20 @@ export function App() {
       document.documentElement.dataset.keyboardOpen = kbOpen ? "on" : "off";
       document.documentElement.style.setProperty("--vv-height", `${Math.round(vv.height)}px`);
       document.documentElement.style.setProperty("--vk-offset", `${kbOpen ? vkOffset : 0}px`);
+      // iPadOS Safari / PWA can push the fixed studio shell under the status bar on text selection;
+      // snap outer document scroll back to 0 so topbar & bottom status bar stay locked in frame.
+      if (document.querySelector(".studio-layout") && (window.scrollY > 0 || window.scrollX > 0)) {
+        window.scrollTo(0, 0);
+      }
     };
     syncViewport();
     vv.addEventListener("resize", syncViewport);
     vv.addEventListener("scroll", syncViewport);
+    window.addEventListener("scroll", syncViewport, { passive: true });
     return () => {
       vv.removeEventListener("resize", syncViewport);
       vv.removeEventListener("scroll", syncViewport);
+      window.removeEventListener("scroll", syncViewport);
     };
   }, []);
 
