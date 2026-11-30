@@ -2,7 +2,7 @@
 
 **100% Offline-First Bilingual Myanmar (မြန်မာ) & English Word Processor, Book Publishing Studio, Academic Research Workspace & Live Neko Companion**
 
-[![Status: Alpha](https://img.shields.io/badge/Status-Alpha%20v0.2.0--alpha%20(Work%20in%20Progress)-f59e0b)](#)
+[![Status: Alpha](https://img.shields.io/badge/Status-Alpha%20v0.2.1--alpha%20(Work%20in%20Progress)-f59e0b)](#)
 [![License: Apache-2.0](https://img.shields.io/badge/License-Apache%202.0-7162D9)](./LICENSE)
 [![Vercel Web App (Myanmar No-VPN)](https://img.shields.io/badge/Vercel%20Web%20App%20(🇲🇲%20No--VPN)-inkwell--studio--ten.vercel.app-000000?logo=vercel&logoColor=white)](https://inkwell-studio-ten.vercel.app)
 [![Cloudflare Web App](https://img.shields.io/badge/Cloudflare%20Web%20App%20(Mirror)-nekofolio.pages.dev-F38020?logo=cloudflarepages&logoColor=white)](https://nekofolio.pages.dev)
@@ -10,33 +10,34 @@
 [![macOS Release](https://img.shields.io/badge/macOS%20Desktop-v0.2.0--alpha%20.dmg-000000?logo=apple&logoColor=white)](https://github.com/htetofficial/nekofolio/releases)
 
 > [!NOTE]
-> **🧪 Alpha Preview (`v0.2.0-alpha`) — Work in Progress / စမ်းသပ်အဆင့်**
+> **🧪 Alpha Preview (`v0.2.1-alpha`) — Work in Progress / စမ်းသပ်အဆင့်**
 >
 > **English:** NekoFolio is actively being developed and is still in **Alpha**. Minor bugs or unfinished edges may occur — please keep exported backups (`.docx` / `.nekofolio.json`) of important manuscripts and share feedback on [GitHub Issues](https://github.com/htetofficial/nekofolio/issues).
 >
-> **မြန်မာ:** NekoFolio သည် လက်ရှိတွင် **Alpha စမ်းသပ်ဗားရှင်း (`v0.2.0-alpha`)** အဆင့်သာဖြစ်ပြီး တည်ဆောက်တိုးချဲ့နေဆဲဖြစ်ပါသည်။ အရေးကြီးစာဖိုင်များကို `.docx` သို့မဟုတ် `.nekofolio.json` Backup ပုံမှန်သိမ်းထားပေးပြီး အကြံပြုချက်များ ပေးပို့နိုင်ပါသည်။
+> **မြန်မာ:** NekoFolio သည် လက်ရှိတွင် **Alpha စမ်းသပ်ဗားရှင်း (`v0.2.1-alpha`)** အဆင့်သာဖြစ်ပြီး တည်ဆောက်တိုးချဲ့နေဆဲဖြစ်ပါသည်။ အရေးကြီးစာဖိုင်များကို `.docx` သို့မဟုတ် `.nekofolio.json` Backup ပုံမှန်သိမ်းထားပေးပြီး အကြံပြုချက်များ ပေးပို့နိုင်ပါသည်။
 
 ---
 
 ## 🌐 Live 100% Offline Web App & Desktop Downloads
 
-- **🇲🇲 Primary Web App — Myanmar No-VPN (Vercel):** **[https://inkwell-studio-ten.vercel.app](https://inkwell-studio-ten.vercel.app)** — *မြန်မာနိုင်ငံမှ VPN မပါဘဲ တိုက်ရိုက်ဝင်သုံးနိုင်သည် (Smart Delta Offline PWA v2)*
+- **🇲🇲 Primary Web App — Myanmar No-VPN (Vercel):** **[https://inkwell-studio-ten.vercel.app](https://inkwell-studio-ten.vercel.app)** — *မြန်မာနိုင်ငံမှ VPN မပါဘဲ တိုက်ရိုက်ဝင်သုံးနိုင်သည် (Smart Delta Offline PWA v2 · Safari & iPadOS 15–18 Ready)*
 - **☁️ Global Mirror (Cloudflare Pages):** **[https://nekofolio.pages.dev](https://nekofolio.pages.dev)** *(VPN may be required in Myanmar)*
 - **🐙 Global Mirror (GitHub Pages):** **[https://htetofficial.github.io/nekofolio/](https://htetofficial.github.io/nekofolio/)** *(VPN may be required in Myanmar)*
-- **🍎 macOS Desktop Installers (Apple Silicon `.dmg`):**
-  - Latest: **[Download `NekoFolio_0.2.0_aarch64.dmg` (`v0.2.0-alpha`)](https://github.com/htetofficial/nekofolio/releases/tag/v0.2.0)**
-  - Previous Releases Archive (Preserved): **[All Releases (`v0.1.0-alpha`, `v0.2.0-alpha`)](https://github.com/htetofficial/nekofolio/releases)**
+- **📦 Releases & macOS Desktop Installers (Apple Silicon `.dmg`):**
+  - Latest Release (Web / Safari / iPadOS 15–18 Compatibility): **[`v0.2.1-alpha` Release Notes](https://github.com/htetofficial/nekofolio/releases/tag/v0.2.1)**
+  - Latest macOS Desktop `.dmg`: **[Download `NekoFolio_0.2.0_aarch64.dmg` (`v0.2.0-alpha`)](https://github.com/htetofficial/nekofolio/releases/tag/v0.2.0)**
+  - Previous Releases Archive (Preserved): **[All Releases (`v0.1.0`, `v0.2.0`, `v0.2.1`)](https://github.com/htetofficial/nekofolio/releases)**
 
 ---
 
-## ⚡ Smart Delta Resumable Offline System (New in `v0.2.0-alpha`)
+## ⚡ Smart Delta Resumable Offline System & Safari/iPadOS 15–18 Compatibility (`v0.2.1-alpha`)
 
-NekoFolio keeps its **Full Offline Studio identity** while making downloads fast, gentle on bandwidth, and non-blocking:
+NekoFolio keeps its **Full Offline Studio identity** while booting reliably across **iPadOS 15–18 (including Apple iPad 7th Generation)**, macOS Safari, Android, Windows, and slow connections:
 
-1. **Editor Ready First (~17.5 MB Tier 1)**: Writing unlocks **immediately** as soon as Core Editor + all 17 publication & Myanmar Unicode fonts finish caching — no waiting for heavy models before typing!
-2. **Background Auto-Sync (Tier 2 & Tier 3)**: All 5 offline dictionaries (`957,710` entries), Myanmar 68.5k spellcheck, Harper WASM grammar, 14 Neko voices, Tesseract v7 Myanmar+English OCR, and SmolLM2-135M GGUF Local AI finish silently in the background (with Data Saver awareness).
-3. **Download Once · Delta-Only Updates (~98% Bandwidth Saved)**: Every file is tracked by SHA-256 hash inside one persistent cache (`nekofolio-smart-assets-v2`). Future updates fetch **only changed files (~2–3 MB)** instead of re-downloading 236 MB!
-4. **100% Resumable & Auto-Updating**: Interrupted downloads resume exactly where they stopped (never restarting from 0%), and Service Worker v2.0.0 guarantees cached users automatically receive new builds via a 1-click Reload notice.
+1. **Instant Online Launch + Ultra-Light Startup (~102 KB gzip entry · 11.66 MB Tier 1)**: Users on any connection can open the Core Editor **immediately while online** without waiting for offline packs, while Tier 1 (Core Editor + 17 publication & Myanmar Unicode fonts) caches cleanly in the background.
+2. **Independent HTML Boot Shield & Non-Destructive Recovery**: Pure ES5 startup diagnostics and 1-click **Repair App Cache** recover stale chunks or network stalls without ever deleting user manuscripts (`InkwellStudioDB`) or settings.
+3. **Memory-Aware Background Sync (Tier 2 & Tier 3) + SHA-256 Smart Delta**: All 5 offline dictionaries (`957,710` entries), Myanmar 68.5k spellcheck, Harper WASM grammar, and 14 Neko voices sync safely with SHA-256 verification and resumable per-file commits (~98% bandwidth saved on updates), while heavy Tier 3 (~156 MB OCR + SmolLM2 AI) auto-pauses with 1-click opt-in on constrained 3 GB iPads.
+4. **Full Safari / iPadOS 15–18 Capability Support**: Zero RegExp lookbehinds in startup/core code, lazy `pdfjs-dist/legacy`, WebAssembly-guarded Harper, pure-JS Gzip fallback for Safari < 16.4, `<dialog>` fallback for Safari 15.0–15.3, Service Worker `v2.1.0` adaptive timeouts, and 25 automated Playwright WebKit audit tests (`pnpm test:webkit`).
 
 ---
 
@@ -79,7 +80,7 @@ NekoFolio keeps its **Full Offline Studio identity** while making downloads fast
 
 ---
 
-## ✨ Key Highlights (`v0.2.0-alpha`)
+## ✨ Key Highlights (`v0.2.1-alpha`)
 
 - **🇲🇲 Myanmar Language Engine (ICU `Intl.Segmenter("my")` + 68.5k Lexicon)**: Browser-native ICU Myanmar word & sentence segmentation for accurate bilingual word counts, canonical Myanmar Unicode combining normalization, 68,506-word spellcheck, Zawgyi → Unicode auto-repair, and 17 bundled publication & Myanmar Unicode fonts (`Pyidaungsu`, `Padauk`, `Noto Myanmar`, `Myanmar3`, `EB Garamond`, `Lora`, `Inter`, `JetBrains Mono`, `KaTeX`).
 - **📖 5-Language Offline Dictionaries (`957,710` Entries) with WordNet Synset Disambiguation**:

@@ -941,7 +941,7 @@ export function WebOfflinePortal({
       <main className="wop-main">
         {/* TRANSPARENT ALPHA VERSION NOTICE */}
         <aside className="wop-alpha-banner" role="note" aria-label="Alpha Version Notice">
-          <span className="wop-alpha-banner-pill">🧪 ALPHA v0.2.0-alpha</span>
+          <span className="wop-alpha-banner-pill">🧪 ALPHA v0.2.1-alpha</span>
           <div className="wop-alpha-banner-copy">
             {lang !== "my" && (
               <p>
@@ -969,7 +969,7 @@ export function WebOfflinePortal({
           <div className="wop-hero-copy">
             <div className="wop-badge-row">
               <span className="wop-pill-badge wop-pill-alpha">
-                🧪 {pick("Alpha စမ်းသပ်အဆင့် · v0.2.0-alpha", "Alpha Preview · Work in Progress")}
+                🧪 {pick("Alpha စမ်းသပ်အဆင့် · v0.2.1-alpha", "Alpha Preview · Work in Progress")}
               </span>
               <span className="wop-pill-badge">
                 🌍 {pick("အခမဲ့ · 100% Offline PWA", "Free Forever · 100% Offline Studio")}
@@ -2038,7 +2038,7 @@ export function WebOfflinePortal({
 
       <footer className="wop-footer">
         <div>
-          <strong>NekoFolio</strong> <span className="wop-alpha-tag">v0.2.0-alpha</span> ·{" "}
+          <strong>NekoFolio</strong> <span className="wop-alpha-tag">v0.2.1-alpha</span> ·{" "}
           {lang === "my"
             ? "Alpha စမ်းသပ်ဗားရှင်း (တည်ဆောက်နေဆဲ) · Htet (She/Her) မှ မြန်မာနှင့် နိုင်ငံတကာအတွက် ဖန်တီးထားပါသည် 🎀🐱🏳️‍⚧️"
             : "Early Alpha Preview (Work in Progress) · Crafted in Myanmar by Htet (She/Her) 🎀🐱🏳️‍⚧️"}

@@ -4,6 +4,33 @@ All notable changes to **NekoFolio** are documented in this file. Format follows
 
 ---
 
+## [0.2.1-alpha] — 2026-11-30
+
+### Fixed — Safari & iPadOS 15–18 Production Compatibility Audit (Apple iPad 7th Generation)
+- **94% Entry JS Reduction & Portal Connection Relief**:
+  - Decoupled `isTauriRuntime()` into `src/services/runtime.ts`, fixed Rollup chunk hoisting (`boot-core`, `vendor-react`, `studio-services`), and lazy-loaded `vendor-myanmar-nlp` (4.56 MB), `CodeMirrorEditor` (508 KB), `pdfjs-dist` (558 KB), `harper.js`, and optional panels behind `OptionalPanelBoundary`.
+  - Initial portal entry JS dropped from **~6.0 MB → 357.8 KB raw (~102 KB gzip)**; Tier 1 offline core dropped from **17.54 MB → 11.66 MB**.
+  - Replaced simultaneous 12-image gallery downloads on portal load with zero-bandwidth selector tabs loading 1 screenshot on demand.
+- **Zero RegExp Lookbehind Crashes (iPadOS 15.0–16.3 / Safari < 16.4)**:
+  - Rewrote all 12 source RegExp lookbehind (`(?<=` / `(?<!`) patterns across Myanmar NLP, spellchecking, export, citation parsing, and sidebar modules.
+  - Capability-gated & lazy-loaded `write-good` (whose transitive `too-wordy` dependency evaluates a lookbehind at import time) so Safari 15–16.3 retains Hunspell & Myanmar proofing with zero syntax crashes.
+- **`pdfjs-dist@6.5.438` & Optional WASM Capability Isolation**:
+  - Switched PDF import in `ToolsPanel.tsx` to lazy-loaded `pdfjs-dist/legacy/build/pdf.mjs` + `pdf.worker.min.mjs?url` (bundling `core-js` polyfills for Safari 15–18 without downgrading `pdfjs-dist`).
+  - Guarded `harper.js` WASM initialization behind `typeof WebAssembly === "object"` so Safari Lockdown Mode degrades cleanly without crashing the editor.
+- **Independent ES5-Safe HTML Boot Shield & Non-Destructive Recovery**:
+  - Added `#nf-boot-shell` directly inside `index.html` with capture-phase `<script>`/`<link>` 404 detection, `vite:preloadError` + `unhandledrejection` traps, 5s slow-network guidance / 14s watchdog, Safari capability diagnostics, Retry, and **Repair App Cache** (clears only SW/shell caches while strictly preserving `InkwellStudioDB` manuscripts and user preferences).
+- **Immediate Online Editor Entry & Resilient Service Worker v2.1.0**:
+  - Unlocked Core Editor launch immediately while online without waiting for Tier 1 downloads; temporarily yields background offline sync during `StudioEntry` chunk load on slow connections.
+  - Upgraded `public/sw.js` to `v2.1.0` with adaptive network timeouts (`18s–28s` cold navigation, `9s–16s` manifest), Safari redirect sanitization (`cleanNavigationResponse`), synchronous `.clone()` + `event.waitUntil()`, `{ ignoreVary: true }` Cache API matching, safe version activation without mid-session hijack, and explicit `.mjs`/`.wasm` MIME + `X-Content-Type-Options: nosniff` headers in `vercel.json`.
+- **Memory-Aware Smart Delta Sync & Safari 15–17 Fallbacks**:
+  - Limited heavy (>2 MB) downloads to 1 stream at a time with single-`ArrayBuffer` writes on constrained/iPad WebKit profiles, auto-pausing Tier 3 (~156 MB OCR + SmolLM2 AI) with 1-click opt-in while preserving SHA-256 verification and per-file resumability.
+  - Added pure-JS RFC 1952 Gzip fallback (`gzipDecompress.ts`) for Safari < 16.4 without `DecompressionStream`, `<dialog>` CSS/JS fallbacks for Safari 15.0–15.3, guarded `localStorage`/`IndexedDB`/`PerformanceObserver` failures, and `beforeunload`/`pagehide`/`offline` guards preventing WebKit `"Context is stopped"` Cache API errors.
+
+### Added
+- **Automated Playwright WebKit Audit Suite (`pnpm test:webkit`)**: Added `playwright.config.ts` and `tests/webkit-ipad-audit.spec.ts` covering 13 scenarios across `webkit-ipad-gen7` and `webkit-desktop-safari` (25 active passing tests: cold startup, immediate online launch, slow networks, 100% offline mode, interrupted downloads + SHA-256 tamper rejection, storage/SW/IDB/LS failures, stale HTML chunk recovery preserving IndexedDB, iPadOS 15/16/17/18 capability profiles, and memory-aware Tier 3 pause).
+
+---
+
 ## [0.2.0-alpha] — 2026-11-30
 
 ### Added

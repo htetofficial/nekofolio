@@ -700,7 +700,7 @@ export function MenuBar({
               <span className="m-left"><Heart size={14} /> About NekoFolio (Htet · 🏳️‍🌈)</span>
             </button>
             <div className="menu-info">
-              NekoFolio v0.2.0-alpha (Preview) · Myanmar 🎀
+              NekoFolio v0.2.1-alpha (Preview) · Myanmar 🎀
               <br />
               Early Alpha · Work in Progress · Htet (She/Her)
             </div>
