@@ -351,95 +351,160 @@ interface AppScreenshotItem {
 
 const APP_SCREENSHOTS: AppScreenshotItem[] = [
   {
-    id: "dashboard",
-    src: withBase("screenshots/01-dashboard-start.jpg"),
+    id: "macos-dashboard-cozy",
+    src: withBase("screenshots/01-macos-dashboard-cozy.jpg"),
+    width: 1024,
+    height: 602,
+    tag: "🍎 macOS App · Start Dashboard",
+    titleEn: "macOS Desktop Start Dashboard & 20 Instant Themes (v0.2.0-alpha)",
+    titleMy: "macOS Desktop App ၏ Start Screen Dashboard နှင့် Theme ၂၀ မျိုး",
+    captionEn:
+      "Captured from the native macOS Desktop App (not Web App): Matcha Milk theme, 1-click palette swatches, DOCX/ODT/RTF/TXT/MD/HTML creation, Quick Access Finder folders, live word stats & 5 native SQLite dictionaries (304.8 MB).",
+    captionMy:
+      "macOS Desktop App (Web App မဟုတ်ပါ) မှ တိုက်ရိုက်ရိုက်ကူးထားသည် — Matcha Milk Theme၊ Theme ၂၀ မျိုး တစ်ချက်နှိပ်ပြောင်းမှု၊ DOCX/ODT/RTF/TXT/MD/HTML ဖန်တီးမှု၊ Quick Access Folders နှင့် Native SQLite အဘိဓာန် ၅ မျိုး။",
+  },
+  {
+    id: "macos-dashboard-clean",
+    src: withBase("screenshots/02-macos-dashboard-clean-ui.jpg"),
+    width: 1024,
+    height: 602,
+    tag: "🍎 macOS App · Clean Minimal UI",
+    titleEn: "Clean Minimal UI Dashboard (Distraction-Free Mode)",
+    titleMy: "Clean Minimal UI ရှင်းလင်းသော Start Dashboard",
+    captionEn:
+      "macOS Desktop App in Clean Minimal UI mode — hides extra visual pills and swatches for a calm, focused professional workspace.",
+    captionMy:
+      "macOS Desktop App ၏ Clean Minimal UI ပုံစံ — အာရုံမရှုပ်အောင် ရိုးရှင်းသပ်ရပ်စွာ အသုံးပြုလိုသူများအတွက် တစ်ချက်နှိပ် ပြောင်းလဲနိုင်သည်။",
+  },
+  {
+    id: "macos-myanmar-desk",
+    src: withBase("screenshots/03-macos-myanmar-writing-desk.jpg"),
     width: 1024,
     height: 600,
-    tag: "Start Dashboard",
-    titleEn: "Cozy Start Dashboard & 20 Instant Themes",
-    titleMy: "Start Screen Dashboard နှင့် Theme ၂၀ မျိုး",
+    tag: "🍎 macOS App · Myanmar Desk",
+    titleEn: "Myanmar Writing Desk: 14-Tab Word Ribbon, Spellcheck & Live Neko",
+    titleMy: "macOS Desktop App · မြန်မာစာရေးသားမှု၊ 14-Tab Ribbon နှင့် Live Neko",
     captionEn:
-      "Greeting banner with 1-click theme palette switcher, create DOCX/ODT/RTF/TXT/MD/HTML documents, Quick Access folders, live word stats, and curated templates.",
+      "Native macOS Desktop App editing Myanmar Unicode prose on a crisp A4 page with live Myanmar spellchecking, Floating Studio Dock (Dictate, Read, Zen, Spell), daily word goal tracker, and animated desk cat.",
     captionMy:
-      "Theme ၂၀ မျိုး တစ်ချက်နှိပ်ပြောင်းနိုင်ပြီး DOCX/ODT/RTF/TXT/MD/HTML စာရွက်အသစ်ဖန်တီးမှု၊ Quick Access Folders၊ စာရင်းအင်းနှင့် Template များ တစ်နေရာတည်း စုစည်းထားသည်။",
+      "macOS Desktop App တွင် A4 စာမျက်နှာပေါ် မြန်မာစာလုံးပေါင်းစစ်၊ Floating Studio Dock (Dictate, Read, Zen, Spell)၊ နေ့စဉ်စကားလုံးရည်မှန်းချက်နှင့် ချစ်စရာ Live Neko ကြောင်လေးတို့ဖြင့် ရေးသားနေပုံ။",
   },
   {
-    id: "studio",
-    src: withBase("screenshots/02-writing-studio.jpg"),
+    id: "macos-clean-editor",
+    src: withBase("screenshots/04-macos-clean-editor.jpg"),
     width: 1024,
-    height: 600,
-    tag: "Writing Desk",
-    titleEn: "Full 14-Tab Word Ribbon, Pyidaungsu & Live Neko",
-    titleMy: "14-Tab Word Ribbon၊ Pyidaungsu ဖောင့်နှင့် Live Neko ကြောင်လေး",
+    height: 601,
+    tag: "🍎 macOS App · Clean Editor",
+    titleEn: "Clean Minimal Writing Canvas (Zero Margin Clutter)",
+    titleMy: "macOS Desktop App · Clean Minimal စာရေးမျက်နှာပြင်",
     captionEn:
-      "Familiar Microsoft Word ribbon layout with multi-document tabs, Pyidaungsu Myanmar font built-in, A4 paginated canvas, centimeter ruler, and live animated desk cat.",
+      "Native macOS Desktop App in Clean Editor mode — crisp A4 canvas, centimeter ruler, 14-Tab Word Ribbon, and zero unwanted blue margin outline.",
     captionMy:
-      "MS Word ပုံစံ 14-Tab Ribbon၊ Document Tabs၊ Pyidaungsu မြန်မာဖောင့်အသင့်ပါဝင်သော A4 စာမျက်နှာနှင့် ချစ်စရာ Live Neko ကြောင်လေးတို့ဖြင့် သပ်ရပ်စွာ ရေးသားနိုင်သည်။",
+      "macOS Desktop App ၏ Clean Minimal Editor ပုံစံ — ဘေးမျဉ်းအရှုပ်အထွေးမရှိဘဲ A4 စာရွက်အကြည်၊ ပေတံနှင့် 14-Tab Word Ribbon ဖြင့် သပ်ရပ်စွာ ရေးသားနိုင်သည်။",
   },
   {
-    id: "proofing",
-    src: withBase("screenshots/03-novel-proofing.jpg"),
+    id: "macos-dictionary-sense",
+    src: withBase("screenshots/05-macos-dictionary-sense-disambiguation.jpg"),
     width: 1024,
-    height: 598,
-    tag: "284-Page Novel",
-    titleEn: "78,449-Word Book Performance + Inline Spell & Grammar",
-    titleMy: "စာမျက်နှာ ၂၈၄ မျက်နှာ (စကားလုံး ၇၈,၄၄၉) နှင့် Inline Spell/Grammar",
+    height: 940,
+    tag: "🍎 macOS App · 5-Lang Dictionary",
+    titleEn: "Offline Dictionary with WordNet Sense-Disambiguated Synonyms",
+    titleMy: "macOS Desktop App · ဘာသာ ၅ မျိုး အဘိဓာန်နှင့် Sense အလိုက် Synonyms",
     captionEn:
-      "Effortlessly handles full-length novels with real-time color-coded Red Spell, Blue Grammar, and Purple Style underlines plus Tab-to-Complete suggestions.",
+      "macOS Desktop native SQLite dictionary showing Ornagai EN↔MY IPA + Burmese pronunciation, highlighted usage examples, and sense-disambiguated WordNet synonyms (grouped accurately by word sense).",
     captionMy:
-      "စာမျက်နှာ ရာချီရှိသော ဝတ္ထုကြီးများကိုပင် ချောမွေ့စွာ ဖွင့်ရေးနိုင်ပြီး အနီ (Spell)၊ အပြာ (Grammar)၊ ခရမ်း (Style) မျဉ်းတွန့်များဖြင့် တိုက်ရိုက်စစ်ဆေးပေးသည်။",
+      "macOS Desktop App ၏ Native SQLite အဘိဓာန် — IPA အသံထွက်၊ မြန်မာအသံထွက်၊ ဥပမာစာကြောင်းများနှင့် WordNet အဓိပ္ပာယ်အလိုက် တိကျစွာခွဲခြားထားသော Synonyms (By Word Sense)။",
   },
   {
-    id: "dictionary",
-    src: withBase("screenshots/04-offline-dictionary.jpg"),
-    width: 912,
+    id: "macos-selection-toolbar",
+    src: withBase("screenshots/06-macos-selection-toolbar.jpg"),
+    width: 1024,
+    height: 832,
+    tag: "🍎 macOS App · Quick Bubble Bar",
+    titleEn: "Floating Selection Bar: Format, Define, Read Aloud & Rewrite",
+    titleMy: "macOS Desktop App · စာသားရွေးလိုက်တာနဲ့ ပေါ်လာသော Quick Bar",
+    captionEn:
+      "Highlighting any word in the macOS Desktop App reveals instant Style, Bold/Italic/Underline, text colors, dictionary lookup, voice read-aloud, comment, offline paraphraser, and AI rewrite controls.",
+    captionMy:
+      "macOS Desktop App တွင် စာသား Select လုပ်လိုက်ရုံဖြင့် Style/Color ပြောင်းခြင်း၊ အဘိဓာန်ရှာခြင်း၊ အသံဖတ်ပြခြင်း၊ Comment မှတ်ခြင်း၊ Paraphrase နှင့် AI ပြင်ဆင်ခြင်း ချက်ချင်းလုပ်နိုင်သည်။",
+  },
+  {
+    id: "macos-context-menu",
+    src: withBase("screenshots/07-macos-context-menu.jpg"),
+    width: 1024,
+    height: 937,
+    tag: "🍎 macOS App · Context Menu",
+    titleEn: "Two-Column Word-Grade Right-Click Context Menu",
+    titleMy: "macOS Desktop App · Right-Click Context Menu အစုံအလင်",
+    captionEn:
+      "Right-click inside the macOS Desktop editor for instant Cut/Copy/Paste Plain, Font & Paragraph dialogs, Style editing, Format Painter, Insert Footnote, Translate, Define, Synonyms, Offline Paraphrase, AI Rewrite & Text-to-Speech.",
+    captionMy:
+      "macOS Desktop App တွင် Right-Click နှိပ်ရုံဖြင့် Font/Paragraph/Style ပြင်ဆင်မှု၊ Format Painter၊ Footnote ထည့်ခြင်း၊ ဘာသာပြန်၊ အဘိဓာန်၊ Synonyms၊ Offline Paraphrase၊ AI နှင့် Text-to-Speech အားလုံး ချက်ချင်းသုံးနိုင်သည်။",
+  },
+  {
+    id: "macos-perf-benchmarks",
+    src: withBase("screenshots/08-macos-performance-benchmarks.jpg"),
+    width: 1024,
+    height: 601,
+    tag: "🍎 macOS App · 500p Benchmarks",
+    titleEn: "500-Page Performance Benchmarks & Live Core Web Vitals",
+    titleMy: "macOS Desktop App · စာမျက်နှာ ၅၀၀ Performance Benchmark ရလဒ်များ",
+    captionEn:
+      "Real macOS Desktop telemetry: 629 ms startup, 26 ms warm dictionary worker, 1.00 ms p95 incremental edit across 461 pages (4,200 blocks), 189,299 words counted via Native ICU Intl.Segmenter('my') in 47 ms, INP 184 ms & CLS 0.",
+    captionMy:
+      "macOS Desktop App ၏ တကယ့်စမ်းသပ်ရလဒ် — 629 ms Startup၊ 26 ms Dictionary Worker၊ စာမျက်နှာ ၄၆၁ မျက်နှာတွင် 1.00 ms Incremental Edit၊ စကားလုံး ၁၈၉,၂၉၉ လုံး 47 ms အတွင်းရေတွက်နိုင်မှုနှင့် CLS 0။",
+  },
+  {
+    id: "macos-welcome-tutorial",
+    src: withBase("screenshots/09-macos-welcome-tutorial.jpg"),
+    width: 1024,
+    height: 722,
+    tag: "🍎 macOS App · Onboarding",
+    titleEn: "Bilingual Welcome Tutorial & Finder Integration Guide",
+    titleMy: "macOS Desktop App · မြန်မာ + English လမ်းညွှန်နှင့် Finder ချိတ်ဆက်မှု",
+    captionEn:
+      "Interactive 6-step bilingual guide inside the macOS Desktop App covering multi-format document creation (wordcraft-cli), Finder Right-Click Open With → NekoFolio, and batch export.",
+    captionMy:
+      "macOS Desktop App အတွင်း မြန်မာ-အင်္ဂလိပ် နှစ်ဘာသာဖြင့် စာရွက်ဖန်တီးမှု၊ Finder Right-Click Open With → NekoFolio နှင့် Batch Export လမ်းညွှန် အဆင့် ၆ ဆင့်။",
+  },
+  {
+    id: "macos-cozy-dock",
+    src: withBase("screenshots/10-macos-cozy-dock-desk.jpg"),
+    width: 1024,
+    height: 601,
+    tag: "🍎 macOS App · Cozy Desk",
+    titleEn: "Cozy Writing Desk with Floating Studio Bar & Live Kitty",
+    titleMy: "macOS Desktop App · Floating Studio Bar နှင့် Live Neko ကြောင်လေး",
+    captionEn:
+      "macOS Desktop App featuring the bottom Floating Studio Bar (Word Goal, Spell, TOC, Stickers, Cute Mode, MY/EN, Dictate, Read Aloud, Zen Focus) alongside the animated Neko companion.",
+    captionMy:
+      "macOS Desktop App ၏ အောက်ခြေ Floating Studio Bar (Word Goal, Spell, TOC, Stickers, Cute, Dictate, Read, Zen) နှင့် ချစ်စရာ Live ကြောင်လေး။",
+  },
+  {
+    id: "macos-app-guide",
+    src: withBase("screenshots/11-macos-app-guide-showcase.jpg"),
+    width: 1024,
+    height: 601,
+    tag: "🍎 macOS App · Built-in Guide",
+    titleEn: "In-App Interactive Guide, Mascots & Feature Comparisons",
+    titleMy: "macOS Desktop App · အတွင်းပါ UI လမ်းညွှန်နှင့် Feature နှိုင်းယှဉ်ချက်",
+    captionEn:
+      "Explore NekoFolio's full Story, 13 core features, 20-row comparison matrix, and inclusive themes directly inside the macOS Desktop App.",
+    captionMy:
+      "macOS Desktop App ထဲတင် Feature ၁၃ မျိုး၊ အခြား Word Processor များနှင့် နှိုင်းယှဉ်ချက် ၂၀ ချက်နှင့် UI လမ်းညွှန်အပြည့်အစုံကို အချိန်မရွေး ဖတ်ရှုနိုင်သည်။",
+  },
+  {
+    id: "macos-support-share",
+    src: withBase("screenshots/12-macos-support-donate-share.jpg"),
+    width: 957,
     height: 1024,
-    tag: "5-Lang Dictionary",
-    titleEn: "957,710-Entry Offline Dictionary + Myanmar Meaning & Synonyms",
-    titleMy: "ဘာသာ ၅ မျိုး Offline အဘိဓာန် (မြန်မာအဓိပ္ပာယ် + IPA + Synonyms)",
+    tag: "🍎 macOS App · Support & Share",
+    titleEn: "Transparent Voluntary Donation & 1-Click Share Panel",
+    titleMy: "macOS Desktop App · အလှူခံနှင့် မျှဝေပေးရန် (Support & Share)",
     captionEn:
-      "Instant offline lookups across Ornagai EN↔MY, Open English WordNet, Thai, Chinese & Japanese — complete with pronunciation, highlighted examples, and 1-click synonyms.",
+      "Transparent breakdown of how voluntary donations sustain free hosting, Apple Developer signing, testing hardware & Myanmar NLP — plus 1-click Share & Copy Share Post buttons.",
     captionMy:
-      "Ornagai EN↔MY, WordNet, ထိုင်း၊ တရုတ်၊ ဂျပန် အဘိဓာန် ၅ မျိုးလုံးကို IPA အသံထွက်၊ မြန်မာအသံထွက်၊ ဥပမာစာကြောင်းနှင့် Synonyms များပါ အင်တာနက်မလိုဘဲ ရှာဖွေနိုင်သည်။",
-  },
-  {
-    id: "toolbar",
-    src: withBase("screenshots/05-selection-toolbar.jpg"),
-    width: 1006,
-    height: 808,
-    tag: "Quick Bubble Bar",
-    titleEn: "Floating Selection Bar: Format, Lookup, Read Aloud & Rewrite",
-    titleMy: "စာသားရွေးလိုက်တာနဲ့ ပေါ်လာသော Floating Quick Bar",
-    captionEn:
-      "Highlight any word or sentence to apply styles, text colors, instant dictionary lookup, voice read-aloud, review comments, offline paraphrasing, or AI polish.",
-    captionMy:
-      "စာသားကို Select လုပ်လိုက်ရုံဖြင့် Bold/Italic/Color ပြောင်းခြင်း၊ အဘိဓာန်ရှာခြင်း၊ အသံဖတ်ပြခြင်း၊ Comment မှတ်ခြင်း၊ Paraphrase နှင့် AI ပြင်ဆင်ခြင်းတို့ ချက်ချင်းလုပ်နိုင်သည်။",
-  },
-  {
-    id: "settings",
-    src: withBase("screenshots/06-settings-themes.jpg"),
-    width: 1024,
-    height: 578,
-    tag: "Settings & Themes",
-    titleEn: "30-Category Preferences & Visual Theme Gallery (Matcha Milk)",
-    titleMy: "Settings အမျိုးအစား ၃၀ နှင့် Theme Gallery (Matcha Milk)",
-    captionEn:
-      "Customize every detail across 30 organized categories with live visual theme swatches, quick presets (Coquette, Matcha Cozy, Academic Pro, Night Focus), and JSON export.",
-    captionMy:
-      "Quick Presets များနှင့် Visual Theme ၂၀ မျိုးကို တစ်ချက်နှိပ် Live ပြောင်းလဲနိုင်သော သပ်ရပ်လွယ်ကူသည့် Studio Settings မျက်နှာပြင်။",
-  },
-  {
-    id: "splash",
-    src: withBase("screenshots/07-cozy-splash.png"),
-    width: 1024,
-    height: 598,
-    tag: "Cozy Splash",
-    titleEn: "Adorable Cozy Kitty Startup Experience",
-    titleMy: "ချစ်စရာ Neko Splash Loading မျက်နှာပြင်",
-    captionEn:
-      "Every detail — from startup loading to writing goals and error recovery — is designed to feel calm, joyful, and welcoming.",
-    captionMy:
-      "App စဖွင့်ချိန်မှစ၍ စာရေးနေစဉ်တစ်လျှောက်လုံး စိတ်ချမ်းသာပျော်ရွှင်ဖွယ်ကောင်းအောင် ချစ်စရာ Animation လေးများဖြင့် ဖန်တီးထားပါသည်။",
+      "NekoFolio အခမဲ့ဆက်လက်ရပ်တည်နိုင်ရန် လိုအပ်ချက်များ၊ Email မှတစ်ဆင့် အလှူငွေပံ့ပိုးမှုနှင့် Facebook/Telegram မျှဝေရန် ခလုတ်များ။",
   },
 ];
 
@@ -1328,14 +1393,17 @@ export function WebOfflinePortal({
           aria-labelledby="wop-shots-heading"
         >
           <div className="wop-sec-head">
-            <span className="wop-sec-kicker">REAL APP SCREENSHOTS · ACTUAL STUDIO UI</span>
+            <span className="wop-sec-kicker">🍎 MACOS DESKTOP APP SCREENSHOTS (v0.2.0-alpha) · NOT WEB APP</span>
             <h2 id="wop-shots-heading">
-              {pick("NekoFolio တကယ့် App မျက်နှာပြင်ပုံများ", "See NekoFolio in Action")}
+              {pick(
+                "🍎 macOS Desktop App မျက်နှာပြင်ပုံများ (Web App မဟုတ်ပါ)",
+                "🍎 macOS Desktop App Screenshots (Not Web App)"
+              )}
             </h2>
             <p className="wop-sec-lead">
               {lang === "my"
-                ? "ပုံတစ်ပုံချင်းစီကို နှိပ်ကြည့်နိုင်ပြီး ချဲ့ကြည့်ရန် Fullscreen နှိပ်နိုင်ပါသည်။"
-                : "Browse all 7 real screenshots of the Start Dashboard, Word Ribbon, 284-page proofing, 5-language offline dictionary, floating toolbar, and 20 themes."}
+                ? "ဤပုံ ၁၂ ပုံသည် macOS Desktop App (v0.2.0-alpha) မှ တိုက်ရိုက်ရိုက်ကူးထားသော ပုံများဖြစ်ပါသည် (Web App ပုံများမဟုတ်ပါ)။ ကြည်ကြည်လင်လင် ချဲ့ကြည့်ရန် ပုံပေါ်နှိပ်နိုင်ပါသည်။"
+                : "All 12 crisp screenshots below are captured directly from the native macOS Desktop App (v0.2.0-alpha) — not the Web App. Click any screenshot to inspect fullscreen."}
             </p>
           </div>
 

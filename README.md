@@ -40,25 +40,42 @@ NekoFolio keeps its **Full Offline Studio identity** while making downloads fast
 
 ---
 
-## 📸 Screenshots
+## 📸 🍎 macOS Desktop App Screenshots (`v0.2.0-alpha`)
+
+> **Note / မှတ်ချက်:** All 12 screenshots below are captured directly from the **native macOS Desktop App (`NekoFolio_0.2.0_aarch64.dmg`)** — *not* the Web App.
+> ဤပုံ ၁၂ ပုံအားလုံးသည် **macOS Desktop App (`v0.2.0-alpha`)** မှ တိုက်ရိုက်ရိုက်ကူးထားသော ပုံများဖြစ်ပါသည် (Web App ပုံများမဟုတ်ပါ)။
 
 <p align="center">
-  <img src="public/screenshots/01-dashboard-start.jpg" alt="NekoFolio Start Screen Dashboard" width="100%" />
+  <img src="public/screenshots/01-macos-dashboard-cozy.jpg" alt="NekoFolio macOS Desktop Start Screen Dashboard (Matcha Milk)" width="100%" />
   <br />
-  <em>Start Screen Dashboard — 20 Instant Themes, Quick Formats (.docx/.odt/.rtf/.txt/.md/.html), Clean Minimal UI &amp; Templates</em>
+  <em>🍎 macOS Desktop App — Start Screen Dashboard (Matcha Milk Theme · 20 Swatches · Quick Formats · 5 SQLite Dicts 304.8 MB)</em>
 </p>
 
-| Writing Desk (14-Tab Word Ribbon + Live Neko) | 284-Page Novel Proofing (78,449 Words + Inline Spell/Grammar) |
+| 🍎 macOS App — Clean Minimal UI Dashboard | 🍎 macOS App — Myanmar Writing Desk + Live Neko |
 | :---: | :---: |
-| ![NekoFolio Writing Desk](public/screenshots/02-writing-studio.jpg) | ![284-Page Novel Proofing](public/screenshots/03-novel-proofing.jpg) |
+| ![macOS Clean Minimal UI Dashboard](public/screenshots/02-macos-dashboard-clean-ui.jpg) | ![macOS Myanmar Writing Desk](public/screenshots/03-macos-myanmar-writing-desk.jpg) |
 
-| 5-Language Offline Dictionary (Sense-Disambiguated Synonyms) | Floating Quick-Format, Lookup & Paraphrase Bar |
+| 🍎 macOS App — Clean Minimal Editor Canvas | 🍎 macOS App — 5-Language Dictionary (Sense-Disambiguated Synonyms) |
 | :---: | :---: |
-| ![Offline 5-Language Dictionary](public/screenshots/04-offline-dictionary.jpg) | ![Floating Selection Toolbar](public/screenshots/05-selection-toolbar.jpg) |
+| ![macOS Clean Minimal Editor](public/screenshots/04-macos-clean-editor.jpg) | ![macOS Offline Dictionary By Word Sense](public/screenshots/05-macos-dictionary-sense-disambiguation.jpg) |
 
-| Settings & Visual Themes | Cozy Kitty Startup Splash |
+| 🍎 macOS App — Floating Quick-Format & Lookup Bar | 🍎 macOS App — Two-Column Word-Grade Context Menu |
 | :---: | :---: |
-| ![Studio Settings & Themes](public/screenshots/06-settings-themes.jpg) | ![Cozy Startup Splash](public/screenshots/07-cozy-splash.png) |
+| ![macOS Floating Selection Toolbar](public/screenshots/06-macos-selection-toolbar.jpg) | ![macOS Rich Context Menu](public/screenshots/07-macos-context-menu.jpg) |
+
+| 🍎 macOS App — 500-Page Performance Benchmarks (`1.00 ms` p95 Edit!) | 🍎 macOS App — Bilingual Welcome Tutorial & Finder Integration |
+| :---: | :---: |
+| ![macOS 500-Page Benchmarks](public/screenshots/08-macos-performance-benchmarks.jpg) | ![macOS Welcome Tutorial](public/screenshots/09-macos-welcome-tutorial.jpg) |
+
+| 🍎 macOS App — Cozy Desk with Floating Studio Bar | 🍎 macOS App — Built-in Interactive Guide & Comparisons |
+| :---: | :---: |
+| ![macOS Cozy Desk & Floating Dock](public/screenshots/10-macos-cozy-dock-desk.jpg) | ![macOS Interactive App Guide](public/screenshots/11-macos-app-guide-showcase.jpg) |
+
+<p align="center">
+  <img src="public/screenshots/12-macos-support-donate-share.jpg" alt="NekoFolio macOS Support, Donate & Share Panel" width="580" />
+  <br />
+  <em>🍎 macOS Desktop App — Transparent Support, Voluntary Donation &amp; 1-Click Share Panel</em>
+</p>
 
 ---
 

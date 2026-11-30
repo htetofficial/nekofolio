@@ -1898,10 +1898,11 @@ progress.wop-progress-bar::-moz-progress-bar {
 .wop-shot-main-img {
   display: block;
   width: auto;
-  max-width: 100%;
-  max-height: 540px;
+  max-width: min(100%, 1024px);
+  max-height: 620px;
   height: auto;
   object-fit: contain;
+  image-rendering: -webkit-optimize-contrast;
   border-radius: 12px;
   box-shadow: 0 18px 44px rgba(15, 23, 42, 0.18);
 }
@@ -1986,7 +1987,7 @@ progress.wop-progress-bar::-moz-progress-bar {
 
 .wop-shots-strip {
   display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
+  grid-template-columns: repeat(6, minmax(0, 1fr));
   gap: 8px;
 }
 
@@ -2109,11 +2110,12 @@ dialog.wop-lightbox-dialog::backdrop {
 }
 
 .wop-lightbox-img-wrap img {
-  max-width: 100%;
-  max-height: 70dvh;
+  max-width: min(100%, 1024px);
+  max-height: 76dvh;
   width: auto;
   height: auto;
   object-fit: contain;
+  image-rendering: -webkit-optimize-contrast;
   border-radius: 12px;
 }
 
