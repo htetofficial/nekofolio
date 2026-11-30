@@ -1,21 +1,15 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { useEditor, EditorContent, Extension, Node as TiptapNode, Mark as TiptapMark, ReactNodeViewRenderer } from "@tiptap/react";
+import { useEditor, EditorContent } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import Placeholder from "@tiptap/extension-placeholder";
 import CharacterCount from "@tiptap/extension-character-count";
-import Table from "@tiptap/extension-table";
 import TableRow from "@tiptap/extension-table-row";
-import TableCell from "@tiptap/extension-table-cell";
-import TableHeader from "@tiptap/extension-table-header";
 import Underline from "@tiptap/extension-underline";
 import Highlight from "@tiptap/extension-highlight";
 import TextAlign from "@tiptap/extension-text-align";
-import TextStyle from "@tiptap/extension-text-style";
 import Color from "@tiptap/extension-color";
 import Subscript from "@tiptap/extension-subscript";
-import Superscript from "@tiptap/extension-superscript";
 import Link from "@tiptap/extension-link";
-import Image from "@tiptap/extension-image";
 import {
   Bold,
   Italic,
@@ -61,18 +55,45 @@ import {
   Smartphone,
   ListTree,
 } from "lucide-react";
-import { NodeSelection, Plugin, PluginKey } from "@tiptap/pm/state";
-import { Decoration, DecorationSet } from "@tiptap/pm/view";
+import { NodeSelection } from "@tiptap/pm/state";
 import { htmlToMarkdown, markdownToHtml } from "../services/markdown";
 import { formatPageNumberLabel, getPaperMetric, paginateRichHtml } from "../services/pagination";
 import {
   computePageGeometry,
-  computePaginationLayout,
   resolveActivePageAtPos,
   type ComputedPageBreak,
   type LivePageSummary,
   type MeasurableBlock,
 } from "../services/livePagination";
+import {
+  countWordsFromPmJson,
+  type PmJsonNode,
+} from "../editor-core/documentModel";
+import {
+  DocStyleAttributes,
+  ExtendedImage,
+  ExtendedTable,
+  ExtendedTableCell,
+  ExtendedTableHeader,
+  ExtendedTextStyle,
+  InlineCitationMark,
+  InlineGrammarExtension,
+  inlineGrammarKey,
+  LivePaginationExtension,
+  livePaginationKey,
+  NoteSuperscript,
+  ReadingFocusExtension,
+  SectionBreakNode,
+  StyleHighlightExtension,
+  styleHighlightKey,
+} from "../editor-core/extensions";
+import {
+  applyDocumentVirtualization,
+  IncrementalPaginationEngine,
+  type DocBlockSnapshot,
+  type PaginationTelemetry,
+} from "../pagination/incrementalPaginator";
+import { lintEditorBlocksOffMainThread } from "../proofing/proofingClient";
 import {
   formatSimpleBibliographyLine,
   linkInlineCitationsInHtml,
@@ -89,11 +110,7 @@ import {
 import { speakTextNative, stopSpeakingNative, lookupDictionary, lookupSynonyms, getDictionaryStatus } from "../services/bridge";
 import { buildStylesheetCss, DEFAULT_DOCUMENT_STYLES, ensureValidStyleList } from "../services/stylesEngine";
 import { buildAllTableStylesCss, TABLE_STYLE_PRESETS } from "../services/tableStyles";
-import {
-  lintEnglishBlocksForEditor,
-  type InlineLintMatch,
-  type TextBlockSlice,
-} from "../services/inlineEnglishGrammar";
+import type { InlineLintMatch, TextBlockSlice } from "../services/inlineEnglishGrammar";
 import { SymbolIconStudio, type SymbolStudioTab } from "./SymbolIconStudio";
 import type { ActiveTableFlags, TableInsertRequest } from "./TableStudioPopovers";
 import { ReadingComfortPopover } from "./ReadingComfortPopover";
@@ -117,7 +134,6 @@ import { StyleEditorModal } from "./StyleEditorModal";
 import { PaperSetupModal } from "./PaperSetupModal";
 import { BatchConvertModal } from "./BatchConvertModal";
 import { RichObjectsModal, type RichObjectTab } from "./RichObjectsModal";
-import { CanvasObjectNodeView } from "./CanvasObjectNodeView";
 import {
   LineSpacingStudioModal,
   MarginStudioModal,
@@ -167,745 +183,13 @@ import type {
   TableStylePreset,
 } from "../types/studio";
 
-const ExtendedTextStyle = TextStyle.extend({
-  addAttributes() {
-    return {
-      ...this.parent?.(),
-      fontFamily: {
-        default: null,
-        parseHTML: (el) => el.style.fontFamily?.replace(/["']/g, "") || null,
-        renderHTML: (attrs) =>
-          attrs.fontFamily ? { style: `font-family: "${attrs.fontFamily}"` } : {},
-      },
-      fontSize: {
-        default: null,
-        parseHTML: (el) => el.style.fontSize || null,
-        renderHTML: (attrs) =>
-          attrs.fontSize ? { style: `font-size: ${attrs.fontSize}` } : {},
-      },
-      fontVariant: {
-        default: null,
-        parseHTML: (el) => el.style.fontVariant || null,
-        renderHTML: (attrs) =>
-          attrs.fontVariant ? { style: `font-variant: ${attrs.fontVariant}` } : {},
-      },
-      textTransform: {
-        default: null,
-        parseHTML: (el) => el.style.textTransform || null,
-        renderHTML: (attrs) =>
-          attrs.textTransform ? { style: `text-transform: ${attrs.textTransform}` } : {},
-      },
-      letterSpacing: {
-        default: null,
-        parseHTML: (el) => el.style.letterSpacing || null,
-        renderHTML: (attrs) =>
-          attrs.letterSpacing ? { style: `letter-spacing: ${attrs.letterSpacing}` } : {},
-      },
-    };
-  },
-});
-
-const InlineCitationMark = TiptapMark.create({
-  name: "inlineCite",
-  inclusive: false,
-  addAttributes() {
-    return {
-      citeIds: {
-        default: null,
-        parseHTML: (el) => el.getAttribute("data-cite-ids"),
-        renderHTML: (attrs) => (attrs.citeIds ? { "data-cite-ids": attrs.citeIds } : {}),
-      },
-      citeRaw: {
-        default: null,
-        parseHTML: (el) => el.getAttribute("data-cite-raw"),
-        renderHTML: (attrs) => (attrs.citeRaw ? { "data-cite-raw": attrs.citeRaw } : {}),
-      },
-      className: {
-        default: "inline-cite-link",
-        parseHTML: (el) =>
-          el.classList.contains("inline-cite-pending") ? "inline-cite-pending" : "inline-cite-link",
-        renderHTML: (attrs) => ({ class: attrs.className || "inline-cite-link" }),
-      },
-    };
-  },
-  parseHTML() {
-    return [
-      { tag: "span.inline-cite-link" },
-      { tag: "span.inline-cite-pending" },
-      { tag: "span[data-cite-ids]" },
-      { tag: "span[data-cite-raw]" },
-    ];
-  },
-  renderHTML({ HTMLAttributes }) {
-    return ["span", HTMLAttributes, 0];
-  },
-});
-
-const SectionBreakNode = TiptapNode.create({
-  name: "sectionBreak",
-  group: "block",
-  atom: true,
-  addAttributes() {
-    return {
-      sectionType: {
-        default: "nextPage",
-        parseHTML: (el) => el.getAttribute("data-section-break") || "nextPage",
-        renderHTML: (attrs) => ({ "data-section-break": attrs.sectionType || "nextPage" }),
-      },
-      orientation: {
-        default: null,
-        parseHTML: (el) => el.getAttribute("data-orientation"),
-        renderHTML: (attrs) => (attrs.orientation ? { "data-orientation": attrs.orientation } : {}),
-      },
-      paperSize: {
-        default: null,
-        parseHTML: (el) => el.getAttribute("data-paper-size"),
-        renderHTML: (attrs) => (attrs.paperSize ? { "data-paper-size": attrs.paperSize } : {}),
-      },
-      columns: {
-        default: null,
-        parseHTML: (el) => el.getAttribute("data-columns"),
-        renderHTML: (attrs) => (attrs.columns ? { "data-columns": String(attrs.columns) } : {}),
-      },
-      headerText: {
-        default: null,
-        parseHTML: (el) => el.getAttribute("data-header-text"),
-        renderHTML: (attrs) => (attrs.headerText ? { "data-header-text": attrs.headerText } : {}),
-      },
-      footerText: {
-        default: null,
-        parseHTML: (el) => el.getAttribute("data-footer-text"),
-        renderHTML: (attrs) => (attrs.footerText ? { "data-footer-text": attrs.footerText } : {}),
-      },
-    };
-  },
-  parseHTML() {
-    return [{ tag: "div[data-section-break]" }];
-  },
-  renderHTML({ node, HTMLAttributes }) {
-    const kind = node.attrs.sectionType === "continuous" ? "Continuous" : "Next Page";
-    const extras = [
-      node.attrs.orientation ? String(node.attrs.orientation).toUpperCase() : "",
-      node.attrs.paperSize ? String(node.attrs.paperSize).toUpperCase() : "",
-      node.attrs.columns ? `${node.attrs.columns} Cols` : "",
-    ]
-      .filter(Boolean)
-      .join(" · ");
-    const label = extras ? `Section Break (${kind} · ${extras})` : `Section Break (${kind})`;
-    return ["div", { ...HTMLAttributes, class: "doc-section-break-bar", contenteditable: "false" }, label];
-  },
-});
-
-interface LivePageBreakMeta {
-  breaks: ComputedPageBreak[];
-  lastPageSpacerPx: number;
-}
-
-const livePaginationKey = new PluginKey<DecorationSet>("livePagination");
-
-function createPageBreakWidgetDom(b: ComputedPageBreak): HTMLElement {
-  const isInline = b.nestedMode === "inline";
-  const wrap = document.createElement(isInline ? "span" : "div");
-  wrap.className = [
-    "pm-page-break-band",
-    b.nestedMode === "list" ? "pm-pb-in-list" : "",
-    isInline ? "pm-pb-inline" : "",
-    b.isManual ? "pm-pb-manual" : "",
-  ]
-    .filter(Boolean)
-    .join(" ");
-  wrap.contentEditable = "false";
-  wrap.setAttribute("data-page-end", String(b.pageNum));
-  wrap.setAttribute("data-page-start", String(b.nextPageNum));
-  wrap.style.setProperty("--pb-pad-top", `${b.padTopPx}px`);
-  wrap.style.setProperty("--pb-pad-bottom", `${b.padBottomPx}px`);
-  wrap.style.setProperty("--pb-pad-left", `${b.padLeftPx}px`);
-  wrap.style.setProperty("--pb-pad-right", `${b.padRightPx}px`);
-
-  // 1. Exact vertical blank filler down to the bottom margin of the ending page
-  if (b.spacerHeightPx > 0) {
-    const spacer = document.createElement(isInline ? "span" : "div");
-    spacer.className = "pm-pb-spacer";
-    spacer.style.height = `${b.spacerHeightPx}px`;
-    wrap.appendChild(spacer);
-  }
-
-  // 2. Bottom margin + Footer of ending page (Page k)
-  const footerZone = document.createElement(isInline ? "span" : "div");
-  footerZone.className = "pm-pb-footer-zone";
-  if (b.showFooter) {
-    const f = document.createElement(isInline ? "span" : "div");
-    f.className = "pm-pb-footer";
-    const fl = document.createElement("span");
-    fl.className = "pm-pb-text";
-    fl.textContent = b.footerLabel;
-    const pl = document.createElement("span");
-    pl.className = "pm-pb-num";
-    pl.textContent = b.pageLabel;
-    f.appendChild(fl);
-    f.appendChild(pl);
-    footerZone.appendChild(f);
-  }
-  wrap.appendChild(footerZone);
-
-  // 3. Full-bleed Ambient Desk Canvas Gap visually separating Sheet k and Sheet k+1
-  const gap = document.createElement(isInline ? "span" : "div");
-  gap.className = "pm-pb-gap";
-  const pageTag = document.createElement("span");
-  pageTag.className = "pm-pb-gap-pill";
-  pageTag.textContent = b.isManual
-    ? `Page Break · Page ${b.nextPageNum} of ${b.totalPages}`
-    : `Page ${b.nextPageNum} of ${b.totalPages}`;
-  gap.appendChild(pageTag);
-  wrap.appendChild(gap);
-
-  // 4. Top margin + Header of starting page (Page k+1)
-  const headerZone = document.createElement(isInline ? "span" : "div");
-  headerZone.className = "pm-pb-header-zone";
-  if (b.showHeader) {
-    const h = document.createElement(isInline ? "span" : "div");
-    h.className = "pm-pb-header";
-    const hl = document.createElement("span");
-    hl.className = "pm-pb-text";
-    hl.textContent = b.nextHeaderLabel;
-    const badge = document.createElement("span");
-    badge.className = "pm-pb-num";
-    badge.textContent = b.nextPageLabel;
-    h.appendChild(hl);
-    h.appendChild(badge);
-    headerZone.appendChild(h);
-  }
-  wrap.appendChild(headerZone);
-
-  return wrap;
-}
-
-function createLastPageSpacerDom(heightPx: number): HTMLElement {
-  const el = document.createElement("div");
-  el.className = "pm-pb-last-spacer";
-  el.contentEditable = "false";
-  el.style.height = `${Math.max(0, Math.round(heightPx))}px`;
-  return el;
-}
-
-const styleHighlightKey = new PluginKey<DecorationSet>("styleHighlight");
-
-const StyleHighlightExtension = Extension.create({
-  name: "styleHighlight",
-  addProseMirrorPlugins() {
-    return [
-      new Plugin({
-        key: styleHighlightKey,
-        state: {
-          init: () => DecorationSet.empty,
-          apply(tr, prev) {
-            const ranges = tr.getMeta(styleHighlightKey) as
-              | { from: number; to: number }[]
-              | undefined;
-            if (ranges) {
-              if (ranges.length === 0) return DecorationSet.empty;
-              const docSize = tr.doc.content.size;
-              const decos: Decoration[] = [];
-              for (const r of ranges) {
-                const a = Math.max(0, Math.min(docSize, r.from));
-                const b = Math.max(a, Math.min(docSize, r.to));
-                if (b > a) {
-                  decos.push(Decoration.inline(a, b, { class: "pm-style-sel-glow" }));
-                }
-              }
-              return DecorationSet.create(tr.doc, decos);
-            }
-            return tr.docChanged ? prev.map(tr.mapping, tr.doc) : prev;
-          },
-        },
-        props: {
-          decorations(state) {
-            return styleHighlightKey.getState(state);
-          },
-        },
-      }),
-    ];
-  },
-});
-
-const LivePaginationExtension = Extension.create({
-  name: "livePagination",
-  addProseMirrorPlugins() {
-    return [
-      new Plugin({
-        key: livePaginationKey,
-        state: {
-          init: () => DecorationSet.empty,
-          apply(tr, prev) {
-            const meta = tr.getMeta(livePaginationKey) as LivePageBreakMeta | undefined;
-            if (meta) {
-              const docSize = tr.doc.content.size;
-              const decos: Decoration[] = [];
-              for (const b of meta.breaks) {
-                const safePos = Math.max(0, Math.min(docSize, b.pos));
-                decos.push(
-                  Decoration.widget(safePos, () => createPageBreakWidgetDom(b), {
-                    side: -1,
-                    ignoreSelection: true,
-                    stopEvent: () => false,
-                    key: `pg-${b.pageNum}-${b.totalPages}-${safePos}-${b.spacerHeightPx}-${b.nestedMode || "top"}-${b.showHeader ? 1 : 0}-${b.showFooter ? 1 : 0}`,
-                  })
-                );
-              }
-              if (meta.lastPageSpacerPx > 4) {
-                decos.push(
-                  Decoration.widget(docSize, () => createLastPageSpacerDom(meta.lastPageSpacerPx), {
-                    side: 1,
-                    ignoreSelection: true,
-                    stopEvent: () => false,
-                    key: `pg-tail-${meta.lastPageSpacerPx}-${meta.breaks.length}`,
-                  })
-                );
-              }
-              return DecorationSet.create(tr.doc, decos);
-            }
-            return tr.docChanged ? prev.map(tr.mapping, tr.doc) : prev;
-          },
-        },
-        props: {
-          decorations(state) {
-            return livePaginationKey.getState(state);
-          },
-        },
-      }),
-    ];
-  },
-});
-
-const readingFocusKey = new PluginKey("readingFocus");
-
-const ReadingFocusExtension = Extension.create({
-  name: "readingFocus",
-  addProseMirrorPlugins() {
-    return [
-      new Plugin({
-        key: readingFocusKey,
-        props: {
-          decorations(state) {
-            const { $from } = state.selection;
-            if ($from.depth < 1) return DecorationSet.empty;
-            const start = $from.before(1);
-            const node = $from.node(1);
-            if (!node) return DecorationSet.empty;
-            return DecorationSet.create(state.doc, [
-              Decoration.node(start, start + node.nodeSize, {
-                class: "pm-active-paragraph",
-              }),
-            ]);
-          },
-        },
-      }),
-    ];
-  },
-});
-
-const inlineGrammarKey = new PluginKey<DecorationSet>("inlineGrammar");
-
-const InlineGrammarExtension = Extension.create({
-  name: "inlineGrammar",
-  addProseMirrorPlugins() {
-    return [
-      new Plugin({
-        key: inlineGrammarKey,
-        state: {
-          init: () => DecorationSet.empty,
-          apply(tr, prev) {
-            const meta = tr.getMeta(inlineGrammarKey) as InlineLintMatch[] | undefined;
-            if (meta) {
-              const docSize = tr.doc.content.size;
-              const decos: Decoration[] = [];
-              for (const m of meta) {
-                const from = Math.max(1, Math.min(docSize, m.from));
-                const to = Math.max(from, Math.min(docSize, m.to));
-                if (to > from) {
-                  decos.push(
-                    Decoration.inline(from, to, {
-                      class: `pm-lint pm-lint-${m.severity}`,
-                      "data-lint-id": m.id,
-                      title: `${m.kindLabel}: ${m.message}`,
-                    })
-                  );
-                }
-              }
-              return DecorationSet.create(tr.doc, decos);
-            }
-            return tr.docChanged ? prev.map(tr.mapping, tr.doc) : prev;
-          },
-        },
-        props: {
-          decorations(state) {
-            return inlineGrammarKey.getState(state);
-          },
-        },
-      }),
-    ];
-  },
-});
-
-const NoteSuperscript = Superscript.extend({
-  addAttributes() {
-    return {
-      ...this.parent?.(),
-      noteRef: {
-        default: null,
-        parseHTML: (el) => el.getAttribute("data-note-ref"),
-        renderHTML: (attrs) =>
-          attrs.noteRef
-            ? {
-                "data-note-ref": attrs.noteRef,
-                class: `doc-note-ref kind-${attrs.noteKind || "footnote"}`,
-              }
-            : {},
-      },
-      noteKind: {
-        default: null,
-        parseHTML: (el) => el.getAttribute("data-note-kind"),
-        renderHTML: (attrs) =>
-          attrs.noteKind ? { "data-note-kind": attrs.noteKind } : {},
-      },
-    };
-  },
-});
-
-const DocStyleAttributes = Extension.create({
-  name: "docStyleAttrs",
-  addGlobalAttributes() {
-    return [
-      {
-        types: ["paragraph", "heading", "blockquote", "codeBlock"],
-        attributes: {
-          noteItem: {
-            default: null,
-            parseHTML: (el) => el.getAttribute("data-note-item"),
-            renderHTML: (attrs) =>
-              attrs.noteItem
-                ? {
-                    "data-note-item": attrs.noteItem,
-                    class: `doc-note-item kind-${attrs.noteItem}`,
-                  }
-                : {},
-          },
-          noteId: {
-            default: null,
-            parseHTML: (el) => el.getAttribute("data-note-id"),
-            renderHTML: (attrs) =>
-              attrs.noteId ? { "data-note-id": attrs.noteId } : {},
-          },
-          styleId: {
-            default: null,
-            parseHTML: (el) => el.getAttribute("data-style-id"),
-            renderHTML: (attrs) =>
-              attrs.styleId ? { "data-style-id": attrs.styleId } : {},
-          },
-          outlineLevel: {
-            default: null,
-            parseHTML: (el) => {
-              const v = el.getAttribute("data-outline-level");
-              return v !== null && v !== "" ? Number(v) : null;
-            },
-            renderHTML: (attrs) =>
-              attrs.outlineLevel !== null && attrs.outlineLevel !== undefined
-                ? { "data-outline-level": String(attrs.outlineLevel) }
-                : {},
-          },
-          indent: {
-            default: 0,
-            parseHTML: (el) => Number(el.getAttribute("data-indent") || 0),
-            renderHTML: (attrs) =>
-              attrs.indent ? { "data-indent": String(attrs.indent) } : {},
-          },
-          paraBorder: {
-            default: null,
-            parseHTML: (el) => el.getAttribute("data-para-border"),
-            renderHTML: (attrs) =>
-              attrs.paraBorder ? { "data-para-border": attrs.paraBorder } : {},
-          },
-          paraBg: {
-            default: null,
-            parseHTML: (el) => el.getAttribute("data-para-bg"),
-            renderHTML: (attrs) =>
-              attrs.paraBg ? { "data-para-bg": attrs.paraBg } : {},
-          },
-          textEffect: {
-            default: null,
-            parseHTML: (el) => el.getAttribute("data-text-effect"),
-            renderHTML: (attrs) =>
-              attrs.textEffect ? { "data-text-effect": attrs.textEffect } : {},
-          },
-          lineHeight: {
-            default: null,
-            parseHTML: (el) =>
-              el.getAttribute("data-line-height") || el.style.lineHeight || null,
-            renderHTML: (attrs) =>
-              attrs.lineHeight
-                ? {
-                    "data-line-height": String(attrs.lineHeight),
-                    style: `line-height: ${attrs.lineHeight}`,
-                  }
-                : {},
-          },
-          spaceBefore: {
-            default: null,
-            parseHTML: (el) => el.getAttribute("data-space-before") || null,
-            renderHTML: (attrs) =>
-              attrs.spaceBefore
-                ? {
-                    "data-space-before": String(attrs.spaceBefore),
-                    style: `margin-top: ${attrs.spaceBefore}pt`,
-                  }
-                : {},
-          },
-          spaceAfter: {
-            default: null,
-            parseHTML: (el) => el.getAttribute("data-space-after") || null,
-            renderHTML: (attrs) =>
-              attrs.spaceAfter
-                ? {
-                    "data-space-after": String(attrs.spaceAfter),
-                    style: `margin-bottom: ${attrs.spaceAfter}pt`,
-                  }
-                : {},
-          },
-          firstIndent: {
-            default: null,
-            parseHTML: (el) => el.getAttribute("data-first-indent") || null,
-            renderHTML: (attrs) =>
-              attrs.firstIndent
-                ? {
-                    "data-first-indent": String(attrs.firstIndent),
-                    style: `text-indent: ${attrs.firstIndent}mm`,
-                  }
-                : {},
-          },
-          hangingIndent: {
-            default: null,
-            parseHTML: (el) => el.getAttribute("data-hanging-indent") || null,
-            renderHTML: (attrs) =>
-              attrs.hangingIndent
-                ? {
-                    "data-hanging-indent": String(attrs.hangingIndent),
-                    style: `padding-left: ${attrs.hangingIndent}mm; text-indent: -${attrs.hangingIndent}mm`,
-                  }
-                : {},
-          },
-          rightIndent: {
-            default: null,
-            parseHTML: (el) => el.getAttribute("data-right-indent") || null,
-            renderHTML: (attrs) =>
-              attrs.rightIndent
-                ? {
-                    "data-right-indent": String(attrs.rightIndent),
-                    style: `padding-right: ${attrs.rightIndent}mm`,
-                  }
-                : {},
-          },
-          tocBlock: {
-            default: null,
-            parseHTML: (el) => el.getAttribute("data-toc-block"),
-            renderHTML: (attrs) =>
-              attrs.tocBlock ? { "data-toc-block": String(attrs.tocBlock) } : {},
-          },
-          tocStyle: {
-            default: null,
-            parseHTML: (el) => el.getAttribute("data-toc-style"),
-            renderHTML: (attrs) =>
-              attrs.tocStyle ? { "data-toc-style": String(attrs.tocStyle) } : {},
-          },
-          tocJump: {
-            default: null,
-            parseHTML: (el) => el.getAttribute("data-toc-jump"),
-            renderHTML: (attrs) =>
-              attrs.tocJump ? { "data-toc-jump": String(attrs.tocJump) } : {},
-          },
-        },
-      },
-    ];
-  },
-});
-
-const ExtendedImage = Image.extend({
-  addAttributes() {
-    return {
-      ...this.parent?.(),
-      style: {
-        default: null,
-        parseHTML: (el) => el.getAttribute("style"),
-        renderHTML: (attrs) => (attrs.style ? { style: attrs.style } : {}),
-      },
-      "data-rotate": {
-        default: 0,
-        parseHTML: (el) => Number(el.getAttribute("data-rotate") || 0),
-        renderHTML: (attrs) =>
-          attrs["data-rotate"] ? { "data-rotate": String(attrs["data-rotate"]) } : {},
-      },
-      "data-wrap": {
-        default: "inline",
-        parseHTML: (el) => el.getAttribute("data-wrap") || "inline",
-        renderHTML: (attrs) =>
-          attrs["data-wrap"] ? { "data-wrap": String(attrs["data-wrap"]) } : {},
-      },
-      "data-wrap-margin": {
-        default: 14,
-        parseHTML: (el) => Number(el.getAttribute("data-wrap-margin") || 14),
-        renderHTML: (attrs) =>
-          attrs["data-wrap-margin"] != null
-            ? { "data-wrap-margin": String(attrs["data-wrap-margin"]) }
-            : {},
-      },
-      "data-x": {
-        default: 0,
-        parseHTML: (el) => Number(el.getAttribute("data-x") || 0),
-        renderHTML: (attrs) =>
-          attrs["data-x"] ? { "data-x": String(attrs["data-x"]) } : {},
-      },
-      "data-y": {
-        default: 0,
-        parseHTML: (el) => Number(el.getAttribute("data-y") || 0),
-        renderHTML: (attrs) =>
-          attrs["data-y"] ? { "data-y": String(attrs["data-y"]) } : {},
-      },
-      "data-w": {
-        default: 0,
-        parseHTML: (el) => Number(el.getAttribute("data-w") || 0),
-        renderHTML: (attrs) =>
-          attrs["data-w"] ? { "data-w": String(attrs["data-w"]) } : {},
-      },
-      "data-h": {
-        default: 0,
-        parseHTML: (el) => Number(el.getAttribute("data-h") || 0),
-        renderHTML: (attrs) =>
-          attrs["data-h"] ? { "data-h": String(attrs["data-h"]) } : {},
-      },
-      "data-align": {
-        default: "center",
-        parseHTML: (el) => el.getAttribute("data-align") || "center",
-        renderHTML: (attrs) =>
-          attrs["data-align"] ? { "data-align": String(attrs["data-align"]) } : {},
-      },
-      "data-border": {
-        default: null,
-        parseHTML: (el) => el.getAttribute("data-border"),
-        renderHTML: (attrs) =>
-          attrs["data-border"] ? { "data-border": attrs["data-border"] } : {},
-      },
-      "data-opacity": {
-        default: null,
-        parseHTML: (el) => el.getAttribute("data-opacity"),
-        renderHTML: (attrs) =>
-          attrs["data-opacity"]
-            ? { "data-opacity": String(attrs["data-opacity"]) }
-            : {},
-      },
-    };
-  },
-  addNodeView() {
-    return ReactNodeViewRenderer(CanvasObjectNodeView);
-  },
-});
-
-const ExtendedTable = Table.extend({
-  addAttributes() {
-    return {
-      ...this.parent?.(),
-      tableStyle: {
-        default: null,
-        parseHTML: (el) => el.getAttribute("data-table-style"),
-        renderHTML: (attrs) =>
-          attrs.tableStyle ? { "data-table-style": attrs.tableStyle } : {},
-      },
-      bandedRows: {
-        default: true,
-        parseHTML: (el) => el.getAttribute("data-banded-rows") !== "false",
-        renderHTML: (attrs) =>
-          attrs.bandedRows === false
-            ? { "data-banded-rows": "false" }
-            : { "data-banded-rows": "true" },
-      },
-      bandedCols: {
-        default: false,
-        parseHTML: (el) => el.getAttribute("data-banded-cols") === "true",
-        renderHTML: (attrs) =>
-          attrs.bandedCols ? { "data-banded-cols": "true" } : {},
-      },
-      firstColBold: {
-        default: false,
-        parseHTML: (el) => el.getAttribute("data-first-col") === "true",
-        renderHTML: (attrs) =>
-          attrs.firstColBold ? { "data-first-col": "true" } : {},
-      },
-      totalRow: {
-        default: false,
-        parseHTML: (el) => el.getAttribute("data-total-row") === "true",
-        renderHTML: (attrs) =>
-          attrs.totalRow ? { "data-total-row": "true" } : {},
-      },
-      tableBorders: {
-        default: null,
-        parseHTML: (el) => el.getAttribute("data-table-borders"),
-        renderHTML: (attrs) =>
-          attrs.tableBorders ? { "data-table-borders": attrs.tableBorders } : {},
-      },
-      autoFit: {
-        default: null,
-        parseHTML: (el) => el.getAttribute("data-autofit"),
-        renderHTML: (attrs) =>
-          attrs.autoFit ? { "data-autofit": attrs.autoFit } : {},
-      },
-      repeatHeader: {
-        default: true,
-        parseHTML: (el) => el.getAttribute("data-repeat-header") !== "false",
-        renderHTML: (attrs) =>
-          attrs.repeatHeader === false
-            ? { "data-repeat-header": "false" }
-            : { "data-repeat-header": "true" },
-      },
-    };
-  },
-});
-
-const ExtendedTableCell = TableCell.extend({
-  addAttributes() {
-    return {
-      ...this.parent?.(),
-      backgroundColor: {
-        default: null,
-        parseHTML: (el) => el.style.backgroundColor || null,
-        renderHTML: (attrs) =>
-          attrs.backgroundColor
-            ? { style: `background-color: ${attrs.backgroundColor}` }
-            : {},
-      },
-    };
-  },
-});
-
-const ExtendedTableHeader = TableHeader.extend({
-  addAttributes() {
-    return {
-      ...this.parent?.(),
-      backgroundColor: {
-        default: null,
-        parseHTML: (el) => el.style.backgroundColor || null,
-        renderHTML: (attrs) =>
-          attrs.backgroundColor
-            ? { style: `background-color: ${attrs.backgroundColor}` }
-            : {},
-      },
-    };
-  },
-});
-
 interface TiptapEditorProps {
   docId: string;
   docTitle: string;
   authorName: string;
   markdown: string;
   richHtml?: string;
+  pmJson?: Record<string, unknown>;
   allDocs: ManuscriptDoc[];
   citations?: CslCitationItem[];
   comments: DocComment[];
@@ -925,6 +209,8 @@ interface TiptapEditorProps {
   onChangeSettings: (patch: Partial<StudioSettings>) => void;
   onChangeMarkdown: (md: string) => void;
   onChangeContent?: (richHtml: string, md: string) => void;
+  onChangePmJson?: (pmJson: Record<string, unknown>, wordCount: number) => void;
+  onPaginationTelemetry?: (telemetry: PaginationTelemetry) => void;
   onChangeComments: (comments: DocComment[]) => void;
   onToggleSidebar: () => void;
   onToggleZen: () => void;
@@ -948,6 +234,7 @@ export function TiptapEditor({
   authorName,
   markdown,
   richHtml,
+  pmJson,
   allDocs,
   citations = [],
   comments,
@@ -967,6 +254,8 @@ export function TiptapEditor({
   onChangeSettings,
   onChangeMarkdown,
   onChangeContent,
+  onChangePmJson,
+  onPaginationTelemetry,
   onChangeComments,
   onToggleSidebar,
   onToggleZen,
@@ -1086,6 +375,13 @@ export function TiptapEditor({
   onChangeMarkdownRef.current = onChangeMarkdown;
   const onChangeContentRef = useRef(onChangeContent);
   onChangeContentRef.current = onChangeContent;
+  const onChangePmJsonRef = useRef(onChangePmJson);
+  onChangePmJsonRef.current = onChangePmJson;
+  const onPaginationTelemetryRef = useRef(onPaginationTelemetry);
+  onPaginationTelemetryRef.current = onPaginationTelemetry;
+  const paginatorRef = useRef<IncrementalPaginationEngine | null>(null);
+  if (!paginatorRef.current) paginatorRef.current = new IncrementalPaginationEngine();
+  const [docEditTick, setDocEditTick] = useState(0);
   const richHtmlRef = useRef(richHtml);
   richHtmlRef.current = richHtml;
   const autoCorrectRef = useRef(settings.autoCorrect);
@@ -1383,7 +679,7 @@ export function TiptapEditor({
         return false;
       },
     },
-    content: richHtml || markdownToHtml(markdown),
+    content: (pmJson as Record<string, unknown> | undefined) || richHtml || markdownToHtml(markdown),
     onUpdate: ({ editor: ed }) => {
       if (syncTimerRef.current !== null) {
         window.clearTimeout(syncTimerRef.current);
@@ -1391,15 +687,24 @@ export function TiptapEditor({
       syncTimerRef.current = window.setTimeout(() => {
         syncTimerRef.current = null;
         if (ed.isDestroyed) return;
-        const curHtml = ed.getHTML();
-        let md = htmlToMarkdown(curHtml);
-        md = applyAutoFormatString(md, settingsRef.current);
-        lastEmittedMdRef.current = md;
-        richHtmlRef.current = curHtml;
-        if (onChangeContentRef.current) {
-          onChangeContentRef.current(curHtml, md);
+        // ProseMirror JSON-first persistence: zero DOM HTML serialization and zero full-book
+        // HTML→Markdown conversion during active typing! Markdown/HTML are generated lazily on demand.
+        if (onChangePmJsonRef.current) {
+          const json = ed.getJSON() as Record<string, unknown>;
+          const wc = countWordsFromPmJson(json as unknown as PmJsonNode);
+          onChangePmJsonRef.current(json, wc);
+          setDocEditTick((t) => t + 1);
         } else {
-          onChangeMarkdownRef.current(md);
+          const curHtml = ed.getHTML();
+          let md = htmlToMarkdown(curHtml);
+          md = applyAutoFormatString(md, settingsRef.current);
+          lastEmittedMdRef.current = md;
+          richHtmlRef.current = curHtml;
+          if (onChangeContentRef.current) {
+            onChangeContentRef.current(curHtml, md);
+          } else {
+            onChangeMarkdownRef.current(md);
+          }
         }
 
         const s = settingsRef.current;
@@ -1629,12 +934,17 @@ export function TiptapEditor({
       if (syncTimerRef.current !== null) {
         window.clearTimeout(syncTimerRef.current);
         syncTimerRef.current = null;
-        const curHtml = ed.getHTML();
-        const md = htmlToMarkdown(curHtml);
-        lastEmittedMdRef.current = md;
-        richHtmlRef.current = curHtml;
-        if (onChangeContentRef.current) onChangeContentRef.current(curHtml, md);
-        else onChangeMarkdownRef.current(md);
+        if (onChangePmJsonRef.current) {
+          const json = ed.getJSON() as Record<string, unknown>;
+          onChangePmJsonRef.current(json, countWordsFromPmJson(json as unknown as PmJsonNode));
+        } else {
+          const curHtml = ed.getHTML();
+          const md = htmlToMarkdown(curHtml);
+          lastEmittedMdRef.current = md;
+          richHtmlRef.current = curHtml;
+          if (onChangeContentRef.current) onChangeContentRef.current(curHtml, md);
+          else onChangeMarkdownRef.current(md);
+        }
       }
     },
   });
@@ -1645,10 +955,15 @@ export function TiptapEditor({
         window.clearTimeout(syncTimerRef.current);
         syncTimerRef.current = null;
         if (editor && !editor.isDestroyed) {
-          const md = htmlToMarkdown(editor.getHTML());
-          if (md !== lastEmittedMdRef.current) {
-            lastEmittedMdRef.current = md;
-            onChangeMarkdownRef.current(md);
+          if (onChangePmJsonRef.current) {
+            const json = editor.getJSON() as Record<string, unknown>;
+            onChangePmJsonRef.current(json, countWordsFromPmJson(json as unknown as PmJsonNode));
+          } else {
+            const md = htmlToMarkdown(editor.getHTML());
+            if (md !== lastEmittedMdRef.current) {
+              lastEmittedMdRef.current = md;
+              onChangeMarkdownRef.current(md);
+            }
           }
         }
       }
@@ -1901,11 +1216,19 @@ export function TiptapEditor({
       }
       lastDocId.current = docId;
       lastEmittedMdRef.current = markdown;
-      editor.commands.setContent(richHtml || markdownToHtml(markdown), false);
+      paginatorRef.current?.reset();
+      editor.commands.setContent(
+        (pmJson as Record<string, unknown> | undefined) || richHtml || markdownToHtml(markdown),
+        false
+      );
       setMiniBarPos(null);
     } else if (markdown !== lastEmittedMdRef.current) {
       lastEmittedMdRef.current = markdown;
-      editor.commands.setContent(richHtml || markdownToHtml(markdown), false);
+      paginatorRef.current?.reset();
+      editor.commands.setContent(
+        (pmJson as Record<string, unknown> | undefined) || richHtml || markdownToHtml(markdown),
+        false
+      );
     } else {
       return;
     }
@@ -2014,7 +1337,7 @@ export function TiptapEditor({
         return true;
       });
 
-      const matches = await lintEnglishBlocksForEditor(blocks, {
+      const matches = await lintEditorBlocksOffMainThread(blocks, {
         enableSpell: inlineSpellOn,
         enableGrammar: inlineGramOn,
         enableStyle: inlineStyleOn,
@@ -2034,6 +1357,7 @@ export function TiptapEditor({
     editor,
     docId,
     markdown,
+    docEditTick,
     inlineGrammarMasterOn,
     inlineSpellOn,
     inlineGramOn,
@@ -3711,121 +3035,110 @@ export function TiptapEditor({
       return slices.length > 1 ? slices : undefined;
     };
 
-    const blocks: MeasurableBlock[] = [];
+    // Collect lightweight immutable ProseMirror node snapshots (O(N) JS walk, ZERO DOM reads!)
+    const snapshots: DocBlockSnapshot[] = [];
+    const nodeByIndex: (Parameters<typeof editor.state.doc.forEach>[0] extends (n: infer N, ...a: never[]) => void ? N : never)[] = [];
+    const selPos = editor.state.selection.from;
+    let focusBlockIndex = 0;
+    let curSecAtSel = 1;
+    let blockIdx = 0;
+
     editor.state.doc.forEach((node, offset) => {
       const endPos = offset + node.nodeSize;
-      const typeName = node.type.name;
-      const plain = node.textContent.trim();
-      const wc = plain ? plain.split(/\s+/).length : 0;
-
-      if (typeName === "sectionBreak") {
-        blocks.push({
-          pos: offset,
-          endPos,
-          heightPx: 0,
-          marginTopPx: 0,
-          marginBottomPx: 0,
-          nodeType: typeName,
-          sectionBreak: {
-            sectionType: String(node.attrs.sectionType || "nextPage"),
-            orientation:
-              node.attrs.orientation === "portrait" || node.attrs.orientation === "landscape"
-                ? node.attrs.orientation
-                : undefined,
-            paperSize: node.attrs.paperSize ? String(node.attrs.paperSize) : undefined,
-            columns: node.attrs.columns ? (Number(node.attrs.columns) as 1 | 2 | 3) : undefined,
-            headerText: node.attrs.headerText ?? null,
-            footerText: node.attrs.footerText ?? null,
-          },
-        });
-        return;
+      if (offset <= selPos) {
+        focusBlockIndex = blockIdx;
+        if (offset < selPos && node.type.name === "sectionBreak") {
+          curSecAtSel += 1;
+        }
       }
-
-      if (typeName === "horizontalRule") {
-        blocks.push({
-          pos: offset,
-          endPos,
-          heightPx: 0,
-          marginTopPx: 0,
-          marginBottomPx: 0,
-          nodeType: typeName,
-          isExplicitPageBreak: true,
-        });
-        return;
-      }
-
-      const dom = editor.view.nodeDOM(offset);
-      const box =
-        dom instanceof HTMLElement
-          ? measureElBox(dom)
-          : { h: Math.max(24, Math.round(settings.fontSize * settings.lineHeight)), mt: 0, mb: layout.paragraphSpacing };
-
-      // Measure individual list items so long lists break cleanly between <li> items
-      let children: MeasurableBlock[] | undefined;
-      if ((typeName === "bulletList" || typeName === "orderedList") && node.childCount > 1) {
-        children = [];
-        let childPos = offset + 1;
-        node.forEach((liNode) => {
-          const liDom = editor.view.nodeDOM(childPos);
-          const liBox =
-            liDom instanceof HTMLElement
-              ? measureElBox(liDom)
-              : { h: Math.max(22, Math.round(settings.fontSize * settings.lineHeight)), mt: 0, mb: 4 };
-          const liTxt = liNode.textContent.trim();
-          children!.push({
-            pos: childPos,
-            endPos: childPos + liNode.nodeSize,
-            heightPx: liBox.h,
-            marginTopPx: liBox.mt,
-            marginBottomPx: liBox.mb,
-            nodeType: liNode.type.name,
-            previewText: liTxt.slice(0, 90),
-            wordCount: liTxt ? liTxt.split(/\s+/).length : 0,
-          });
-          childPos += liNode.nodeSize;
-        });
-      }
-
-      // Measure line slices inside a single mega-paragraph taller than ~85% of page content height
-      let lineSlices: { pos: number; heightPx: number }[] | undefined;
-      if (
-        typeName === "paragraph" &&
-        dom instanceof HTMLElement &&
-        box.h > baseGeom.contentHeightPx * 0.82
-      ) {
-        lineSlices = measureParaLineSlices(dom, node, offset);
-      }
-
-      blocks.push({
+      nodeByIndex.push(node);
+      snapshots.push({
+        nodeRef: node,
         pos: offset,
         endPos,
-        heightPx: box.h,
-        marginTopPx: box.mt,
-        marginBottomPx: box.mb,
-        nodeType: typeName,
-        headingText: typeName === "heading" ? plain : undefined,
-        previewText: plain.slice(0, 110),
-        wordCount: wc,
-        children,
-        lineSlices,
+        nodeType: node.type.name,
+        textContent: node.textContent,
+        attrs: (node.attrs ?? {}) as Record<string, unknown>,
+        childCount: node.childCount,
       });
+      blockIdx++;
     });
 
-    const result = computePaginationLayout(blocks, docTitle, layout);
+    // Enable native browser CSS content-visibility virtualization on large (>120-block) manuscripts
+    const paperEl = editor.view.dom.closest(".paper-page-sheet") as HTMLElement | null;
+    applyDocumentVirtualization(paperEl, snapshots.length);
+
+    // Run Incremental Pagination: WeakMap O(1) cache hits for all unchanged blocks + prefix reuse!
+    const paginator = paginatorRef.current ?? new IncrementalPaginationEngine();
+    paginatorRef.current = paginator;
+
+    const { result, telemetry } = paginator.paginateIncremental({
+      snapshots,
+      docTitle,
+      layout,
+      fontSize: settings.fontSize,
+      lineHeight: settings.lineHeight,
+      zoom,
+      focusBlockIndex,
+      measureDomBlock: (snap, idx) => {
+        const dom = editor.view.nodeDOM(snap.pos);
+        if (!(dom instanceof HTMLElement)) return null;
+        const box = measureElBox(dom);
+        const pmNode = nodeByIndex[idx];
+
+        let children: MeasurableBlock[] | undefined;
+        if ((snap.nodeType === "bulletList" || snap.nodeType === "orderedList") && pmNode && pmNode.childCount > 1) {
+          children = [];
+          let childPos = snap.pos + 1;
+          pmNode.forEach((liNode) => {
+            const liDom = editor.view.nodeDOM(childPos);
+            const liBox =
+              liDom instanceof HTMLElement
+                ? measureElBox(liDom)
+                : { h: Math.max(22, Math.round(settings.fontSize * settings.lineHeight)), mt: 0, mb: 4 };
+            const liTxt = liNode.textContent.trim();
+            children!.push({
+              pos: childPos,
+              endPos: childPos + liNode.nodeSize,
+              heightPx: liBox.h,
+              marginTopPx: liBox.mt,
+              marginBottomPx: liBox.mb,
+              nodeType: liNode.type.name,
+              previewText: liTxt.slice(0, 90),
+              wordCount: liTxt ? liTxt.split(/\s+/).length : 0,
+            });
+            childPos += liNode.nodeSize;
+          });
+        }
+
+        let lineSlices: { pos: number; heightPx: number }[] | undefined;
+        if (
+          snap.nodeType === "paragraph" &&
+          pmNode &&
+          box.h > baseGeom.contentHeightPx * 0.82
+        ) {
+          lineSlices = measureParaLineSlices(dom, pmNode, snap.pos);
+        }
+
+        return {
+          heightPx: box.h,
+          marginTopPx: box.mt,
+          marginBottomPx: box.mb,
+          children,
+          lineSlices,
+        };
+      },
+    });
+
+    onPaginationTelemetryRef.current?.(telemetry);
     liveBreaksRef.current = result.breaks;
     livePagesRef.current = result.pages;
 
     setLivePageCount((prev) => (prev === result.totalPages ? prev : result.totalPages));
 
     // Track active page and section at cursor position
-    const selPos = editor.state.selection.from;
     const curPage = resolveActivePageAtPos(selPos, result.breaks);
     setActivePageNum((prev) => (prev === curPage ? prev : curPage));
-
-    let curSecAtSel = 1;
-    editor.state.doc.descendants((n, p) => {
-      if (p < selPos && n.type.name === "sectionBreak") curSecAtSel += 1;
-    });
     setActiveSectionIndex((prev) => (prev === curSecAtSel ? prev : curSecAtSel));
 
     // Emit live pages to ManuscriptSidebar Pages tab ONLY when page summary actually changes

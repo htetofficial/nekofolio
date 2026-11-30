@@ -24,6 +24,12 @@ export interface ManuscriptDoc {
   title: string;
   category: DocCategory;
   markdown: string;
+  /** Canonical ProseMirror JSON document model — primary storage format during WYSIWYG editing */
+  pmJson?: Record<string, unknown>;
+  /** True when pmJson has been edited newer than cached markdown/richHtml (resolved lazily on demand) */
+  markdownDirty?: boolean;
+  /** Cached fast word count computed from ProseMirror JSON without DOM/Markdown serialization */
+  wordCountCache?: number;
   updatedAt: number;
   order: number;
   comments?: DocComment[];

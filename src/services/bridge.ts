@@ -1,5 +1,4 @@
 import { invoke } from "@tauri-apps/api/core";
-import Dexie, { type Table } from "dexie";
 import { htmlToMarkdown, markdownToHtml } from "./markdown";
 import { buildDocxBytesFromHtml, importDocxBytesToRichDoc } from "./docxRoundTrip";
 import {
@@ -11,6 +10,14 @@ import {
 import { exportInBrowserAllFormats } from "./webExportEngine";
 import { runWebOfflineEditorialAi, runWebOfflineParaphrase } from "./webOfflineAi";
 import type { ExportPdfOptions } from "./exportCompiler";
+import { resolveDocMarkdown } from "../editor-core/documentModel";
+import {
+  emitSaveStatus,
+  loadProjectFromIndexedDb,
+  saveProjectIncrementalToIndexedDb,
+  studioDb,
+  type SaveStatusEvent,
+} from "../persistence/incrementalStore";
 import type {
   BackupEntry,
   BatchRenameOps,
@@ -30,41 +37,7 @@ import type {
   SystemToolsStatus,
 } from "../types/studio";
 
-const STORAGE_KEY = "inkwell_studio_project_v1";
-
-interface WebVersionEntry {
-  id: string;
-  hash: string;
-  message: string;
-  createdAt: number;
-}
-
-class StudioDB extends Dexie {
-  projects!: Table<{ id: string; data: BookProject }, string>;
-  recovery!: Table<{ id: string; data: RecoverySnapshot }, string>;
-  backups!: Table<
-    { id: string; meta: BackupEntry; project: BookProject },
-    string
-  >;
-  versions!: Table<WebVersionEntry, string>;
-  constructor() {
-    super("InkwellStudioDB");
-    this.version(1).stores({ projects: "id" });
-    this.version(2).stores({
-      projects: "id",
-      recovery: "id",
-      backups: "id",
-    });
-    this.version(3).stores({
-      projects: "id",
-      recovery: "id",
-      backups: "id",
-      versions: "id, createdAt",
-    });
-  }
-}
-
-const studioDb = new StudioDB();
+export type { SaveStatusEvent };
 
 // File System Access API handles remembered per document ID on Chrome/Edge Web
 // so first Ctrl+S / Cmd+S asks where to save, and subsequent saves write directly!
@@ -164,61 +137,86 @@ export async function loadProject(): Promise<BookProject> {
     return DEFAULT_PROJECT;
   }
 
-  const savedDexie = await studioDb.projects.get("current").catch(() => undefined);
-  if (savedDexie?.data) {
-    const parsed = sanitize(savedDexie.data);
+  const savedNormalized = await loadProjectFromIndexedDb();
+  if (savedNormalized) {
+    const parsed = sanitize(savedNormalized);
     if (parsed.docs.length > 0) return parsed;
   }
 
-  const saved = localStorage.getItem(STORAGE_KEY);
-  if (saved) {
-    try {
-      const parsed = sanitize(JSON.parse(saved) as BookProject);
-      if (parsed.docs.length > 0) return parsed;
-    } catch {
-      // Fallback to default if corrupted
-    }
-  }
-  await studioDb.projects.put({ id: "current", data: DEFAULT_PROJECT }).catch(() => undefined);
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(DEFAULT_PROJECT));
+  await saveProjectIncrementalToIndexedDb(DEFAULT_PROJECT, { forceAll: true });
   return DEFAULT_PROJECT;
 }
 
 const lastSavedDocTextCache = new Map<string, string>();
 
-export async function saveProject(project: BookProject): Promise<void> {
-  // Strip heavy base64 docx mirrors from JSON/localStorage snapshots (native .docx files live on disk)
-  const compact: BookProject = {
-    ...project,
-    docs: project.docs.map((d) =>
-      d.docxBase64 && d.docxBase64.length > 180_000
-        ? { ...d, docxBase64: undefined }
-        : d
-    ),
-  };
-  await studioDb.projects.put({ id: "current", data: compact }).catch(() => undefined);
-  const compactJson = JSON.stringify(compact);
-  try {
-    localStorage.setItem(STORAGE_KEY, compactJson);
-  } catch {
-    // Dexie handles large docs with embedded images when localStorage quota is exceeded
-  }
+export async function saveProject(
+  project: BookProject,
+  options?: { dirtyDocIds?: Iterable<string>; forceAll?: boolean }
+): Promise<SaveStatusEvent> {
+  // 1. Non-blocking incremental per-document save into IndexedDB (NO synchronous localStorage JSON dump!)
+  const idbStatus = await saveProjectIncrementalToIndexedDb(project, options);
+
+  // 2. Desktop Tauri persistence (incremental per-dirty-doc markdown export + project.json)
   if (isTauriRuntime()) {
-    await invoke("write_manuscript_file", {
-      relativePath: "project.json",
-      content: compactJson,
-    });
-    for (const doc of project.docs) {
-      const safeId = doc.id.replace(/[^a-zA-Z0-9_-]/g, "_");
-      const contentKey = `${doc.updatedAt}:${doc.markdown.length}`;
-      if (lastSavedDocTextCache.get(safeId) === contentKey) continue;
-      lastSavedDocTextCache.set(safeId, contentKey);
+    const t0 = typeof performance !== "undefined" ? performance.now() : Date.now();
+    try {
+      const compact: BookProject = {
+        ...project,
+        docs: project.docs.map((d) =>
+          d.docxBase64 && d.docxBase64.length > 180_000
+            ? { ...d, docxBase64: undefined }
+            : d
+        ),
+      };
       await invoke("write_manuscript_file", {
-        relativePath: `manuscript/${safeId}.md`,
-        content: doc.markdown,
+        relativePath: "project.json",
+        content: JSON.stringify(compact),
       });
+      const writtenIds: string[] = [];
+      for (const doc of project.docs) {
+        const safeId = doc.id.replace(/[^a-zA-Z0-9_-]/g, "_");
+        const contentKey = `${doc.updatedAt}:${doc.wordCountCache ?? doc.markdown.length}:${doc.markdownDirty ? 1 : 0}`;
+        if (!options?.forceAll && lastSavedDocTextCache.get(safeId) === contentKey) continue;
+        lastSavedDocTextCache.set(safeId, contentKey);
+        // Generate Markdown lazily ONLY for dirty docs being synced to disk
+        const mdContent = resolveDocMarkdown(doc);
+        await invoke("write_manuscript_file", {
+          relativePath: `manuscript/${safeId}.md`,
+          content: mdContent,
+        });
+        writtenIds.push(doc.id);
+      }
+      const combined: SaveStatusEvent = {
+        ok: true,
+        timestamp: Date.now(),
+        engine: "tauri+indexeddb",
+        savedDocIds: writtenIds.length > 0 ? writtenIds : idbStatus.savedDocIds,
+        totalDocs: project.docs.length,
+        durationMs: Number(
+          ((typeof performance !== "undefined" ? performance.now() : Date.now()) - t0).toFixed(2)
+        ),
+      };
+      emitSaveStatus(combined);
+      return combined;
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err || "Desktop disk write failed");
+      const failed: SaveStatusEvent = {
+        ok: false,
+        timestamp: Date.now(),
+        engine: "failed",
+        savedDocIds: [],
+        totalDocs: project.docs.length,
+        durationMs: Number(
+          ((typeof performance !== "undefined" ? performance.now() : Date.now()) - t0).toFixed(2)
+        ),
+        error: `Desktop save failed: ${msg}`,
+      };
+      emitSaveStatus(failed);
+      return failed;
     }
   }
+
+  return idbStatus;
 }
 
 export async function checkSystemTools(): Promise<SystemToolsStatus> {

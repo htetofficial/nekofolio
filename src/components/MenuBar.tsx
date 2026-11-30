@@ -619,6 +619,17 @@ export function MenuBar({
             <button type="button" role="menuitem" onClick={() => run(() => onOpenPanel("tools"))}>
               <span className="m-left"><ScanText size={14} /> Tesseract OCR &amp; PDF Viewer</span>
             </button>
+            <div className="menu-divider" role="separator" />
+            <button
+              type="button"
+              role="menuitem"
+              onClick={() => {
+                setOpenMenu(null);
+                window.dispatchEvent(new CustomEvent("inkwell:open-perf-benchmark"));
+              }}
+            >
+              <span className="m-left"><Sparkles size={14} /> ⚡ 500-Page Performance Benchmarks</span>
+            </button>
           </>
         );
 

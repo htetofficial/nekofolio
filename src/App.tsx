@@ -52,6 +52,14 @@ import {
   type ExportFormat,
 } from "./services/bridge";
 import { htmlToMarkdown, markdownToHtml } from "./services/markdown";
+import { resolveDocHtml, resolveDocMarkdown } from "./editor-core/documentModel";
+import {
+  downloadEmergencyProjectBackup,
+  subscribeSaveStatus,
+  type SaveStatusEvent,
+} from "./persistence/incrementalStore";
+import type { PaginationTelemetry } from "./pagination/incrementalPaginator";
+import { PerfBenchmarkModal, SaveRecoveryBanner } from "./ui";
 import { buildMyanmarFontPairingCss } from "./services/fontSystem";
 import { MenuBar } from "./components/MenuBar";
 import { DocumentTabsBar } from "./components/DocumentTabsBar";
@@ -249,6 +257,10 @@ export function App() {
   const [activeDocId, setActiveDocId] = useState<string>("");
   const [openTabIds, setOpenTabIds] = useState<string[]>([]);
   const [editorMode, setEditorMode] = useState<EditorMode>("rich");
+  const [saveStatus, setSaveStatus] = useState<SaveStatusEvent | null>(null);
+  const [saveBannerDismissed, setSaveBannerDismissed] = useState(false);
+  const [showPerfBenchmark, setShowPerfBenchmark] = useState(false);
+  const [paginationTelemetry, setPaginationTelemetry] = useState<PaginationTelemetry | undefined>(undefined);
   const [settings, setSettings] = useState<StudioSettings>(loadInitialSettings);
   const [fonts, setFonts] = useState<string[]>([
     "Padauk",
@@ -866,7 +878,10 @@ export function App() {
         savedAt: Date.now(),
         cleanExit: false,
       });
-      void saveProject(slimProject).finally(() => setSaving(false));
+      const dirtySnapshot = Array.from(dirtyDocIdsRef.current);
+      void saveProject(slimProject, {
+        dirtyDocIds: dirtySnapshot.length > 0 ? dirtySnapshot : activeDocId ? [activeDocId] : undefined,
+      }).finally(() => setSaving(false));
       if (Date.now() - lastBackupAtRef.current > 240_000) {
         lastBackupAtRef.current = Date.now();
         void createBackupSnapshot(slimProject, "Auto Backup").then(() =>
@@ -1023,6 +1038,49 @@ export function App() {
     [activeDocId]
   );
 
+  // Subscribe to explicit non-silent storage status events + benchmark shortcut
+  useEffect(() => {
+    const unsub = subscribeSaveStatus((evt) => {
+      setSaveStatus(evt);
+      if (!evt.ok) {
+        setSaveBannerDismissed(false);
+      }
+    });
+    const onOpenBench = () => setShowPerfBenchmark(true);
+    window.addEventListener("inkwell:open-perf-benchmark", onOpenBench);
+    return () => {
+      unsub();
+      window.removeEventListener("inkwell:open-perf-benchmark", onOpenBench);
+    };
+  }, []);
+
+  const handleChangeActivePmJson = useCallback(
+    (pmJson: Record<string, unknown>, wordCount: number) => {
+      setProject((prev) => {
+        if (!prev) return prev;
+        const target =
+          prev.docs.find((d) => d.id === activeDocId) ?? prev.docs[0];
+        if (!target) return prev;
+        dirtyDocIdsRef.current.add(target.id);
+        return {
+          ...prev,
+          docs: prev.docs.map((d) =>
+            d.id === target.id
+              ? {
+                  ...d,
+                  pmJson,
+                  wordCountCache: wordCount,
+                  markdownDirty: true,
+                  updatedAt: Date.now(),
+                }
+              : d
+          ),
+        };
+      });
+    },
+    [activeDocId]
+  );
+
   const handleChangeActiveContent = useCallback(
     (richHtml: string, md: string) => {
       setProject((prev) => {
@@ -1035,7 +1093,7 @@ export function App() {
           ...prev,
           docs: prev.docs.map((d) =>
             d.id === target.id
-              ? { ...d, richHtml, markdown: md, updatedAt: Date.now() }
+              ? { ...d, richHtml, markdown: md, markdownDirty: false, updatedAt: Date.now() }
               : d
           ),
         };
@@ -1140,8 +1198,17 @@ export function App() {
         setShowSaveAs(true);
         return;
       }
-      const cur = project.docs.find((d) => d.id === activeDocId) ?? project.docs[0];
-      if (!cur) return;
+      const rawCur = project.docs.find((d) => d.id === activeDocId) ?? project.docs[0];
+      if (!rawCur) return;
+      // Lazily materialize Markdown & HTML from canonical ProseMirror JSON right before disk/DOCX save
+      const cur: ManuscriptDoc = rawCur.markdownDirty
+        ? {
+            ...rawCur,
+            markdown: resolveDocMarkdown(rawCur),
+            richHtml: resolveDocHtml(rawCur),
+            markdownDirty: false,
+          }
+        : rawCur;
       setSaving(true);
       try {
         dirtyDocIdsRef.current.delete(cur.id);
@@ -1756,9 +1823,12 @@ export function App() {
     }
   };
 
-  const activeWords = activeDoc.markdown.trim()
-    ? activeDoc.markdown.trim().split(/\s+/).length
-    : 0;
+  const activeWords =
+    activeDoc.wordCountCache !== undefined
+      ? activeDoc.wordCountCache
+      : activeDoc.markdown.trim()
+      ? activeDoc.markdown.trim().split(/\s+/).length
+      : 0;
   const activeA11yIssues: string[] = [];
   if (!activeDoc.title.trim()) activeA11yIssues.push("Document is missing a title.");
   if (!/^#\s+/m.test(activeDoc.markdown))
@@ -2055,6 +2125,20 @@ export function App() {
             Dismiss
           </button>
         </div>
+      )}
+      {!saveBannerDismissed && (
+        <SaveRecoveryBanner
+          saveStatus={saveStatus}
+          onRetrySave={() => {
+            if (!project) return;
+            setSaving(true);
+            void saveProject(project, { forceAll: true }).finally(() => setSaving(false));
+          }}
+          onDownloadEmergencyBackup={() => {
+            if (project) downloadEmergencyProjectBackup(project);
+          }}
+          onDismiss={() => setSaveBannerDismissed(true)}
+        />
       )}
       {zenMode && (
         <div
@@ -2656,6 +2740,7 @@ export function App() {
               authorName={project.author}
               markdown={activeDoc.markdown}
               richHtml={activeDoc.richHtml}
+              pmJson={activeDoc.pmJson}
               allDocs={project.docs}
               citations={project.citations ?? []}
               comments={activeDoc.comments ?? []}
@@ -2677,6 +2762,8 @@ export function App() {
               onChangeSettings={handleChangeSettings}
               onChangeMarkdown={handleChangeActiveMarkdown}
               onChangeContent={handleChangeActiveContent}
+              onChangePmJson={handleChangeActivePmJson}
+              onPaginationTelemetry={setPaginationTelemetry}
               onChangeComments={handleChangeActiveComments}
               onToggleSidebar={handleToggleSidebar}
               onToggleZen={handleToggleZen}
@@ -2734,7 +2821,7 @@ export function App() {
               docId={activeDoc.id}
               docTitle={activeDoc.title}
               authorName={project.author}
-              markdown={activeDoc.markdown}
+              markdown={resolveDocMarkdown(activeDoc)}
               docxBase64={activeDoc.docxBase64}
               sourceFilePath={activeDoc.sourceFilePath}
               layout={layout}
@@ -2749,8 +2836,32 @@ export function App() {
           ) : (
             <CodeMirrorEditor
               docId={activeDoc.id}
-              markdown={activeDoc.markdown}
-              onChangeMarkdown={handleChangeActiveMarkdown}
+              markdown={resolveDocMarkdown(activeDoc)}
+              onChangeMarkdown={(md) => {
+                setProject((prev) => {
+                  if (!prev) return prev;
+                  const target =
+                    prev.docs.find((d) => d.id === activeDocId) ?? prev.docs[0];
+                  if (!target) return prev;
+                  dirtyDocIdsRef.current.add(target.id);
+                  return {
+                    ...prev,
+                    docs: prev.docs.map((d) =>
+                      d.id === target.id
+                        ? {
+                            ...d,
+                            markdown: md,
+                            richHtml: undefined,
+                            pmJson: undefined,
+                            markdownDirty: false,
+                            wordCountCache: md.trim() ? md.trim().split(/\s+/).length : 0,
+                            updatedAt: Date.now(),
+                          }
+                        : d
+                    ),
+                  };
+                });
+              }}
             />
           )}
         </main>
@@ -2814,14 +2925,20 @@ export function App() {
 
                 {rightTab === "ai" && (
                   <EditorialPanel
-                    currentMarkdown={activeDoc.markdown}
+                    currentMarkdown={resolveDocMarkdown(activeDoc)}
                     selectedText={selectionCtx.selectedText}
                     bookContext={project.docs
                       .filter((d) => d.category === "character" || d.category === "note")
-                      .map((d) => `## ${d.title}\n${d.markdown}`)
+                      .map((d) => `## ${d.title}\n${resolveDocMarkdown(d)}`)
                       .join("\n\n")}
                     onApplyMarkdown={(markdown) =>
-                      updateDoc(activeDoc.id, { markdown, richHtml: undefined })
+                      updateDoc(activeDoc.id, {
+                        markdown,
+                        richHtml: undefined,
+                        pmJson: undefined,
+                        markdownDirty: false,
+                        wordCountCache: markdown.trim() ? markdown.trim().split(/\s+/).length : 0,
+                      })
                     }
                   />
                 )}
@@ -2829,7 +2946,7 @@ export function App() {
                 {rightTab === "paraphrase" && (
                   <ParaphrasePanel
                     selectedText={selectionCtx.selectedText}
-                    currentMarkdown={activeDoc.markdown}
+                    currentMarkdown={resolveDocMarkdown(activeDoc)}
                     onReplaceSelection={(newText) => {
                       if (editorMode === "rich") {
                         window.dispatchEvent(
@@ -2893,9 +3010,15 @@ export function App() {
 
                 {rightTab === "grammar" && (
                   <GrammarPanel
-                    currentMarkdown={activeDoc.markdown}
+                    currentMarkdown={resolveDocMarkdown(activeDoc)}
                     onApplyMarkdown={(markdown) =>
-                      updateDoc(activeDoc.id, { markdown, richHtml: undefined })
+                      updateDoc(activeDoc.id, {
+                        markdown,
+                        richHtml: undefined,
+                        pmJson: undefined,
+                        markdownDirty: false,
+                        wordCountCache: markdown.trim() ? markdown.trim().split(/\s+/).length : 0,
+                      })
                     }
                   />
                 )}
@@ -2903,7 +3026,7 @@ export function App() {
                 {rightTab === "citations" && (
                   <CitationPanel
                     citations={project.citations ?? []}
-                    activeMarkdown={activeDoc.markdown}
+                    activeMarkdown={resolveDocMarkdown(activeDoc)}
                     onUpdateCitations={(citations) =>
                       setProject((prev) => (prev ? { ...prev, citations } : prev))
                     }
@@ -3122,7 +3245,19 @@ export function App() {
 
       {showExport && (
         <ExportModal
-          project={project}
+          project={{
+            ...project,
+            docs: project.docs.map((d) =>
+              d.markdownDirty
+                ? {
+                    ...d,
+                    markdown: resolveDocMarkdown(d),
+                    richHtml: resolveDocHtml(d),
+                    markdownDirty: false,
+                  }
+                : d
+            ),
+          }}
           activeDocId={activeDoc.id}
           layout={layout}
           settings={settings}
@@ -3135,6 +3270,13 @@ export function App() {
           onClose={() => setShowExport(false)}
         />
       )}
+
+      <PerfBenchmarkModal
+        open={showPerfBenchmark}
+        onClose={() => setShowPerfBenchmark(false)}
+        layout={layout}
+        livePaginationTelemetry={paginationTelemetry}
+      />
 
       {showSettings && (
         <SettingsModal

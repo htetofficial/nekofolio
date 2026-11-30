@@ -224,6 +224,9 @@ function offlineManifestPlugin(baseUrl: string): Plugin {
 export default defineConfig({
   base: normalizedBase,
   plugins: [react(), offlineManifestPlugin(normalizedBase)],
+  worker: {
+    format: "es",
+  },
   clearScreen: false,
   build: {
     rollupOptions: {

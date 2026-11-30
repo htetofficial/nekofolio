@@ -1,6 +1,15 @@
-/* Full 5-Language Offline Browser Dictionary & WordNet Synonyms Engine (957,710 entries) */
+/* Full 5-Language Offline Browser Dictionary & WordNet Synonyms Engine (957,710 entries)
+ * Delegates to dedicated off-main-thread dictionary.worker.ts (with O(1) exact + prefix index),
+ * falling back cleanly to main-thread execution only when Web Workers are unavailable.
+ */
 import type { DictEntryResult, DictPackInfo } from "../types/studio";
 import { withBase } from "./offlineWebPack";
+import {
+  getDictionaryStatusWorker,
+  lookupDictionaryWorker,
+  lookupSynonymsBatchWorker,
+  lookupSynonymsWorker,
+} from "../dictionary/dictionaryClient";
 
 export type WebDictPackId = "ornagai" | "oewn" | "volubilis" | "cedict" | "edict2";
 
@@ -176,6 +185,8 @@ async function ensurePackLoaded(id: WebDictPackId): Promise<WebDictRow[]> {
 }
 
 export async function getWebDictionaryStatus(): Promise<DictPackInfo[]> {
+  const fromWorker = await getDictionaryStatusWorker();
+  if (fromWorker && fromWorker.length > 0) return fromWorker;
   return PACK_META.map((m) => ({
     id: m.id,
     title: m.title,
@@ -211,6 +222,9 @@ export async function lookupWebDictionary(
 ): Promise<DictEntryResult[]> {
   const clean = query.trim().toLowerCase();
   if (!clean) return [];
+
+  const fromWorker = await lookupDictionaryWorker(clean, pack, limit);
+  if (fromWorker !== null) return fromWorker.results;
 
   const targetIds = chooseTargetPacks(clean, pack);
   const perPackLimit = Math.max(8, Math.ceil(limit / targetIds.length) + 4);
@@ -266,6 +280,8 @@ export async function lookupWebDictionary(
 export async function lookupWebSynonyms(word: string): Promise<string[]> {
   const clean = word.trim().toLowerCase();
   if (!clean) return [];
+  const fromWorker = await lookupSynonymsWorker(clean);
+  if (fromWorker !== null) return fromWorker;
   await ensurePackLoaded("oewn");
   if (!wordToSynsets || !synsetToWords) return [];
   const syns = wordToSynsets.get(clean);
@@ -285,6 +301,8 @@ export async function lookupWebWordnetSynonymsBatch(
   words: string[]
 ): Promise<Record<string, string[]>> {
   if (!words.length) return {};
+  const fromWorker = await lookupSynonymsBatchWorker(words);
+  if (fromWorker !== null) return fromWorker;
   await ensurePackLoaded("oewn");
   if (!wordToSynsets || !synsetToWords) return {};
   const result: Record<string, string[]> = {};

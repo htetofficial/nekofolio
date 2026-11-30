@@ -18539,3 +18539,84 @@ select,
   padding: 4px 8px;
   font-size: 11.5px;
 }
+
+/* ============================================================================
+   500–1,000 PAGE DOCUMENT VIRTUALIZATION & NON-SILENT SAVE RECOVERY BANNER
+   ============================================================================ */
+.paper-page-sheet[data-virtualized-doc="on"] .ProseMirror > * {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 34px;
+}
+
+/* Always keep the active paragraph & visible page break bands eagerly rendered for caret/IME */
+.paper-page-sheet[data-virtualized-doc="on"] .ProseMirror > .pm-active-paragraph,
+.paper-page-sheet[data-virtualized-doc="on"] .ProseMirror > .pm-page-break-band {
+  content-visibility: visible;
+}
+
+.nf-save-error-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 9px 16px;
+  background: linear-gradient(90deg, #991b1b, #b91c1c);
+  color: #ffffff;
+  font-size: 12.5px;
+  z-index: 60;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.18);
+}
+
+.nf-save-error-copy {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.nf-save-error-copy strong {
+  display: block;
+  font-size: 12.5px;
+  font-weight: 800;
+}
+
+.nf-save-error-copy p {
+  margin: 2px 0 0;
+  font-size: 11.5px;
+  opacity: 0.92;
+}
+
+.nf-save-error-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.nf-save-err-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  background: rgba(255, 255, 255, 0.14);
+  color: #ffffff;
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.nf-save-err-btn.primary {
+  background: #ffffff;
+  color: #991b1b;
+  border-color: #ffffff;
+}
+
+.nf-save-err-close {
+  border: none;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.85);
+  cursor: pointer;
+  padding: 4px;
+  display: inline-flex;
+}
