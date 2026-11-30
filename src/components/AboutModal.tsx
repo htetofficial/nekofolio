@@ -70,7 +70,7 @@ export function AboutModal({ onClose, onApplyPrideTheme, onOpenShowcase }: About
           <div>
             <h2>NekoFolio <span className="nf-alpha-pill">ALPHA</span></h2>
             <p className="about-version">
-              Version 0.2.1-alpha (Alpha Preview · Work in Progress) · Bilingual Word Processor &amp; Book Publishing Studio
+              Version 0.2.2-alpha (Alpha Preview · Work in Progress) · Bilingual Word Processor &amp; Book Publishing Studio
             </p>
             <div className="about-pill-row">
               <span className="about-pill alpha-pill">🧪 Alpha Preview · မပြည့်စုံသေးပါ</span>
@@ -98,14 +98,14 @@ export function AboutModal({ onClose, onApplyPrideTheme, onOpenShowcase }: About
         )}
 
         <div className="about-alpha-note">
-          <strong>🧪 Alpha Version (v0.2.1-alpha · Work in Progress)</strong>
+          <strong>🧪 Alpha Version (v0.2.2-alpha · Work in Progress)</strong>
           <p>
             NekoFolio is an early Alpha release and is still actively being developed. Some features,
             export layouts, or edge cases are not yet complete — please keep exported backups of
             important work and feel free to send bug reports or suggestions.
           </p>
           <p className="my">
-            ဤဗားရှင်းသည် Alpha စမ်းသပ်အဆင့် (v0.2.1-alpha) ဖြစ်ပြီး အပြည့်အစုံ မပြီးပြတ်သေးပါ။
+            ဤဗားရှင်းသည် Alpha စမ်းသပ်အဆင့် (v0.2.2-alpha) ဖြစ်ပြီး အပြည့်အစုံ မပြီးပြတ်သေးပါ။
             တည်ဆောက်ပြုပြင်နေဆဲဖြစ်သောကြောင့် အရေးကြီးစာဖိုင်များကို Backup/Export ပုံမှန်သိမ်းထားပေးပါ။
           </p>
         </div>

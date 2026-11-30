@@ -2,7 +2,7 @@
 
 **100% Offline-First Bilingual Myanmar (မြန်မာ) & English Word Processor, Book Publishing Studio, Academic Research Workspace & Live Neko Companion**
 
-[![Status: Alpha](https://img.shields.io/badge/Status-Alpha%20v0.2.1--alpha%20(Work%20in%20Progress)-f59e0b)](#)
+[![Status: Alpha](https://img.shields.io/badge/Status-Alpha%20v0.2.2--alpha%20(Work%20in%20Progress)-f59e0b)](#)
 [![License: Apache-2.0](https://img.shields.io/badge/License-Apache%202.0-7162D9)](./LICENSE)
 [![Vercel Web App (Myanmar No-VPN)](https://img.shields.io/badge/Vercel%20Web%20App%20(🇲🇲%20No--VPN)-inkwell--studio--ten.vercel.app-000000?logo=vercel&logoColor=white)](https://inkwell-studio-ten.vercel.app)
 [![Cloudflare Web App](https://img.shields.io/badge/Cloudflare%20Web%20App%20(Mirror)-nekofolio.pages.dev-F38020?logo=cloudflarepages&logoColor=white)](https://nekofolio.pages.dev)
@@ -10,11 +10,11 @@
 [![macOS Release](https://img.shields.io/badge/macOS%20Desktop-v0.2.0--alpha%20.dmg-000000?logo=apple&logoColor=white)](https://github.com/htetofficial/nekofolio/releases)
 
 > [!NOTE]
-> **🧪 Alpha Preview (`v0.2.1-alpha`) — Work in Progress / စမ်းသပ်အဆင့်**
+> **🧪 Alpha Preview (`v0.2.2-alpha`) — Work in Progress / စမ်းသပ်အဆင့်**
 >
 > **English:** NekoFolio is actively being developed and is still in **Alpha**. Minor bugs or unfinished edges may occur — please keep exported backups (`.docx` / `.nekofolio.json`) of important manuscripts and share feedback on [GitHub Issues](https://github.com/htetofficial/nekofolio/issues).
 >
-> **မြန်မာ:** NekoFolio သည် လက်ရှိတွင် **Alpha စမ်းသပ်ဗားရှင်း (`v0.2.1-alpha`)** အဆင့်သာဖြစ်ပြီး တည်ဆောက်တိုးချဲ့နေဆဲဖြစ်ပါသည်။ အရေးကြီးစာဖိုင်များကို `.docx` သို့မဟုတ် `.nekofolio.json` Backup ပုံမှန်သိမ်းထားပေးပြီး အကြံပြုချက်များ ပေးပို့နိုင်ပါသည်။
+> **မြန်မာ:** NekoFolio သည် လက်ရှိတွင် **Alpha စမ်းသပ်ဗားရှင်း (`v0.2.2-alpha`)** အဆင့်သာဖြစ်ပြီး တည်ဆောက်တိုးချဲ့နေဆဲဖြစ်ပါသည်။ အရေးကြီးစာဖိုင်များကို `.docx` သို့မဟုတ် `.nekofolio.json` Backup ပုံမှန်သိမ်းထားပေးပြီး အကြံပြုချက်များ ပေးပို့နိုင်ပါသည်။
 
 ---
 
@@ -24,13 +24,22 @@
 - **☁️ Global Mirror (Cloudflare Pages):** **[https://nekofolio.pages.dev](https://nekofolio.pages.dev)** *(VPN may be required in Myanmar)*
 - **🐙 Global Mirror (GitHub Pages):** **[https://htetofficial.github.io/nekofolio/](https://htetofficial.github.io/nekofolio/)** *(VPN may be required in Myanmar)*
 - **📦 Releases & macOS Desktop Installers (Apple Silicon `.dmg`):**
-  - Latest Release (Web / Safari / iPadOS 15–18 Compatibility): **[`v0.2.1-alpha` Release Notes](https://github.com/htetofficial/nekofolio/releases/tag/v0.2.1)**
+  - Latest Release (Find & Replace Studio, iPad Touch Keyboard & PWA Ergonomics, Calm Zen, Full Display & Device Guide): **[`v0.2.2-alpha` Release Notes](https://github.com/htetofficial/nekofolio/releases/tag/v0.2.2)**
   - Latest macOS Desktop `.dmg`: **[Download `NekoFolio_0.2.0_aarch64.dmg` (`v0.2.0-alpha`)](https://github.com/htetofficial/nekofolio/releases/tag/v0.2.0)**
-  - Previous Releases Archive (Preserved): **[All Releases (`v0.1.0`, `v0.2.0`, `v0.2.1`)](https://github.com/htetofficial/nekofolio/releases)**
+  - Previous Releases Archive (Preserved): **[All Releases (`v0.1.0`, `v0.2.0`, `v0.2.1`, `v0.2.2`)](https://github.com/htetofficial/nekofolio/releases)**
 
 ---
 
-## ⚡ Smart Delta Resumable Offline System & Safari/iPadOS 15–18 Compatibility (`v0.2.1-alpha`)
+## ⚡ What's New in `v0.2.2-alpha` (Studio Upgrades + Real iPad PWA Ergonomics)
+
+- **🔍 Supercharged Find & Replace Studio**: Live inline ProseMirror highlights, **Myanmar Smart Unicode Match (`မြန် Smart`)**, Regex + `$1` capture groups, Whole Word, Match Case, In Selection Only (`✂ Selection`), Preserve Case (`AB→ab`), Quick Cleanup Presets, clickable context match list, and 1-step formatting-safe `⌘Z` Undo.
+- **📊 Rich Single-Row Web Status Bar & True Full Display**: Full desktop-grade status bar (`Page`, `Margins`, `+Page`, `Words`, `Chars`, `✓ MY+EN OK`, `🐱 Buddy`, `Save`, `Dock`, `Comfort`, `Zen`, `Full Display`, `? Guide`, `Zoom`) cleanly adapted for Desktop, Laptop, iPad, and Phone — plus native Browser/OS Fullscreen (`F11` / `⇧⌘F`) with a sleek floating Exit pill.
+- **🧘 Calm Zen Sanctuary & 🧭 User Guide for This Device**: True distraction-free Zen Mode (`Narrow`/`Book`/`Wide` widths + 4 cohesive paper tones) and an auto-detected bilingual **User Guide for This Device** (`iPad`, `iPhone`, `macOS`, `Windows`, `Android`, `Linux`).
+- **📱 Real iPadOS PWA Polish & Live Update Banner (`SW v2.2.0`)**: Auto-expanded writing workspace above the iPad Touch Keyboard, portaled `MenuBar` & Context Menus (zero Safari clipping), locked PWA viewport & safe-area top/bottom clearance, scrollable `About` & 30+ modals, and automatic in-app **New Update Available** notification banner with PWA refresh tips.
+
+---
+
+## ⚡ Smart Delta Resumable Offline System & Safari/iPadOS 15–18 Compatibility (`v0.2.1`–`v0.2.2`)
 
 NekoFolio keeps its **Full Offline Studio identity** while booting reliably across **iPadOS 15–18 (including Apple iPad 7th Generation)**, macOS Safari, Android, Windows, and slow connections:
 
@@ -80,7 +89,7 @@ NekoFolio keeps its **Full Offline Studio identity** while booting reliably acro
 
 ---
 
-## ✨ Key Highlights (`v0.2.1-alpha`)
+## ✨ Key Highlights (`v0.2.2-alpha`)
 
 - **🇲🇲 Myanmar Language Engine (ICU `Intl.Segmenter("my")` + 68.5k Lexicon)**: Browser-native ICU Myanmar word & sentence segmentation for accurate bilingual word counts, canonical Myanmar Unicode combining normalization, 68,506-word spellcheck, Zawgyi → Unicode auto-repair, and 17 bundled publication & Myanmar Unicode fonts (`Pyidaungsu`, `Padauk`, `Noto Myanmar`, `Myanmar3`, `EB Garamond`, `Lora`, `Inter`, `JetBrains Mono`, `KaTeX`).
 - **📖 5-Language Offline Dictionaries (`957,710` Entries) with WordNet Synset Disambiguation**:

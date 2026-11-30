@@ -384,11 +384,14 @@ export function FindReplaceStudio({
     if (!m) return;
     setRecentFinds(saveRecentFind(findQuery));
     const rep = computeReplacement(m.text);
+    const delta = rep.length - m.text.length;
     const tr = editor.state.tr.insertText(rep, m.from, m.to);
     editor.view.dispatch(tr);
-    editor.commands.focus();
+    if (inSelectionOnly && delta !== 0) {
+      setSelectionBounds((prev) => (prev ? { ...prev, to: Math.max(prev.from, prev.to + delta) } : prev));
+    }
     setDocRev((r) => r + 1);
-  }, [matches, safeActiveIndex, findQuery, computeReplacement, editor]);
+  }, [matches, safeActiveIndex, findQuery, computeReplacement, editor, inSelectionOnly]);
 
   const handleReplaceAll = useCallback(() => {
     if (matches.length === 0) return;
@@ -396,20 +399,27 @@ export function FindReplaceStudio({
     // Replace from end to start in ONE atomic ProseMirror transaction so formatting & ⌘Z Undo stay intact!
     const tr = editor.state.tr;
     let count = 0;
+    let totalDelta = 0;
     for (let i = matches.length - 1; i >= 0; i--) {
       const m = matches[i];
       const rep = computeReplacement(m.text);
       tr.insertText(rep, m.from, m.to);
+      totalDelta += rep.length - m.text.length;
       count += 1;
     }
     editor.view.dispatch(tr);
+    if (inSelectionOnly && totalDelta !== 0) {
+      setSelectionBounds((prev) =>
+        prev ? { ...prev, to: Math.max(prev.from, prev.to + totalDelta) } : prev
+      );
+    }
     setDocRev((r) => r + 1);
     emitCuteToast(
       "success",
       `Replaced ${count} occurrence${count === 1 ? "" : "s"} ✓`,
       "Press ⌘Z / Ctrl+Z anytime to undo cleanly."
     );
-  }, [matches, findQuery, computeReplacement, editor]);
+  }, [matches, findQuery, computeReplacement, editor, inSelectionOnly]);
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === "Escape") {

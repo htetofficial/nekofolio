@@ -8,9 +8,9 @@
  *   manual "Check for .dmg Update" always bypasses cache.
  */
 
-export const CURRENT_APP_VERSION = "0.2.1";
+export const CURRENT_APP_VERSION = "0.2.2";
 export const CURRENT_APP_IS_ALPHA = true;
-export const CURRENT_APP_LABEL = "v0.2.1-alpha";
+export const CURRENT_APP_LABEL = "v0.2.2-alpha";
 
 export const GITHUB_REPO_SLUG = "htetofficial/nekofolio";
 export const GITHUB_RELEASES_API = `https://api.github.com/repos/${GITHUB_REPO_SLUG}/releases?per_page=10`;
@@ -246,7 +246,7 @@ export async function checkForDmgUpdate(options?: {
       (a.name || "").toLowerCase().endsWith(".dmg")
     );
 
-    const tag = chosen.tag_name || "v0.2.1";
+    const tag = chosen.tag_name || "v0.2.2";
     const isPre = Boolean(chosen.prerelease);
     const cmp = compareReleaseToCurrent(tag, isPre);
     const sizeBytes = dmgAsset?.size || 0;

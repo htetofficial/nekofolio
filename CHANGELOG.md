@@ -4,6 +4,37 @@ All notable changes to **NekoFolio** are documented in this file. Format follows
 
 ---
 
+## [0.2.2-alpha] — 2026-12-01
+
+### Added
+- **Supercharged Find & Replace Studio (`FindReplaceStudio.tsx` + `FindHighlightExtension`)**:
+  - Live inline ProseMirror match highlights (`.pm-find-match` & `.pm-find-match-active`, capped cleanly for 500-page 60fps writing), live match counter, and clickable match context list preview.
+  - Myanmar Unicode Smart Match (`မြန် Smart` handling both combining-order sequences with 1:1 offset fidelity), Match Case (`Aa`), Whole Word (EN + MY), Safe Regular Expressions with capture groups (`$1`), **In Selection Only** (`✂ Selection` with live selection-bounds delta tracking), **Preserve Case** (`AB→ab`), Quick Cleanup Presets, and Recent Searches.
+  - Atomic single-step-undoable (`⌘Z` / `Ctrl+Z`) ProseMirror Replace & Replace All preserving all rich formatting, plus automatic selection seeding from both `⌘F`/`⌘H` and `Edit → Find & Replace`.
+- **Rich Single-Row Web Bottom Status Bar**:
+  - Brought the full macOS Studio status bar (`Page 1 of N | Paper · Orientation · Margins | +Page | Words | Chars | Language | ✓ MY+EN OK | 🐱 Cozy Buddy | ✓ A11y OK | Save | Dock | Comfort | View Modes | Zen | Full Display | ? Guide | Zoom Slider`) cleanly to all Web versions (Desktop, Laptop, iPad, Tablet, Phone) in a single non-wrapping, touch-swipeable bar with zero overlap.
+- **Calm, Uncluttered Zen Writing Sanctuary**:
+  - Fixed Zen Mode chrome selectors so `.ribbon-wrap`, `.page-ruler`, `.word-statusbar`, `.doc-tabs-strip`, `.page-header-bar`, and `.page-footer-bar` truly hide for pure distraction-free writing.
+  - Added **Narrow / Book / Wide** reading widths, live reading time (`~Xm`), unified 4-tone paper & backdrop palettes (**Cream / White / Sepia / Night**), Full Display toggle, and auto-fading HUD.
+- **True Full Display Mode + Floating Exit Pill**:
+  - Requests native Browser Fullscreen (`requestFullscreen` / `webkitRequestFullscreen`) or Tauri native window fullscreen (`setFullscreen`) with graceful immersive fallback on iPhone Safari, `F11` / `⇧⌘F` / `Esc` shortcuts, and a glass floating **`● Full Display | ↙ Exit Full Display · ထွက်မည် [Esc]`** pill nested cleanly in the tab bar with zero overlap.
+- **Device-Aware "User Guide for This Device" Modal (`DeviceGuideModal.tsx`)**:
+  - Automatically detects 8 device profiles (`Apple iPad`, `Apple iPhone`, `macOS Desktop App`, `macOS Web`, `Windows`, `Android Tablet`, `Android Phone`, `Linux`), browser, viewport, touch/keyboard capabilities, and PWA install status.
+  - Bilingual (Both / မြန်မာ / EN) switcher, device preview tabs, tailored shortcuts, 1-click Try buttons, and native `<dialog closedby="any">` with Safari 15–18 fallbacks.
+- **Live Web/PWA Update Notification Banner & Quick Recovery Tips (`SW v2.2.0`)**:
+  - Older cached Web/PWA sessions automatically detect newer server builds via `offline-manifest.json` + `SW v2.2.0` (`NEKO_SW_UPDATE_READY`) and display a bilingual **New Update Ready** banner with 1-tap non-destructive `🔄 Update Now` (preserves IndexedDB manuscripts/settings while refreshing shell caches).
+  - Added bilingual PWA recovery guidance (swipe-close from Recent Apps & reopen, or remove and re-add to Home Screen) in the Update Banner, About Modal, Device Guide, and HTML Boot Shield.
+
+### Fixed — Real iPad PWA & Cross-Modal Ergonomics Audit
+- **iPad Touch Keyboard Workspace & Never-Stuck Floating Quick Bar**: Fixed stale `--vk-offset` leaving `.tablet-quick-bar` floating under the ruler after keyboard dismissal; auto-compacts non-essential top chrome while the iPad Touch Keyboard is actively open and auto-scrolls the caret into view so multiple paragraphs stay clearly visible above the keyboard.
+- **iPad `File | Edit | Insert | View | Tools | Help` MenuBar Clipping**: Portaled `MenuBar` dropdowns, tablet backdrop, and phone bottom sheet (plus `TiptapEditor` Built-in Context Menu) via `createPortal(..., document.body)` so WebKit `overflow-y: hidden` / `-webkit-overflow-scrolling: touch` never clips dropdowns inside the menubar capsule.
+- **iPad PWA Viewport & Safe-Area Lock**: Locked tablet/phone `.studio-layout` to `position: fixed; inset: 0; max-height: 100dvh` with `env(safe-area-inset-top)` / `env(safe-area-inset-bottom)` and outer `window.scrollTo(0, 0)` guard so text selection never pushes `.topbar` under the iPadOS clock bar or clips `.word-statusbar`.
+- **Multi-Size Tablet Layouts & Built-in Touch Editing Dock**: Fixed iPad 7th Gen Landscape (`1080×810`) ribbon scroll chevron overlap, Clean UI icon contrast, tablet tier sizing (`mini`/`standard`/`pro`), and iOS system callout collision avoidance.
+- **StartScreen Sidebar Overlap on iPad**: Prevented horizontal overflow inside `.backstage-main` and constrained `.theme-quick-strip` so the left pink sidebar never covers Dashboard content.
+- **Global Modal Scrolling & Z-Index Layering (30+ Modals)**: Fixed `AboutModal` and all `.modal-card` / `.modal-body-stack` modals failing to scroll on iPad/mobile screens; raised `.modal-backdrop` (`z-index: 1200`), `.dict-modal-backdrop` (`1250`), `.showcase-screen` (`1180`), and all Ribbon/Editor popovers (`1420–1450`) above tablet overlay drawers, Find Studio, and Zen HUD; fixed `WordRibbon` `View → Reading Comfort` click bubbling.
+
+---
+
 ## [0.2.1-alpha] — 2026-11-30
 
 ### Fixed — Safari & iPadOS 15–18 Production Compatibility Audit (Apple iPad 7th Generation)

@@ -1487,11 +1487,17 @@ export function TiptapEditor({
           editor.chain().focus().selectAll().run();
           break;
         case "find":
-          setShowFind((s) => !s);
+        case "findOpen": {
+          const sel = editor.state.selection;
+          const seed =
+            sel && !sel.empty
+              ? editor.state.doc.textBetween(sel.from, sel.to, " ").trim()
+              : "";
+          if (seed) setFindSeedQuery(seed);
+          if (action === "findOpen") setShowFind(true);
+          else setShowFind((s) => !s);
           break;
-        case "findOpen":
-          setShowFind(true);
-          break;
+        }
         case "print":
           window.print();
           break;

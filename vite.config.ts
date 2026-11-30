@@ -260,7 +260,7 @@ function offlineManifestPlugin(baseUrl: string): Plugin {
 
       const totalBytes = assets.reduce((sum, a) => sum + a.bytes, 0);
       const versionHash = hash.digest("hex").slice(0, 8);
-      const versionStr = `0.2.1-${versionHash}`;
+      const versionStr = `0.2.2-${versionHash}`;
 
       // Stamp the exact build version into dist/index.html (and 404.html) so stale cached clients
       // can detect newer live builds reliably and apply tiny delta updates cleanly.

@@ -1057,16 +1057,19 @@ button, input, select, textarea {
   align-items: center;
   justify-content: center;
   padding: 20px;
-  z-index: 220;
+  z-index: 1200;
 }
 
 .modal-card {
   width: 460px;
   max-width: 92vw;
-  max-height: min(86vh, 760px);
+  max-height: min(90dvh, 800px);
   display: flex;
   flex-direction: column;
-  overflow: hidden;
+  overflow-y: auto;
+  overflow-x: hidden;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
   background: var(--bg-surface);
   border: 1px solid var(--border);
   border-radius: 14px;
@@ -2074,7 +2077,7 @@ button, input, select, textarea {
   position: fixed;
   z-index: 9999;
   min-width: 200px;
-  max-height: calc(100vh - 24px);
+  max-height: calc(100dvh - 24px);
   overflow-y: auto;
   padding: 5px;
   border-radius: 10px;
@@ -5223,6 +5226,12 @@ button, select, input[type="range"], input[type="checkbox"] {
   display: flex;
   flex-direction: column;
   gap: 10px;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+  padding-right: 4px;
 }
 
 .style-format-bar {
@@ -11344,7 +11353,7 @@ select,
    2. REDESIGNED COLOR-CODED DICTIONARY STUDIO (Modal & Sidebar Cards)
    ========================================================================= */
 .dict-modal-backdrop {
-  z-index: 260 !important;
+  z-index: 1250 !important;
 }
 
 .dict-studio-modal {
@@ -13039,7 +13048,7 @@ select,
 .showcase-screen {
   position: fixed;
   inset: 0;
-  z-index: 320;
+  z-index: 1180;
   display: flex;
   flex-direction: column;
   background: radial-gradient(
@@ -14778,7 +14787,9 @@ select,
    ============================================================================ */
 .studio-modal-scroll {
   overflow-y: auto;
-  max-height: calc(84vh - 115px);
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+  max-height: calc(86dvh - 115px);
   padding: 6px 2px;
   display: flex;
   flex-direction: column;
@@ -20762,4 +20773,45 @@ dialog.nf-device-guide-dialog[open]:not(:modal) {
 
 .nf-wub-btn.primary:hover {
   filter: brightness(1.07);
+}
+
+/* ============================================================================
+   5. v0.2.2 POPOVER & MODAL SCROLL / LAYERING HARDENING
+   ============================================================================ */
+.export-studio-modal,
+.dict-studio-modal,
+.symbol-studio-modal,
+.rich-objects-modal,
+.toc-studio-modal,
+.nf-update-support-modal {
+  overflow: hidden !important;
+}
+
+.styles-dropdown-popover,
+.symbol-popover,
+.table-insert-popover,
+.table-gallery-popover,
+.font-picker-popover {
+  max-width: calc(100vw - 24px) !important;
+  max-height: calc(100dvh - 110px) !important;
+  overflow-y: auto !important;
+  -webkit-overflow-scrolling: touch;
+  z-index: 1450 !important;
+}
+
+.inline-lint-popover,
+.cite-popover-card,
+.dblclick-popover,
+.note-preview-popover {
+  z-index: 1420 !important;
+  max-width: calc(100vw - 24px);
+  max-height: calc(100dvh - 80px);
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+[data-keyboard-open="on"] .nf-find-studio {
+  top: calc(44px + env(safe-area-inset-top, 0px)) !important;
+  max-height: calc(var(--vv-height, 55dvh) - 64px);
+  overflow-y: auto;
 }

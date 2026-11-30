@@ -152,6 +152,7 @@ import { ensureValidStyleList } from "./services/stylesEngine";
 import { buildDefaultPreferences } from "./services/settingsSchema";
 import { playNekoSound, syncNekoSoundPrefs } from "./services/nekoSound";
 import { applyPendingAppUpdate } from "./services/offlineWebPack";
+import { CURRENT_APP_VERSION } from "./services/updateChecker";
 
 const SETTINGS_KEY = "inkwell_studio_settings_v2";
 
@@ -579,7 +580,10 @@ export function App() {
         };
         const remoteVer = String(data?.version || "").trim();
         if (!remoteVer) return;
-        if (runningVersion && remoteVer !== runningVersion) {
+        const isDifferentBuild = runningVersion
+          ? remoteVer !== runningVersion
+          : !remoteVer.startsWith(`${CURRENT_APP_VERSION}-`);
+        if (isDifferentBuild) {
           if (!cancelled) {
             setWebUpdateBanner({
               remoteVersion: remoteVer,
