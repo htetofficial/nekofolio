@@ -293,6 +293,10 @@ function offlineManifestPlugin(baseUrl: string): Plugin {
         version: versionStr,
         basePath: baseUrl,
         builtAt: new Date().toISOString(),
+        whatsNewEn:
+          "Supercharged Find & Replace Studio, iPad Touch Keyboard workspace, crisp MenuBar & About scroll, Calm Zen Mode, True Full Display & Device User Guide.",
+        whatsNewMy:
+          "Find & Replace အသစ်၊ iPad Touch Keyboard စာရေးနေရာချဲ့ထွင်မှု၊ MenuBar/About/StartScreen ပြင်ဆင်မှု၊ Zen Mode၊ Full Display နှင့် စက်အလိုက် လမ်းညွှန်အသစ်များ ပါဝင်ပါသည်။",
         totalBytes: finalTotalBytes,
         tier1Bytes,
         totalFiles: assets.length,

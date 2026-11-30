@@ -10,7 +10,7 @@
  *    first install or client sends SKIP_WAITING; never caches 404/HTML error responses for JS/CSS chunks.
  * 4. Preserves single persistent Smart Delta cache (nekofolio-smart-assets-v2) & never touches IndexedDB.
  */
-const SW_VERSION = "2.1.0";
+const SW_VERSION = "2.2.0";
 const BASE = new URL("./", self.location.href).pathname;
 const SMART_CACHE = "nekofolio-smart-assets-v2";
 const LEGACY_NEKO_PREFIX = "nekofolio-offline-";
@@ -105,6 +105,15 @@ self.addEventListener("activate", (event) => {
         // ignore
       }
       await self.clients.claim().catch(() => undefined);
+      // Notify any open clients that a newer Service Worker version is now active
+      try {
+        const list = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+        for (const c of list) {
+          c.postMessage({ type: "NEKO_SW_UPDATE_READY", version: SW_VERSION });
+        }
+      } catch {
+        // ignore
+      }
     })()
   );
 });

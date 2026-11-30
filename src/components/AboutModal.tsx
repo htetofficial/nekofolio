@@ -47,16 +47,17 @@ export function AboutModal({ onClose, onApplyPrideTheme, onOpenShowcase }: About
       >
         <div className="pride-ribbon-bar" aria-hidden="true" />
 
-        <div className="modal-header" style={{ paddingTop: 14 }}>
+        <div className="modal-header" style={{ paddingTop: 14, flexShrink: 0 }}>
           <div className="ai-title">
             <Sparkles size={16} />
             <span>About NekoFolio</span>
           </div>
-          <button type="button" className="icon-btn" onClick={onClose}>
+          <button type="button" className="icon-btn" onClick={onClose} aria-label="Close About">
             <X size={16} />
           </button>
         </div>
 
+        <div className="about-modal-scroll">
         <div className="about-hero">
           <div
             className="about-app-mark"
@@ -202,6 +203,22 @@ export function AboutModal({ onClose, onApplyPrideTheme, onOpenShowcase }: About
           </div>
         </div>
 
+        <div className="about-recovery-tip">
+          <strong>🛠️ App အဆင်မပြေဖြစ်နေပါက / Update မတက်သေးပါက (PWA Quick Recovery Tip)</strong>
+          <ul>
+            <li>
+              <strong>၁။ Recent Apps မှ ဖြတ်ပြီး ပြန်ဖွင့်ပါ:</strong> iPad / iPhone / Android App Switcher (Recent Apps) မှ NekoFolio ကို အပေါ်သို့ဆွဲပိတ်ပြီး ပြန်ဖွင့်ကြည့်ပါ။
+              <br />
+              <small>Swipe-close NekoFolio from Recent Apps and reopen to load the freshest update.</small>
+            </li>
+            <li>
+              <strong>၂။ ဖျက်ပြီး အသစ်ပြန်ထည့်ပါ:</strong> အဆင်မပြေသေးပါက (အရေးကြီးစာဖိုင်များ Export/Backup အရင်သိမ်းပြီး) Home Screen ပေါ်က App icon ကို ဖျက်၍ Browser မှ <em>Share → Add to Home Screen</em> ဖြင့် အသစ်ပြန်ထည့်ပါ။
+              <br />
+              <small>If issues persist, export important docs, remove the Home Screen app icon, and re-add it fresh via Share → Add to Home Screen.</small>
+            </li>
+          </ul>
+        </div>
+
         <div className="modal-footer-actions" style={{ marginTop: 14, display: "flex", gap: 8, justifyContent: "space-between", flexWrap: "wrap" }}>
           {onOpenShowcase && (
             <button
@@ -218,6 +235,7 @@ export function AboutModal({ onClose, onApplyPrideTheme, onOpenShowcase }: About
           <button type="button" className="primary-btn" onClick={onClose}>
             Close
           </button>
+        </div>
         </div>
       </div>
     </div>

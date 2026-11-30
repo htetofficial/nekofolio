@@ -198,6 +198,23 @@ export function notifyServiceWorkerCache(cacheName: string): void {
 
 export function applyPendingAppUpdate(): void {
   try {
+    // Clear ONLY cached HTML shell entries (never touches IndexedDB documents or heavy offline packs!)
+    if ("caches" in window) {
+      caches
+        .open(SMART_CACHE_NAME)
+        .then(async (cache) => {
+          const keys = await cache.keys();
+          await Promise.all(
+            keys
+              .filter((r) => {
+                const p = new URL(r.url).pathname;
+                return p === APP_BASE || p === `${APP_BASE}index.html` || p.endsWith("/index.html") || p.endsWith("/");
+              })
+              .map((r) => cache.delete(r).catch(() => false))
+          );
+        })
+        .catch(() => undefined);
+    }
     if ("serviceWorker" in navigator) {
       navigator.serviceWorker
         .getRegistration(APP_BASE)
@@ -208,6 +225,7 @@ export function applyPendingAppUpdate(): void {
           if (navigator.serviceWorker.controller) {
             navigator.serviceWorker.controller.postMessage({ type: "CLEAR_SHELL_CACHE" });
           }
+          void reg?.update?.().catch(() => undefined);
         })
         .catch(() => undefined);
     }
@@ -216,7 +234,7 @@ export function applyPendingAppUpdate(): void {
   }
   window.setTimeout(() => {
     window.location.reload();
-  }, 80);
+  }, 180);
 }
 
 async function fetchWithAdaptiveTimeout(

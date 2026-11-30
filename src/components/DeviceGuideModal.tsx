@@ -729,6 +729,41 @@ export function DeviceGuideModal({
             ))}
           </div>
 
+          <section className="nf-dg-recovery-tip">
+            <h3>
+              🛠️{" "}
+              {lang === "my"
+                ? "App အဆင်မပြေဖြစ်နေပါက / Update အသစ်မတက်သေးပါက"
+                : "If Anything Looks Stuck or Outdated (Quick Recovery Tip)"}
+            </h3>
+            <ul>
+              <li>
+                {lang !== "my" && (
+                  <div>
+                    <strong>1. Swipe-close from Recent Apps &amp; reopen:</strong> Open your device App Switcher (Recent Apps), swipe NekoFolio away, and open it again to activate the latest update.
+                  </div>
+                )}
+                {lang !== "en" && (
+                  <div className="nf-dg-my-line">
+                    <strong>၁။ Recent Apps မှ ဖြတ်ပြီး ပြန်ဖွင့်ပါ —</strong> အဆင်မပြေဖြစ်နေလျှင် App Switcher (Recent) ထဲမှ NekoFolio ကို အပေါ်သို့ဆွဲပိတ်ပြီး ပြန်ဖွင့်ကြည့်ပါ။
+                  </div>
+                )}
+              </li>
+              <li>
+                {lang !== "my" && (
+                  <div>
+                    <strong>2. Remove &amp; Re-add to Home Screen:</strong> If a Home Screen Web App still shows an older cached layout, export/backup important documents first, delete the Home Screen icon, and re-add it fresh via Share → Add to Home Screen.
+                  </div>
+                )}
+                {lang !== "en" && (
+                  <div className="nf-dg-my-line">
+                    <strong>၂။ ဖျက်ပြီး အသစ်ပြန်ထည့်ပါ —</strong> မရသေးပါက အရေးကြီးစာဖိုင်များ Export သိမ်းပြီး Home Screen ပေါ်က App ကို ဖျက်ကာ Safari/Chrome မှ <em>Share → Add to Home Screen</em> ဖြင့် အသစ်ပြန်ထည့်ပါ။
+                  </div>
+                )}
+              </li>
+            </ul>
+          </section>
+
           <section className="nf-dg-shortcuts">
             <h3>
               <Keyboard size={14} />{" "}

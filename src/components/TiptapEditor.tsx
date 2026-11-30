@@ -1498,7 +1498,21 @@ export function TiptapEditor({
       }
     };
     window.addEventListener("inkwell:edit", onEditEvent);
-    return () => window.removeEventListener("inkwell:edit", onEditEvent);
+    const onKeyboardOpened = () => {
+      if (!editor || editor.isDestroyed) return;
+      window.setTimeout(() => {
+        try {
+          editor.commands.scrollIntoView();
+        } catch {
+          // ignore
+        }
+      }, 90);
+    };
+    window.addEventListener("inkwell:keyboard-opened", onKeyboardOpened);
+    return () => {
+      window.removeEventListener("inkwell:edit", onEditEvent);
+      window.removeEventListener("inkwell:keyboard-opened", onKeyboardOpened);
+    };
   }, [editor, handleCopy, handleCut, handlePaste]);
 
   useEffect(() => {

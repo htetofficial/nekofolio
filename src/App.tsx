@@ -151,6 +151,7 @@ import { mergeCitationsUnique } from "./services/referenceParser";
 import { ensureValidStyleList } from "./services/stylesEngine";
 import { buildDefaultPreferences } from "./services/settingsSchema";
 import { playNekoSound, syncNekoSoundPrefs } from "./services/nekoSound";
+import { applyPendingAppUpdate } from "./services/offlineWebPack";
 
 const SETTINGS_KEY = "inkwell_studio_settings_v2";
 
@@ -483,30 +484,171 @@ export function App() {
     document.documentElement.dataset.cleanUi = cleanUi ? "on" : "off";
   }, [cleanUi]);
 
-  // Android / iPhone / iPad virtual keyboard awareness + prevent iPadOS outer window scroll clipping topbar/statusbar
+  // Android / iPhone / iPad virtual keyboard awareness + never-stuck --vk-offset + prevent outer scroll clipping
   useEffect(() => {
     const vv = window.visualViewport;
     if (!vv) return;
+    let prevKbOpen = false;
+    let recheckTimerA: number | null = null;
+    let recheckTimerB: number | null = null;
+
+    const isEditableFocused = () => {
+      const ae = document.activeElement as HTMLElement | null;
+      if (!ae || ae === document.body || ae === document.documentElement) return false;
+      const tag = ae.tagName;
+      return tag === "INPUT" || tag === "TEXTAREA" || ae.isContentEditable || Boolean(ae.closest?.('[contenteditable="true"]'));
+    };
+
     const syncViewport = () => {
-      const vkOffset = Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop));
-      const kbOpen = vkOffset > 120;
+      const rawOffset = Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop));
+      const editableActive = isEditableFocused();
+      // Only treat keyboard as open when viewport actually shrank significantly AND an editable field is focused
+      // (prevents .tablet-quick-bar from ever getting stuck halfway up the page after iPad keyboard closes!)
+      const kbOpen = editableActive && rawOffset > 130 && vv.height < window.innerHeight * 0.86;
+      const safeVkOffset = kbOpen ? Math.min(rawOffset, Math.round(window.innerHeight * 0.62)) : 0;
+
       document.documentElement.dataset.keyboardOpen = kbOpen ? "on" : "off";
       document.documentElement.style.setProperty("--vv-height", `${Math.round(vv.height)}px`);
-      document.documentElement.style.setProperty("--vk-offset", `${kbOpen ? vkOffset : 0}px`);
+      document.documentElement.style.setProperty("--vk-offset", `${safeVkOffset}px`);
+
+      if (kbOpen && !prevKbOpen) {
+        window.dispatchEvent(new CustomEvent("inkwell:keyboard-opened"));
+      }
+      prevKbOpen = kbOpen;
+
       // iPadOS Safari / PWA can push the fixed studio shell under the status bar on text selection;
       // snap outer document scroll back to 0 so topbar & bottom status bar stay locked in frame.
       if (document.querySelector(".studio-layout") && (window.scrollY > 0 || window.scrollX > 0)) {
         window.scrollTo(0, 0);
       }
     };
+
+    const scheduleRecheck = () => {
+      syncViewport();
+      if (recheckTimerA !== null) window.clearTimeout(recheckTimerA);
+      if (recheckTimerB !== null) window.clearTimeout(recheckTimerB);
+      recheckTimerA = window.setTimeout(syncViewport, 120);
+      recheckTimerB = window.setTimeout(syncViewport, 350);
+    };
+
     syncViewport();
     vv.addEventListener("resize", syncViewport);
     vv.addEventListener("scroll", syncViewport);
     window.addEventListener("scroll", syncViewport, { passive: true });
+    window.addEventListener("focusin", scheduleRecheck);
+    window.addEventListener("focusout", scheduleRecheck);
+    window.addEventListener("orientationchange", scheduleRecheck);
     return () => {
       vv.removeEventListener("resize", syncViewport);
       vv.removeEventListener("scroll", syncViewport);
       window.removeEventListener("scroll", syncViewport);
+      window.removeEventListener("focusin", scheduleRecheck);
+      window.removeEventListener("focusout", scheduleRecheck);
+      window.removeEventListener("orientationchange", scheduleRecheck);
+      if (recheckTimerA !== null) window.clearTimeout(recheckTimerA);
+      if (recheckTimerB !== null) window.clearTimeout(recheckTimerB);
+    };
+  }, []);
+
+  // Live Web/PWA Version Update Notifier (informs older cached versions when fixes or new builds ship!)
+  const [webUpdateBanner, setWebUpdateBanner] = useState<{
+    remoteVersion: string;
+    whatsNewEn?: string;
+    whatsNewMy?: string;
+  } | null>(null);
+  const [webUpdateDismissed, setWebUpdateDismissed] = useState(false);
+
+  useEffect(() => {
+    if (isTauriRuntime()) return;
+    let cancelled = false;
+    const base = (import.meta.env.BASE_URL || "/").replace(/\/?$/, "/");
+    const runningVersion =
+      document.querySelector('meta[name="nekofolio-version"]')?.getAttribute("content")?.trim() || "";
+
+    const checkLiveManifest = async () => {
+      if (cancelled || (typeof navigator !== "undefined" && navigator.onLine === false)) return;
+      try {
+        const res = await fetch(`${base}offline-manifest.json?check=${Date.now()}`, {
+          cache: "no-store",
+        });
+        if (!res.ok) return;
+        const data = (await res.json()) as {
+          version?: string;
+          whatsNewEn?: string;
+          whatsNewMy?: string;
+        };
+        const remoteVer = String(data?.version || "").trim();
+        if (!remoteVer) return;
+        if (runningVersion && remoteVer !== runningVersion) {
+          if (!cancelled) {
+            setWebUpdateBanner({
+              remoteVersion: remoteVer,
+              whatsNewEn: data.whatsNewEn,
+              whatsNewMy: data.whatsNewMy,
+            });
+          }
+        }
+      } catch {
+        // Offline or network transient — stay silent
+      }
+    };
+
+    const onSwMessage = (ev: MessageEvent) => {
+      const msg = ev.data || {};
+      if (msg.type === "NEKO_SW_UPDATE_READY") {
+        void checkLiveManifest();
+        setWebUpdateBanner((prev) =>
+          prev ?? {
+            remoteVersion: `SW v${String(msg.version || "new")}`,
+          }
+        );
+      }
+    };
+
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.addEventListener("message", onSwMessage);
+      navigator.serviceWorker
+        .getRegistration(base)
+        .then((reg) => {
+          if (!reg || cancelled) return;
+          if (reg.waiting) {
+            void checkLiveManifest();
+            setWebUpdateBanner((prev) => prev ?? { remoteVersion: "New Update" });
+          }
+          reg.addEventListener("updatefound", () => {
+            const nw = reg.installing;
+            if (!nw) return;
+            nw.addEventListener("statechange", () => {
+              if (nw.state === "installed" && navigator.serviceWorker.controller) {
+                void checkLiveManifest();
+                setWebUpdateBanner((prev) => prev ?? { remoteVersion: "New Update" });
+              }
+            });
+          });
+        })
+        .catch(() => undefined);
+    }
+
+    const initTimer = window.setTimeout(() => void checkLiveManifest(), 2200);
+    const intervalId = window.setInterval(() => void checkLiveManifest(), 15 * 60 * 1000);
+    const onVisible = () => {
+      if (document.visibilityState === "visible") {
+        void checkLiveManifest();
+      }
+    };
+    const onOnline = () => void checkLiveManifest();
+    document.addEventListener("visibilitychange", onVisible);
+    window.addEventListener("online", onOnline);
+
+    return () => {
+      cancelled = true;
+      window.clearTimeout(initTimer);
+      window.clearInterval(intervalId);
+      document.removeEventListener("visibilitychange", onVisible);
+      window.removeEventListener("online", onOnline);
+      if ("serviceWorker" in navigator) {
+        navigator.serviceWorker.removeEventListener("message", onSwMessage);
+      }
     };
   }, []);
 
@@ -2356,6 +2498,40 @@ export function App() {
             />
           </OptionalPanelBoundary>
         )}
+        {webUpdateBanner && !webUpdateDismissed && (
+          <div className="nf-web-update-banner" role="status" aria-live="polite">
+            <div className="nf-wub-copy">
+              <strong>
+                ✨ ဗားရှင်းအသစ် နှင့် ပြင်ဆင်မှုအသစ်များ ရှိပါသည် · New Update Ready ({webUpdateBanner.remoteVersion})
+              </strong>
+              <p>
+                {webUpdateBanner.whatsNewMy ||
+                  "ပြင်ဆင်မှုအသစ်များနှင့် တိုးတက်မှုများ ရရှိနိုင်ပါပြီ။"}
+                {webUpdateBanner.whatsNewEn ? ` — ${webUpdateBanner.whatsNewEn}` : ""}
+              </p>
+              <small>
+                💡 Update မပြောင်းသေးပါက App ကို Recent Apps မှ ဆွဲပိတ်ပြီး ပြန်ဖွင့်ပါ (သို့) ဖျက်ပြီး အသစ်ပြန်ထည့်ပါ။
+              </small>
+            </div>
+            <div className="nf-wub-actions">
+              <button
+                type="button"
+                className="nf-wub-btn primary"
+                onClick={() => applyPendingAppUpdate()}
+              >
+                🔄 Update Now · အသစ်တင်မည်
+              </button>
+              <button
+                type="button"
+                className="nf-wub-btn"
+                onClick={() => setWebUpdateDismissed(true)}
+                aria-label="Dismiss update notice"
+              >
+                ✕
+              </button>
+            </div>
+          </div>
+        )}
         {showSecretFlag && (
           <SecretStarFlagSurprise
             pinned={secretFlagPinned}
@@ -2448,6 +2624,40 @@ export function App() {
           >
             Dismiss
           </button>
+        </div>
+      )}
+      {webUpdateBanner && !webUpdateDismissed && !zenMode && (
+        <div className="nf-web-update-banner" role="status" aria-live="polite">
+          <div className="nf-wub-copy">
+            <strong>
+              ✨ ဗားရှင်းအသစ် နှင့် ပြင်ဆင်မှုအသစ်များ ရှိပါသည် · New Update Ready ({webUpdateBanner.remoteVersion})
+            </strong>
+            <p>
+              {webUpdateBanner.whatsNewMy ||
+                "ပြင်ဆင်မှုအသစ်များနှင့် တိုးတက်မှုများ ရရှိနိုင်ပါပြီ။"}
+              {webUpdateBanner.whatsNewEn ? ` — ${webUpdateBanner.whatsNewEn}` : ""}
+            </p>
+            <small>
+              💡 Update မပြောင်းသေးပါက App ကို Recent Apps မှ ဆွဲပိတ်ပြီး ပြန်ဖွင့်ပါ (သို့) ဖျက်ပြီး အသစ်ပြန်ထည့်ပါ။
+            </small>
+          </div>
+          <div className="nf-wub-actions">
+            <button
+              type="button"
+              className="nf-wub-btn primary"
+              onClick={() => applyPendingAppUpdate()}
+            >
+              🔄 Update Now · အသစ်တင်မည်
+            </button>
+            <button
+              type="button"
+              className="nf-wub-btn"
+              onClick={() => setWebUpdateDismissed(true)}
+              aria-label="Dismiss update notice"
+            >
+              ✕
+            </button>
+          </div>
         </div>
       )}
       {!saveBannerDismissed && (
