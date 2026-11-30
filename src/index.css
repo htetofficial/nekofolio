@@ -11175,39 +11175,44 @@ select,
   position: relative;
   display: flex;
   align-items: center;
-  height: 36px;
-  padding: 0 8px;
+  min-height: 38px;
+  padding: 2px 8px;
   background: var(--bg-sidebar);
   border-bottom: 1px solid var(--border);
-  gap: 4px;
+  gap: 5px;
+  overflow: hidden;
+  -webkit-touch-callout: none;
+  user-select: none;
 }
 
 .ribbon-tabs {
-  flex: 1;
+  flex: 1 1 auto;
   min-width: 0;
   display: flex;
   align-items: center;
   gap: 3px;
-  height: 100%;
-  padding: 3px 2px;
+  min-height: 32px;
+  padding: 2px 4px;
   overflow-x: auto;
   overflow-y: hidden;
   scrollbar-width: none;
   scroll-behavior: smooth;
   white-space: nowrap;
+  touch-action: pan-x;
+  -webkit-overflow-scrolling: touch;
 }
 
 .ribbon-tabs.fade-left {
-  mask-image: linear-gradient(to right, transparent 0, #000 18px, #000 100%);
-  -webkit-mask-image: linear-gradient(to right, transparent 0, #000 18px, #000 100%);
+  mask-image: linear-gradient(to right, transparent 0, #000 14px, #000 100%);
+  -webkit-mask-image: linear-gradient(to right, transparent 0, #000 14px, #000 100%);
 }
 .ribbon-tabs.fade-right {
-  mask-image: linear-gradient(to left, transparent 0, #000 18px, #000 100%);
-  -webkit-mask-image: linear-gradient(to left, transparent 0, #000 18px, #000 100%);
+  mask-image: linear-gradient(to left, transparent 0, #000 14px, #000 100%);
+  -webkit-mask-image: linear-gradient(to left, transparent 0, #000 14px, #000 100%);
 }
 .ribbon-tabs.fade-left.fade-right {
-  mask-image: linear-gradient(to right, transparent 0, #000 18px, #000 calc(100% - 18px), transparent 100%);
-  -webkit-mask-image: linear-gradient(to right, transparent 0, #000 18px, #000 calc(100% - 18px), transparent 100%);
+  mask-image: linear-gradient(to right, transparent 0, #000 14px, #000 calc(100% - 14px), transparent 100%);
+  -webkit-mask-image: linear-gradient(to right, transparent 0, #000 14px, #000 calc(100% - 14px), transparent 100%);
 }
 
 .ribbon-tab {
@@ -11267,19 +11272,30 @@ select,
 }
 
 .ribbon-scroll-btn {
-  flex-shrink: 0;
-  width: 24px;
-  height: 24px;
+  flex: 0 0 auto;
+  width: 28px;
+  min-width: 28px;
+  height: 28px;
+  padding: 0 !important;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border-radius: 7px;
-  border: 1px solid var(--border);
+  border-radius: 8px;
+  border: 1px solid color-mix(in srgb, var(--accent) 24%, var(--border));
   background: var(--bg-surface);
   color: var(--text);
   cursor: pointer;
   box-shadow: 0 2px 6px rgba(15, 23, 42, 0.08);
-  transition: background 130ms ease, transform 120ms ease;
+  transition: background 130ms ease, border-color 130ms ease, color 130ms ease, transform 120ms ease;
+}
+
+.ribbon-scroll-btn svg,
+.ribbon-body-scroll-btn svg {
+  width: 15px;
+  height: 15px;
+  flex-shrink: 0;
+  display: block;
+  stroke-width: 2.25;
 }
 
 .ribbon-scroll-btn:hover {
@@ -12741,53 +12757,60 @@ select,
   }
 }
 
-/* Ribbon Body Scroll Chevrons & Fade Masks (so no ribbon tool ever hides unnoticed) */
+/* Ribbon Body Scroll Chevrons & Fade Masks (dedicated flex slots so buttons NEVER overlap ribbon controls!) */
 .ribbon-body-shell {
   position: relative;
   display: flex;
   align-items: stretch;
+  gap: 2px;
+  padding: 0 3px;
   background: var(--bg-surface);
+  overflow: hidden;
+  -webkit-touch-callout: none;
+  user-select: none;
 }
 
 .ribbon-body-shell .word-ribbon-body {
-  flex: 1;
+  flex: 1 1 auto;
   min-width: 0;
+  touch-action: pan-x;
+  scroll-padding-inline: 12px;
 }
 
 .word-ribbon-body.fade-left {
-  mask-image: linear-gradient(to right, transparent 0, #000 22px, #000 100%);
-  -webkit-mask-image: linear-gradient(to right, transparent 0, #000 22px, #000 100%);
+  mask-image: linear-gradient(to right, transparent 0, #000 16px, #000 100%);
+  -webkit-mask-image: linear-gradient(to right, transparent 0, #000 16px, #000 100%);
 }
 .word-ribbon-body.fade-right {
-  mask-image: linear-gradient(to left, transparent 0, #000 22px, #000 100%);
-  -webkit-mask-image: linear-gradient(to left, transparent 0, #000 22px, #000 100%);
+  mask-image: linear-gradient(to left, transparent 0, #000 16px, #000 100%);
+  -webkit-mask-image: linear-gradient(to left, transparent 0, #000 16px, #000 100%);
 }
 .word-ribbon-body.fade-left.fade-right {
-  mask-image: linear-gradient(to right, transparent 0, #000 22px, #000 calc(100% - 22px), transparent 100%);
-  -webkit-mask-image: linear-gradient(to right, transparent 0, #000 22px, #000 calc(100% - 22px), transparent 100%);
+  mask-image: linear-gradient(to right, transparent 0, #000 16px, #000 calc(100% - 16px), transparent 100%);
+  -webkit-mask-image: linear-gradient(to right, transparent 0, #000 16px, #000 calc(100% - 16px), transparent 100%);
 }
 
 .ribbon-body-scroll-btn {
-  position: absolute;
-  top: 50%;
-  transform: translateY(-50%);
-  z-index: 12;
-  width: 24px;
-  height: 36px;
+  position: static;
+  transform: none;
+  flex: 0 0 auto;
+  align-self: center;
+  width: 28px;
+  min-width: 28px;
+  height: 44px;
+  padding: 0 !important;
+  margin: 0 2px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border-radius: 8px;
-  border: 1px solid var(--border);
-  background: color-mix(in srgb, var(--bg-surface) 94%, transparent);
-  backdrop-filter: blur(8px);
+  border-radius: 9px;
+  border: 1px solid color-mix(in srgb, var(--accent) 26%, var(--border));
+  background: var(--bg-surface);
   color: var(--text);
   cursor: pointer;
-  box-shadow: 0 3px 10px rgba(15, 23, 42, 0.14);
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.1);
+  transition: background 130ms ease, border-color 130ms ease, color 130ms ease;
 }
-
-.ribbon-body-scroll-btn.left { left: 4px; }
-.ribbon-body-scroll-btn.right { right: 4px; }
 
 .ribbon-body-scroll-btn:hover {
   border-color: var(--accent);
@@ -18335,12 +18358,26 @@ select,
 /* ============================================================================
    CLEAN MINIMAL UI MODE (STARTSCREEN + MAIN EDITOR)
    ============================================================================ */
+.top-clean-ui-btn {
+  color: var(--text) !important;
+  border-color: color-mix(in srgb, var(--accent) 28%, var(--border)) !important;
+}
+
+.top-clean-ui-btn .top-clean-ico {
+  color: var(--accent);
+  flex-shrink: 0;
+}
+
 .top-clean-ui-btn.active,
 .dash-clean-toggle-btn.active {
-  background: var(--accent-soft) !important;
-  color: var(--accent) !important;
+  background: var(--accent) !important;
+  color: #ffffff !important;
   border-color: var(--accent) !important;
   font-weight: 800;
+}
+
+.top-clean-ui-btn.active .top-clean-ico {
+  color: #ffffff;
 }
 
 [data-clean-ui="on"] .global-pride-strip,
@@ -18720,4 +18757,392 @@ select,
 
 .dict-archaic-details[open] summary {
   margin-bottom: 6px;
+}
+
+/* ============================================================================
+   MULTI-SIZE TABLET ERGONOMICS, SYSTEM CALLOUT SUPPRESSION & BUILT-IN EDIT MENU
+   (iPad Mini 744px · iPad 7-10 810/1080px · iPad Pro 834/1024/1194/1366px · Android Tablets)
+   ============================================================================ */
+
+/* 1. Suppress intrusive iOS/iPadOS/Android native link & image callout popups on UI chrome & media */
+.topbar,
+.ribbon-wrap,
+.doc-tabs-bar,
+.sidebar,
+.left-rail,
+.right-rail,
+.word-statusbar,
+.page-ruler,
+.tablet-quick-bar,
+.mini-toolbar,
+.ctx-menu,
+.ProseMirror img,
+.ProseMirror a,
+.canvas-floating-obj {
+  -webkit-touch-callout: none;
+}
+
+.topbar,
+.doc-tabs-bar,
+.left-rail,
+.right-rail,
+.tablet-quick-bar,
+.ctx-menu {
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* 2. Upgraded Built-in Context Menu & Touch Action Sheet */
+.ctx-menu-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 9998;
+  background: rgba(15, 23, 42, 0.16);
+}
+
+[data-touch="on"] .ctx-menu-backdrop,
+[data-screen="tablet"] .ctx-menu-backdrop,
+[data-screen="phone"] .ctx-menu-backdrop {
+  background: rgba(15, 23, 42, 0.28);
+  backdrop-filter: blur(2px);
+  -webkit-backdrop-filter: blur(2px);
+}
+
+.ctx-menu-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 4px 8px 6px;
+  margin-bottom: 4px;
+  border-bottom: 1px solid var(--border);
+  font-size: 11.5px;
+  font-weight: 750;
+  color: var(--text-muted);
+}
+
+.ctx-menu-close {
+  width: 26px !important;
+  height: 26px !important;
+  min-width: 26px !important;
+  min-height: 26px !important;
+  padding: 0 !important;
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  border-radius: 7px !important;
+  color: var(--text-muted) !important;
+}
+
+.ctx-menu-close:hover {
+  background: var(--bg-hover) !important;
+  color: var(--text) !important;
+}
+
+.ctx-menu-section-lbl {
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  opacity: 0.8;
+  padding: 5px 8px 2px;
+}
+
+.ctx-menu .ctx-danger-btn {
+  color: #dc2626;
+}
+
+.ctx-menu .ctx-danger-btn:hover {
+  background: rgba(220, 38, 38, 0.1);
+  color: #b91c1c;
+}
+
+.ctx-menu.ctx-menu-touch {
+  border-radius: 16px;
+  padding: 10px;
+  max-width: min(440px, calc(100vw - 24px));
+  max-height: min(76dvh, calc(var(--vv-height, 100dvh) - 32px));
+  box-shadow: 0 22px 54px rgba(15, 23, 42, 0.34);
+}
+
+.ctx-menu.ctx-menu-touch button {
+  min-height: 40px;
+  padding: 8px 10px;
+  font-size: 13px;
+  border-radius: 9px;
+}
+
+@media (max-width: 560px) {
+  .ctx-menu.ctx-menu-wide {
+    min-width: min(320px, calc(100vw - 24px));
+    max-width: calc(100vw - 24px);
+  }
+  .ctx-menu-grid {
+    grid-template-columns: 1fr;
+  }
+  .ctx-menu-col-sep {
+    border-left: none;
+    border-top: 1px solid var(--border);
+    padding-left: 0;
+    padding-top: 6px;
+  }
+}
+
+/* 3. Context-Aware Built-in Tablet/Touch Editing & Selection Dock (Zero OS Callout Collision) */
+[data-touch="on"] .tablet-quick-bar,
+[data-screen="tablet"] .tablet-quick-bar,
+[data-screen="phone"] .tablet-quick-bar {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  bottom: calc(32px + var(--vk-offset, 0px) + env(safe-area-inset-bottom, 0px));
+  padding: 5px 10px;
+  max-width: min(calc(100vw - 28px), 860px);
+  scrollbar-width: none;
+  touch-action: pan-x;
+  -webkit-overflow-scrolling: touch;
+  transition: border-color 160ms ease, box-shadow 160ms ease, bottom 160ms ease;
+}
+
+.tablet-quick-bar::-webkit-scrollbar {
+  display: none;
+}
+
+.tablet-quick-bar.selection-mode {
+  border-color: var(--accent);
+  box-shadow: 0 12px 34px color-mix(in srgb, var(--accent) 26%, rgba(15, 23, 42, 0.24));
+  background: color-mix(in srgb, var(--bg-surface) 97%, var(--accent-soft));
+}
+
+.tqb-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  flex-shrink: 0;
+  min-width: 38px;
+  min-height: 38px;
+  padding: 5px 10px;
+}
+
+.tqb-btn.tqb-accent-chip {
+  background: color-mix(in srgb, var(--accent) 12%, var(--bg-app));
+  color: var(--accent);
+  border-color: color-mix(in srgb, var(--accent) 30%, transparent);
+  font-weight: 750;
+}
+
+.tqb-btn.tqb-more-btn {
+  position: sticky;
+  right: 0;
+  z-index: 2;
+  background: var(--accent);
+  color: #ffffff;
+  border-color: var(--accent);
+  font-weight: 750;
+  padding: 5px 12px;
+  box-shadow: -8px 0 14px color-mix(in srgb, var(--bg-surface) 92%, transparent);
+}
+
+.tqb-btn.tqb-more-btn:hover {
+  background: color-mix(in srgb, var(--accent) 88%, #000);
+  color: #ffffff;
+}
+
+.tablet-quick-bar.selection-mode .tqb-btn {
+  padding: 4px 8px;
+  font-size: 12px;
+  min-width: 34px;
+  min-height: 36px;
+}
+
+.tablet-quick-bar.selection-mode .tqb-btn.tqb-more-btn {
+  padding: 4px 11px;
+}
+
+/* Keep active line clear of bottom Editing Dock & virtual keyboard (WCAG 2.4.11 Focus Not Obscured) */
+[data-touch="on"] .editor-scroll,
+[data-screen="tablet"] .editor-scroll,
+[data-screen="phone"] .editor-scroll {
+  scroll-padding-bottom: calc(96px + var(--vk-offset, 0px) + env(safe-area-inset-bottom, 0px));
+  padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px));
+}
+
+[data-keyboard-open="on"] .tablet-quick-bar {
+  bottom: calc(10px + var(--vk-offset, 0px)) !important;
+  max-width: calc(100vw - 16px) !important;
+}
+
+/* 4. Multi-Size Tablet Tiers (Mini 680-833px · Standard 834-1180px · Pro 1181-1380px) */
+[data-screen="tablet"] .topbar {
+  padding-left: max(10px, env(safe-area-inset-left, 0px));
+  padding-right: max(10px, env(safe-area-inset-right, 0px));
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+[data-screen="tablet"] .topbar::-webkit-scrollbar {
+  display: none;
+}
+
+[data-screen="tablet"] .ribbon-tabs-shell {
+  min-height: 42px;
+  padding: 3px max(8px, env(safe-area-inset-right, 0px)) 3px max(8px, env(safe-area-inset-left, 0px));
+}
+
+[data-screen="tablet"] .ribbon-tab {
+  min-height: 34px;
+  height: 34px;
+  padding: 0 11px;
+  font-size: 12.2px;
+}
+
+[data-screen="tablet"] .ribbon-scroll-btn {
+  width: 32px;
+  min-width: 32px;
+  height: 32px;
+}
+
+[data-screen="tablet"] .ribbon-body-scroll-btn {
+  width: 32px;
+  min-width: 32px;
+  height: 46px;
+}
+
+[data-screen="tablet"] .doc-tabs-bar {
+  padding-left: max(8px, env(safe-area-inset-left, 0px));
+  padding-right: max(8px, env(safe-area-inset-right, 0px));
+  overflow-x: auto;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+
+[data-screen="tablet"] .doc-tabs-bar::-webkit-scrollbar {
+  display: none;
+}
+
+/* Tier A: Mini / Portrait / Split-View Tablets (680px–833px: iPad Mini, iPad 7-10 Portrait, Android 800px) */
+[data-screen="tablet"][data-tablet-tier="mini"] .topbar {
+  gap: 4px;
+  padding: 4px 6px;
+}
+
+[data-screen="tablet"][data-tablet-tier="mini"] .topbar-left {
+  flex: 1 1 auto;
+  min-width: 0;
+  gap: 4px;
+}
+
+[data-screen="tablet"][data-tablet-tier="mini"] .topbar-right {
+  flex-shrink: 0;
+  gap: 4px;
+}
+
+[data-screen="tablet"][data-tablet-tier="mini"] .menubar.menubar-tablet-mode {
+  flex: 1 1 auto;
+  min-width: 0;
+  max-width: none !important;
+  mask-image: linear-gradient(to right, #000 calc(100% - 14px), transparent 100%);
+  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 14px), transparent 100%);
+}
+
+[data-screen="tablet"][data-tablet-tier="mini"] .menubar.menubar-tablet-mode .menu-trigger {
+  padding: 5px 8px;
+  font-size: 12px;
+}
+
+[data-screen="tablet"][data-tablet-tier="mini"] .left-rail,
+[data-screen="tablet"][data-tablet-tier="mini"] .right-rail {
+  width: 34px;
+  min-width: 34px;
+}
+
+[data-screen="tablet"][data-tablet-tier="mini"] .rail-tab-icon {
+  min-width: 32px;
+  min-height: 36px;
+}
+
+[data-screen="tablet"][data-tablet-tier="mini"] .editor-scroll {
+  padding: 12px 10px 96px !important;
+}
+
+[data-screen="tablet"][data-tablet-tier="mini"] .zoom-stage,
+[data-screen="tablet"][data-tablet-tier="mini"] .paper-sheet,
+[data-screen="tablet"][data-tablet-tier="mini"] .paper-page-sheet,
+[data-screen="tablet"][data-orientation="portrait"] .paper-sheet,
+[data-screen="tablet"][data-orientation="portrait"] .paper-page-sheet {
+  max-width: min(calc(100vw - 84px), 794px) !important;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+[data-screen="tablet"][data-tablet-tier="mini"] .paper-sheet,
+[data-screen="tablet"][data-tablet-tier="mini"] .paper-page-sheet {
+  padding-left: clamp(18px, 4vw, 44px) !important;
+  padding-right: clamp(18px, 4vw, 44px) !important;
+}
+
+[data-screen="tablet"][data-tablet-tier="mini"] .page-ruler {
+  max-width: calc(100vw - 84px);
+  overflow: hidden;
+}
+
+[data-screen="tablet"][data-tablet-tier="mini"] .tablet-quick-bar {
+  max-width: calc(100vw - 82px);
+}
+
+[data-screen="tablet"][data-tablet-tier="mini"] .live-cat-dock,
+[data-screen="tablet"][data-orientation="portrait"] .live-cat-dock {
+  bottom: calc(92px + env(safe-area-inset-bottom, 0px)) !important;
+  right: 12px !important;
+  transform: scale(0.84);
+  transform-origin: bottom right;
+}
+
+/* Tier B: Standard Tablets (834px–1180px: iPad 7-10 Landscape 1080/1180px, iPad Pro 11"/13" Portrait) */
+[data-screen="tablet"][data-tablet-tier="standard"] .editor-scroll {
+  padding: 16px 16px 96px;
+}
+
+[data-screen="tablet"][data-tablet-tier="standard"] .paper-sheet,
+[data-screen="tablet"][data-tablet-tier="standard"] .paper-page-sheet {
+  max-width: min(calc(100vw - 104px), 816px);
+}
+
+[data-screen="tablet"][data-tablet-tier="standard"] .tablet-quick-bar {
+  max-width: min(calc(100vw - 110px), 910px);
+}
+
+/* Tier C: Pro Large Tablets (1181px–1380px: iPad Pro 11"/13" Landscape, Galaxy Tab Ultra) */
+[data-screen="tablet"][data-tablet-tier="pro"] .top-lbl-sm {
+  display: inline !important;
+}
+
+[data-screen="tablet"][data-tablet-tier="pro"] .editor-scroll {
+  padding: 20px 24px 96px;
+}
+
+/* Short Landscape Tablet Height (e.g. iPad Mini 744px / iPad 7 810px with Safari toolbar or soft keyboard) */
+@media (max-height: 760px) {
+  [data-screen="tablet"] .topbar {
+    min-height: 44px;
+    padding-top: 2px;
+    padding-bottom: 2px;
+  }
+  [data-screen="tablet"] .doc-tabs-bar {
+    min-height: 34px;
+  }
+  [data-screen="tablet"] .ribbon-tabs-shell {
+    min-height: 36px;
+  }
+  [data-screen="tablet"] .ribbon-tab {
+    min-height: 30px;
+    height: 30px;
+  }
+  [data-screen="tablet"] .word-ribbon-body {
+    min-height: 52px;
+    padding-top: 3px;
+    padding-bottom: 2px;
+  }
 }

@@ -493,32 +493,57 @@ export function TiptapEditor({
     x: number;
     y: number;
     kind: "text" | "image";
+    centered?: boolean;
     imgPos?: number;
     imgEl?: HTMLImageElement;
   } | null>(null);
   const ctxMenuOpenRef = useRef(false);
   ctxMenuOpenRef.current = Boolean(ctxMenu || dblClickPopup);
   const ctxMenuRef = useRef<HTMLDivElement | null>(null);
+  const imgLongPressTimerRef = useRef<number | null>(null);
+  const imgTouchOriginRef = useRef<{ x: number; y: number } | null>(null);
   const [ctxMenuPos, setCtxMenuPos] = useState<{ top: number; left: number }>({
     top: 12,
     left: 12,
   });
 
+  const isTouchUiActive = () =>
+    typeof document !== "undefined" &&
+    (document.documentElement.dataset.touch === "on" ||
+      document.documentElement.dataset.screen === "tablet" ||
+      document.documentElement.dataset.screen === "phone" ||
+      Boolean(window.matchMedia?.("(pointer: coarse)").matches));
+
   useLayoutEffect(() => {
     if (!ctxMenu) return;
     const el = ctxMenuRef.current;
-    const w = el?.offsetWidth || (ctxMenu.kind === "text" ? 372 : 215);
-    const h = el?.offsetHeight || (ctxMenu.kind === "text" ? 316 : 330);
+    const vv = window.visualViewport;
+    const vw = vv?.width || window.innerWidth;
+    const vh = vv?.height || window.innerHeight;
+    const vTop = vv?.offsetTop || 0;
+    const w = el?.offsetWidth || (ctxMenu.kind === "text" ? Math.min(410, vw - 24) : 240);
+    const h = el?.offsetHeight || (ctxMenu.kind === "text" ? 370 : 340);
     const pad = 12;
+
+    if (ctxMenu.centered) {
+      const top = Math.max(vTop + pad, vTop + Math.round((vh - h) / 2) - 18);
+      const left = Math.max(pad, Math.round((vw - w) / 2));
+      setCtxMenuPos({
+        top: Math.min(top, Math.max(vTop + pad, vTop + vh - h - pad)),
+        left: Math.min(left, Math.max(pad, vw - w - pad)),
+      });
+      return;
+    }
+
     let top = ctxMenu.y;
     let left = ctxMenu.x;
-    if (top + h > window.innerHeight - pad) {
-      top = Math.max(pad, Math.min(ctxMenu.y - h, window.innerHeight - h - pad));
+    if (top + h > vTop + vh - pad) {
+      top = Math.max(vTop + pad, Math.min(ctxMenu.y - h, vTop + vh - h - pad));
     }
-    if (left + w > window.innerWidth - pad) {
-      left = Math.max(pad, window.innerWidth - w - pad);
+    if (left + w > vw - pad) {
+      left = Math.max(pad, vw - w - pad);
     }
-    setCtxMenuPos({ top: Math.max(pad, top), left: Math.max(pad, left) });
+    setCtxMenuPos({ top: Math.max(vTop + pad, top), left: Math.max(pad, left) });
   }, [ctxMenu]);
 
   const editor = useEditor({
@@ -874,7 +899,9 @@ export function TiptapEditor({
             });
           }
 
-          if (empty || ctxMenuOpenRef.current) {
+          if (empty || ctxMenuOpenRef.current || isTouchUiActive()) {
+            // On touch/iPad/tablet devices, the bottom Built-in Editing Dock automatically upgrades
+            // to Selection Mode so we NEVER collide with iPadOS Safari's native system callout bar above text!
             setMiniBarPos((prev) => (prev === null ? prev : null));
             // Smooth Zen Typewriter Centering when enabled
             if (document.documentElement.dataset.zenTypewriter === "on") {
@@ -899,10 +926,11 @@ export function TiptapEditor({
             const coords = ed.view.coordsAtPos(from);
             const endCoords = ed.view.coordsAtPos(to);
             const midX = (coords.left + endCoords.left) / 2;
-            const preferredTop = coords.top - 48;
+            const preferredTop = coords.top - 50;
+            const barWidth = 490;
             setMiniBarPos({
-              top: preferredTop < 90 ? endCoords.bottom + 10 : preferredTop,
-              left: Math.min(window.innerWidth - 400, Math.max(16, midX - 160)),
+              top: preferredTop < 92 ? endCoords.bottom + 10 : preferredTop,
+              left: Math.min(Math.max(16, window.innerWidth - barWidth - 16), Math.max(16, midX - barWidth / 2)),
             });
           } catch {
             setMiniBarPos(null);
@@ -1376,6 +1404,7 @@ export function TiptapEditor({
     } catch {
       document.execCommand("copy");
     }
+    emitCuteToast("success", "Copied to clipboard ✓");
     editor.chain().focus().run();
   }, [editor, onRecordClipboard]);
 
@@ -1391,6 +1420,7 @@ export function TiptapEditor({
     } catch {
       document.execCommand("cut");
     }
+    emitCuteToast("success", "Cut to clipboard ✓");
   }, [editor, onRecordClipboard]);
 
   const handlePaste = useCallback(
@@ -4525,6 +4555,31 @@ export function TiptapEditor({
           <span className="tb-sep" />
           <button
             type="button"
+            className="tb-btn"
+            onClick={() => void handleCut()}
+            title="Cut (⌘X)"
+          >
+            <Scissors size={13} />
+          </button>
+          <button
+            type="button"
+            className="tb-btn"
+            onClick={() => void handleCopy()}
+            title="Copy (⌘C)"
+          >
+            <Copy size={13} />
+          </button>
+          <button
+            type="button"
+            className="tb-btn"
+            onClick={() => void handlePaste(false)}
+            title="Paste (⌘V)"
+          >
+            <ClipboardPaste size={13} />
+          </button>
+          <span className="tb-sep" />
+          <button
+            type="button"
             className={`tb-btn ${editor.isActive("bold") ? "active" : ""}`}
             onClick={() => editor.chain().focus().toggleBold().run()}
             title="Bold (⌘B)"
@@ -4630,38 +4685,122 @@ export function TiptapEditor({
           >
             <Sparkles size={13} />
           </button>
+          <span className="tb-sep" />
+          <button
+            type="button"
+            className="tb-btn"
+            onClick={(e) => {
+              e.stopPropagation();
+              const pos = miniBarPos;
+              setMiniBarPos(null);
+              setCtxMenu({
+                x: pos?.left ?? 80,
+                y: (pos?.top ?? 120) + 40,
+                kind: "text",
+              });
+            }}
+            title="More Built-in Actions"
+            aria-label="More built-in actions"
+          >
+            ⋯
+          </button>
         </div>
       )}
 
-      {/* 18-Item Text Context Menu (2-column compact non-clipping) & 11-Item Image Context Menu */}
+      {/* Upgraded Built-in Context Menu (2-column non-clipping + touch backdrop & header) */}
       {ctxMenu && (
+        <>
+        <div
+          className="ctx-menu-backdrop"
+          aria-hidden="true"
+          onMouseDown={(e) => {
+            e.preventDefault();
+            setCtxMenu(null);
+          }}
+          onTouchStart={(e) => {
+            e.preventDefault();
+            setCtxMenu(null);
+          }}
+        />
         <div
           ref={ctxMenuRef}
-          className={`ctx-menu ${ctxMenu.kind === "text" ? "ctx-menu-wide" : ""}`}
+          role="dialog"
+          aria-label="Built-in Editing Actions"
+          className={`ctx-menu ${ctxMenu.kind === "text" ? "ctx-menu-wide" : ""} ${
+            ctxMenu.centered ? "ctx-menu-touch" : ""
+          }`}
           style={{ top: ctxMenuPos.top, left: ctxMenuPos.left }}
+          onMouseDown={(e) => e.preventDefault()}
           onClick={(e) => e.stopPropagation()}
         >
+          <div className="ctx-menu-header">
+            <span>
+              {ctxMenu.kind === "image"
+                ? "🖼 Image Actions"
+                : "✨ Edit & Tools · တည်းဖြတ်ရန်"}
+            </span>
+            <button
+              type="button"
+              className="ctx-menu-close"
+              onClick={() => setCtxMenu(null)}
+              aria-label="Close actions menu"
+            >
+              <X size={14} />
+            </button>
+          </div>
           {ctxMenu.kind === "text" ? (
             <div className="ctx-menu-grid">
               <div className="ctx-menu-col">
+                <div className="ctx-menu-section-lbl">Clipboard &amp; Selection</div>
                 <button type="button" onClick={() => { void handleCut(); setCtxMenu(null); }}>
-                  <Scissors size={13} /> Cut
+                  <Scissors size={14} /> Cut
                 </button>
                 <button type="button" onClick={() => { void handleCopy(); setCtxMenu(null); }}>
-                  <Copy size={13} /> Copy
+                  <Copy size={14} /> Copy
                 </button>
                 <button type="button" onClick={() => { void handlePaste(false); setCtxMenu(null); }}>
-                  <ClipboardPaste size={13} /> Paste
+                  <ClipboardPaste size={14} /> Paste
                 </button>
                 <button type="button" onClick={() => { void handlePaste(true); setCtxMenu(null); }}>
-                  <ClipboardPaste size={13} /> Paste Plain
+                  <ClipboardPaste size={14} /> Paste Plain Text
                 </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    editor.chain().focus().selectAll().run();
+                    setCtxMenu(null);
+                  }}
+                >
+                  <Scan size={14} /> Select All
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    editor.chain().focus().unsetAllMarks().clearNodes().run();
+                    setCtxMenu(null);
+                  }}
+                >
+                  <Wand2 size={14} /> Clear Formatting
+                </button>
+                {hasSelection && (
+                  <button
+                    type="button"
+                    className="ctx-danger-btn"
+                    onClick={() => {
+                      editor.chain().focus().deleteSelection().run();
+                      setCtxMenu(null);
+                    }}
+                  >
+                    <Trash2 size={14} /> Delete Selection
+                  </button>
+                )}
                 <div className="menu-divider" />
+                <div className="ctx-menu-section-lbl">Format &amp; Insert</div>
                 <button type="button" onClick={() => { onOpenSettings(); setCtxMenu(null); }}>
-                  Font…
+                  Font &amp; Typography…
                 </button>
                 <button type="button" onClick={() => { setShowRibbon(true); setRibbonTab("layout"); setCtxMenu(null); }}>
-                  Paragraph & Layout…
+                  Paragraph &amp; Layout…
                 </button>
                 <button
                   type="button"
@@ -4682,26 +4821,46 @@ export function TiptapEditor({
                 >
                   + Create New Style…
                 </button>
-                <div className="menu-divider" />
                 <button type="button" onClick={() => { handleToggleFormatPainter(); setCtxMenu(null); }}>
-                  <Paintbrush size={13} /> Format Painter
+                  <Paintbrush size={14} /> Format Painter
                 </button>
                 <button type="button" onClick={() => { handleInsertLink(); setCtxMenu(null); }}>
-                  <Link2 size={13} /> New Hyperlink
+                  <Link2 size={14} /> New Hyperlink
                 </button>
                 <button type="button" onClick={() => { handleInsertFootnote(); setCtxMenu(null); }}>
                   Insert Footnote
                 </button>
               </div>
               <div className="ctx-menu-col ctx-menu-col-sep">
-                <button type="button" onClick={() => { onOpenPanel("ai"); setCtxMenu(null); }}>
-                  <Languages size={13} /> Translate
-                </button>
+                <div className="ctx-menu-section-lbl">Dictionary &amp; Language</div>
                 <button type="button" onClick={() => { void handleDefineSelection(); setCtxMenu(null); }}>
-                  <BookA size={13} /> Define
+                  <BookA size={14} /> Define (EN↔MY)
                 </button>
                 <button type="button" onClick={() => { void handleSynonymsSelection(); setCtxMenu(null); }}>
-                  <BookA size={13} /> Synonyms
+                  <BookOpen size={14} /> Synonyms (WordNet)
+                </button>
+                <button type="button" onClick={() => { onOpenPanel("ai"); setCtxMenu(null); }}>
+                  <Languages size={14} /> Translate
+                </button>
+                <button type="button" onClick={() => { onOpenPanel("paraphrase"); setCtxMenu(null); }}>
+                  <Repeat2 size={14} /> Paraphrase Offline
+                </button>
+                <button type="button" onClick={() => { void handleSpeakSelectionOrDoc(); setCtxMenu(null); }}>
+                  <Volume2 size={14} /> Read Aloud (TTS)
+                </button>
+                <div className="menu-divider" />
+                <div className="ctx-menu-section-lbl">Review &amp; AI</div>
+                <button type="button" onClick={() => { handleAddComment(); setCtxMenu(null); }}>
+                  <MessageSquarePlus size={14} /> Add Comment
+                </button>
+                <button type="button" onClick={() => { onOpenPanel("grammar"); setCtxMenu(null); }}>
+                  <SpellCheck size={14} /> Grammar &amp; Spelling
+                </button>
+                <button type="button" onClick={() => { onOpenPanel("ai"); setCtxMenu(null); }}>
+                  <Sparkles size={14} /> AI Rewrite
+                </button>
+                <button type="button" onClick={() => { onOpenPanel("ai"); setCtxMenu(null); }}>
+                  <Sparkles size={14} /> AI Explain
                 </button>
                 <button
                   type="button"
@@ -4711,23 +4870,7 @@ export function TiptapEditor({
                     setCtxMenu(null);
                   }}
                 >
-                  <Search size={13} /> Search Web
-                </button>
-                <div className="menu-divider" />
-                <button type="button" onClick={() => { handleAddComment(); setCtxMenu(null); }}>
-                  <MessageSquarePlus size={13} /> Add Comment
-                </button>
-                <button type="button" onClick={() => { onOpenPanel("paraphrase"); setCtxMenu(null); }}>
-                  <Repeat2 size={13} /> Paraphrase Offline
-                </button>
-                <button type="button" onClick={() => { onOpenPanel("ai"); setCtxMenu(null); }}>
-                  <Sparkles size={13} /> AI Rewrite
-                </button>
-                <button type="button" onClick={() => { onOpenPanel("ai"); setCtxMenu(null); }}>
-                  <Sparkles size={13} /> AI Explain
-                </button>
-                <button type="button" onClick={() => { void handleSpeakSelectionOrDoc(); setCtxMenu(null); }}>
-                  <Volume2 size={13} /> Text-to-Speech
+                  <Search size={14} /> Search Web
                 </button>
               </div>
             </div>
@@ -4874,6 +5017,7 @@ export function TiptapEditor({
             </>
           )}
         </div>
+        </>
       )}
 
       <div className="canvas-with-comments">
@@ -5141,23 +5285,85 @@ export function TiptapEditor({
               }
             });
           }}
+          onTouchStart={(e) => {
+            if (imgLongPressTimerRef.current !== null) {
+              window.clearTimeout(imgLongPressTimerRef.current);
+              imgLongPressTimerRef.current = null;
+            }
+            const target = e.target as HTMLElement | null;
+            if (target instanceof HTMLImageElement && e.touches.length === 1) {
+              const t = e.touches[0];
+              imgTouchOriginRef.current = { x: t.clientX, y: t.clientY };
+              imgLongPressTimerRef.current = window.setTimeout(() => {
+                imgLongPressTimerRef.current = null;
+                try {
+                  const pos = editor.view.posAtDOM(target, 0);
+                  setMiniBarPos(null);
+                  setDblClickPopup(null);
+                  setCtxMenu({
+                    x: t.clientX,
+                    y: t.clientY,
+                    kind: "image",
+                    centered: true,
+                    imgPos: Math.max(0, pos - 1),
+                    imgEl: target,
+                  });
+                } catch {
+                  // ignore
+                }
+              }, 480);
+            }
+          }}
+          onTouchMove={(e) => {
+            if (imgLongPressTimerRef.current !== null && imgTouchOriginRef.current && e.touches.length === 1) {
+              const t = e.touches[0];
+              if (
+                Math.hypot(
+                  t.clientX - imgTouchOriginRef.current.x,
+                  t.clientY - imgTouchOriginRef.current.y
+                ) > 10
+              ) {
+                window.clearTimeout(imgLongPressTimerRef.current);
+                imgLongPressTimerRef.current = null;
+              }
+            }
+          }}
+          onTouchEnd={() => {
+            if (imgLongPressTimerRef.current !== null) {
+              window.clearTimeout(imgLongPressTimerRef.current);
+              imgLongPressTimerRef.current = null;
+            }
+          }}
+          onTouchCancel={() => {
+            if (imgLongPressTimerRef.current !== null) {
+              window.clearTimeout(imgLongPressTimerRef.current);
+              imgLongPressTimerRef.current = null;
+            }
+          }}
           onContextMenu={(e) => {
             e.preventDefault();
             e.stopPropagation();
             setMiniBarPos(null);
             setDblClickPopup(null);
             const target = e.target as HTMLElement;
+            const touchCentered = isTouchUiActive();
             if (target instanceof HTMLImageElement) {
               const pos = editor.view.posAtDOM(target, 0);
               setCtxMenu({
                 x: e.clientX,
                 y: e.clientY,
                 kind: "image",
+                centered: touchCentered,
                 imgPos: Math.max(0, pos - 1),
                 imgEl: target,
               });
             } else {
-              setCtxMenu({ x: e.clientX, y: e.clientY, kind: "text" });
+              setCtxMenu({
+                x: e.clientX,
+                y: e.clientY,
+                kind: "text",
+                centered: touchCentered,
+              });
             }
           }}
         >
@@ -7108,80 +7314,277 @@ export function TiptapEditor({
         </div>
       )}
 
-      {/* iPad / Tablet Touch Quick-Format Bottom Pill (Shown automatically in Tablet/Touch Mode) */}
+      {/* iPad / Tablet Built-in Editing & Selection Dock (Collision-Free Replacement for System Callout Bar) */}
       {layout.viewMode !== "read" && (
-        <div className="tablet-quick-bar" role="toolbar" aria-label="Tablet Quick Format">
-          <button
-            type="button"
-            className="tqb-btn"
-            onClick={() => editor.chain().focus().undo().run()}
-            title="Undo"
-          >
-            ↩
-          </button>
-          <button
-            type="button"
-            className="tqb-btn"
-            onClick={() => editor.chain().focus().redo().run()}
-            title="Redo"
-          >
-            ↪
-          </button>
-          <span className="tqb-sep" />
-          <button
-            type="button"
-            className={`tqb-btn ${editor.isActive("bold") ? "active" : ""}`}
-            onClick={() => editor.chain().focus().toggleBold().run()}
-          >
-            <strong>B</strong>
-          </button>
-          <button
-            type="button"
-            className={`tqb-btn ${editor.isActive("italic") ? "active" : ""}`}
-            onClick={() => editor.chain().focus().toggleItalic().run()}
-          >
-            <em>I</em>
-          </button>
-          <button
-            type="button"
-            className={`tqb-btn ${editor.isActive("underline") ? "active" : ""}`}
-            onClick={() => editor.chain().focus().toggleUnderline().run()}
-          >
-            <u>U</u>
-          </button>
-          <span className="tqb-sep" />
-          <button
-            type="button"
-            className="tqb-btn"
-            onClick={() => setShowLineSpacingStudio(true)}
-            title="Line Spacing Studio"
-          >
-            ↕ Space
-          </button>
-          <button
-            type="button"
-            className="tqb-btn"
-            onClick={() => setShowMarginStudio(true)}
-            title="Margins Studio"
-          >
-            ▭ Margin
-          </button>
-          <button
-            type="button"
-            className="tqb-btn"
-            onClick={() => setRichObjectTab("shape")}
-            title="Insert Shapes & Stickers"
-          >
-            + Obj
-          </button>
-          <button
-            type="button"
-            className="tqb-btn"
-            onClick={() => onOpenInspector?.()}
-            title="Format Inspector"
-          >
-            ⚙ Format
-          </button>
+        <div
+          className={`tablet-quick-bar ${hasSelection ? "selection-mode" : ""}`}
+          role="toolbar"
+          aria-label={hasSelection ? "Built-in Selection Editing Menu" : "Tablet Quick Format"}
+          onMouseDown={(e) => e.preventDefault()}
+        >
+          {hasSelection ? (
+            <>
+              <button
+                type="button"
+                className="tqb-btn tqb-accent-chip"
+                onClick={() => void handleCut()}
+                title="Cut"
+                aria-label="Cut selection"
+              >
+                <Scissors size={13} /> Cut
+              </button>
+              <button
+                type="button"
+                className="tqb-btn tqb-accent-chip"
+                onClick={() => void handleCopy()}
+                title="Copy"
+                aria-label="Copy selection"
+              >
+                <Copy size={13} /> Copy
+              </button>
+              <button
+                type="button"
+                className="tqb-btn"
+                onClick={() => void handlePaste(false)}
+                title="Paste"
+                aria-label="Paste"
+              >
+                <ClipboardPaste size={13} /> Paste
+              </button>
+              <button
+                type="button"
+                className="tqb-btn"
+                onClick={() => editor.chain().focus().selectAll().run()}
+                title="Select All"
+                aria-label="Select all text"
+              >
+                All
+              </button>
+              <span className="tqb-sep" />
+              <button
+                type="button"
+                className={`tqb-btn ${editor.isActive("bold") ? "active" : ""}`}
+                onClick={() => editor.chain().focus().toggleBold().run()}
+                aria-label="Bold"
+              >
+                <strong>B</strong>
+              </button>
+              <button
+                type="button"
+                className={`tqb-btn ${editor.isActive("italic") ? "active" : ""}`}
+                onClick={() => editor.chain().focus().toggleItalic().run()}
+                aria-label="Italic"
+              >
+                <em>I</em>
+              </button>
+              <button
+                type="button"
+                className={`tqb-btn ${editor.isActive("underline") ? "active" : ""}`}
+                onClick={() => editor.chain().focus().toggleUnderline().run()}
+                aria-label="Underline"
+              >
+                <u>U</u>
+              </button>
+              <button
+                type="button"
+                className={`tqb-btn ${editor.isActive("highlight") ? "active" : ""}`}
+                onClick={() =>
+                  editor.chain().focus().toggleHighlight({ color: "#fbcfe8" }).run()
+                }
+                title="Highlight"
+                aria-label="Highlight selection"
+              >
+                <Highlighter size={13} />
+              </button>
+              <button
+                type="button"
+                className="tqb-btn"
+                onClick={handleInsertLink}
+                title="Insert Link"
+                aria-label="Insert hyperlink"
+              >
+                <Link2 size={13} />
+              </button>
+              <span className="tqb-sep" />
+              <button
+                type="button"
+                className="tqb-btn"
+                onClick={() => void handleDefineSelection()}
+                title="Define (Offline EN↔MY Dictionary)"
+              >
+                <BookA size={13} /> Define
+              </button>
+              <button
+                type="button"
+                className="tqb-btn"
+                onClick={() => void handleSynonymsSelection()}
+                title="Synonyms (WordNet)"
+              >
+                <BookOpen size={13} /> Syn
+              </button>
+              <button
+                type="button"
+                className="tqb-btn"
+                onClick={() => onOpenPanel("paraphrase")}
+                title="Paraphrase Offline"
+              >
+                <Repeat2 size={13} /> Rewrite
+              </button>
+              <button
+                type="button"
+                className="tqb-btn"
+                onClick={handleAddComment}
+                title="Add Comment"
+                aria-label="Add comment"
+              >
+                <MessageSquarePlus size={13} />
+              </button>
+              <button
+                type="button"
+                className="tqb-btn"
+                onClick={() => void handleSpeakSelectionOrDoc()}
+                title="Read Aloud"
+                aria-label="Read aloud"
+              >
+                <Volume2 size={13} />
+              </button>
+              <span className="tqb-sep" />
+              <button
+                type="button"
+                className="tqb-btn tqb-more-btn"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setCtxMenu({
+                    x: Math.round(window.innerWidth / 2),
+                    y: Math.round(window.innerHeight / 2),
+                    kind: "text",
+                    centered: true,
+                  });
+                }}
+                title="All Built-in Editing Actions"
+                aria-label="Open all built-in editing actions"
+              >
+                ⋯ More
+              </button>
+            </>
+          ) : (
+            <>
+              <button
+                type="button"
+                className="tqb-btn"
+                onClick={() => editor.chain().focus().undo().run()}
+                title="Undo"
+                aria-label="Undo"
+              >
+                ↩
+              </button>
+              <button
+                type="button"
+                className="tqb-btn"
+                onClick={() => editor.chain().focus().redo().run()}
+                title="Redo"
+                aria-label="Redo"
+              >
+                ↪
+              </button>
+              <button
+                type="button"
+                className="tqb-btn"
+                onClick={() => void handlePaste(false)}
+                title="Paste"
+                aria-label="Paste"
+              >
+                <ClipboardPaste size={13} />
+              </button>
+              <span className="tqb-sep" />
+              <button
+                type="button"
+                className={`tqb-btn ${editor.isActive("bold") ? "active" : ""}`}
+                onClick={() => editor.chain().focus().toggleBold().run()}
+                aria-label="Bold"
+              >
+                <strong>B</strong>
+              </button>
+              <button
+                type="button"
+                className={`tqb-btn ${editor.isActive("italic") ? "active" : ""}`}
+                onClick={() => editor.chain().focus().toggleItalic().run()}
+                aria-label="Italic"
+              >
+                <em>I</em>
+              </button>
+              <button
+                type="button"
+                className={`tqb-btn ${editor.isActive("underline") ? "active" : ""}`}
+                onClick={() => editor.chain().focus().toggleUnderline().run()}
+                aria-label="Underline"
+              >
+                <u>U</u>
+              </button>
+              <button
+                type="button"
+                className={`tqb-btn ${editor.isActive("highlight") ? "active" : ""}`}
+                onClick={() =>
+                  editor.chain().focus().toggleHighlight({ color: "#fbcfe8" }).run()
+                }
+                title="Highlight"
+                aria-label="Highlight"
+              >
+                <Highlighter size={13} />
+              </button>
+              <span className="tqb-sep" />
+              <button
+                type="button"
+                className="tqb-btn"
+                onClick={() => setShowLineSpacingStudio(true)}
+                title="Line Spacing Studio"
+              >
+                ↕ Space
+              </button>
+              <button
+                type="button"
+                className="tqb-btn"
+                onClick={() => setShowMarginStudio(true)}
+                title="Margins Studio"
+              >
+                ▭ Margin
+              </button>
+              <button
+                type="button"
+                className="tqb-btn"
+                onClick={() => setRichObjectTab("shape")}
+                title="Insert Shapes & Stickers"
+              >
+                + Obj
+              </button>
+              <button
+                type="button"
+                className="tqb-btn"
+                onClick={() => onOpenInspector?.()}
+                title="Format Inspector"
+              >
+                ⚙ Format
+              </button>
+              <span className="tqb-sep" />
+              <button
+                type="button"
+                className="tqb-btn tqb-more-btn"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setCtxMenu({
+                    x: Math.round(window.innerWidth / 2),
+                    y: Math.round(window.innerHeight / 2),
+                    kind: "text",
+                    centered: true,
+                  });
+                }}
+                title="Built-in Actions Menu"
+                aria-label="Open built-in actions menu"
+              >
+                ⋯ Menu
+              </button>
+            </>
+          )}
         </div>
       )}
 

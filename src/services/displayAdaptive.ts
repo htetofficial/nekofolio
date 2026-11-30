@@ -10,8 +10,11 @@ export type DisplayLayoutModePref = "auto" | DisplayScreenProfile;
 
 export type HostOs = "macos" | "windows" | "ipados" | "ios" | "android" | "linux";
 
+export type TabletTier = "none" | "mini" | "standard" | "pro";
+
 export interface AdaptiveDisplayMetrics {
   profile: DisplayScreenProfile;
+  tabletTier: TabletTier;
   hostOs: HostOs;
   menuBarMode: "sheet" | "tablet-bar" | "desktop-bar";
   label: string;
@@ -115,10 +118,20 @@ export function detectDisplayScreenProfile(
     profile = "ultrawide";
   }
 
+  const tabletTier: TabletTier =
+    profile === "tablet"
+      ? width < 834
+        ? "mini"
+        : width <= 1180
+        ? "standard"
+        : "pro"
+      : "none";
+
   switch (profile) {
     case "phone":
       return {
         profile,
+        tabletTier,
         hostOs,
         menuBarMode: "sheet",
         label: "Phone Touch UI",
@@ -138,25 +151,34 @@ export function detectDisplayScreenProfile(
     case "tablet":
       return {
         profile,
+        tabletTier,
         hostOs,
         menuBarMode: "tablet-bar",
-        label: hostOs === "ipados" ? "iPad Touch UI" : "Tablet Touch UI",
+        label:
+          hostOs === "ipados"
+            ? tabletTier === "mini"
+              ? "iPad Compact Touch UI"
+              : tabletTier === "pro"
+              ? "iPad Pro Studio UI"
+              : "iPad Touch UI"
+            : "Tablet Touch UI",
         width,
         height,
         dpr,
         isPortrait,
         isTouchFriendly: true,
-        useOverlayDrawers: true,
-        recommendedSidebarWidth: 276,
-        recommendedCanvasPadX: 16,
-        recommendedGridCols: isPortrait ? 2 : 3,
+        useOverlayDrawers: tabletTier !== "pro" || isPortrait,
+        recommendedSidebarWidth: tabletTier === "mini" ? 264 : 280,
+        recommendedCanvasPadX: tabletTier === "mini" ? 10 : tabletTier === "pro" ? 24 : 16,
+        recommendedGridCols: tabletTier === "mini" ? 2 : tabletTier === "pro" && !isPortrait ? 4 : isPortrait ? 2 : 3,
         autoCollapseRightPanel: true,
-        autoCollapseLeftPanel: isPortrait || width < 1024,
-        compactTopbar: true,
+        autoCollapseLeftPanel: isPortrait || width < 1180,
+        compactTopbar: width < 1180,
       };
     case "compact":
       return {
         profile,
+        tabletTier,
         hostOs,
         menuBarMode: width < 760 ? "tablet-bar" : "desktop-bar",
         label: "Compact / Split Screen",
@@ -176,6 +198,7 @@ export function detectDisplayScreenProfile(
     case "laptop":
       return {
         profile,
+        tabletTier,
         hostOs,
         menuBarMode: "desktop-bar",
         label: hostOs === "windows" ? "Windows Laptop" : "Laptop (13\"–14\")",
@@ -195,6 +218,7 @@ export function detectDisplayScreenProfile(
     case "desktop":
       return {
         profile,
+        tabletTier,
         hostOs,
         menuBarMode: "desktop-bar",
         label: hostOs === "windows" ? "Windows Desktop" : "Desktop Studio (16\"–24\")",
@@ -214,6 +238,7 @@ export function detectDisplayScreenProfile(
     case "ultrawide":
       return {
         profile,
+        tabletTier,
         hostOs,
         menuBarMode: "desktop-bar",
         label: "Ultrawide / Studio Display",

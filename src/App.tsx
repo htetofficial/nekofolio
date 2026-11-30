@@ -377,14 +377,18 @@ export function App() {
     const vv = window.visualViewport;
     if (!vv) return;
     const syncViewport = () => {
-      const kbOpen = window.innerHeight - vv.height > 140;
+      const vkOffset = Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop));
+      const kbOpen = vkOffset > 120;
       document.documentElement.dataset.keyboardOpen = kbOpen ? "on" : "off";
       document.documentElement.style.setProperty("--vv-height", `${Math.round(vv.height)}px`);
+      document.documentElement.style.setProperty("--vk-offset", `${kbOpen ? vkOffset : 0}px`);
     };
     syncViewport();
     vv.addEventListener("resize", syncViewport);
+    vv.addEventListener("scroll", syncViewport);
     return () => {
       vv.removeEventListener("resize", syncViewport);
+      vv.removeEventListener("scroll", syncViewport);
     };
   }, []);
 
@@ -644,6 +648,8 @@ export function App() {
       setDisplayMetrics(m);
       const el = document.documentElement;
       el.dataset.screen = m.profile;
+      el.dataset.tabletTier = m.tabletTier;
+      el.dataset.orientation = m.isPortrait ? "portrait" : "landscape";
       el.dataset.hostOs = m.hostOs;
       el.dataset.compactTopbar = m.compactTopbar ? "on" : "off";
       el.dataset.touch = m.isTouchFriendly ? "on" : "off";
@@ -2581,9 +2587,12 @@ export function App() {
             type="button"
             className={`top-btn top-clean-ui-btn ${cleanUi ? "active" : ""}`}
             onClick={toggleCleanUi}
+            aria-pressed={cleanUi}
+            aria-label={cleanUi ? "Disable Clean Minimal UI" : "Enable Clean Minimal UI"}
             title={cleanUi ? "Clean Minimal UI Active — Click for Full Studio UI" : "Switch to Clean Minimal UI"}
           >
-            <span aria-hidden="true">✨</span> <span className="top-lbl-sm">{cleanUi ? "Clean ✓" : "Clean"}</span>
+            <Sparkles size={14} className="top-clean-ico" aria-hidden="true" />{" "}
+            <span className="top-lbl-sm">{cleanUi ? "Clean ✓" : "Clean"}</span>
           </button>
 
           <button

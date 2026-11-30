@@ -600,4 +600,135 @@ test.describe("NekoFolio Safari & iPad 7th Gen Production Audit", () => {
     // Zero automatic 156 MB Tier 3 downloads should have fired without user opt-in!
     expect(requestedTier3Urls).toEqual([]);
   });
+
+  test("10. Multi-size Tablet layouts (Mini 744px / iPad 7 1080px Landscape / Pro 1366px), non-overlapping Ribbon & Built-in Touch Editing Menu", async ({
+    page,
+  }, testInfo) => {
+    test.skip(
+      testInfo.project.name !== "webkit-ipad-gen7",
+      "Tablet layout & built-in touch editing menu audit runs on webkit-ipad-gen7"
+    );
+
+    const pageErrors: string[] = [];
+    page.on("pageerror", (e) => pageErrors.push(e.message));
+
+    // Prevent background 184-file offline manifest sync during this pure UI/layout test
+    await page.route("**/offline-manifest.json*", (route) => route.abort());
+    await page.route("**/sw.js*", (route) => route.abort());
+
+    // Start in iPad 7th Gen Landscape (1080x810) — exact orientation from real user report!
+    await page.setViewportSize({ width: 1080, height: 810 });
+    await page.goto("/", { waitUntil: "domcontentloaded" });
+    const editor = await openCoreEditorFromPortal(page);
+
+    // 1. Verify iPad 7 Landscape (1080x810) profile & non-overlapping ribbon scroll buttons
+    const landscapeCheck = await page.evaluate(() => {
+      const html = document.documentElement;
+      const bodyScrollBtn = document.querySelector<HTMLElement>(".ribbon-body-scroll-btn");
+      const tabScrollBtn = document.querySelector<HTMLElement>(".ribbon-scroll-btn");
+      const ribbonBody = document.querySelector<HTMLElement>(".word-ribbon-body");
+      const cleanIcon = document.querySelector<SVGElement>(".top-clean-ui-btn svg.top-clean-ico");
+
+      const bodyBtnPos = bodyScrollBtn ? getComputedStyle(bodyScrollBtn).position : "none";
+      const bodyBtnSvg = bodyScrollBtn?.querySelector("svg")?.getBoundingClientRect();
+      const tabBtnSvg = tabScrollBtn?.querySelector("svg")?.getBoundingClientRect();
+
+      let overlapsRibbonBody = false;
+      if (bodyScrollBtn && ribbonBody) {
+        const bRect = bodyScrollBtn.getBoundingClientRect();
+        const rRect = ribbonBody.getBoundingClientRect();
+        // Because it is a flex sibling, right button left edge must be >= ribbonBody right edge (-2px tolerance)
+        if (bodyScrollBtn.classList.contains("right") && bRect.left < rRect.right - 2) {
+          overlapsRibbonBody = true;
+        }
+      }
+
+      return {
+        screen: html.dataset.screen,
+        tabletTier: html.dataset.tabletTier,
+        orientation: html.dataset.orientation,
+        bodyBtnPos,
+        overlapsRibbonBody,
+        bodyBtnSvgW: bodyBtnSvg?.width ?? null,
+        tabBtnSvgW: tabBtnSvg?.width ?? null,
+        hasCleanSvg: Boolean(cleanIcon && cleanIcon.getBoundingClientRect().width >= 12),
+      };
+    });
+
+    expect(landscapeCheck.screen).toBe("tablet");
+    expect(landscapeCheck.tabletTier).toBe("standard");
+    expect(landscapeCheck.orientation).toBe("landscape");
+    expect(landscapeCheck.bodyBtnPos).not.toBe("absolute");
+    expect(landscapeCheck.overlapsRibbonBody).toBe(false);
+    if (landscapeCheck.bodyBtnSvgW !== null) {
+      expect(landscapeCheck.bodyBtnSvgW).toBeGreaterThanOrEqual(13);
+    }
+    if (landscapeCheck.tabBtnSvgW !== null) {
+      expect(landscapeCheck.tabBtnSvgW).toBeGreaterThanOrEqual(13);
+    }
+    expect(landscapeCheck.hasCleanSvg).toBe(true);
+
+    // 2. Verify Built-in Selection Editing Menu on Touch (replaces/avoids collision with iOS system callout!)
+    await editor.click();
+    await page.keyboard.type("NekoFolio Tablet Selection Test");
+    await page.keyboard.press("Meta+a");
+    await page.waitForTimeout(250);
+
+    // On touch/tablet, floating .mini-toolbar above text must stay hidden (zero collision with iOS system callout)
+    // and bottom .tablet-quick-bar must upgrade into .selection-mode with Cut / Copy / Paste / Define / More!
+    await expect(page.locator(".mini-toolbar")).toHaveCount(0);
+    const quickBar = page.locator(".tablet-quick-bar.selection-mode");
+    await expect(quickBar).toBeVisible();
+    await expect(quickBar.locator('button:has-text("Cut")')).toBeVisible();
+    await expect(quickBar.locator('button:has-text("Copy")')).toBeVisible();
+    await expect(quickBar.locator('button:has-text("Define")')).toBeVisible();
+
+    // Tap built-in "⋯ More" button -> opens upgraded NekoFolio Built-in Context Menu centered in viewport
+    await quickBar.locator("button.tqb-more-btn").click();
+    const ctxMenu = page.locator(".ctx-menu.ctx-menu-touch");
+    await expect(ctxMenu).toBeVisible();
+    await expect(ctxMenu.locator('button:has-text("Select All")')).toBeVisible();
+    await expect(ctxMenu.locator('button:has-text("Clear Formatting")')).toBeVisible();
+
+    const menuBox = await ctxMenu.boundingBox();
+    expect(menuBox).not.toBeNull();
+    if (menuBox) {
+      expect(menuBox.x).toBeGreaterThanOrEqual(8);
+      expect(menuBox.y).toBeGreaterThanOrEqual(8);
+      expect(menuBox.x + menuBox.width).toBeLessThanOrEqual(1080);
+      expect(menuBox.y + menuBox.height).toBeLessThanOrEqual(810);
+    }
+
+    // Dismiss cleanly via backdrop / close button
+    await ctxMenu.locator("button.ctx-menu-close").click();
+    await expect(ctxMenu).toBeHidden();
+
+    // 3. Test iPad Mini Portrait (744x1133) -> tabletTier="mini", orientation="portrait", paper fits inside viewport!
+    await page.setViewportSize({ width: 744, height: 1133 });
+    await page.waitForTimeout(250);
+    const miniCheck = await page.evaluate(() => {
+      const html = document.documentElement;
+      const paper = document.querySelector<HTMLElement>(".paper-sheet, .paper-page-sheet");
+      return {
+        tabletTier: html.dataset.tabletTier,
+        orientation: html.dataset.orientation,
+        paperWidth: paper ? paper.getBoundingClientRect().width : 0,
+      };
+    });
+    expect(miniCheck.tabletTier).toBe("mini");
+    expect(miniCheck.orientation).toBe("portrait");
+    expect(miniCheck.paperWidth).toBeLessThanOrEqual(744);
+
+    // 4. Test iPad Pro 13" Landscape (1366x1024) -> tabletTier="pro", orientation="landscape"
+    await page.setViewportSize({ width: 1366, height: 1024 });
+    await page.waitForTimeout(250);
+    const proCheck = await page.evaluate(() => ({
+      tabletTier: document.documentElement.dataset.tabletTier,
+      orientation: document.documentElement.dataset.orientation,
+    }));
+    expect(proCheck.tabletTier).toBe("pro");
+    expect(proCheck.orientation).toBe("landscape");
+
+    expect(pageErrors).toEqual([]);
+  });
 });
