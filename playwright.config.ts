@@ -2,7 +2,7 @@ import { defineConfig, devices } from "@playwright/test";
 
 export default defineConfig({
   testDir: "./tests",
-  timeout: 45_000,
+  timeout: process.env.PW_BASE_URL ? 120_000 : 45_000,
   expect: {
     timeout: 12_000,
   },

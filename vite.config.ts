@@ -326,10 +326,11 @@ export default defineConfig({
     rollupOptions: {
       output: {
         manualChunks(id) {
-          // Keep tiny shared boot utilities & Vite's preload-helper in their own lightweight chunk
-          // so Rollup NEVER drags heavy NLP/PDF/Grammar/Tiptap bundles into the initial page load!
+          // Keep tiny shared boot utilities, Vite's preload-helper, and Rollup CJS helpers in boot-core
+          // so Rollup NEVER drags studio-services / Dexie / NLP / PDF / Tiptap bundles into the initial portal load!
           if (
             id.includes("vite/preload-helper") ||
+            id.includes("commonjsHelpers") ||
             id.includes("/src/services/offlineWebPack") ||
             id.includes("/src/services/browserCapabilities") ||
             id.includes("/src/services/runtime") ||
@@ -338,13 +339,13 @@ export default defineConfig({
           ) {
             return "boot-core";
           }
-          if (id.includes("\0")) {
-            return undefined;
-          }
           if (
             /[\\/]node_modules[\\/](react|react-dom|scheduler)[\\/]/.test(id)
           ) {
             return "vendor-react";
+          }
+          if (id.includes("\0")) {
+            return undefined;
           }
           if (/[\\/]node_modules[\\/]lucide-react[\\/]/.test(id)) {
             return "vendor-icons";

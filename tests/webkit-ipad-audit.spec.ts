@@ -15,16 +15,23 @@ import { test, expect, type Page } from "@playwright/test";
  * - Memory-aware Tier 3 pause protection on constrained WebKit/touch profiles
  */
 
+const IS_REMOTE_WAN = Boolean(
+  process.env.PW_BASE_URL &&
+    !process.env.PW_BASE_URL.includes("127.0.0.1") &&
+    !process.env.PW_BASE_URL.includes("localhost")
+);
+const STUDIO_MOUNT_TIMEOUT_MS = IS_REMOTE_WAN ? 60_000 : 20_000;
+
 async function openCoreEditorFromPortal(page: Page) {
   const launchBtn = page.locator("button.wop-launch-btn").first();
-  await expect(launchBtn).toBeVisible({ timeout: 15_000 });
+  await expect(launchBtn).toBeVisible({ timeout: IS_REMOTE_WAN ? 30_000 : 15_000 });
   await expect(launchBtn).toBeEnabled({ timeout: 10_000 });
   await launchBtn.click();
 
   // Wait for StudioEntry to mount (Editor canvas, Start Dashboard, or Welcome Tutorial)
   await page.waitForSelector(
     '.ProseMirror, .tutorial-modal-card, button:has-text("Back to"), button:has-text("Blank Document")',
-    { timeout: 20_000 }
+    { timeout: STUDIO_MOUNT_TIMEOUT_MS }
   );
 
   // Dismiss Welcome Tutorial modal if visible

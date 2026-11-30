@@ -84,7 +84,14 @@ async function importStudioEntryWithRetry() {
 
 const StudioEntry = lazy(importStudioEntryWithRetry);
 
-function StudioBootFallback() {
+function StudioBootFallback({ onBackToPortal }: { onBackToPortal?: () => void }) {
+  const [slowHint, setSlowHint] = useState(false);
+
+  useEffect(() => {
+    const t = window.setTimeout(() => setSlowHint(true), 5000);
+    return () => window.clearTimeout(t);
+  }, []);
+
   return (
     <div
       style={{
@@ -98,7 +105,7 @@ function StudioBootFallback() {
         padding: 24,
       }}
     >
-      <div>
+      <div style={{ maxWidth: 420 }}>
         <div style={{ fontSize: 40, marginBottom: 10 }}>🐱✨</div>
         <div style={{ fontWeight: 800, fontSize: 18 }}>
           NekoFolio ကို ဖွင့်နေပါသည်...
@@ -106,6 +113,55 @@ function StudioBootFallback() {
         <div style={{ fontSize: 13, opacity: 0.72, marginTop: 4 }}>
           Loading Core Writing Studio…
         </div>
+        {slowHint && (
+          <div style={{ marginTop: 14, fontSize: 12.5, lineHeight: 1.55, opacity: 0.85 }}>
+            <div>
+              Slow network detected — downloading the Core Editor (~450 KB) for the first time.
+              Once cached, it opens instantly offline.
+            </div>
+            <div style={{ marginTop: 4 }}>
+              အင်တာနက်နှေးနေသဖြင့် Core Editor ကို ခေတ္တဒေါင်းလုဒ်ဆွဲနေပါသည်…
+            </div>
+            <div style={{ display: "flex", gap: 8, justifyContent: "center", marginTop: 12 }}>
+              <button
+                type="button"
+                onClick={() => window.location.reload()}
+                style={{
+                  border: "none",
+                  borderRadius: 9,
+                  background: "#7162D9",
+                  color: "#fff",
+                  fontWeight: 700,
+                  fontSize: 12.5,
+                  padding: "8px 14px",
+                  minHeight: 40,
+                  cursor: "pointer",
+                }}
+              >
+                🔄 Retry
+              </button>
+              {onBackToPortal && (
+                <button
+                  type="button"
+                  onClick={onBackToPortal}
+                  style={{
+                    border: "1px solid rgba(113, 98, 217, 0.35)",
+                    borderRadius: 9,
+                    background: "#fff",
+                    color: "#2c1630",
+                    fontWeight: 600,
+                    fontSize: 12.5,
+                    padding: "8px 14px",
+                    minHeight: 40,
+                    cursor: "pointer",
+                  }}
+                >
+                  ← Portal
+                </button>
+              )}
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );
@@ -512,7 +568,16 @@ function RootRouter() {
               setShowPortal(true);
             }}
           >
-            <Suspense fallback={<StudioBootFallback />}>
+            <Suspense
+              fallback={
+                <StudioBootFallback
+                  onBackToPortal={() => {
+                    setOfflineSyncBackgroundMode(false);
+                    setShowPortal(true);
+                  }}
+                />
+              }
+            >
               <StudioEntry />
             </Suspense>
           </ResilientRecoveryBoundary>
