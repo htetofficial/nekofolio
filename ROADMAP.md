@@ -38,3 +38,18 @@
 - Real-world usability testing with Myanmar writers, students, and academic authors.
 - Optional local semantic search / manuscript embeddings (evaluated carefully for model license, Myanmar accuracy, RAM, and download footprint).
 - Automated CI regression suite (500-page pagination, Myanmar NLP, DOCX round-trip, EPUB3 validation, WCAG 2.2 accessibility).
+
+---
+
+## 🌐 Future Vision — Decentralized Distribution & Resilient Access
+
+NekoFolio aims to remain accessible even when individual hosting providers, domains, or download servers become unavailable, while preserving its free, offline-first and privacy-focused identity.
+
+- **BitTorrent & Magnet Links**: Explore peer-to-peer distribution of official desktop installers, source archives, and redistributable offline resource bundles.
+- **IPFS & Independent Mirrors**: Evaluate content-addressed distribution of the Web App and public release assets, supported by independent seeders and pinning nodes.
+- **WebTorrent & Resumable Offline Packs**: Explore optional peer-assisted downloads for dictionaries, fonts, OCR and AI resources to reduce dependence on centralized bandwidth.
+- **Signed Releases & Secure Updates**: Require authenticated release manifests, digital signatures and integrity verification before installing peer-distributed software or resources.
+- **Privacy & User Control**: Keep private manuscripts and personal data outside public distribution networks; make seeding opt-in and disclose peer IP exposure and bandwidth usage.
+- **Standalone Offline Editions**: Preserve local installation and sharing options for communities facing unreliable connectivity or hosting disruptions.
+
+These are planned research and development goals, not currently shipped features. Availability will depend on peer participation, browser compatibility, security testing, resource licensing and community support. No fixed release date is promised.
