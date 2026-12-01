@@ -2,7 +2,7 @@
 
 **100% Offline-First Bilingual Myanmar (မြန်မာ) & English Word Processor, Book Publishing Studio, Academic Research Workspace & Live Neko Companion**
 
-[![Status: Alpha](https://img.shields.io/badge/Status-Alpha%20v0.2.2--alpha%20(Work%20in%20Progress)-f59e0b)](#)
+[![Status: Alpha](https://img.shields.io/badge/Status-Alpha%20v0.2.9--alpha%20(Work%20in%20Progress)-f59e0b)](#)
 [![License: Apache-2.0](https://img.shields.io/badge/License-Apache%202.0-7162D9)](./LICENSE)
 [![Vercel Web App (Myanmar No-VPN)](https://img.shields.io/badge/Vercel%20Web%20App%20(🇲🇲%20No--VPN)-inkwell--studio--ten.vercel.app-000000?logo=vercel&logoColor=white)](https://inkwell-studio-ten.vercel.app)
 [![Cloudflare Web App](https://img.shields.io/badge/Cloudflare%20Web%20App%20(Mirror)-nekofolio.pages.dev-F38020?logo=cloudflarepages&logoColor=white)](https://nekofolio.pages.dev)
@@ -10,11 +10,11 @@
 [![macOS Release](https://img.shields.io/badge/macOS%20Desktop-v0.2.0--alpha%20.dmg-000000?logo=apple&logoColor=white)](https://github.com/htetofficial/nekofolio/releases)
 
 > [!NOTE]
-> **🧪 Alpha Preview (`v0.2.2-alpha`) — Work in Progress / စမ်းသပ်အဆင့်**
+> **🧪 Alpha Preview (`v0.2.9-alpha`) — Work in Progress / စမ်းသပ်အဆင့်**
 >
 > **English:** NekoFolio is actively being developed and is still in **Alpha**. Minor bugs or unfinished edges may occur — please keep exported backups (`.docx` / `.nekofolio.json`) of important manuscripts and share feedback on [GitHub Issues](https://github.com/htetofficial/nekofolio/issues).
 >
-> **မြန်မာ:** NekoFolio သည် လက်ရှိတွင် **Alpha စမ်းသပ်ဗားရှင်း (`v0.2.2-alpha`)** အဆင့်သာဖြစ်ပြီး တည်ဆောက်တိုးချဲ့နေဆဲဖြစ်ပါသည်။ အရေးကြီးစာဖိုင်များကို `.docx` သို့မဟုတ် `.nekofolio.json` Backup ပုံမှန်သိမ်းထားပေးပြီး အကြံပြုချက်များ ပေးပို့နိုင်ပါသည်။
+> **မြန်မာ:** NekoFolio သည် လက်ရှိတွင် **Alpha စမ်းသပ်ဗားရှင်း (`v0.2.9-alpha`)** အဆင့်သာဖြစ်ပြီး တည်ဆောက်တိုးချဲ့နေဆဲဖြစ်ပါသည်။ အရေးကြီးစာဖိုင်များကို `.docx` သို့မဟုတ် `.nekofolio.json` Backup ပုံမှန်သိမ်းထားပေးပြီး အကြံပြုချက်များ ပေးပို့နိုင်ပါသည်။
 
 ---
 
@@ -24,13 +24,27 @@
 - **☁️ Global Mirror (Cloudflare Pages):** **[https://nekofolio.pages.dev](https://nekofolio.pages.dev)** *(VPN may be required in Myanmar)*
 - **🐙 Global Mirror (GitHub Pages):** **[https://htetofficial.github.io/nekofolio/](https://htetofficial.github.io/nekofolio/)** *(VPN may be required in Myanmar)*
 - **📦 Releases & macOS Desktop Installers (Apple Silicon `.dmg`):**
-  - Latest Release (Find & Replace Studio, iPad Touch Keyboard & PWA Ergonomics, Calm Zen, Full Display & Device Guide): **[`v0.2.2-alpha` Release Notes](https://github.com/htetofficial/nekofolio/releases/tag/v0.2.2)**
+  - Latest Release (OS-Class Multilingual Keyboard, NekoGrid, NekoFrame, Calculator, Double DOCX, Research Browser Pro, 41+ Fonts & 20 Formats): **[`v0.2.9-alpha` Release Notes](https://github.com/htetofficial/nekofolio/releases/tag/v0.2.9)**
   - Latest macOS Desktop `.dmg`: **[Download `NekoFolio_0.2.0_aarch64.dmg` (`v0.2.0-alpha`)](https://github.com/htetofficial/nekofolio/releases/tag/v0.2.0)**
-  - Previous Releases Archive (Preserved): **[All Releases (`v0.1.0`, `v0.2.0`, `v0.2.1`, `v0.2.2`)](https://github.com/htetofficial/nekofolio/releases)**
+  - Previous Releases Archive (Preserved): **[All Releases (`v0.1.0`, `v0.2.0`, `v0.2.1`, `v0.2.2`, `v0.2.9`)](https://github.com/htetofficial/nekofolio/releases)**
 
 ---
 
-## ⚡ What's New in `v0.2.2-alpha` (Studio Upgrades + Real iPad PWA Ergonomics)
+## 🚀 What's New in `v0.2.9-alpha` (Myanmar-First Office Suite & OS-Class Multilingual Keyboard)
+
+- **⌨️ OS-Class Neko Multilingual Keyboard Engine v3 (100% Local & Offline)**:
+  - **6 Languages + Hide/Show Unused Layouts**: English (QWERTY), Myanmar (Visual & Logical Myanmar3), Shan (`လိၵ်ႈတႆး`), Sgaw Karen (`စှီၤကညီ`), Geba Karen (`ဂေဘား`), and Mon (`ဘာသာမန်`).
+  - **Real Official Open-Source Lexical Models (87,094 words + 4,500 Myanmar bigrams in Web Worker)**: Powered by `ye-kyaw-thu/myWord` + Kanaung 2003 Burmese Spelling Book, Keyman `nrc.en.mtnt`, Keyman `ait.mnw.mon`, `NoerNova/ShanNLP`, and `KanyawTech` Sgaw Karen — with real dictionary-backed spelling auto-correction, next-word suggestions, and **Opt-In Local IndexedDB Personal Dictionary**.
+  - **Unicode Smart Composition Engine & Ethnic Script Protection**: Supports both **Logical (`အ+ေ+ာ+င+် → အောင်`, `မ+ြ+င+် → မြင်`)** and **Visual Handwritten** typing with live auto-fix (`ေ+အ+ာ+င+် → အောင်`, `ြ+မ+င+် → မြင်`), `Intl.Segmenter` Backspace, and strict Unicode Consortium protection so Shan/Mon/Karen are never misclassified as Burmese Zawgyi.
+  - **Native Keyboard Ergonomics**: Wide laptop/Android Spacebar + compact `🌐` Globe switcher, **5 Form Factors** (`Docked`, `Floating`, `Split`, `One-Hand Left/Right`), **Resizable Key Size (`80%–135%`)**, **Long-Press Character Variants**, dedicated `၁၂၃ / #+=` Numbers/Math/Literary layer, **Fast Accelerating Delete**, **Audible Web Audio Key Clicks (Safari-unlocked)**, **Tablet OS Keyboard Lock** (`inputmode="none"`), **Laptop Physical Key Mapping**, **Custom Key Layout Editor**, **Copy/Paste + External Clipboard Auto-Detection**, and **100% Local Autofill Vault (Name · Email · Password · Address)**.
+- **📊 NekoGrid (Experimental Myanmar Spreadsheet Studio · `.xlsx` / `.csv` / `.tsv` / `.nekogrid.json`)**: Resizable columns & rows (with double-click Auto-Fit), full-width untruncated Result Preview strip + formatted Full-Sheet Preview & Print, Wrap Text, 6 Myanmar functions (`MMDATE`, `MMWORDS`, `VISS2KG`, `KG2VISS`, `MMKFORMAT`, `ZAWGYI2UNICODE`, `MMWORDCOUNT`), Undo/Redo, AutoSum, Sort, and starter templates.
+- **🎞️ NekoFrame (Experimental Bilingual Presentation Studio · `.pptx` / PDF / `.nekoframe.json`)**: Direct drag/resize boxes, **2-Sided Symmetry & Magnetic Smart Snap Guides** (live `L % ⇄ R %` margin bridges & `✓ ၂ ဖက်ညီ` balance HUD), `Shift+Click` multi-select, Arrow-key nudging, 6 Myanmar themes, and full-screen presentation mode with presenter notes.
+- **🧮 Built-in Floating Calculator (`ဂဏန်းပေါင်းစက်`)**: Draggable non-blocking calculator with English/Myanmar digits (`123 ⇄ ၁၂၃`), live Burmese written words (`numberToMyanmarWords`), quick `ပိဿာ ↔ Kg` & `ကျပ်သား → g` converters, calculation history, and 1-click Insert into Word / NekoGrid.
+- **📚 20 Export/Document Formats, 41+ Bundled Offline Fonts, 4-Column Layout, Track Changes Studio, Double DOCX Rich Editor, Research Browser Pro (Offline Image Cache + Safe Reader Fallback), Zawgyi → Unicode Migration Modal, Draggable/Resizable Floating Panels & Redesigned Start Screen.**
+
+---
+
+## ⚡ Previous Highlights (`v0.2.2-alpha`)
 
 - **🔍 Supercharged Find & Replace Studio**: Live inline ProseMirror highlights, **Myanmar Smart Unicode Match (`မြန် Smart`)**, Regex + `$1` capture groups, Whole Word, Match Case, In Selection Only (`✂ Selection`), Preserve Case (`AB→ab`), Quick Cleanup Presets, clickable context match list, and 1-step formatting-safe `⌘Z` Undo.
 - **📊 Rich Single-Row Web Status Bar & True Full Display**: Full desktop-grade status bar (`Page`, `Margins`, `+Page`, `Words`, `Chars`, `✓ MY+EN OK`, `🐱 Buddy`, `Save`, `Dock`, `Comfort`, `Zen`, `Full Display`, `? Guide`, `Zoom`) cleanly adapted for Desktop, Laptop, iPad, and Phone — plus native Browser/OS Fullscreen (`F11` / `⇧⌘F`) with a sleek floating Exit pill.

@@ -284,7 +284,7 @@ function offlineManifestPlugin(baseUrl: string): Plugin {
 
       const totalBytes = assets.reduce((sum, a) => sum + a.bytes, 0);
       const versionHash = hash.digest("hex").slice(0, 8);
-      const versionStr = `0.2.2-${versionHash}`;
+      const versionStr = `0.2.9-${versionHash}`;
 
       // Stamp the exact build version into dist/index.html (and 404.html) so stale cached clients
       // can detect newer live builds reliably and apply tiny delta updates cleanly.
@@ -318,9 +318,9 @@ function offlineManifestPlugin(baseUrl: string): Plugin {
         basePath: baseUrl,
         builtAt: new Date().toISOString(),
         whatsNewEn:
-          "Supercharged Find & Replace Studio, iPad Touch Keyboard workspace, crisp MenuBar & About scroll, Calm Zen Mode, True Full Display & Device User Guide.",
+          "v0.2.9 Suite Release: OS-Class Multilingual Keyboard (English/Myanmar/Shan/Karen/Mon, 87k real Keyman & myWord lexical models, Visual+Logical Unicode auto-fix, Floating/Split/1-Hand, sound, fast delete, Copy/Paste & Autofill Vault), NekoGrid resizable cells & Preview, NekoFrame 2-sided symmetry guides, Floating Calculator, Double DOCX, Research Browser Pro, 20 Formats & 41+ Offline Fonts.",
         whatsNewMy:
-          "Find & Replace အသစ်၊ iPad Touch Keyboard စာရေးနေရာချဲ့ထွင်မှု၊ MenuBar/About/StartScreen ပြင်ဆင်မှု၊ Zen Mode၊ Full Display နှင့် စက်အလိုက် လမ်းညွှန်အသစ်များ ပါဝင်ပါသည်။",
+          "v0.2.9 ဗားရှင်းအသစ် — OS အဆင့် Multilingual Keyboard (87k Keyman/myWord Suggestions, ေအာင်/မြင် Auto-Fix, Floating/Split/1-Hand, အသံ, Fast Delete, Copy/Paste & Autofill Vault), NekoGrid, NekoFrame ၂ ဖက်ညီစနစ်, ဂဏန်းပေါင်းစက်, Double DOCX, Research Browser နှင့် Fonts/Formats အသစ်များ ပါဝင်ပါသည်။",
         totalBytes: finalTotalBytes,
         tier1Bytes,
         totalFiles: assets.length,

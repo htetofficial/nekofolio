@@ -940,11 +940,11 @@ export const StartScreen = memo(function StartScreen({
                 {project.title} · {docStats.totalCount} documents · {docStats.totalWords.toLocaleString()} words · ✨ Cozy Offline Studio
                 <span
                   className="nf-dash-alpha-pill"
-                  title="Alpha Preview v0.2.2-alpha — Work in Progress (Not yet complete)"
+                  title="Alpha Preview v0.2.9-alpha — Work in Progress (Not yet complete)"
                   onClick={onOpenAbout}
                   style={{ cursor: "pointer" }}
                 >
-                  🧪 {uiLanguage === "my" ? "Alpha v0.2.2 · စမ်းသပ်အဆင့်" : "Alpha v0.2.2 · Work in Progress"}
+                  🧪 {uiLanguage === "my" ? "Alpha v0.2.9 · စမ်းသပ်အဆင့်" : "Alpha v0.2.9 · Work in Progress"}
                 </span>
                 <span
                   className="dash-pride-mini-badge"
