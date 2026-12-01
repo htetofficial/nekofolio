@@ -24382,3 +24382,587 @@ dialog.nf-device-guide-dialog[open]:not(:modal) {
   opacity: 0.92;
   color: #ffffff;
 }
+
+
+/* ============================================================================
+   15. NEKO MULTILINGUAL KEYBOARD V3 — OS-GRADE ENGINE
+       (Predictive Bar, Long-Press, Floating/Split/One-Handed, Resizable Keys,
+        Visual+Logical Myanmar Modes, Layout Customizer & Personal Dictionary)
+   ============================================================================ */
+.nf-kbd-dock {
+  --kbd-scale: 1;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: manipulation;
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+}
+
+/* 5 Native Form Factors */
+.nf-kbd-dock.form-docked {
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: 10px;
+  width: min(920px, calc(100vw - 16px));
+}
+
+.nf-kbd-dock.form-floating {
+  position: fixed !important;
+  transform: none !important;
+  width: min(560px, calc(100vw - 16px));
+  border-radius: 18px !important;
+  border: 1.5px solid color-mix(in srgb, var(--accent) 44%, var(--border)) !important;
+  box-shadow: 0 24px 64px rgba(15, 23, 42, 0.34) !important;
+  z-index: 1620;
+}
+
+.nf-kbd-dock.form-floating .nf-kbd-head {
+  cursor: grab;
+  touch-action: none;
+}
+
+.nf-kbd-dock.form-floating .nf-kbd-head:active {
+  cursor: grabbing;
+}
+
+.nf-kbd-dock.form-split {
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: 10px;
+  width: min(1080px, calc(100vw - 16px));
+  background: color-mix(in srgb, var(--bg-surface) 92%, transparent);
+}
+
+.nf-kbd-dock.form-onehand-left {
+  left: 12px !important;
+  right: auto !important;
+  transform: none !important;
+  bottom: 10px;
+  width: min(410px, calc(100vw - 24px));
+}
+
+.nf-kbd-dock.form-onehand-right {
+  right: 12px !important;
+  left: auto !important;
+  transform: none !important;
+  bottom: 10px;
+  width: min(410px, calc(100vw - 24px));
+}
+
+.nf-kbd-drag-ico {
+  color: var(--accent);
+}
+
+.nf-kbd-script-tag {
+  font-size: 10.5px;
+  font-weight: 750;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--bg-app);
+  border: 1px solid var(--border);
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.nf-kbd-method-pill {
+  height: 24px;
+  padding: 0 9px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--border));
+  background: color-mix(in srgb, var(--accent) 13%, var(--bg-surface));
+  color: var(--accent);
+  font-size: 11px;
+  font-weight: 750;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.nf-kbd-method-pill:hover {
+  background: var(--accent);
+  color: #ffffff;
+}
+
+.nf-kbd-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.nf-kbd-mini-btn {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--bg-app);
+  color: var(--text-muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.nf-kbd-mini-btn:hover,
+.nf-kbd-mini-btn.active {
+  border-color: var(--accent);
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 12%, var(--bg-surface));
+}
+
+/* Predictive Text, Next-Word & Myanmar Spelling Bar */
+.nf-kbd-predict-bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 4px 7px;
+  margin-bottom: 4px;
+  border-bottom: 1px solid var(--border);
+  overflow-x: auto;
+  scrollbar-width: none;
+  min-height: 36px;
+}
+
+.nf-kbd-comp-pill {
+  flex-shrink: 0;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: #f59e0b;
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 800;
+  box-shadow: 0 2px 8px rgba(245, 158, 11, 0.35);
+}
+
+.nf-kbd-pred-chip {
+  flex-shrink: 0;
+  height: 30px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--bg-app);
+  color: var(--text);
+  font-size: 13.5px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  cursor: pointer;
+  transition: background 0.12s ease, border-color 0.12s ease, transform 0.08s ease;
+}
+
+.nf-kbd-pred-chip:hover {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 12%, var(--bg-surface));
+}
+
+.nf-kbd-pred-chip:active {
+  transform: scale(0.96);
+}
+
+.nf-kbd-pred-chip.kind-spell {
+  background: rgba(16, 185, 129, 0.16);
+  border-color: rgba(16, 185, 129, 0.52);
+  color: #047857;
+  font-weight: 750;
+}
+
+.dark .nf-kbd-pred-chip.kind-spell,
+[data-theme="dark"] .nf-kbd-pred-chip.kind-spell {
+  color: #6ee7b7;
+}
+
+.nf-kbd-pred-chip.kind-personal {
+  background: color-mix(in srgb, var(--accent) 14%, var(--bg-surface));
+  border-color: color-mix(in srgb, var(--accent) 44%, var(--border));
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.nf-kbd-pred-hint {
+  font-size: 11.5px;
+  color: var(--text-muted);
+  padding: 0 6px;
+}
+
+/* Ergonomic Key Scaling + Split Halves */
+.nf-kbd-body {
+  display: flex;
+  flex-direction: column;
+  gap: calc(5px * var(--kbd-scale));
+}
+
+.nf-kbd-row {
+  display: flex;
+  align-items: stretch;
+  gap: calc(5px * var(--kbd-scale));
+  width: 100%;
+}
+
+.nf-kbd-row:not(.split-row) .nf-kbd-half {
+  display: contents;
+}
+
+.nf-kbd-row.split-row {
+  justify-content: space-between;
+  gap: clamp(44px, 14vw, 175px);
+}
+
+.nf-kbd-row.split-row .nf-kbd-half {
+  flex: 1;
+  display: flex;
+  align-items: stretch;
+  gap: calc(5px * var(--kbd-scale));
+  min-width: 0;
+}
+
+.nf-kbd-key {
+  position: relative;
+  min-height: calc(44px * var(--kbd-scale)) !important;
+  border-radius: 10px !important;
+  box-shadow: 0 2px 0 color-mix(in srgb, var(--border) 90%, rgba(15, 23, 42, 0.22));
+  transition: transform 0.06s ease, background 0.1s ease, box-shadow 0.08s ease;
+}
+
+.nf-kbd-key:active {
+  transform: translateY(1.5px) scale(0.97);
+  box-shadow: 0 0 0 transparent;
+}
+
+.nf-kbd-key-main {
+  font-size: calc(16px * var(--kbd-scale)) !important;
+  line-height: 1.15;
+}
+
+.nf-kbd-key-sub {
+  font-size: calc(10px * var(--kbd-scale)) !important;
+  opacity: 0.68;
+}
+
+.nf-kbd-alt-dot {
+  position: absolute;
+  top: 4px;
+  right: 5px;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--accent) 62%, var(--text-muted));
+  opacity: 0.72;
+  pointer-events: none;
+}
+
+.nf-kbd-key.sym-key {
+  flex: 1;
+}
+
+/* Long-Press Floating Character Variants Popover */
+.nf-kbd-longpress-pop {
+  position: fixed;
+  transform: translateX(-50%);
+  z-index: 1700;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 7px;
+  border-radius: 12px;
+  background: var(--bg-surface);
+  border: 1.5px solid var(--accent);
+  box-shadow: 0 12px 32px rgba(15, 23, 42, 0.34);
+}
+
+.nf-kbd-lp-btn {
+  min-width: 36px;
+  height: 38px;
+  padding: 0 8px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--bg-app);
+  color: var(--text);
+  font-size: 16px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.nf-kbd-lp-btn:hover {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #ffffff;
+}
+
+.nf-kbd-lp-close {
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Inline Keyboard Settings, Layout Customizer & Personal Dictionary Drawer */
+.nf-kbd-settings-panel {
+  margin: 6px 0 8px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--bg-app);
+  overflow: hidden;
+  max-height: 260px;
+  display: flex;
+  flex-direction: column;
+}
+
+.nf-kbd-set-tabs {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 8px;
+  background: var(--bg-surface);
+  border-bottom: 1px solid var(--border);
+  overflow-x: auto;
+}
+
+.nf-kbd-set-tabs > button:not(.nf-kbd-mini-btn) {
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 7px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 11.5px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.nf-kbd-set-tabs > button.active {
+  background: color-mix(in srgb, var(--accent) 14%, var(--bg-app));
+  border-color: color-mix(in srgb, var(--accent) 42%, var(--border));
+  color: var(--accent);
+}
+
+.nf-kbd-set-body {
+  padding: 10px 12px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  font-size: 12px;
+}
+
+.nf-kbd-set-row {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.nf-kbd-set-row.inline {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.nf-kbd-seg {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.nf-kbd-seg button {
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--bg-surface);
+  color: var(--text);
+  font-size: 11.5px;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.nf-kbd-seg button.active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #ffffff;
+}
+
+.nf-kbd-lang-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.nf-kbd-lang-toggle {
+  height: 30px;
+  padding: 0 10px;
+  border-radius: 8px;
+  border: 1px solid color-mix(in srgb, var(--accent) 40%, var(--border));
+  background: color-mix(in srgb, var(--accent) 10%, var(--bg-surface));
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 650;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+}
+
+.nf-kbd-lang-toggle.is-hidden {
+  opacity: 0.55;
+  border-style: dashed;
+  border-color: var(--border);
+  background: var(--bg-surface);
+  text-decoration: line-through;
+}
+
+.nf-kbd-chk {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  color: var(--text);
+}
+
+.nf-kbd-edit-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.nf-kbd-edit-chip {
+  height: 28px;
+  padding: 0 8px;
+  border-radius: 7px;
+  border: 1px solid var(--border);
+  background: var(--bg-surface);
+  color: var(--text);
+  font-size: 12.5px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.nf-kbd-edit-chip small {
+  font-size: 9.5px;
+  color: var(--text-muted);
+}
+
+.nf-kbd-edit-chip.active {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 16%, var(--bg-surface));
+  color: var(--accent);
+}
+
+.nf-kbd-key-editor-form {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 8px;
+  border-radius: 8px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+}
+
+.nf-kbd-key-editor-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-muted);
+  flex: 1;
+  min-width: 82px;
+}
+
+.nf-kbd-key-editor-form input,
+.nf-kbd-dict-add input {
+  height: 30px;
+  padding: 0 8px;
+  border-radius: 7px;
+  border: 1px solid var(--border);
+  background: var(--bg-app);
+  color: var(--text);
+  font-size: 13px;
+}
+
+.nf-kbd-privacy-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 10px;
+  border-radius: 9px;
+  background: rgba(16, 185, 129, 0.12);
+  border: 1px solid rgba(16, 185, 129, 0.34);
+  color: #047857;
+  font-size: 11.5px;
+  line-height: 1.45;
+}
+
+.dark .nf-kbd-privacy-bar,
+[data-theme="dark"] .nf-kbd-privacy-bar {
+  color: #6ee7b7;
+}
+
+.nf-kbd-dict-add {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.nf-kbd-dict-list {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.nf-kbd-dict-empty {
+  font-size: 11.5px;
+  color: var(--text-muted);
+}
+
+.nf-kbd-dict-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  font-size: 12px;
+}
+
+.nf-kbd-dict-pill small {
+  color: var(--text-muted);
+  font-size: 10px;
+}
+
+.nf-kbd-dict-pill button {
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+  padding: 0;
+  display: inline-flex;
+}
+
+.nf-kbd-slider-lbl {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--text);
+}
+
+.nf-kbd-slider-lbl input[type="range"] {
+  width: 115px;
+  accent-color: var(--accent);
+}

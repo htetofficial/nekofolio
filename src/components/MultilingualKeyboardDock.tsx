@@ -1,15 +1,43 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
+  ArrowLeftRight,
+  ArrowUp,
+  BookA,
+  Check,
+  Columns2,
   CornerDownLeft,
   Delete,
+  Eye,
+  EyeOff,
   Globe,
+  GripHorizontal,
   Keyboard,
-  Space,
-  X,
-  ArrowUp,
-  Minimize2,
   Maximize2,
+  Minimize2,
+  Move,
+  PanelBottom,
+  Plus,
+  RotateCcw,
+  Settings,
+  ShieldCheck,
+  Sliders,
+  Space,
+  Sparkles,
+  Trash2,
+  Volume2,
+  VolumeX,
+  X,
 } from "lucide-react";
+import {
+  composeKeystroke,
+  computeSmartBackspaceCount,
+  type CompositionState,
+  type MyanmarInputMethod,
+} from "../services/unicodeCompositionEngine";
+import { playKeyboardSound, type KeyboardSoundProfile } from "../services/keyboardAudio";
+import { studioDb, type PersonalDictRecord } from "../persistence/incrementalStore";
+import type { PredictionCandidate } from "../workers/keyboardPrediction.worker";
+import { emitCuteToast } from "./CuteFeedback";
 
 export type EthnicKeyboardId =
   | "english"
@@ -19,10 +47,21 @@ export type EthnicKeyboardId =
   | "geba-karen"
   | "mon";
 
+type KeyboardFormFactor =
+  | "docked"
+  | "floating"
+  | "split"
+  | "onehand-left"
+  | "onehand-right";
+
+type SymbolLayerMode = "letters" | "symbols1" | "symbols2";
+type SettingsTab = "languages" | "layout" | "dictionary" | "appearance";
+
 interface KeySpec {
-  code: string; // physical key e.g. "q", "1"
+  code: string;
   base: string;
   shift: string;
+  alts?: string[];
 }
 
 interface KeyboardLayoutDef {
@@ -30,17 +69,68 @@ interface KeyboardLayoutDef {
   shortTag: string;
   name: string;
   nativeLabel: string;
+  scriptBadge: string;
   credit: string;
-  quickBar: string[];
   rows: KeySpec[][];
 }
 
+interface CustomKeyOverride {
+  base?: string;
+  shift?: string;
+  alts?: string[];
+}
+
+interface KeyboardPrefs {
+  hiddenLangs: EthnicKeyboardId[];
+  myanmarMethod: MyanmarInputMethod;
+  formFactor: KeyboardFormFactor;
+  sizeScale: number; // 0.80 .. 1.35
+  soundProfile: KeyboardSoundProfile;
+  soundVolume: number; // 0.1 .. 1.0
+  learnPersonalWords: boolean; // Privacy-first: OFF by default until user opts in!
+  suppressOsKeyboard: boolean;
+  capturePhysical: boolean;
+  customOverrides: Partial<Record<EthnicKeyboardId, Record<string, CustomKeyOverride>>>;
+}
+
+const PREFS_STORAGE_KEY = "nekofolio_kbd_prefs_v3";
+
+const DEFAULT_PREFS: KeyboardPrefs = {
+  hiddenLangs: [],
+  myanmarMethod: "visual",
+  formFactor: "docked",
+  sizeScale: 1.0,
+  soundProfile: "soft",
+  soundVolume: 0.6,
+  learnPersonalWords: false, // Opt-in ONLY!
+  suppressOsKeyboard: true,
+  capturePhysical: true,
+  customOverrides: {},
+};
+
+function loadPrefs(): KeyboardPrefs {
+  try {
+    const raw = localStorage.getItem(PREFS_STORAGE_KEY);
+    if (!raw) return DEFAULT_PREFS;
+    const parsed = JSON.parse(raw) as Partial<KeyboardPrefs>;
+    return {
+      ...DEFAULT_PREFS,
+      ...parsed,
+      hiddenLangs: Array.isArray(parsed.hiddenLangs) ? parsed.hiddenLangs : [],
+      sizeScale:
+        typeof parsed.sizeScale === "number" && parsed.sizeScale >= 0.8 && parsed.sizeScale <= 1.35
+          ? parsed.sizeScale
+          : 1.0,
+      customOverrides: parsed.customOverrides || {},
+    };
+  } catch {
+    return DEFAULT_PREFS;
+  }
+}
+
 /**
- * Neko Multilingual Input Engine v2
- * - Includes English (QWERTY) + Myanmar3 SIL + Shan + Sgaw Karen + Geba Karen + Mon
- * - Dedicated Globe Language Switcher Key (🌐) + Ctrl+Space cycling
- * - Suppresses Tablet / iPad OS virtual keyboard automatically (`inputMode="none"`) while open
- * - Maps Laptop / Desktop physical keyboard automatically by default with live key-press feedback!
+ * Built-in Multilingual Layouts with Long-Press Variants
+ * Includes English (QWERTY) + Myanmar (Visual & Logical Myanmar3) + Shan + Sgaw Karen + Geba Karen + Mon
  */
 export const MULTILINGUAL_KEYBOARDS: KeyboardLayoutDef[] = [
   {
@@ -48,112 +138,112 @@ export const MULTILINGUAL_KEYBOARDS: KeyboardLayoutDef[] = [
     shortTag: "EN",
     name: "English",
     nativeLabel: "English (US)",
+    scriptBadge: "en-Latin",
     credit: "Standard QWERTY",
-    quickBar: ["—", "–", "“", "”", "’", "•", "…", "(", ")", ":"],
     rows: [
       [
-        { code: "1", base: "1", shift: "!" },
-        { code: "2", base: "2", shift: "@" },
-        { code: "3", base: "3", shift: "#" },
-        { code: "4", base: "4", shift: "$" },
-        { code: "5", base: "5", shift: "%" },
-        { code: "6", base: "6", shift: "^" },
-        { code: "7", base: "7", shift: "&" },
-        { code: "8", base: "8", shift: "*" },
-        { code: "9", base: "9", shift: "(" },
-        { code: "0", base: "0", shift: ")" },
+        { code: "1", base: "1", shift: "!", alts: ["¹", "½", "⅓", "¼", "၁"] },
+        { code: "2", base: "2", shift: "@", alts: ["²", "⅔", "၂"] },
+        { code: "3", base: "3", shift: "#", alts: ["³", "¾", "၃"] },
+        { code: "4", base: "4", shift: "$", alts: ["€", "£", "¥", "ကျပ်", "၄"] },
+        { code: "5", base: "5", shift: "%", alts: ["‰", "၅"] },
+        { code: "6", base: "6", shift: "^", alts: ["၆"] },
+        { code: "7", base: "7", shift: "&", alts: ["၇"] },
+        { code: "8", base: "8", shift: "*", alts: ["×", "•", "★", "၈"] },
+        { code: "9", base: "9", shift: "(", alts: ["[", "{", "«", "၉"] },
+        { code: "0", base: "0", shift: ")", alts: ["]", "}", "»", "°", "၀"] },
       ],
       [
         { code: "q", base: "q", shift: "Q" },
         { code: "w", base: "w", shift: "W" },
-        { code: "e", base: "e", shift: "E" },
-        { code: "r", base: "r", shift: "R" },
-        { code: "t", base: "t", shift: "T" },
-        { code: "y", base: "y", shift: "Y" },
-        { code: "u", base: "u", shift: "U" },
-        { code: "i", base: "i", shift: "I" },
-        { code: "o", base: "o", shift: "O" },
-        { code: "p", base: "p", shift: "P" },
+        { code: "e", base: "e", shift: "E", alts: ["é", "è", "ê", "ë", "ē"] },
+        { code: "r", base: "r", shift: "R", alts: ["®"] },
+        { code: "t", base: "t", shift: "T", alts: ["™"] },
+        { code: "y", base: "y", shift: "Y", alts: ["ý", "ÿ"] },
+        { code: "u", base: "u", shift: "U", alts: ["ú", "ù", "û", "ü", "ū"] },
+        { code: "i", base: "i", shift: "I", alts: ["í", "ì", "î", "ï", "ī"] },
+        { code: "o", base: "o", shift: "O", alts: ["ó", "ò", "ô", "ö", "õ", "ø", "œ"] },
+        { code: "p", base: "p", shift: "P", alts: ["π"] },
       ],
       [
-        { code: "a", base: "a", shift: "A" },
-        { code: "s", base: "s", shift: "S" },
-        { code: "d", base: "d", shift: "D" },
+        { code: "a", base: "a", shift: "A", alts: ["á", "à", "â", "ä", "ã", "å", "æ"] },
+        { code: "s", base: "s", shift: "S", alts: ["ß", "§", "š"] },
+        { code: "d", base: "d", shift: "D", alts: ["đ", "°"] },
         { code: "f", base: "f", shift: "F" },
         { code: "g", base: "g", shift: "G" },
         { code: "h", base: "h", shift: "H" },
         { code: "j", base: "j", shift: "J" },
         { code: "k", base: "k", shift: "K" },
-        { code: "l", base: "l", shift: "L" },
-        { code: ";", base: ";", shift: ":" },
+        { code: "l", base: "l", shift: "L", alts: ["ł"] },
+        { code: ";", base: ";", shift: ":", alts: ["—", "–", "…", "“", "”"] },
       ],
       [
-        { code: "z", base: "z", shift: "Z" },
-        { code: "x", base: "x", shift: "X" },
-        { code: "c", base: "c", shift: "C" },
-        { code: "v", base: "v", shift: "V" },
+        { code: "z", base: "z", shift: "Z", alts: ["ž"] },
+        { code: "x", base: "x", shift: "X", alts: ["×"] },
+        { code: "c", base: "c", shift: "C", alts: ["ç", "©", "ć"] },
+        { code: "v", base: "v", shift: "V", alts: ["√"] },
         { code: "b", base: "b", shift: "B" },
-        { code: "n", base: "n", shift: "N" },
-        { code: "m", base: "m", shift: "M" },
-        { code: ",", base: ",", shift: "?" },
-        { code: ".", base: ".", shift: "/" },
+        { code: "n", base: "n", shift: "N", alts: ["ñ", "ń"] },
+        { code: "m", base: "m", shift: "M", alts: ["µ"] },
+        { code: ",", base: ",", shift: "?", alts: ["!", "¿", "၊", "‘", "’"] },
+        { code: ".", base: ".", shift: "/", alts: ["…", "。", "။", "“", "”"] },
       ],
     ],
   },
   {
     id: "myanmar3",
     shortTag: "မြန်မာ",
-    name: "Myanmar3 SIL",
+    name: "Myanmar",
     nativeLabel: "မြန်မာ (Unicode)",
-    credit: "SIL Myanmar3 Layout",
-    quickBar: ["၊", "။", "၌", "၍", "၎င်း", "ကျပ်", "္", "်", "့", "း"],
+    scriptBadge: "my-UTN11",
+    credit: "Visual + Myanmar3 SIL",
     rows: [
       [
-        { code: "1", base: "၁", shift: "ဍ" },
-        { code: "2", base: "၂", shift: "ဎ" },
-        { code: "3", base: "၃", shift: "ဋ" },
-        { code: "4", base: "၄", shift: "ကျပ်" },
-        { code: "5", base: "၅", shift: "%" },
-        { code: "6", base: "၆", shift: "၌" },
-        { code: "7", base: "၇", shift: "ရ" },
-        { code: "8", base: "၈", shift: "ဂ" },
-        { code: "9", base: "၉", shift: "(" },
-        { code: "0", base: "၀", shift: ")" },
+        { code: "1", base: "၁", shift: "ဍ", alts: ["1", "ဍ", "ဎ", "ဋ", "ဌ"] },
+        { code: "2", base: "၂", shift: "ဎ", alts: ["2", "ဎ", "ဏ"] },
+        { code: "3", base: "၃", shift: "ဋ", alts: ["3", "ဋ", "ဌ"] },
+        { code: "4", base: "၄", shift: "ကျပ်", alts: ["4", "ကျပ်", "$", "€"] },
+        { code: "5", base: "၅", shift: "%", alts: ["5", "%", "‰"] },
+        { code: "6", base: "၆", shift: "၌", alts: ["6", "၌", "၍", "၎င်း", "၏"] },
+        { code: "7", base: "၇", shift: "ရ", alts: ["7", "ရ", "ฤ"] },
+        { code: "8", base: "၈", shift: "ဂ", alts: ["8", "ဂ", "ဃ", "×"] },
+        { code: "9", base: "၉", shift: "(", alts: ["9", "(", "«", "“"] },
+        { code: "0", base: "၀", shift: ")", alts: ["0", ")", "»", "”", "°"] },
       ],
       [
-        { code: "q", base: "ဆ", shift: "ဈ" },
-        { code: "w", base: "တ", shift: "ဝ" },
-        { code: "e", base: "န", shift: "ဣ" },
-        { code: "r", base: "မ", shift: "၎" },
-        { code: "t", base: "အ", shift: "ဤ" },
-        { code: "y", base: "ပ", shift: "၌" },
-        { code: "u", base: "က", shift: "ဥ" },
-        { code: "i", base: "င", shift: "၍" },
-        { code: "o", base: "သ", shift: "ဿ" },
-        { code: "p", base: "စ", shift: "ဏ" },
+        { code: "q", base: "ဆ", shift: "ဈ", alts: ["္ဆ", "ဈ", "ဇ", "စ"] },
+        { code: "w", base: "တ", shift: "ဝ", alts: ["္တ", "ဝ", "ထ", "ဒ", "ဓ", "ဋ"] },
+        { code: "e", base: "န", shift: "ဣ", alts: ["္န", "ဏ", "ဣ", "ဤ", "နှ"] },
+        { code: "r", base: "မ", shift: "၎", alts: ["္မ", "၎င်း", "မှ", "မြ", "မျ"] },
+        { code: "t", base: "အ", shift: "ဤ", alts: ["ဤ", "ဣ", "ဥ", "ဦ", "ဧ", "ဩ"] },
+        { code: "y", base: "ပ", shift: "၌", alts: ["္ပ", "ဖ", "ဗ", "ဘ", "၌", "ပြ"] },
+        { code: "u", base: "က", shift: "ဥ", alts: ["္က", "ခ", "ဂ", "ဃ", "ဥ", "ဦ", "ကျ", "ကြ"] },
+        { code: "i", base: "င", shift: "၍", alts: ["င်္", "၍", "ငှ", "င့်"] },
+        { code: "o", base: "သ", shift: "ဿ", alts: ["ဿ", "ဩ", "ဪ", "သြ", "သွ"] },
+        { code: "p", base: "စ", shift: "ဏ", alts: ["္စ", "ဆ", "ဇ", "ဈ", "ဏ"] },
       ],
       [
-        { code: "a", base: "ေ", shift: "ဗ" },
-        { code: "s", base: "ျ", shift: "ှ" },
-        { code: "d", base: "ိ", shift: "ီ" },
-        { code: "f", base: "်", shift: "္" },
-        { code: "g", base: "ါ", shift: "ွ" },
-        { code: "h", base: "့", shift: "ံ" },
-        { code: "j", base: "ြ", shift: "ဲ" },
-        { code: "k", base: "ု", shift: "ဒ" },
-        { code: "l", base: "ူ", shift: "ဓ" },
-        { code: ";", base: "း", shift: "ဂ" },
+        { code: "a", base: "ေ", shift: "ဗ", alts: ["ေ", "ဲ", "ော", "ေါ", "ော်", "ေါ်", "ဗ"] },
+        { code: "s", base: "ျ", shift: "ှ", alts: ["ျ", "ြ", "ွ", "ှ", "ျွ", "ြွ", "ွှ"] },
+        { code: "d", base: "ိ", shift: "ီ", alts: ["ိ", "ီ", "ို", "ို့", "ိုး", "ိတ်"] },
+        { code: "f", base: "်", shift: "္", alts: ["်", "္", "င်္", "့်", "်း"] },
+        { code: "g", base: "ါ", shift: "ွ", alts: ["ါ", "ာ", "ွ", "ါး", "ါ်"] },
+        { code: "h", base: "့", shift: "ံ", alts: ["့", "ံ", "ုံး", "ုံ့", "ံ့"] },
+        { code: "j", base: "ြ", shift: "ဲ", alts: ["ြ", "ဲ", "ဲ့", "ြွ", "ြှ"] },
+        { code: "k", base: "ု", shift: "ဒ", alts: ["ု", "ူ", "ဒ", "္ဒ", "ဓ", "္ဓ"] },
+        { code: "l", base: "ူ", shift: "ဓ", alts: ["ူ", "ူး", "ဓ", "္ဓ"] },
+        { code: ";", base: "း", shift: "ဂ", alts: ["း", "ဂ", "္ဂ", "ဃ", "၏"] },
       ],
       [
-        { code: "z", base: "ဖ", shift: "ဇ" },
-        { code: "x", base: "ထ", shift: "ဌ" },
-        { code: "c", base: "ခ", shift: "ဃ" },
-        { code: "v", base: "လ", shift: "ဠ" },
-        { code: "b", base: "ဘ", shift: "ယ" },
-        { code: "n", base: "ည", shift: "ဉ" },
-        { code: "m", base: "ာ", shift: "ဦ" },
-        { code: ",", base: "၊", shift: "ဧ" },
-        { code: ".", base: "။", shift: "ဩ" },
+        { code: "z", base: "ဖ", shift: "ဇ", alts: ["္ဖ", "ဇ", "္ဇ", "ဈ"] },
+        { code: "x", base: "ထ", shift: "ဌ", alts: ["္ထ", "ဌ", "္ဌ", "ဋ"] },
+        { code: "c", base: "ခ", shift: "ဃ", alts: ["္ခ", "ဃ", "္ဃ"] },
+        { code: "v", base: "လ", shift: "ဠ", alts: ["္လ", "ဠ", "လှ", "လျ"] },
+        { code: "b", base: "ဘ", shift: "ယ", alts: ["္ဘ", "ဗ", "္ဗ", "ယ", "ယှ"] },
+        { code: "n", base: "ည", shift: "ဉ", alts: ["ဉ", "ညှ", "ဉ်", "ည့"] },
+        { code: "m", base: "ာ", shift: "ဦ", alts: ["ာ", "ါ", "ား", "ဦ", "ဥ"] },
+        { code: ",", base: "၊", shift: "ဧ", alts: ["၊", "။", "ဧ", "«", "“"] },
+        { code: ".", base: "။", shift: "ဩ", alts: ["။", "၊", "ဩ", "ဪ", "…", "”"] },
       ],
     ],
   },
@@ -162,55 +252,55 @@ export const MULTILINGUAL_KEYBOARDS: KeyboardLayoutDef[] = [
     shortTag: "တႆး",
     name: "Shan",
     nativeLabel: "လိၵ်ႈတႆး",
+    scriptBadge: "shn-Unicode",
     credit: "Keyman Shan Unicode",
-    quickBar: ["၊", "။", "ႇ", "ႈ", "ႉ", "ႊ", "ႃ", "ၢ", "ႄ", "ႆ"],
     rows: [
       [
-        { code: "1", base: "႑", shift: "!" },
-        { code: "2", base: "႒", shift: "@" },
-        { code: "3", base: "႓", shift: "#" },
-        { code: "4", base: "႔", shift: "฿" },
-        { code: "5", base: "႕", shift: "%" },
-        { code: "6", base: "႖", shift: "^" },
-        { code: "7", base: "႗", shift: "&" },
-        { code: "8", base: "႘", shift: "*" },
-        { code: "9", base: "႙", shift: "(" },
-        { code: "0", base: "႐", shift: ")" },
+        { code: "1", base: "႑", shift: "!", alts: ["1", "၁", "!"] },
+        { code: "2", base: "႒", shift: "@", alts: ["2", "၂", "@"] },
+        { code: "3", base: "႓", shift: "#", alts: ["3", "၃", "#"] },
+        { code: "4", base: "႔", shift: "฿", alts: ["4", "၄", "฿", "ကျပ်"] },
+        { code: "5", base: "႕", shift: "%", alts: ["5", "၅", "%"] },
+        { code: "6", base: "႖", shift: "^", alts: ["6", "၆"] },
+        { code: "7", base: "႗", shift: "&", alts: ["7", "၇"] },
+        { code: "8", base: "႘", shift: "*", alts: ["8", "၈"] },
+        { code: "9", base: "႙", shift: "(", alts: ["9", "၉", "("] },
+        { code: "0", base: "႐", shift: ")", alts: ["0", "၀", ")"] },
       ],
       [
-        { code: "q", base: "ၸ", shift: "ၹ" },
-        { code: "w", base: "တ", shift: "ဝ" },
-        { code: "e", base: "ၼ", shift: "ႄ" },
-        { code: "r", base: "မ", shift: "ရ" },
-        { code: "t", base: "ဢ", shift: "ၻ" },
-        { code: "y", base: "ပ", shift: "ႀ" },
-        { code: "u", base: "ၵ", shift: "ၷ" },
-        { code: "i", base: "င", shift: "ၻ" },
-        { code: "o", base: "သ", shift: "႟" },
-        { code: "p", base: "ၺ", shift: "ၿ" },
+        { code: "q", base: "ၸ", shift: "ၹ", alts: ["ၹ", "သ"] },
+        { code: "w", base: "တ", shift: "ဝ", alts: ["ဝ", "ထ", "ၻ"] },
+        { code: "e", base: "ၼ", shift: "ႄ", alts: ["ႄ", "ၺ"] },
+        { code: "r", base: "မ", shift: "ရ", alts: ["ရ", "မႂ်ႇ"] },
+        { code: "t", base: "ဢ", shift: "ၻ", alts: ["ၻ", "ႀ"] },
+        { code: "y", base: "ပ", shift: "ႀ", alts: ["ၽ", "ၾ", "ၿ"] },
+        { code: "u", base: "ၵ", shift: "ၷ", alts: ["ၶ", "ၷ"] },
+        { code: "i", base: "င", shift: "ၻ", alts: ["ၺ"] },
+        { code: "o", base: "သ", shift: "႟", alts: ["႟", "ႁ"] },
+        { code: "p", base: "ၺ", shift: "ၿ", alts: ["ၿ", "ၼ"] },
       ],
       [
-        { code: "a", base: "ေ", shift: "ႄ" },
-        { code: "s", base: "ျ", shift: "ႅ" },
-        { code: "d", base: "ိ", shift: "ီ" },
-        { code: "f", base: "်", shift: "ႆ" },
-        { code: "g", base: "ၢ", shift: "ႂ" },
-        { code: "h", base: "ႇ", shift: "ႈ" },
-        { code: "j", base: "ြ", shift: "ႉ" },
-        { code: "k", base: "ု", shift: "ႊ" },
-        { code: "l", base: "ူ", shift: "ံ" },
-        { code: ";", base: "ႃ", shift: "း" },
+        { code: "a", base: "ေ", shift: "ႄ", alts: ["ေ", "ႄ", "ႅ"] },
+        { code: "s", base: "ျ", shift: "ႅ", alts: ["ျ", "ြ", "ႂ", "ႅ"] },
+        { code: "d", base: "ိ", shift: "ီ", alts: ["ိ", "ီ", "ိူ"] },
+        { code: "f", base: "်", shift: "ႆ", alts: ["်", "ႆ", "ႂ်"] },
+        { code: "g", base: "ၢ", shift: "ႂ", alts: ["ၢ", "ႃ", "ႂ"] },
+        { code: "h", base: "ႇ", shift: "ႈ", alts: ["ႇ", "ႈ", "ႉ", "ႊ"] },
+        { code: "j", base: "ြ", shift: "ႉ", alts: ["ြ", "ႉ", "ႊ"] },
+        { code: "k", base: "ု", shift: "ႊ", alts: ["ု", "ူ", "ႊ"] },
+        { code: "l", base: "ူ", shift: "ံ", alts: ["ူ", "ံ", "ို"] },
+        { code: ";", base: "ႃ", shift: "း", alts: ["ႃ", "ၢ", "း"] },
       ],
       [
-        { code: "z", base: "ၽ", shift: "ၾ" },
-        { code: "x", base: "ထ", shift: "ၻ" },
-        { code: "c", base: "ၶ", shift: "ၷ" },
-        { code: "v", base: "လ", shift: "ႁ" },
-        { code: "b", base: "ၾ", shift: "ယ" },
-        { code: "n", base: "ႁ", shift: "ၺ" },
-        { code: "m", base: "ႃ", shift: "ၢ" },
-        { code: ",", base: "၊", shift: "«" },
-        { code: ".", base: "။", shift: "»" },
+        { code: "z", base: "ၽ", shift: "ၾ", alts: ["ၾ", "ၿ"] },
+        { code: "x", base: "ထ", shift: "ၻ", alts: ["ၻ", "တ"] },
+        { code: "c", base: "ၶ", shift: "ၷ", alts: ["ၷ", "ၵ"] },
+        { code: "v", base: "လ", shift: "ႁ", alts: ["ႁ", "ရ"] },
+        { code: "b", base: "ၾ", shift: "ယ", alts: ["ယ", "ၿ"] },
+        { code: "n", base: "ႁ", shift: "ၺ", alts: ["ၺ", "ၼ"] },
+        { code: "m", base: "ႃ", shift: "ၢ", alts: ["ၢ", "ႃ"] },
+        { code: ",", base: "၊", shift: "«", alts: ["«", "“"] },
+        { code: ".", base: "။", shift: "»", alts: ["»", "”", "…"] },
       ],
     ],
   },
@@ -219,55 +309,55 @@ export const MULTILINGUAL_KEYBOARDS: KeyboardLayoutDef[] = [
     shortTag: "ကညီ",
     name: "Sgaw Karen",
     nativeLabel: "စှီၤကညီ",
+    scriptBadge: "ksw-Unicode",
     credit: "SIL Sgaw Karen Unicode",
-    quickBar: ["၊", "။", "ၡ", "ၢ", "ၣ", "ၤ", "ၥ", "ၦ", "ဧ", "့"],
     rows: [
       [
-        { code: "1", base: "၁", shift: "!" },
-        { code: "2", base: "၂", shift: "ၡ" },
-        { code: "3", base: "၃", shift: "ၢ" },
-        { code: "4", base: "၄", shift: "ၣ" },
-        { code: "5", base: "၅", shift: "ၤ" },
-        { code: "6", base: "၆", shift: "ၥ" },
-        { code: "7", base: "၇", shift: "ၦ" },
-        { code: "8", base: "၈", shift: "ဧ" },
-        { code: "9", base: "၉", shift: "(" },
-        { code: "0", base: "၀", shift: ")" },
+        { code: "1", base: "၁", shift: "!", alts: ["1", "!"] },
+        { code: "2", base: "၂", shift: "ၡ", alts: ["2", "ၡ"] },
+        { code: "3", base: "၃", shift: "ၢ", alts: ["3", "ၢ"] },
+        { code: "4", base: "၄", shift: "ၣ", alts: ["4", "ၣ"] },
+        { code: "5", base: "၅", shift: "ၤ", alts: ["5", "ၤ"] },
+        { code: "6", base: "၆", shift: "ၥ", alts: ["6", "ၥ"] },
+        { code: "7", base: "၇", shift: "ၦ", alts: ["7", "ၦ"] },
+        { code: "8", base: "၈", shift: "ဧ", alts: ["8", "ဧ"] },
+        { code: "9", base: "၉", shift: "(", alts: ["9", "("] },
+        { code: "0", base: "၀", shift: ")", alts: ["0", ")"] },
       ],
       [
-        { code: "q", base: "ဆ", shift: "ၡ" },
-        { code: "w", base: "တ", shift: "ဝ" },
-        { code: "e", base: "န", shift: "ဧ" },
-        { code: "r", base: "မ", shift: "ရ" },
-        { code: "t", base: "အ", shift: "ၥ" },
-        { code: "y", base: "ပ", shift: "ၦ" },
-        { code: "u", base: "က", shift: "ဂ" },
-        { code: "i", base: "င", shift: "ဃ" },
-        { code: "o", base: "သ", shift: "ဟ" },
-        { code: "p", base: "စ", shift: "ည" },
+        { code: "q", base: "ဆ", shift: "ၡ", alts: ["ၡ", "စ"] },
+        { code: "w", base: "တ", shift: "ဝ", alts: ["ဝ", "ထ", "ဒ"] },
+        { code: "e", base: "န", shift: "ဧ", alts: ["ဧ", "ည"] },
+        { code: "r", base: "မ", shift: "ရ", alts: ["ရ", "မုၢ်"] },
+        { code: "t", base: "အ", shift: "ၥ", alts: ["ၥ", "ၦ"] },
+        { code: "y", base: "ပ", shift: "ၦ", alts: ["ၦ", "ဖ", "ဘ"] },
+        { code: "u", base: "က", shift: "ဂ", alts: ["ခ", "ဂ", "ဃ"] },
+        { code: "i", base: "င", shift: "ဃ", alts: ["ဃ", "ည"] },
+        { code: "o", base: "သ", shift: "ဟ", alts: ["ဟ", "ၡ"] },
+        { code: "p", base: "စ", shift: "ည", alts: ["ဆ", "ည"] },
       ],
       [
-        { code: "a", base: "ေ", shift: "ဲ" },
-        { code: "s", base: "ျ", shift: "ှ" },
-        { code: "d", base: "ိ", shift: "ီ" },
-        { code: "f", base: "ၢ", shift: "ၣ" },
-        { code: "g", base: "ၤ", shift: "ွ" },
-        { code: "h", base: "့", shift: "ံ" },
-        { code: "j", base: "ြ", shift: "်" },
-        { code: "k", base: "ု", shift: "ဒ" },
-        { code: "l", base: "ူ", shift: "ဘ" },
-        { code: ";", base: "း", shift: "ါ" },
+        { code: "a", base: "ေ", shift: "ဲ", alts: ["ေ", "ဲ", "ၢ", "ၣ"] },
+        { code: "s", base: "ျ", shift: "ှ", alts: ["ျ", "ြ", "ွ", "ှ"] },
+        { code: "d", base: "ိ", shift: "ီ", alts: ["ိ", "ီ", "ံ"] },
+        { code: "f", base: "ၢ", shift: "ၣ", alts: ["ၢ", "ၣ", "ၤ", "်"] },
+        { code: "g", base: "ၤ", shift: "ွ", alts: ["ၤ", "ွ", "ါ"] },
+        { code: "h", base: "့", shift: "ံ", alts: ["့", "ံ", "း"] },
+        { code: "j", base: "ြ", shift: "်", alts: ["ြ", "်", "ၣ"] },
+        { code: "k", base: "ု", shift: "ဒ", alts: ["ု", "ူ", "ဒ"] },
+        { code: "l", base: "ူ", shift: "ဘ", alts: ["ူ", "ဘ"] },
+        { code: ";", base: "း", shift: "ါ", alts: ["း", "ါ", "ာ"] },
       ],
       [
-        { code: "z", base: "ဖ", shift: "ဘ" },
-        { code: "x", base: "ထ", shift: "ဒ" },
-        { code: "c", base: "ခ", shift: "ဃ" },
-        { code: "v", base: "လ", shift: "ယ" },
-        { code: "b", base: "ဘ", shift: "ၡ" },
-        { code: "n", base: "ည", shift: "န" },
-        { code: "m", base: "ာ", shift: "ါ" },
-        { code: ",", base: "၊", shift: "," },
-        { code: ".", base: "။", shift: "." },
+        { code: "z", base: "ဖ", shift: "ၡ", alts: ["ၡ", "ပ"] },
+        { code: "x", base: "ထ", shift: "ဒ", alts: ["ဒ", "တ"] },
+        { code: "c", base: "ခ", shift: "ဂ", alts: ["ဂ", "ဃ"] },
+        { code: "v", base: "လ", shift: "ရ", alts: ["ရ", "ဝ"] },
+        { code: "b", base: "ဘ", shift: "ယ", alts: ["ယ", "ပ"] },
+        { code: "n", base: "ည", shift: "ဟ", alts: ["ဟ", "န"] },
+        { code: "m", base: "ာ", shift: "ဧ", alts: ["ါ", "ဧ"] },
+        { code: ",", base: "၊", shift: "«", alts: ["«", "“"] },
+        { code: ".", base: "။", shift: "»", alts: ["»", "”", "…"] },
       ],
     ],
   },
@@ -276,41 +366,41 @@ export const MULTILINGUAL_KEYBOARDS: KeyboardLayoutDef[] = [
     shortTag: "ဂေဘား",
     name: "Geba Karen",
     nativeLabel: "ဂေဘားကရင်",
-    credit: "Keyman Geba Karen (mymr)",
-    quickBar: ["၊", "။", "ၡ", "ၢ", "ၣ", "ၤ", "ၧ", "ၨ", "ၩ", "ၱ"],
+    scriptBadge: "kvq-Unicode",
+    credit: "Geba Karen Unicode",
     rows: [
       [
-        { code: "1", base: "၁", shift: "ၧ" },
-        { code: "2", base: "၂", shift: "ၨ" },
-        { code: "3", base: "၃", shift: "ၩ" },
-        { code: "4", base: "၄", shift: "ၪ" },
-        { code: "5", base: "၅", shift: "ၫ" },
-        { code: "6", base: "၆", shift: "ၬ" },
-        { code: "7", base: "၇", shift: "ၭ" },
-        { code: "8", base: "၈", shift: "ၮ" },
-        { code: "9", base: "၉", shift: "ၯ" },
-        { code: "0", base: "၀", shift: "ၰ" },
+        { code: "1", base: "၁", shift: "!", alts: ["1", "!"] },
+        { code: "2", base: "၂", shift: "@", alts: ["2"] },
+        { code: "3", base: "၃", shift: "ၦ", alts: ["3", "ၦ"] },
+        { code: "4", base: "၄", shift: "ၧ", alts: ["4", "ၧ"] },
+        { code: "5", base: "၅", shift: "ၨ", alts: ["5", "ၨ"] },
+        { code: "6", base: "၆", shift: "ၩ", alts: ["6", "ၩ"] },
+        { code: "7", base: "၇", shift: "ၪ", alts: ["7", "ၪ"] },
+        { code: "8", base: "၈", shift: "ၫ", alts: ["8", "ၫ"] },
+        { code: "9", base: "၉", shift: "(", alts: ["9", "("] },
+        { code: "0", base: "၀", shift: ")", alts: ["0", ")"] },
       ],
       [
         { code: "q", base: "ဆ", shift: "ၡ" },
         { code: "w", base: "တ", shift: "ဝ" },
-        { code: "e", base: "န", shift: "ဧ" },
+        { code: "e", base: "န", shift: "ၬ" },
         { code: "r", base: "မ", shift: "ရ" },
-        { code: "t", base: "အ", shift: "ၱ" },
+        { code: "t", base: "အ", shift: "ၭ" },
         { code: "y", base: "ပ", shift: "ၦ" },
         { code: "u", base: "က", shift: "ဂ" },
         { code: "i", base: "င", shift: "ဃ" },
         { code: "o", base: "သ", shift: "ဟ" },
-        { code: "p", base: "စ", shift: "ၥ" },
+        { code: "p", base: "စ", shift: "ည" },
       ],
       [
-        { code: "a", base: "ေ", shift: "ဲ" },
-        { code: "s", base: "ျ", shift: "ှ" },
-        { code: "d", base: "ိ", shift: "ီ" },
-        { code: "f", base: "ၢ", shift: "ၣ" },
-        { code: "g", base: "ၤ", shift: "ွ" },
-        { code: "h", base: "့", shift: "ံ" },
-        { code: "j", base: "ြ", shift: "်" },
+        { code: "a", base: "ေ", shift: "ဲ", alts: ["ေ", "ဲ", "ၢ", "ၣ"] },
+        { code: "s", base: "ျ", shift: "ှ", alts: ["ျ", "ြ", "ွ", "ှ"] },
+        { code: "d", base: "ိ", shift: "ီ", alts: ["ိ", "ီ", "ံ"] },
+        { code: "f", base: "ၢ", shift: "ၣ", alts: ["ၢ", "ၣ", "ၤ"] },
+        { code: "g", base: "ၤ", shift: "ွ", alts: ["ၤ", "ွ"] },
+        { code: "h", base: "့", shift: "ံ", alts: ["့", "ံ", "း"] },
+        { code: "j", base: "ြ", shift: "်", alts: ["ြ", "်"] },
         { code: "k", base: "ု", shift: "ဒ" },
         { code: "l", base: "ူ", shift: "ဘ" },
         { code: ";", base: "း", shift: "ါ" },
@@ -318,13 +408,13 @@ export const MULTILINGUAL_KEYBOARDS: KeyboardLayoutDef[] = [
       [
         { code: "z", base: "ဖ", shift: "ဇ" },
         { code: "x", base: "ထ", shift: "ဒ" },
-        { code: "c", base: "ခ", shift: "ဃ" },
-        { code: "v", base: "လ", shift: "ယ" },
-        { code: "b", base: "ဘ", shift: "ဗ" },
-        { code: "n", base: "ည", shift: "ဉ" },
-        { code: "m", base: "ာ", shift: "ါ" },
-        { code: ",", base: "၊", shift: "," },
-        { code: ".", base: "။", shift: "." },
+        { code: "c", base: "ခ", shift: "ဂ" },
+        { code: "v", base: "လ", shift: "ရ" },
+        { code: "b", base: "ဘ", shift: "ယ" },
+        { code: "n", base: "ည", shift: "ဟ" },
+        { code: "m", base: "ာ", shift: "ဧ" },
+        { code: ",", base: "၊", shift: "«" },
+        { code: ".", base: "။", shift: "»" },
       ],
     ],
   },
@@ -333,59 +423,86 @@ export const MULTILINGUAL_KEYBOARDS: KeyboardLayoutDef[] = [
     shortTag: "မန်",
     name: "Mon",
     nativeLabel: "ဘာသာမန်",
-    credit: "SIL Mon Unicode Layout",
-    quickBar: ["၊", "။", "ၚ", "ၛ", "ၜ", "ၝ", "ၞ", "ၟ", "ၠ", "ဴ"],
+    scriptBadge: "mnw-Unicode",
+    credit: "SIL Mon Unicode",
     rows: [
       [
-        { code: "1", base: "၁", shift: "ဍ" },
-        { code: "2", base: "၂", shift: "ဎ" },
-        { code: "3", base: "၃", shift: "ဋ" },
-        { code: "4", base: "၄", shift: "ၚ" },
-        { code: "5", base: "၅", shift: "ၛ" },
-        { code: "6", base: "၆", shift: "ၜ" },
-        { code: "7", base: "၇", shift: "ၝ" },
-        { code: "8", base: "၈", shift: "ၞ" },
-        { code: "9", base: "၉", shift: "ၟ" },
-        { code: "0", base: "၀", shift: "ၠ" },
+        { code: "1", base: "၁", shift: "ဍ", alts: ["1", "ဍ", "ဎ"] },
+        { code: "2", base: "၂", shift: "ဎ", alts: ["2", "ဎ"] },
+        { code: "3", base: "၃", shift: "ဋ", alts: ["3", "ဋ", "ဌ"] },
+        { code: "4", base: "၄", shift: "ၚ", alts: ["4", "ၚ", "ကျပ်"] },
+        { code: "5", base: "၅", shift: "ၛ", alts: ["5", "ၛ"] },
+        { code: "6", base: "၆", shift: "ၜ", alts: ["6", "ၜ", "ၝ"] },
+        { code: "7", base: "၇", shift: "ၝ", alts: ["7", "ၝ"] },
+        { code: "8", base: "၈", shift: "ဂ", alts: ["8", "ဂ", "ဃ"] },
+        { code: "9", base: "၉", shift: "(", alts: ["9", "("] },
+        { code: "0", base: "၀", shift: ")", alts: ["0", ")"] },
       ],
       [
-        { code: "q", base: "ဆ", shift: "ၛ" },
-        { code: "w", base: "တ", shift: "ဝ" },
-        { code: "e", base: "န", shift: "ၞ" },
-        { code: "r", base: "မ", shift: "ၟ" },
-        { code: "t", base: "အ", shift: "ၜ" },
-        { code: "y", base: "ပ", shift: "ၝ" },
-        { code: "u", base: "က", shift: "ဂ" },
-        { code: "i", base: "ၚ", shift: "င" },
-        { code: "o", base: "သ", shift: "ဟ" },
-        { code: "p", base: "စ", shift: "ဏ" },
+        { code: "q", base: "ဆ", shift: "ၛ", alts: ["ၛ", "ဇ", "စ"] },
+        { code: "w", base: "တ", shift: "ဝ", alts: ["ဝ", "ထ", "ဒ", "ဓ"] },
+        { code: "e", base: "န", shift: "ၞ", alts: ["ၞ", "ဏ", "ည"] },
+        { code: "r", base: "မ", shift: "ၟ", alts: ["ၟ", "မန်"] },
+        { code: "t", base: "အ", shift: "ၜ", alts: ["ၜ", "ၝ", "ဣ", "ဤ"] },
+        { code: "y", base: "ပ", shift: "ၝ", alts: ["ၝ", "ဖ", "ဗ", "ဘ"] },
+        { code: "u", base: "က", shift: "ဂ", alts: ["ခ", "ဂ", "ဃ"] },
+        { code: "i", base: "ၚ", shift: "င", alts: ["င", "ၚ"] },
+        { code: "o", base: "သ", shift: "ဟ", alts: ["ဟ", "ဿ"] },
+        { code: "p", base: "စ", shift: "ဏ", alts: ["ဆ", "ဇ", "ဏ"] },
       ],
       [
-        { code: "a", base: "ေ", shift: "ဗ" },
-        { code: "s", base: "ျ", shift: "ှ" },
-        { code: "d", base: "ိ", shift: "ီ" },
-        { code: "f", base: "်", shift: "္" },
-        { code: "g", base: "ါ", shift: "ွ" },
-        { code: "h", base: "့", shift: "ံ" },
-        { code: "j", base: "ြ", shift: "ဲ" },
-        { code: "k", base: "ု", shift: "ဒ" },
-        { code: "l", base: "ူ", shift: "ဓ" },
-        { code: ";", base: "း", shift: "ၠ" },
+        { code: "a", base: "ေ", shift: "ဲ", alts: ["ေ", "ဲ", "ော", "ေါ"] },
+        { code: "s", base: "ျ", shift: "ၠ", alts: ["ျ", "ြ", "ွ", "ှ", "ၞ", "ၟ", "ၠ"] },
+        { code: "d", base: "ိ", shift: "ီ", alts: ["ိ", "ီ", "ဳ", "ဵ"] },
+        { code: "f", base: "်", shift: "္", alts: ["်", "္", "်ှ"] },
+        { code: "g", base: "ါ", shift: "ွ", alts: ["ါ", "ာ", "ွ"] },
+        { code: "h", base: "ဳ", shift: "ံ", alts: ["ဳ", "ံ", "့"] },
+        { code: "j", base: "ြ", shift: "ဵ", alts: ["ြ", "ဵ", "ဲ"] },
+        { code: "k", base: "ု", shift: "ဒ", alts: ["ု", "ူ", "ဒ", "ဓ"] },
+        { code: "l", base: "ူ", shift: "ဓ", alts: ["ူ", "ဓ"] },
+        { code: ";", base: "း", shift: "ဗ", alts: ["း", "ဗ"] },
       ],
       [
         { code: "z", base: "ဖ", shift: "ဇ" },
         { code: "x", base: "ထ", shift: "ဌ" },
         { code: "c", base: "ခ", shift: "ဃ" },
-        { code: "v", base: "လ", shift: "ဠ" },
-        { code: "b", base: "ဘ", shift: "ယ" },
-        { code: "n", base: "ည", shift: "ဉ" },
-        { code: "m", base: "ာ", shift: "ဴ" },
-        { code: ",", base: "၊", shift: "ဧ" },
-        { code: ".", base: "။", shift: "ဩ" },
+        { code: "v", base: "လ", shift: "ဠ", alts: ["ဠ", "ၠ"] },
+        { code: "b", base: "ဗ", shift: "ယ", alts: ["ဘ", "ယ"] },
+        { code: "n", base: "ည", shift: "ဉ", alts: ["ဉ", "ၞ"] },
+        { code: "m", base: "ာ", shift: "ဦ", alts: ["ါ", "ဦ"] },
+        { code: ",", base: "၊", shift: "«", alts: ["«", "“"] },
+        { code: ".", base: "။", shift: "»", alts: ["»", "”", "…"] },
       ],
     ],
   },
 ];
+
+// Dedicated Numbers, Math Symbols & Burmese Literary Punctuation Pages (၁၂၃ / #+=)
+const SYMBOL_ROWS_PAGE_1: string[][] = [
+  ["၁", "၂", "၃", "၄", "၅", "၆", "၇", "၈", "၉", "၀"],
+  ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0"],
+  ["+", "−", "×", "÷", "=", "%", "ကျပ်", "$", "€", "£"],
+  ["၊", "။", "၌", "၍", "၎င်း", "၏", "«", "»", "“", "”"],
+];
+
+const SYMBOL_ROWS_PAGE_2: string[][] = [
+  ["≠", "≤", "≥", "≈", "±", "√", "∞", "π", "°", "‰"],
+  ["²", "³", "½", "¼", "¾", "—", "–", "…", "•", "★"],
+  ["(", ")", "[", "]", "{", "}", "<", ">", "/", "\\"],
+  ["@", "#", "&", "_", "~", "^", "|", ":", ";", "?"],
+];
+
+// Physical keyCode -> KeySpec.code mapping (hardware-position independent of OS layout!)
+const PHYSICAL_CODE_TO_KEY: Record<string, string> = {
+  Digit1: "1", Digit2: "2", Digit3: "3", Digit4: "4", Digit5: "5",
+  Digit6: "6", Digit7: "7", Digit8: "8", Digit9: "9", Digit0: "0",
+  KeyQ: "q", KeyW: "w", KeyE: "e", KeyR: "r", KeyT: "t",
+  KeyY: "y", KeyU: "u", KeyI: "i", KeyO: "o", KeyP: "p",
+  KeyA: "a", KeyS: "s", KeyD: "d", KeyF: "f", KeyG: "g",
+  KeyH: "h", KeyJ: "j", KeyK: "k", KeyL: "l", Semicolon: ";",
+  KeyZ: "z", KeyX: "x", KeyC: "c", KeyV: "v", KeyB: "b",
+  KeyN: "n", KeyM: "m", Comma: ",", Period: ".",
+};
 
 interface MultilingualKeyboardDockProps {
   open: boolean;
@@ -398,220 +515,704 @@ export function MultilingualKeyboardDock({
   onInsertChar,
   onClose,
 }: MultilingualKeyboardDockProps) {
+  const [prefs, setPrefs] = useState<KeyboardPrefs>(loadPrefs);
   const [layoutId, setLayoutId] = useState<EthnicKeyboardId>("myanmar3");
-  const [shiftOn, setShiftOn] = useState(false);
+  const [shifted, setShifted] = useState(false);
   const [capsLock, setCapsLock] = useState(false);
-  // ON by default so typing on a laptop/desktop physical keyboard immediately outputs the active Neko Keyboard layout!
-  const [capturePhysical, setCapturePhysical] = useState(true);
-  const [suppressOsKeyboard, setSuppressOsKeyboard] = useState(true);
+  const [symbolLayer, setSymbolLayer] = useState<SymbolLayerMode>("letters");
   const [minimized, setMinimized] = useState(false);
+  const [showSettings, setShowSettings] = useState(false);
+  const [settingsTab, setSettingsTab] = useState<SettingsTab>("languages");
   const [pressedCode, setPressedCode] = useState<string | null>(null);
 
-  const layoutIdx = Math.max(
-    0,
-    MULTILINGUAL_KEYBOARDS.findIndex((k) => k.id === layoutId)
-  );
-  const layout = MULTILINGUAL_KEYBOARDS[layoutIdx] || MULTILINGUAL_KEYBOARDS[0];
-  const nextLayout =
-    MULTILINGUAL_KEYBOARDS[(layoutIdx + 1) % MULTILINGUAL_KEYBOARDS.length];
+  // Composition & Prediction state
+  const [compState, setCompState] = useState<CompositionState>({ preBase: "" });
+  const [currentWord, setCurrentWord] = useState<string>("");
+  const [prevWord, setPrevWord] = useState<string>("");
+  const [recentTrail, setRecentTrail] = useState<string>("");
+  const [predictions, setPredictions] = useState<PredictionCandidate[]>([]);
 
-  const cycleLanguage = () => {
-    setLayoutId(nextLayout.id);
-    setShiftOn(false);
-  };
+  // Long-press character popup state
+  const [longPressPopup, setLongPressPopup] = useState<{
+    code: string;
+    chars: string[];
+    x: number;
+    y: number;
+  } | null>(null);
+  const longPressTimerRef = useRef<number | null>(null);
+  const longPressTriggeredRef = useRef(false);
 
-  /**
-   * Tablet / iPadOS Built-in OS Virtual Keyboard Suppression:
-   * Sets `inputMode="none"` on active contentEditable editors & studio inputs while Neko Keyboard is open,
-   * so the text cursor stays visible and editable WITHOUT the iPad/Android OS keyboard popping up on top!
-   */
+  // Floating window drag position
+  const [floatPos, setFloatPos] = useState<{ x: number; y: number }>(() => {
+    const w = typeof window !== "undefined" ? window.innerWidth : 1200;
+    const h = typeof window !== "undefined" ? window.innerHeight : 800;
+    return { x: Math.max(16, Math.round((w - 540) / 2)), y: Math.max(80, h - 360) };
+  });
+
+  // Personal Dictionary records (IndexedDB) + Custom Layout Editor state
+  const [personalEntries, setPersonalEntries] = useState<PersonalDictRecord[]>([]);
+  const [newDictWord, setNewDictWord] = useState("");
+  const [editingKeyCode, setEditingKeyCode] = useState<string | null>(null);
+  const [editBaseVal, setEditBaseVal] = useState("");
+  const [editShiftVal, setEditShiftVal] = useState("");
+  const [editAltsVal, setEditAltsVal] = useState("");
+
+  const workerRef = useRef<Worker | null>(null);
+  const reqIdRef = useRef(0);
+  const lastFocusedInputRef = useRef<HTMLInputElement | HTMLTextAreaElement | null>(null);
+
+  // Persist prefs to localStorage
   useEffect(() => {
-    if (!open || !suppressOsKeyboard) return;
-    document.documentElement.setAttribute("data-neko-kbd-open", "on");
-    const patched = new Map<HTMLElement, string | null>();
+    try {
+      localStorage.setItem(PREFS_STORAGE_KEY, JSON.stringify(prefs));
+    } catch {
+      // ignore
+    }
+  }, [prefs]);
 
-    const applyNoOsKbd = () => {
-      const targets = document.querySelectorAll<HTMLElement>(
-        '.ProseMirror, [contenteditable="true"], .nf-grid-cell-input, .nf-grid-formula-input, .nf-frame-el-textarea, .nf-dd-editor'
-      );
-      targets.forEach((el) => {
-        if (!patched.has(el)) {
-          patched.set(el, el.getAttribute("inputmode"));
-        }
-        if (el.getAttribute("inputmode") !== "none") {
-          el.setAttribute("inputmode", "none");
-        }
-      });
+  const updatePref = useCallback(<K extends keyof KeyboardPrefs>(key: K, value: KeyboardPrefs[K]) => {
+    setPrefs((prev) => ({ ...prev, [key]: value }));
+  }, []);
+
+  // Visible languages (respecting user's Hide/Show choices; always at least 1 visible)
+  const visibleKeyboards = useMemo(() => {
+    const visible = MULTILINGUAL_KEYBOARDS.filter((k) => !prefs.hiddenLangs.includes(k.id));
+    return visible.length > 0 ? visible : [MULTILINGUAL_KEYBOARDS[0]];
+  }, [prefs.hiddenLangs]);
+
+  // If currently selected layout got hidden, jump cleanly to first visible layout
+  useEffect(() => {
+    if (!visibleKeyboards.some((k) => k.id === layoutId)) {
+      setLayoutId(visibleKeyboards[0].id);
+    }
+  }, [visibleKeyboards, layoutId]);
+
+  const baseLayout =
+    visibleKeyboards.find((k) => k.id === layoutId) || visibleKeyboards[0];
+
+  // Apply user's Custom Layout Key Overrides on top of active layout!
+  const activeLayout: KeyboardLayoutDef = useMemo(() => {
+    const overrides = prefs.customOverrides[baseLayout.id];
+    if (!overrides || Object.keys(overrides).length === 0) return baseLayout;
+    return {
+      ...baseLayout,
+      rows: baseLayout.rows.map((row) =>
+        row.map((k) => {
+          const ov = overrides[k.code];
+          if (!ov) return k;
+          return {
+            ...k,
+            base: ov.base !== undefined ? ov.base : k.base,
+            shift: ov.shift !== undefined ? ov.shift : k.shift,
+            alts: ov.alts !== undefined ? ov.alts : k.alts,
+          };
+        })
+      ),
     };
+  }, [baseLayout, prefs.customOverrides]);
 
-    applyNoOsKbd();
-    const onFocusIn = (e: FocusEvent) => {
-      const el = e.target as HTMLElement | null;
-      if (!el || el.closest(".nf-kbd-dock")) return;
-      if (
-        el.isContentEditable ||
-        el.tagName === "INPUT" ||
-        el.tagName === "TEXTAREA"
-      ) {
-        if (!patched.has(el)) {
-          patched.set(el, el.getAttribute("inputmode"));
+  const cycleLanguage = useCallback(() => {
+    playKeyboardSound("modifier", prefs.soundProfile, prefs.soundVolume);
+    setCompState({ preBase: "" });
+    setCurrentWord("");
+    setPrevWord("");
+    setSymbolLayer("letters");
+    setLayoutId((cur) => {
+      const idx = visibleKeyboards.findIndex((k) => k.id === cur);
+      return visibleKeyboards[(idx + 1) % visibleKeyboards.length].id;
+    });
+  }, [visibleKeyboards, prefs.soundProfile, prefs.soundVolume]);
+
+  // --- Boot Off-Main-Thread Prediction Web Worker + Hydrate Local IndexedDB Dictionary ---
+  const syncPersonalDictToWorker = useCallback((records: PersonalDictRecord[]) => {
+    workerRef.current?.postMessage({
+      type: "load-personal",
+      entries: records.map((r) => ({ lang: r.lang, word: r.word, freq: r.freq })),
+    });
+  }, []);
+
+  const reloadPersonalDict = useCallback(async () => {
+    try {
+      const all = await studioDb.personalDictionary.orderBy("freq").reverse().toArray();
+      setPersonalEntries(all);
+      syncPersonalDictToWorker(all);
+    } catch {
+      // ignore if IndexedDB unavailable
+    }
+  }, [syncPersonalDictToWorker]);
+
+  useEffect(() => {
+    if (!open) return;
+    try {
+      const w = new Worker(
+        new URL("../workers/keyboardPrediction.worker.ts", import.meta.url),
+        { type: "module" }
+      );
+      w.onmessage = (ev: MessageEvent<{ type: string; reqId: number; candidates: PredictionCandidate[] }>) => {
+        if (ev.data?.type === "predictions" && ev.data.reqId === reqIdRef.current) {
+          setPredictions(ev.data.candidates || []);
         }
-        el.setAttribute("inputmode", "none");
+      };
+      workerRef.current = w;
+      void reloadPersonalDict();
+      return () => {
+        w.terminate();
+        workerRef.current = null;
+      };
+    } catch {
+      return undefined;
+    }
+  }, [open, reloadPersonalDict]);
+
+  // Request fresh Trie / N-gram / Spelling predictions from Web Worker on every word change!
+  useEffect(() => {
+    if (!open || !workerRef.current) return;
+    const reqId = ++reqIdRef.current;
+    workerRef.current.postMessage({
+      type: "predict",
+      reqId,
+      lang: layoutId,
+      prefix: currentWord,
+      prevWord,
+    });
+  }, [open, layoutId, currentWord, prevWord, personalEntries.length]);
+
+  // Opt-In Local Personal Word Learning (ONLY runs when user explicitly turns it ON!)
+  const maybeLearnWordLocally = useCallback(
+    async (word: string, lang: EthnicKeyboardId) => {
+      if (!prefs.learnPersonalWords) return;
+      const clean = word.trim();
+      if (clean.length < 2 || clean.length > 40) return;
+      const id = `${lang}::${clean}`;
+      try {
+        const existing = await studioDb.personalDictionary.get(id);
+        await studioDb.personalDictionary.put({
+          id,
+          lang,
+          word: clean,
+          freq: (existing?.freq || 0) + 1,
+          custom: existing?.custom || false,
+          updatedAt: Date.now(),
+        });
+        void reloadPersonalDict();
+      } catch {
+        // ignore
+      }
+    },
+    [prefs.learnPersonalWords, reloadPersonalDict]
+  );
+
+  // Track last focused text input outside the keyboard dock so clicks go cleanly to it
+  useEffect(() => {
+    if (!open) return;
+    const onFocusIn = (e: FocusEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (!target || target.closest(".nf-kbd-dock")) return;
+      if (target.tagName === "INPUT" || target.tagName === "TEXTAREA") {
+        const inp = target as HTMLInputElement | HTMLTextAreaElement;
+        const type = (inp as HTMLInputElement).type || "text";
+        if (!["checkbox", "radio", "range", "file", "color", "button", "submit"].includes(type)) {
+          lastFocusedInputRef.current = inp;
+        }
+      } else if (target.closest(".ProseMirror")) {
+        lastFocusedInputRef.current = null;
       }
     };
     document.addEventListener("focusin", onFocusIn, true);
+    return () => document.removeEventListener("focusin", onFocusIn, true);
+  }, [open]);
 
+  // Suppress Tablet / iPad Built-In OS Touch Keyboard (`inputMode="none"`) while Neko Keyboard is open
+  useEffect(() => {
+    if (!open || !prefs.suppressOsKeyboard) {
+      document.documentElement.removeAttribute("data-neko-kbd-open");
+      return;
+    }
+    document.documentElement.setAttribute("data-neko-kbd-open", "on");
+    const savedModes = new Map<HTMLElement, string | null>();
+    const applySuppress = (el: HTMLElement) => {
+      if (el.closest(".nf-kbd-dock")) return;
+      if (!savedModes.has(el)) {
+        savedModes.set(el, el.getAttribute("inputmode"));
+      }
+      el.setAttribute("inputmode", "none");
+    };
+    const targets = document.querySelectorAll<HTMLElement>(
+      '.ProseMirror, [contenteditable="true"], .nf-grid-cell-input, .nf-grid-formula-input, .nf-frame-el-textarea, .nf-dd-editor'
+    );
+    targets.forEach(applySuppress);
+    const onFocusSuppress = (e: FocusEvent) => {
+      const t = e.target as HTMLElement | null;
+      if (!t || t.closest(".nf-kbd-dock")) return;
+      if (t.isContentEditable || t.tagName === "TEXTAREA" || t.tagName === "INPUT") {
+        applySuppress(t);
+      }
+    };
+    document.addEventListener("focusin", onFocusSuppress, true);
     return () => {
       document.documentElement.removeAttribute("data-neko-kbd-open");
-      document.removeEventListener("focusin", onFocusIn, true);
-      patched.forEach((orig, el) => {
+      document.removeEventListener("focusin", onFocusSuppress, true);
+      savedModes.forEach((orig, el) => {
         if (orig === null) el.removeAttribute("inputmode");
         else el.setAttribute("inputmode", orig);
       });
     };
-  }, [open, suppressOsKeyboard]);
+  }, [open, prefs.suppressOsKeyboard]);
 
-  const emitIntoActiveTarget = (char: string) => {
-    const active = document.activeElement as HTMLElement | null;
-    if (active && (active.tagName === "INPUT" || active.tagName === "TEXTAREA")) {
-      const inp = active as HTMLInputElement | HTMLTextAreaElement;
-      const start = inp.selectionStart ?? inp.value.length;
-      const end = inp.selectionEnd ?? inp.value.length;
-      const next = inp.value.slice(0, start) + char + inp.value.slice(end);
-      const setter = Object.getOwnPropertyDescriptor(
-        active.tagName === "TEXTAREA"
-          ? HTMLTextAreaElement.prototype
-          : HTMLInputElement.prototype,
-        "value"
-      )?.set;
-      if (setter) setter.call(inp, next);
-      else inp.value = next;
-      inp.dispatchEvent(new Event("input", { bubbles: true }));
-      inp.setSelectionRange(start + char.length, start + char.length);
+  // --- Low-Level Editor / Input Insert, Replace-Back & Smart Backspace ---
+  const replaceInTarget = useCallback(
+    (deleteCount: number, insertText: string) => {
+      const inp = lastFocusedInputRef.current;
+      if (inp && document.contains(inp) && document.activeElement === inp) {
+        const start = inp.selectionStart ?? inp.value.length;
+        const end = inp.selectionEnd ?? inp.value.length;
+        const cutFrom = Math.max(0, start - deleteCount);
+        const nextVal = inp.value.slice(0, cutFrom) + insertText + inp.value.slice(end);
+        const proto =
+          inp.tagName === "TEXTAREA"
+            ? window.HTMLTextAreaElement.prototype
+            : window.HTMLInputElement.prototype;
+        const setter = Object.getOwnPropertyDescriptor(proto, "value")?.set;
+        if (setter) setter.call(inp, nextVal);
+        else inp.value = nextVal;
+        inp.dispatchEvent(new Event("input", { bubbles: true }));
+        const nextPos = cutFrom + insertText.length;
+        try {
+          inp.setSelectionRange(nextPos, nextPos);
+        } catch {
+          // ignore
+        }
+        return;
+      }
+      if (deleteCount > 0) {
+        window.dispatchEvent(
+          new CustomEvent("inkwell:kbd-replace-back", {
+            detail: { deleteCount, insertText },
+          })
+        );
+      } else if (insertText) {
+        onInsertChar(insertText);
+      }
+    },
+    [onInsertChar]
+  );
+
+  // Full Keystroke Pipeline: Composition Engine -> Canonical Unicode -> Editor -> Prediction
+  const emitComposedChar = useCallback(
+    (rawChar: string, soundKind: "char" | "space" | "enter" = "char") => {
+      playKeyboardSound(soundKind, prefs.soundProfile, prefs.soundVolume);
+
+      const isWordBreak = rawChar === " " || rawChar === "\n" || /^[.,!?;:()၊။«»“”]$/.test(rawChar);
+      if (isWordBreak) {
+        // Flush pending visual pre-base if any, record word for Next-Word prediction & opt-in learning!
+        const finalEmit = compState.preBase ? compState.preBase + rawChar : rawChar;
+        if (compState.preBase) setCompState({ preBase: "" });
+        replaceInTarget(0, finalEmit);
+        if (currentWord.trim()) {
+          const completed = currentWord.trim();
+          setPrevWord(completed);
+          void maybeLearnWordLocally(completed, layoutId);
+        }
+        setCurrentWord("");
+        setRecentTrail("");
+        return;
+      }
+
+      const composed = composeKeystroke(
+        rawChar,
+        layoutId,
+        prefs.myanmarMethod,
+        compState,
+        recentTrail
+      );
+      setCompState(composed.nextState);
+
+      if (composed.emit || composed.replacePrevChars > 0) {
+        replaceInTarget(composed.replacePrevChars, composed.emit);
+        setRecentTrail((prev) => {
+          const cut = composed.replacePrevChars > 0 ? prev.slice(0, -composed.replacePrevChars) : prev;
+          return (cut + composed.emit).slice(-24);
+        });
+        setCurrentWord((prev) => {
+          const cut = composed.replacePrevChars > 0 ? prev.slice(0, -composed.replacePrevChars) : prev;
+          return (cut + composed.emit).slice(-32);
+        });
+      }
+    },
+    [
+      compState,
+      currentWord,
+      layoutId,
+      maybeLearnWordLocally,
+      prefs.myanmarMethod,
+      prefs.soundProfile,
+      prefs.soundVolume,
+      recentTrail,
+      replaceInTarget,
+    ]
+  );
+
+  // Intl.Segmenter Smart Backspace!
+  const triggerSmartBackspace = useCallback(() => {
+    playKeyboardSound("backspace", prefs.soundProfile, prefs.soundVolume);
+
+    // If user typed visual ေ / ြ and immediately taps Backspace, clear buffered pre-base mark first!
+    if (compState.preBase) {
+      setCompState((prev) => ({ preBase: prev.preBase.slice(0, -1) }));
       return;
     }
-    if (active && active.isContentEditable && !active.classList.contains("ProseMirror")) {
-      try {
-        document.execCommand("insertText", false, char);
-        return;
-      } catch {
-        // fall through
-      }
-    }
-    onInsertChar(char);
-  };
 
-  const emitBackspace = () => {
-    const active = document.activeElement as HTMLElement | null;
-    if (active && (active.tagName === "INPUT" || active.tagName === "TEXTAREA")) {
-      const inp = active as HTMLInputElement | HTMLTextAreaElement;
+    const delCount = Math.max(1, computeSmartBackspaceCount(recentTrail || currentWord));
+    const inp = lastFocusedInputRef.current;
+    if (inp && document.contains(inp) && document.activeElement === inp) {
       const start = inp.selectionStart ?? inp.value.length;
       const end = inp.selectionEnd ?? inp.value.length;
-      if (start === 0 && end === 0) return;
-      const next =
-        start !== end
-          ? inp.value.slice(0, start) + inp.value.slice(end)
-          : inp.value.slice(0, start - 1) + inp.value.slice(end);
-      const newPos = start !== end ? start : Math.max(0, start - 1);
-      const setter = Object.getOwnPropertyDescriptor(
-        active.tagName === "TEXTAREA"
-          ? HTMLTextAreaElement.prototype
-          : HTMLInputElement.prototype,
-        "value"
-      )?.set;
-      if (setter) setter.call(inp, next);
-      else inp.value = next;
+      const cutStart = start === end ? Math.max(0, start - delCount) : start;
+      const nextVal = inp.value.slice(0, cutStart) + inp.value.slice(end);
+      const proto =
+        inp.tagName === "TEXTAREA"
+          ? window.HTMLTextAreaElement.prototype
+          : window.HTMLInputElement.prototype;
+      const setter = Object.getOwnPropertyDescriptor(proto, "value")?.set;
+      if (setter) setter.call(inp, nextVal);
+      else inp.value = nextVal;
       inp.dispatchEvent(new Event("input", { bubbles: true }));
-      inp.setSelectionRange(newPos, newPos);
-      return;
-    }
-    if (active && active.isContentEditable && !active.classList.contains("ProseMirror")) {
       try {
-        document.execCommand("delete");
-        return;
+        inp.setSelectionRange(cutStart, cutStart);
       } catch {
-        // fall through
+        // ignore
       }
+    } else {
+      window.dispatchEvent(new CustomEvent("inkwell:kbd-backspace", { detail: { count: delCount } }));
     }
-    window.dispatchEvent(new CustomEvent("inkwell:kbd-backspace"));
-  };
 
-  // Physical Laptop/Desktop Keyboard Remapping (ON by default when Neko Keyboard is open!)
+    setRecentTrail((prev) => prev.slice(0, Math.max(0, prev.length - delCount)));
+    setCurrentWord((prev) => prev.slice(0, Math.max(0, prev.length - delCount)));
+  }, [compState.preBase, currentWord, prefs.soundProfile, prefs.soundVolume, recentTrail]);
+
+  // Apply 1-tap Prediction / Spelling Correction / Next-Word Suggestion
+  const handleSelectPrediction = useCallback(
+    (cand: PredictionCandidate) => {
+      playKeyboardSound("space", prefs.soundProfile, prefs.soundVolume);
+      setCompState({ preBase: "" });
+      const addSpace = layoutId === "english" ? " " : "";
+      replaceInTarget(cand.replaceLen, cand.text + addSpace);
+      setPrevWord(cand.text);
+      setCurrentWord("");
+      setRecentTrail("");
+      void maybeLearnWordLocally(cand.text, layoutId);
+    },
+    [layoutId, maybeLearnWordLocally, prefs.soundProfile, prefs.soundVolume, replaceInTarget]
+  );
+
+  // Flash key highlight for tactile feedback
+  const flashKey = useCallback((code: string) => {
+    setPressedCode(code);
+    window.setTimeout(() => setPressedCode((cur) => (cur === code ? null : cur)), 135);
+  }, []);
+
+  // --- Physical Laptop / Desktop Keyboard Interception (capture phase, ON by default!) ---
   useEffect(() => {
-    if (!open || !capturePhysical) return;
-    const keyMap = new Map<string, KeySpec>();
-    for (const row of layout.rows) {
-      for (const k of row) {
-        keyMap.set(k.code.toLowerCase(), k);
-      }
-    }
+    if (!open || !prefs.capturePhysical) return;
+
     const onKeyDown = (e: KeyboardEvent) => {
-      // Ctrl+Space or Alt+Space quickly switches active Neko Keyboard language!
-      if ((e.ctrlKey || e.altKey) && e.code === "Space") {
-        e.preventDefault();
-        cycleLanguage();
+      if (e.metaKey || e.ctrlKey || e.altKey) {
+        if ((e.ctrlKey || e.altKey) && e.code === "Space") {
+          e.preventDefault();
+          cycleLanguage();
+        }
         return;
       }
-      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      // Don't hijack typing inside Keyboard Settings inputs!
+      const target = e.target as HTMLElement | null;
+      if (target && target.closest(".nf-kbd-settings-panel")) return;
 
-      // Map physical US-layout key code (`KeyQ`, `Digit1`, `Semicolon`, `Comma`, `Period`) so even if OS is set to another language,
-      // typing on the laptop's physical keyboard ALWAYS outputs the active Neko Keyboard layout cleanly!
-      let mappedCode = e.key.toLowerCase();
-      if (/^Key([A-Z])$/.test(e.code)) mappedCode = e.code.slice(3).toLowerCase();
-      else if (/^Digit([0-9])$/.test(e.code)) mappedCode = e.code.slice(5);
-      else if (e.code === "Semicolon") mappedCode = ";";
-      else if (e.code === "Comma") mappedCode = ",";
-      else if (e.code === "Period") mappedCode = ".";
+      if (e.code === "Space") {
+        // Let physical space run through our prediction/composition tracker
+        e.preventDefault();
+        e.stopPropagation();
+        flashKey("space");
+        emitComposedChar(" ", "space");
+        return;
+      }
+      if (e.code === "Backspace") {
+        e.preventDefault();
+        e.stopPropagation();
+        flashKey("backspace");
+        triggerSmartBackspace();
+        return;
+      }
 
-      const spec = keyMap.get(mappedCode);
-      if (!spec) return;
-      e.preventDefault();
-      e.stopPropagation();
+      const mappedCode = PHYSICAL_CODE_TO_KEY[e.code];
+      if (!mappedCode) return;
 
-      setPressedCode(mappedCode);
-      window.setTimeout(() => setPressedCode((cur) => (cur === mappedCode ? null : cur)), 130);
-
-      const useShift = e.shiftKey || shiftOn || capsLock;
-      emitIntoActiveTarget(useShift ? spec.shift : spec.base);
-      if (shiftOn && !capsLock) setShiftOn(false);
+      for (const row of activeLayout.rows) {
+        const found = row.find((k) => k.code === mappedCode);
+        if (found) {
+          e.preventDefault();
+          e.stopPropagation();
+          const useShift = e.shiftKey || shifted || capsLock;
+          const out = useShift ? found.shift : found.base;
+          flashKey(found.code);
+          emitComposedChar(out, "char");
+          if (shifted && !capsLock) setShifted(false);
+          return;
+        }
+      }
     };
+
     window.addEventListener("keydown", onKeyDown, true);
     return () => window.removeEventListener("keydown", onKeyDown, true);
-  }, [open, capturePhysical, layout, shiftOn, capsLock]);
+  }, [
+    open,
+    prefs.capturePhysical,
+    activeLayout,
+    shifted,
+    capsLock,
+    cycleLanguage,
+    emitComposedChar,
+    triggerSmartBackspace,
+    flashKey,
+  ]);
+
+  // --- Touch/Mouse Key Press + Long-Press Alternate Character Picker ---
+  const handleKeyPointerDown = (e: React.PointerEvent<HTMLButtonElement>, keySpec: KeySpec) => {
+    e.preventDefault();
+    longPressTriggeredRef.current = false;
+    if (longPressTimerRef.current) window.clearTimeout(longPressTimerRef.current);
+
+    const variants = keySpec.alts && keySpec.alts.length > 0 ? keySpec.alts : null;
+    if (variants) {
+      const rect = e.currentTarget.getBoundingClientRect();
+      longPressTimerRef.current = window.setTimeout(() => {
+        longPressTriggeredRef.current = true;
+        playKeyboardSound("modifier", prefs.soundProfile, prefs.soundVolume);
+        setLongPressPopup({
+          code: keySpec.code,
+          chars: variants,
+          x: Math.max(16, Math.min(window.innerWidth - 260, rect.left + rect.width / 2)),
+          y: Math.max(54, rect.top - 52),
+        });
+      }, 310);
+    }
+  };
+
+  const handleKeyPointerUp = (keySpec: KeySpec) => {
+    if (longPressTimerRef.current) {
+      window.clearTimeout(longPressTimerRef.current);
+      longPressTimerRef.current = null;
+    }
+    if (longPressTriggeredRef.current) {
+      longPressTriggeredRef.current = false;
+      return;
+    }
+    const ch = shifted || capsLock ? keySpec.shift : keySpec.base;
+    flashKey(keySpec.code);
+    emitComposedChar(ch, "char");
+    if (shifted && !capsLock) setShifted(false);
+  };
+
+  const cancelLongPressTimer = () => {
+    if (longPressTimerRef.current) {
+      window.clearTimeout(longPressTimerRef.current);
+      longPressTimerRef.current = null;
+    }
+  };
+
+  // Drag Floating Keyboard window cleanly anywhere on screen
+  const startDragFloating = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (prefs.formFactor !== "floating") return;
+    if ((e.target as HTMLElement).closest("button")) return;
+    e.preventDefault();
+    const startX = e.clientX;
+    const startY = e.clientY;
+    const orig = { ...floatPos };
+    const onMove = (ev: PointerEvent) => {
+      setFloatPos({
+        x: Math.max(8, Math.min(window.innerWidth - 300, orig.x + (ev.clientX - startX))),
+        y: Math.max(44, Math.min(window.innerHeight - 120, orig.y + (ev.clientY - startY))),
+      });
+    };
+    const onUp = () => {
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerup", onUp);
+    };
+    window.addEventListener("pointermove", onMove);
+    window.addEventListener("pointerup", onUp);
+  };
+
+  // Add custom word to local IndexedDB personal dictionary
+  const handleAddCustomWord = async () => {
+    const clean = newDictWord.trim();
+    if (!clean) return;
+    const id = `${layoutId}::${clean}`;
+    try {
+      await studioDb.personalDictionary.put({
+        id,
+        lang: layoutId,
+        word: clean,
+        freq: 25,
+        custom: true,
+        updatedAt: Date.now(),
+      });
+      setNewDictWord("");
+      await reloadPersonalDict();
+      emitCuteToast("success", `Added "${clean}" to Personal Dictionary ✓`);
+    } catch {
+      emitCuteToast("error", "Could not save word to local dictionary");
+    }
+  };
+
+  // Save custom key override in Layout Editor
+  const handleSaveKeyOverride = () => {
+    if (!editingKeyCode) return;
+    const altsList = editAltsVal
+      .split(/[\s,]+/)
+      .map((s) => s.trim())
+      .filter(Boolean);
+    setPrefs((prev) => ({
+      ...prev,
+      customOverrides: {
+        ...prev.customOverrides,
+        [activeLayout.id]: {
+          ...(prev.customOverrides[activeLayout.id] || {}),
+          [editingKeyCode]: {
+            base: editBaseVal || undefined,
+            shift: editShiftVal || undefined,
+            alts: altsList.length > 0 ? altsList : undefined,
+          },
+        },
+      },
+    }));
+    setEditingKeyCode(null);
+    emitCuteToast("success", `Updated key "${editingKeyCode.toUpperCase()}" on ${activeLayout.name} ✓`);
+  };
 
   if (!open) return null;
 
-  const isShifted = shiftOn || capsLock;
+  const nextLangIndex =
+    (visibleKeyboards.findIndex((k) => k.id === activeLayout.id) + 1) % visibleKeyboards.length;
+  const nextLang = visibleKeyboards[nextLangIndex];
+
+  const isSplit = prefs.formFactor === "split";
+  const isFloating = prefs.formFactor === "floating";
+  const isOneHand = prefs.formFactor === "onehand-left" || prefs.formFactor === "onehand-right";
+
+  // Helper to render a single letter key button
+  const renderLetterKey = (k: KeySpec) => {
+    const primary = shifted || capsLock ? k.shift : k.base;
+    const secondary = shifted || capsLock ? k.base : k.shift;
+    const isPressed = pressedCode === k.code;
+    const hasAlts = Boolean(k.alts && k.alts.length > 0);
+    return (
+      <button
+        key={k.code}
+        type="button"
+        className={`nf-kbd-key ${isPressed ? "pressed" : ""} ${hasAlts ? "has-alts" : ""}`}
+        onPointerDown={(e) => handleKeyPointerDown(e, k)}
+        onPointerUp={() => handleKeyPointerUp(k)}
+        onPointerLeave={cancelLongPressTimer}
+        onPointerCancel={cancelLongPressTimer}
+        title={`${primary} (Shift: ${secondary})${hasAlts ? " · Hold for variants" : ""}`}
+      >
+        {hasAlts && <span className="nf-kbd-alt-dot" aria-hidden="true" />}
+        <span className="nf-kbd-key-main">{primary}</span>
+        <span className="nf-kbd-key-sub">{secondary}</span>
+      </button>
+    );
+  };
+
+  const dockStyle: React.CSSProperties = {
+    ["--kbd-scale" as string]: String(prefs.sizeScale),
+    ...(isFloating ? { left: floatPos.x, top: floatPos.y, right: "auto", bottom: "auto" } : {}),
+  };
 
   return (
     <section
-      className={`nf-kbd-dock ${minimized ? "is-minimized" : ""}`}
+      className={`nf-kbd-dock form-${prefs.formFactor} ${minimized ? "is-minimized" : ""}`}
+      style={dockStyle}
       aria-label="Neko Multilingual Keyboard Engine"
+      onPointerDown={() => {
+        if (longPressPopup) setLongPressPopup(null);
+      }}
     >
-      <div className="nf-kbd-head">
+      {/* Long-Press Floating Character Variants Popover */}
+      {longPressPopup && (
+        <div
+          className="nf-kbd-longpress-pop"
+          style={{ left: longPressPopup.x, top: longPressPopup.y }}
+          onPointerDown={(e) => e.stopPropagation()}
+        >
+          {longPressPopup.chars.map((ch) => (
+            <button
+              key={ch}
+              type="button"
+              className="nf-kbd-lp-btn"
+              onClick={() => {
+                emitComposedChar(ch, "char");
+                setLongPressPopup(null);
+              }}
+            >
+              {ch}
+            </button>
+          ))}
+          <button
+            type="button"
+            className="nf-kbd-lp-close"
+            onClick={() => setLongPressPopup(null)}
+            aria-label="Close variants"
+          >
+            <X size={12} />
+          </button>
+        </div>
+      )}
+
+      {/* Top Chrome Bar: Drag Grip (Floating) + Language Tabs + Quick Controls */}
+      <div className="nf-kbd-head" onPointerDown={startDragFloating}>
         <div className="nf-kbd-title">
-          <Keyboard size={15} />
-          <strong>Neko Keyboard</strong>
-          <span className="nf-kbd-active-pill">{layout.nativeLabel}</span>
-          {capturePhysical && (
-            <span className="nf-kbd-hw-pill" title="Laptop/Desktop physical keys are mapped to this layout">
-              Physical Keys Active
-            </span>
+          {isFloating ? <GripHorizontal size={15} className="nf-kbd-drag-ico" /> : <Keyboard size={14} />}
+          <span className="nf-kbd-active-pill">{activeLayout.nativeLabel}</span>
+          <span className="nf-kbd-script-tag" title="Language-aware Unicode isolation active">
+            {activeLayout.scriptBadge}
+          </span>
+          {activeLayout.id === "myanmar3" && (
+            <button
+              type="button"
+              className="nf-kbd-method-pill"
+              onClick={() => {
+                const next: MyanmarInputMethod = prefs.myanmarMethod === "visual" ? "logical" : "visual";
+                updatePref("myanmarMethod", next);
+                setCompState({ preBase: "" });
+                emitCuteToast(
+                  "info",
+                  next === "visual"
+                    ? "✍️ လက်ရေးစနစ် (Visual Order: ေ / ြ အရင်ရိုက်နိုင်သည်)"
+                    : "🔤 စံ Unicode / အသံထွက်စနစ် (Logical Myanmar3 Order)"
+                );
+              }}
+              title="Switch Myanmar typing method between Visual (Handwritten order) and Logical (Phonetic Unicode order)"
+            >
+              {prefs.myanmarMethod === "visual" ? "✍️ လက်ရေး" : "🔤 စံ Unicode"}
+            </button>
           )}
         </div>
 
-        <div className="nf-kbd-langs" role="tablist" aria-label="Keyboard Language">
-          {MULTILINGUAL_KEYBOARDS.map((kb) => (
+        <div className="nf-kbd-tabs" role="tablist">
+          {visibleKeyboards.map((kb) => (
             <button
               key={kb.id}
               type="button"
               role="tab"
-              aria-selected={layoutId === kb.id}
-              className={layoutId === kb.id ? "active" : ""}
-              onMouseDown={(e) => e.preventDefault()}
+              aria-selected={kb.id === activeLayout.id}
+              className={`nf-kbd-tab ${kb.id === activeLayout.id ? "active" : ""}`}
+              onPointerDown={(e) => e.preventDefault()}
               onClick={() => {
+                playKeyboardSound("modifier", prefs.soundProfile, prefs.soundVolume);
+                setCompState({ preBase: "" });
+                setCurrentWord("");
+                setPrevWord("");
+                setSymbolLayer("letters");
                 setLayoutId(kb.id);
-                setShiftOn(false);
               }}
             >
               {kb.shortTag}
@@ -620,151 +1221,663 @@ export function MultilingualKeyboardDock({
         </div>
 
         <div className="nf-kbd-actions">
+          {isOneHand && (
+            <button
+              type="button"
+              className="nf-kbd-mini-btn"
+              onClick={() =>
+                updatePref(
+                  "formFactor",
+                  prefs.formFactor === "onehand-left" ? "onehand-right" : "onehand-left"
+                )
+              }
+              title="Swap One-Handed Side (Left ⇄ Right)"
+            >
+              <ArrowLeftRight size={13} />
+            </button>
+          )}
           <button
             type="button"
-            className={`nf-dd-btn ${capturePhysical ? "active" : ""}`}
-            onMouseDown={(e) => e.preventDefault()}
-            onClick={() => setCapturePhysical((v) => !v)}
-            title="Capture laptop/desktop physical keyboard keys and map them to the selected Neko Keyboard layout"
+            className="nf-kbd-mini-btn"
+            onClick={() => {
+              const order: KeyboardFormFactor[] = [
+                "docked",
+                "floating",
+                "split",
+                "onehand-right",
+                "onehand-left",
+              ];
+              const next = order[(order.indexOf(prefs.formFactor) + 1) % order.length];
+              updatePref("formFactor", next);
+              emitCuteToast("info", `Keyboard Mode: ${next.replace("-", " ")}`);
+            }}
+            title={`Form Factor: ${prefs.formFactor} (Click to cycle Docked / Floating / Split / One-Handed)`}
           >
-            Laptop Keys: {capturePhysical ? "ON" : "OFF"}
+            {isFloating ? <Move size={13} /> : isSplit ? <Columns2 size={13} /> : <PanelBottom size={13} />}
           </button>
           <button
             type="button"
-            className={`nf-dd-btn ${suppressOsKeyboard ? "active" : ""}`}
-            onMouseDown={(e) => e.preventDefault()}
-            onClick={() => setSuppressOsKeyboard((v) => !v)}
-            title="Prevent iPad / Tablet built-in touch keyboard from popping up while Neko Keyboard is open"
+            className={`nf-kbd-mini-btn ${prefs.soundProfile !== "off" ? "active" : ""}`}
+            onClick={() => {
+              const next: KeyboardSoundProfile =
+                prefs.soundProfile === "soft"
+                  ? "mechanical"
+                  : prefs.soundProfile === "mechanical"
+                  ? "off"
+                  : "soft";
+              updatePref("soundProfile", next);
+              if (next !== "off") playKeyboardSound("char", next, prefs.soundVolume);
+              emitCuteToast("info", `Keyboard Sound: ${next.toUpperCase()}`);
+            }}
+            title={`Keyboard Sound: ${prefs.soundProfile} (Click to switch Soft / Mechanical / Off)`}
           >
-            Block OS Kbd: {suppressOsKeyboard ? "ON" : "OFF"}
+            {prefs.soundProfile === "off" ? <VolumeX size={13} /> : <Volume2 size={13} />}
           </button>
           <button
             type="button"
-            className="icon-btn"
-            onMouseDown={(e) => e.preventDefault()}
-            onClick={() => setMinimized((m) => !m)}
-            title={minimized ? "Expand Keyboard Keys" : "Minimize to Compact Bar (Physical keys keep working!)"}
+            className={`nf-kbd-mini-btn ${showSettings ? "active" : ""}`}
+            onClick={() => setShowSettings((v) => !v)}
+            title="Keyboard Settings · Layout Editor · Personal Dictionary · Size"
           >
-            {minimized ? <Maximize2 size={14} /> : <Minimize2 size={14} />}
+            <Settings size={13} />
           </button>
           <button
             type="button"
-            className="icon-btn"
-            onMouseDown={(e) => e.preventDefault()}
-            onClick={onClose}
-            aria-label="Close Keyboard"
+            className="nf-kbd-mini-btn"
+            onClick={() => setMinimized((v) => !v)}
+            title={minimized ? "Expand Keyboard" : "Minimize Keyboard (Physical Key Map stays active)"}
           >
-            <X size={15} />
+            {minimized ? <Maximize2 size={13} /> : <Minimize2 size={13} />}
+          </button>
+          <button type="button" className="nf-kbd-mini-btn" onClick={onClose} title="Close Keyboard">
+            <X size={14} />
           </button>
         </div>
       </div>
 
-      {!minimized && (
-        <>
-          {/* Quick Symbols / Medials Strip */}
-          <div className="nf-kbd-quick-strip">
-            {layout.quickBar.map((sym, i) => (
-              <button
-                key={`${sym}-${i}`}
-                type="button"
-                className="nf-kbd-quick-btn"
-                onMouseDown={(e) => e.preventDefault()}
-                onClick={() => emitIntoActiveTarget(sym)}
-              >
-                {sym}
-              </button>
-            ))}
+      {/* Inline Keyboard Settings, Layout Customizer & Local Personal Dictionary Drawer */}
+      {showSettings && !minimized && (
+        <div className="nf-kbd-settings-panel" onPointerDown={(e) => e.stopPropagation()}>
+          <div className="nf-kbd-set-tabs">
+            <button
+              type="button"
+              className={settingsTab === "languages" ? "active" : ""}
+              onClick={() => setSettingsTab("languages")}
+            >
+              <Globe size={12} /> Languages & Input
+            </button>
+            <button
+              type="button"
+              className={settingsTab === "layout" ? "active" : ""}
+              onClick={() => setSettingsTab("layout")}
+            >
+              <Sliders size={12} /> Custom Layout
+            </button>
+            <button
+              type="button"
+              className={settingsTab === "dictionary" ? "active" : ""}
+              onClick={() => setSettingsTab("dictionary")}
+            >
+              <BookA size={12} /> Personal Dictionary
+            </button>
+            <button
+              type="button"
+              className={settingsTab === "appearance" ? "active" : ""}
+              onClick={() => setSettingsTab("appearance")}
+            >
+              <Volume2 size={12} /> Mode, Size & Sound
+            </button>
+            <button
+              type="button"
+              className="nf-kbd-mini-btn"
+              style={{ marginLeft: "auto" }}
+              onClick={() => setShowSettings(false)}
+            >
+              <X size={13} />
+            </button>
           </div>
 
-          <div className="nf-kbd-rows">
-            {layout.rows.map((row, rIdx) => (
-              <div key={rIdx} className="nf-kbd-row">
-                {rIdx === 3 && (
+          {settingsTab === "languages" && (
+            <div className="nf-kbd-set-body">
+              <div className="nf-kbd-set-row">
+                <strong>မြန်မာစာရိုက်နည်းစနစ် (Myanmar Input Method):</strong>
+                <div className="nf-kbd-seg">
                   <button
                     type="button"
-                    className={`nf-kbd-key wide ${isShifted ? "active" : ""}`}
-                    onMouseDown={(e) => e.preventDefault()}
-                    onClick={() => {
-                      if (capsLock) {
-                        setCapsLock(false);
-                        setShiftOn(false);
-                      } else if (shiftOn) {
-                        setCapsLock(true);
-                      } else {
-                        setShiftOn(true);
-                      }
-                    }}
-                    title="Tap once for Shift · Tap twice for Caps Lock"
+                    className={prefs.myanmarMethod === "visual" ? "active" : ""}
+                    onClick={() => updatePref("myanmarMethod", "visual")}
                   >
-                    <ArrowUp size={14} />
-                    <span className="nf-kbd-sub">{capsLock ? "CAPS" : "Shift"}</span>
+                    ✍️ လက်ရေးစနစ် (Visual · ေ/ြ အရင်ရိုက်)
                   </button>
-                )}
-                {row.map((k) => {
-                  const out = isShifted ? k.shift : k.base;
-                  const alt = isShifted ? k.base : k.shift;
-                  const isPressed = pressedCode === k.code;
-                  return (
-                    <button
-                      key={k.code}
-                      type="button"
-                      className={`nf-kbd-key ${isPressed ? "pressed" : ""}`}
-                      onMouseDown={(e) => e.preventDefault()}
-                      onClick={() => {
-                        emitIntoActiveTarget(out);
-                        if (shiftOn && !capsLock) setShiftOn(false);
-                      }}
-                      title={`Physical "${k.code.toUpperCase()}" → ${out} (Shift: ${alt})`}
-                    >
-                      <span className="nf-kbd-main">{out}</span>
-                      <span className="nf-kbd-sub">
-                        {k.code.toUpperCase()} · {alt}
-                      </span>
-                    </button>
-                  );
-                })}
-                {rIdx === 3 && (
                   <button
                     type="button"
-                    className="nf-kbd-key wide"
-                    onMouseDown={(e) => e.preventDefault()}
-                    onClick={emitBackspace}
-                    title="Backspace"
+                    className={prefs.myanmarMethod === "logical" ? "active" : ""}
+                    onClick={() => updatePref("myanmarMethod", "logical")}
                   >
-                    <Delete size={15} />
+                    🔤 အသံထွက် / စံ Unicode (Myanmar3)
+                  </button>
+                </div>
+              </div>
+
+              <div className="nf-kbd-set-row">
+                <strong>ဘာသာစကားများ ပြ/ဖျောက်ရန် (Show / Hide Languages):</strong>
+                <div className="nf-kbd-lang-grid">
+                  {MULTILINGUAL_KEYBOARDS.map((kb) => {
+                    const isHidden = prefs.hiddenLangs.includes(kb.id);
+                    return (
+                      <button
+                        key={kb.id}
+                        type="button"
+                        className={`nf-kbd-lang-toggle ${isHidden ? "is-hidden" : ""}`}
+                        onClick={() => {
+                          if (!isHidden && visibleKeyboards.length <= 1) {
+                            emitCuteToast("info", "Keep at least 1 language visible");
+                            return;
+                          }
+                          const next = isHidden
+                            ? prefs.hiddenLangs.filter((id) => id !== kb.id)
+                            : [...prefs.hiddenLangs, kb.id];
+                          updatePref("hiddenLangs", next);
+                        }}
+                      >
+                        {isHidden ? <EyeOff size={12} /> : <Eye size={12} />}
+                        <span>{kb.nativeLabel}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div className="nf-kbd-set-row inline">
+                <label className="nf-kbd-chk">
+                  <input
+                    type="checkbox"
+                    checked={prefs.suppressOsKeyboard}
+                    onChange={(e) => updatePref("suppressOsKeyboard", e.target.checked)}
+                  />
+                  <span>Hide Tablet/iPad built-in OS Keyboard while open</span>
+                </label>
+                <label className="nf-kbd-chk">
+                  <input
+                    type="checkbox"
+                    checked={prefs.capturePhysical}
+                    onChange={(e) => updatePref("capturePhysical", e.target.checked)}
+                  />
+                  <span>Map Laptop Physical Keyboard to active layout</span>
+                </label>
+              </div>
+            </div>
+          )}
+
+          {settingsTab === "layout" && (
+            <div className="nf-kbd-set-body">
+              <div className="nf-kbd-set-row inline">
+                <span>
+                  Editing <strong>{activeLayout.nativeLabel}</strong> — click any key below to customize Base, Shift &amp; Long-Press characters:
+                </span>
+                <button
+                  type="button"
+                  className="nf-dd-btn"
+                  onClick={() => {
+                    setPrefs((p) => {
+                      const next = { ...p.customOverrides };
+                      delete next[activeLayout.id];
+                      return { ...p, customOverrides: next };
+                    });
+                    setEditingKeyCode(null);
+                    emitCuteToast("info", `Reset ${activeLayout.name} layout to default ✓`);
+                  }}
+                >
+                  <RotateCcw size={12} /> Reset Layout
+                </button>
+              </div>
+              <div className="nf-kbd-edit-chips">
+                {activeLayout.rows.flat().map((k) => (
+                  <button
+                    key={k.code}
+                    type="button"
+                    className={`nf-kbd-edit-chip ${editingKeyCode === k.code ? "active" : ""}`}
+                    onClick={() => {
+                      setEditingKeyCode(k.code);
+                      setEditBaseVal(k.base);
+                      setEditShiftVal(k.shift);
+                      setEditAltsVal((k.alts || []).join(" "));
+                    }}
+                  >
+                    <small>{k.code.toUpperCase()}</small> {k.base}
+                  </button>
+                ))}
+              </div>
+              {editingKeyCode && (
+                <div className="nf-kbd-key-editor-form">
+                  <label>
+                    Base
+                    <input value={editBaseVal} onChange={(e) => setEditBaseVal(e.target.value)} />
+                  </label>
+                  <label>
+                    Shift
+                    <input value={editShiftVal} onChange={(e) => setEditShiftVal(e.target.value)} />
+                  </label>
+                  <label style={{ flex: 2 }}>
+                    Long-Press Variants (space separated)
+                    <input
+                      value={editAltsVal}
+                      onChange={(e) => setEditAltsVal(e.target.value)}
+                      placeholder="e.g. ္က ခ ဂ ဃ"
+                    />
+                  </label>
+                  <button type="button" className="nf-dd-btn primary" onClick={handleSaveKeyOverride}>
+                    <Check size={12} /> Save Key
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
+
+          {settingsTab === "dictionary" && (
+            <div className="nf-kbd-set-body">
+              <div className="nf-kbd-privacy-bar">
+                <ShieldCheck size={14} />
+                <span>
+                  <strong>100% Local Processing (IndexedDB):</strong> သင်ရိုက်သောစာများကို မည်သည့် Server သို့မျှ မပို့ပါ။ Learning ကို ဖွင့်မှသာ စက်ထဲတွင် မှတ်သားပေးပါမည်။
+                </span>
+              </div>
+
+              <div className="nf-kbd-set-row inline">
+                <label className="nf-kbd-chk">
+                  <input
+                    type="checkbox"
+                    checked={prefs.learnPersonalWords}
+                    onChange={(e) => {
+                      updatePref("learnPersonalWords", e.target.checked);
+                      emitCuteToast(
+                        "info",
+                        e.target.checked
+                          ? "Local Personal Dictionary Learning: ON ✓"
+                          : "Local Personal Dictionary Learning: OFF"
+                      );
+                    }}
+                  />
+                  <strong>Learn my frequent words locally (Opt-In)</strong>
+                </label>
+
+                <div className="nf-kbd-dict-add">
+                  <input
+                    value={newDictWord}
+                    onChange={(e) => setNewDictWord(e.target.value)}
+                    placeholder={`Add custom ${activeLayout.shortTag} word…`}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") void handleAddCustomWord();
+                    }}
+                  />
+                  <button type="button" className="nf-dd-btn primary" onClick={() => void handleAddCustomWord()}>
+                    <Plus size={12} /> Add
+                  </button>
+                </div>
+              </div>
+
+              <div className="nf-kbd-dict-list">
+                {personalEntries.length === 0 ? (
+                  <span className="nf-kbd-dict-empty">
+                    No personal words yet — add custom words above or enable Opt-In Learning.
+                  </span>
+                ) : (
+                  personalEntries.slice(0, 28).map((item) => (
+                    <span key={item.id} className="nf-kbd-dict-pill">
+                      <span>{item.word}</span>
+                      <small>×{item.freq}</small>
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          await studioDb.personalDictionary.delete(item.id);
+                          void reloadPersonalDict();
+                        }}
+                        aria-label={`Remove ${item.word}`}
+                      >
+                        <X size={10} />
+                      </button>
+                    </span>
+                  ))
+                )}
+                {personalEntries.length > 0 && (
+                  <button
+                    type="button"
+                    className="nf-dd-btn"
+                    onClick={async () => {
+                      await studioDb.personalDictionary.clear();
+                      void reloadPersonalDict();
+                      emitCuteToast("info", "Cleared local personal dictionary ✓");
+                    }}
+                  >
+                    <Trash2 size={11} /> Clear All
                   </button>
                 )}
               </div>
-            ))}
+            </div>
+          )}
 
-            {/* Bottom Control Row with Dedicated Globe Language Switcher Button (🌐) */}
-            <div className="nf-kbd-row">
-              <button
-                type="button"
-                className="nf-kbd-key globe-key"
-                onMouseDown={(e) => e.preventDefault()}
-                onClick={cycleLanguage}
-                title={`Switch Keyboard Language (Ctrl+Space) → Next: ${nextLayout.nativeLabel}`}
+          {settingsTab === "appearance" && (
+            <div className="nf-kbd-set-body">
+              <div className="nf-kbd-set-row">
+                <strong>Keyboard Mode (ပုံစံရွေးချယ်ရန်):</strong>
+                <div className="nf-kbd-seg">
+                  {(
+                    [
+                      ["docked", "Docked"],
+                      ["floating", "Floating (ရွှေ့နိုင်)"],
+                      ["split", "Split (၂ ခြမ်း)"],
+                      ["onehand-left", "1-Hand Left"],
+                      ["onehand-right", "1-Hand Right"],
+                    ] as Array<[KeyboardFormFactor, string]>
+                  ).map(([mode, lbl]) => (
+                    <button
+                      key={mode}
+                      type="button"
+                      className={prefs.formFactor === mode ? "active" : ""}
+                      onClick={() => updatePref("formFactor", mode)}
+                    >
+                      {lbl}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="nf-kbd-set-row inline">
+                <label className="nf-kbd-slider-lbl">
+                  <strong>Key Size ({Math.round(prefs.sizeScale * 100)}%):</strong>
+                  <input
+                    type="range"
+                    min={0.8}
+                    max={1.35}
+                    step={0.05}
+                    value={prefs.sizeScale}
+                    onChange={(e) => updatePref("sizeScale", Number(e.target.value))}
+                  />
+                </label>
+                <div className="nf-kbd-seg">
+                  {[
+                    [0.85, "S"],
+                    [1.0, "M"],
+                    [1.15, "L"],
+                    [1.3, "XL"],
+                  ].map(([val, lbl]) => (
+                    <button
+                      key={String(lbl)}
+                      type="button"
+                      className={Math.abs(prefs.sizeScale - Number(val)) < 0.03 ? "active" : ""}
+                      onClick={() => updatePref("sizeScale", Number(val))}
+                    >
+                      {lbl}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="nf-kbd-set-row inline">
+                <strong>Sound (အသံ):</strong>
+                <div className="nf-kbd-seg">
+                  {(
+                    [
+                      ["soft", "Soft Tap"],
+                      ["mechanical", "Mechanical"],
+                      ["off", "Silent"],
+                    ] as Array<[KeyboardSoundProfile, string]>
+                  ).map(([sp, lbl]) => (
+                    <button
+                      key={sp}
+                      type="button"
+                      className={prefs.soundProfile === sp ? "active" : ""}
+                      onClick={() => {
+                        updatePref("soundProfile", sp);
+                        if (sp !== "off") playKeyboardSound("char", sp, prefs.soundVolume);
+                      }}
+                    >
+                      {lbl}
+                    </button>
+                  ))}
+                </div>
+                {prefs.soundProfile !== "off" && (
+                  <label className="nf-kbd-slider-lbl">
+                    <span>Vol</span>
+                    <input
+                      type="range"
+                      min={0.15}
+                      max={1}
+                      step={0.05}
+                      value={prefs.soundVolume}
+                      onChange={(e) => updatePref("soundVolume", Number(e.target.value))}
+                    />
+                  </label>
+                )}
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+
+      {!minimized && (
+        <>
+          {/* Predictive Text, Next-Word & Myanmar Spelling Auto-Suggestion Bar (Web Worker Powered!) */}
+          <div className="nf-kbd-predict-bar" role="region" aria-label="Word Suggestions">
+            {compState.preBase && (
+              <span
+                className="nf-kbd-comp-pill"
+                title="Pending visual pre-base mark — tap a consonant next!"
               >
-                <Globe size={15} />
-                <span>{layout.shortTag} → {nextLayout.shortTag}</span>
-              </button>
-              <button
-                type="button"
-                className="nf-kbd-key space"
-                onMouseDown={(e) => e.preventDefault()}
-                onClick={() => emitIntoActiveTarget(" ")}
-              >
-                <Space size={14} /> Space · {layout.nativeLabel}
-              </button>
-              <button
-                type="button"
-                className="nf-kbd-key wide"
-                onMouseDown={(e) => e.preventDefault()}
-                onClick={() => emitIntoActiveTarget("\n")}
-              >
-                <CornerDownLeft size={14} /> Enter
-              </button>
+                {compState.preBase}◌
+              </span>
+            )}
+            {predictions.length > 0 ? (
+              predictions.map((cand, idx) => (
+                <button
+                  key={`${cand.text}-${idx}`}
+                  type="button"
+                  className={`nf-kbd-pred-chip kind-${cand.kind}`}
+                  onPointerDown={(e) => e.preventDefault()}
+                  onClick={() => handleSelectPrediction(cand)}
+                  title={
+                    cand.kind === "spell"
+                      ? "Myanmar Spelling Auto-Correction"
+                      : cand.kind === "personal"
+                      ? "From Your Local Personal Dictionary"
+                      : cand.kind === "next"
+                      ? "Next-Word Suggestion (N-gram)"
+                      : "Predictive Completion (Trie)"
+                  }
+                >
+                  {cand.kind === "spell" && <Sparkles size={11} />}
+                  {cand.kind === "personal" && <span>★</span>}
+                  <span>{cand.text}</span>
+                </button>
+              ))
+            ) : (
+              <span className="nf-kbd-pred-hint">
+                Hold any key for variants · Local Trie &amp; N-gram ready
+              </span>
+            )}
+          </div>
+
+          {/* Main Keyboard Body: Letters OR Dedicated Numbers/Math/Literary Symbols */}
+          <div className={`nf-kbd-body ${isSplit ? "is-split" : ""}`}>
+            {symbolLayer !== "letters" ? (
+              (symbolLayer === "symbols1" ? SYMBOL_ROWS_PAGE_1 : SYMBOL_ROWS_PAGE_2).map((row, rIdx) => (
+                <div key={`sym-${rIdx}`} className="nf-kbd-row">
+                  {row.map((sym) => (
+                    <button
+                      key={`${rIdx}-${sym}`}
+                      type="button"
+                      className="nf-kbd-key sym-key"
+                      onPointerDown={(e) => e.preventDefault()}
+                      onClick={() => emitComposedChar(sym, "char")}
+                    >
+                      <span className="nf-kbd-key-main">{sym}</span>
+                    </button>
+                  ))}
+                  {rIdx === 3 && (
+                    <button
+                      type="button"
+                      className={`nf-kbd-key fn-key ${pressedCode === "backspace" ? "pressed" : ""}`}
+                      onPointerDown={(e) => e.preventDefault()}
+                      onClick={triggerSmartBackspace}
+                      title="Backspace"
+                    >
+                      <Delete size={16} />
+                    </button>
+                  )}
+                </div>
+              ))
+            ) : (
+              activeLayout.rows.map((row, rIdx) => {
+                const splitIdx = Math.ceil(row.length / 2);
+                const leftHalf = isSplit ? row.slice(0, splitIdx) : row;
+                const rightHalf = isSplit ? row.slice(splitIdx) : [];
+
+                return (
+                  <div key={rIdx} className={`nf-kbd-row ${isSplit ? "split-row" : ""}`}>
+                    <div className="nf-kbd-half">
+                      {rIdx === 3 && (
+                        <button
+                          type="button"
+                          className={`nf-kbd-key fn-key ${shifted || capsLock ? "active" : ""}`}
+                          onPointerDown={(e) => e.preventDefault()}
+                          onClick={() => {
+                            playKeyboardSound("modifier", prefs.soundProfile, prefs.soundVolume);
+                            if (capsLock) {
+                              setCapsLock(false);
+                              setShifted(false);
+                            } else {
+                              setShifted((s) => !s);
+                            }
+                          }}
+                          onDoubleClick={() => {
+                            playKeyboardSound("modifier", prefs.soundProfile, prefs.soundVolume);
+                            setCapsLock((c) => !c);
+                            setShifted(false);
+                          }}
+                          title="Shift (Double-tap for Caps Lock)"
+                        >
+                          <ArrowUp size={15} />
+                          <span>{capsLock ? "CAPS" : "Shift"}</span>
+                        </button>
+                      )}
+                      {leftHalf.map(renderLetterKey)}
+                      {!isSplit && rIdx === 3 && (
+                        <button
+                          type="button"
+                          className={`nf-kbd-key fn-key ${pressedCode === "backspace" ? "pressed" : ""}`}
+                          onPointerDown={(e) => e.preventDefault()}
+                          onClick={triggerSmartBackspace}
+                          title="Smart Unicode Backspace"
+                        >
+                          <Delete size={16} />
+                        </button>
+                      )}
+                    </div>
+
+                    {isSplit && (
+                      <div className="nf-kbd-half">
+                        {rightHalf.map(renderLetterKey)}
+                        {rIdx === 3 && (
+                          <button
+                            type="button"
+                            className={`nf-kbd-key fn-key ${pressedCode === "backspace" ? "pressed" : ""}`}
+                            onPointerDown={(e) => e.preventDefault()}
+                            onClick={triggerSmartBackspace}
+                            title="Smart Unicode Backspace"
+                          >
+                            <Delete size={16} />
+                          </button>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                );
+              })
+            )}
+
+            {/* Bottom Action Row: ၁၂၃/ABC + Globe Language Switcher + Spacebar + Enter */}
+            <div className={`nf-kbd-row bottom-row ${isSplit ? "split-row" : ""}`}>
+              <div className="nf-kbd-half">
+                <button
+                  type="button"
+                  className={`nf-kbd-key fn-key ${symbolLayer !== "letters" ? "active" : ""}`}
+                  onPointerDown={(e) => e.preventDefault()}
+                  onClick={() => {
+                    playKeyboardSound("modifier", prefs.soundProfile, prefs.soundVolume);
+                    setSymbolLayer((cur) =>
+                      cur === "letters" ? "symbols1" : cur === "symbols1" ? "symbols2" : "letters"
+                    );
+                  }}
+                  title="Switch between Letters, Myanmar/English Digits & Math/Literary Symbols"
+                >
+                  <span>{symbolLayer === "letters" ? "၁၂၃" : symbolLayer === "symbols1" ? "#+=" : "ABC"}</span>
+                </button>
+
+                <button
+                  type="button"
+                  className="nf-kbd-key fn-key globe-key"
+                  onPointerDown={(e) => e.preventDefault()}
+                  onClick={cycleLanguage}
+                  title={`Switch language to ${nextLang.nativeLabel} (Ctrl+Space)`}
+                >
+                  <Globe size={15} />
+                  <span>{activeLayout.shortTag} → {nextLang.shortTag}</span>
+                </button>
+
+                {isSplit && (
+                  <button
+                    type="button"
+                    className={`nf-kbd-key space-key ${pressedCode === "space" ? "pressed" : ""}`}
+                    onPointerDown={(e) => e.preventDefault()}
+                    onClick={() => emitComposedChar(" ", "space")}
+                  >
+                    <Space size={14} /> Space
+                  </button>
+                )}
+              </div>
+
+              {!isSplit ? (
+                <>
+                  <button
+                    type="button"
+                    className={`nf-kbd-key space-key ${pressedCode === "space" ? "pressed" : ""}`}
+                    onPointerDown={(e) => e.preventDefault()}
+                    onClick={() => emitComposedChar(" ", "space")}
+                  >
+                    <Space size={15} />{" "}
+                    {activeLayout.id === "myanmar3"
+                      ? `${activeLayout.nativeLabel} · ${prefs.myanmarMethod === "visual" ? "လက်ရေး" : "စံ Unicode"}`
+                      : activeLayout.nativeLabel}
+                  </button>
+                  <button
+                    type="button"
+                    className="nf-kbd-key fn-key enter-key"
+                    onPointerDown={(e) => e.preventDefault()}
+                    onClick={() => emitComposedChar("\n", "enter")}
+                  >
+                    <CornerDownLeft size={15} /> Enter
+                  </button>
+                </>
+              ) : (
+                <div className="nf-kbd-half">
+                  <button
+                    type="button"
+                    className={`nf-kbd-key space-key ${pressedCode === "space" ? "pressed" : ""}`}
+                    onPointerDown={(e) => e.preventDefault()}
+                    onClick={() => emitComposedChar(" ", "space")}
+                  >
+                    <Space size={14} /> Space
+                  </button>
+                  <button
+                    type="button"
+                    className="nf-kbd-key fn-key enter-key"
+                    onPointerDown={(e) => e.preventDefault()}
+                    onClick={() => emitComposedChar("\n", "enter")}
+                  >
+                    <CornerDownLeft size={15} /> Enter
+                  </button>
+                </div>
+              )}
             </div>
           </div>
         </>

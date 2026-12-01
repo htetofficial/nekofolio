@@ -2041,13 +2041,33 @@ export function TiptapEditor({
       }
     };
 
-    const onKbdBackspaceEvt = () => {
+    const onKbdBackspaceEvt = (ev: Event) => {
       if (!editor || editor.isDestroyed) return;
+      const count = Math.max(1, Number((ev as CustomEvent<{ count?: number }>).detail?.count) || 1);
       const { from, to, empty } = editor.state.selection;
       if (!empty) {
         editor.chain().focus().deleteSelection().run();
       } else if (from > 1) {
-        editor.chain().focus().deleteRange({ from: from - 1, to }).run();
+        editor.chain().focus().deleteRange({ from: Math.max(1, from - count), to }).run();
+      }
+    };
+
+    const onKbdReplaceBackEvt = (ev: Event) => {
+      if (!editor || editor.isDestroyed) return;
+      const detail = (ev as CustomEvent<{ deleteCount?: number; insertText?: string }>).detail;
+      if (!detail) return;
+      const del = Math.max(0, Number(detail.deleteCount) || 0);
+      const text = detail.insertText ?? "";
+      const { from, to } = editor.state.selection;
+      if (del > 0 && from > 1) {
+        editor
+          .chain()
+          .focus()
+          .deleteRange({ from: Math.max(1, from - del), to })
+          .insertContent(text)
+          .run();
+      } else if (text) {
+        editor.chain().focus().insertContent(text).run();
       }
     };
 
@@ -2060,6 +2080,7 @@ export function TiptapEditor({
     window.addEventListener("inkwell:insert-text", onInsertTextEvt);
     window.addEventListener("inkwell:insert-html", onInsertHtmlEvt);
     window.addEventListener("inkwell:kbd-backspace", onKbdBackspaceEvt);
+    window.addEventListener("inkwell:kbd-replace-back", onKbdReplaceBackEvt);
     window.addEventListener("inkwell:dictate-undo", onDictateUndoEvt);
     window.addEventListener("inkwell:replace-selection", onReplaceSelectionEvt);
     window.addEventListener("inkwell:insert-page-break", onInsertPageBreakEvt);
@@ -2073,6 +2094,7 @@ export function TiptapEditor({
       window.removeEventListener("inkwell:insert-text", onInsertTextEvt);
       window.removeEventListener("inkwell:insert-html", onInsertHtmlEvt);
       window.removeEventListener("inkwell:kbd-backspace", onKbdBackspaceEvt);
+      window.removeEventListener("inkwell:kbd-replace-back", onKbdReplaceBackEvt);
       window.removeEventListener("inkwell:dictate-undo", onDictateUndoEvt);
       window.removeEventListener("inkwell:replace-selection", onReplaceSelectionEvt);
       window.removeEventListener("inkwell:insert-page-break", onInsertPageBreakEvt);

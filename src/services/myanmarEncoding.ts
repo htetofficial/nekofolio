@@ -10,23 +10,33 @@ export interface MyanmarEncodingDetection {
   zawgyiScore: number;
   unicodeScore: number;
   myanmarChars: number;
+  /** Detected ethnic Unicode script when authentic Shan, Mon, or Karen Unicode is present */
+  detectedScript?: "burmese" | "shan" | "mon" | "karen";
 }
 
 const MYANMAR_CHAR_RE = /[\u1000-\u109F\uAA60-\uAA7F]/g;
 
-// Strong Zawgyi-only markers (codepoints/sequences invalid or rare in Unicode)
+// Authentic Ethnic Unicode script markers (Unicode Consortium warns Shan & Mon Unicode
+// must NOT be misclassified as Burmese Zawgyi!)
+const SHAN_UNICODE_RE = /[\u1075-\u107A\u1087-\u108D\u1090-\u1099\uAA60-\uAA76]/g;
+const MON_UNICODE_RE = /[\u105A-\u105F]/g;
+const KAREN_UNICODE_RE = /[\u1061-\u1064]/g;
+// Definite Burmese-Zawgyi-only structural patterns (impossible in authentic Shan/Mon/Karen Unicode)
+const STRICT_ZAWGYI_STRUCT_RE = /\u1031[\u1000-\u1021]|\u1039[\s\u104A\u104B.,!?;:)\]]|\u1039$/gm;
+
+// Strong Zawgyi-only markers (codepoints/sequences invalid or rare in Burmese Unicode)
 const ZAWGYI_SIGNALS: Array<[RegExp, number]> = [
-  [/[\u1060-\u1097]/g, 6], // Zawgyi stacked consonants, medial ra variants, kinzi, ligatures
-  [/\u1031[\u1000-\u1021]/g, 5], // Leading vowel e before consonant (visual order)
+  [/[\u1065-\u1074\u107B-\u1086]/g, 5], // Zawgyi stacked consonants, medial ra variants, kinzi (excludes Shan 1075-107A & 1087-108D, Karen 1061-1064)
+  [/\u1031[\u1000-\u1021]/g, 6], // Leading vowel e before consonant (visual order)
   [/\u103B[\u1000-\u1021]/g, 5], // Leading medial ra in Zawgyi
-  [/[\u1033\u1034]/g, 5], // Zawgyi u/uu forms
-  [/\u1039[^\u1000-\u1021]/g, 4], // Zawgyi asat (\u1039) not followed by consonant
-  [/\u1039$/gm, 4],
-  [/\u1039[\s\u104A\u104B.,!?;:)\]]/g, 4],
+  [/[\u1033\u1034]/g, 4], // Zawgyi u/uu forms (only counted for Burmese; ignored if Mon script detected)
+  [/\u1039[^\u1000-\u1021]/g, 5], // Zawgyi asat (\u1039) not followed by consonant
+  [/\u1039$/gm, 5],
+  [/\u1039[\s\u104A\u104B.,!?;:)\]]/g, 5],
   [/\u103A[\u102B-\u1032\u1036-\u1038]/g, 3], // Zawgyi medial ya (\u103A) followed by vowel
   [/\u102F\u1031|\u1030\u1031/g, 4],
   [/\u1037\u1039|\u1039\u1037/g, 4],
-  [/\u1064/g, 6], // Zawgyi kinzi
+  [/\u1064/g, 5], // Zawgyi kinzi (only when not Karen)
 ];
 
 // Strong Myanmar Unicode markers
@@ -58,6 +68,46 @@ export function detectMyanmarEncoding(text: string): MyanmarEncodingDetection {
       unicodeScore: 0,
       myanmarChars,
     };
+  }
+
+  // Unicode Consortium Safeguard: protect genuine Shan, Mon, and Karen Unicode from Zawgyi false positives!
+  const strictZgHits = countMatches(text, STRICT_ZAWGYI_STRUCT_RE);
+  const shanHits = countMatches(text, SHAN_UNICODE_RE);
+  const monHits = countMatches(text, MON_UNICODE_RE);
+  const karenHits = countMatches(text, KAREN_UNICODE_RE);
+  const hasUnicodeAsat = /[\u1000-\u109F]\u103A/.test(text);
+
+  if (strictZgHits === 0) {
+    if (shanHits >= 2 && (hasUnicodeAsat || /[\u1075-\u1081][\u102D-\u1032\u1082-\u108D]/.test(text))) {
+      return {
+        encoding: "unicode",
+        confidence: 0.96,
+        zawgyiScore: 0,
+        unicodeScore: shanHits * 6,
+        myanmarChars,
+        detectedScript: "shan",
+      };
+    }
+    if (monHits >= 2 && (hasUnicodeAsat || /[\u105A-\u105F][\u102B-\u1034]/.test(text))) {
+      return {
+        encoding: "unicode",
+        confidence: 0.96,
+        zawgyiScore: 0,
+        unicodeScore: monHits * 6,
+        myanmarChars,
+        detectedScript: "mon",
+      };
+    }
+    if (karenHits >= 2 && /[\u1000-\u1021\u1061][\u1062-\u1064\u102D-\u1032]/.test(text)) {
+      return {
+        encoding: "unicode",
+        confidence: 0.95,
+        zawgyiScore: 0,
+        unicodeScore: karenHits * 5,
+        myanmarChars,
+        detectedScript: "karen",
+      };
+    }
   }
 
   let zawgyiScore = 0;

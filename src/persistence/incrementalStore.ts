@@ -86,6 +86,15 @@ export interface SpreadsheetRecord {
   updatedAt: number;
 }
 
+export interface PersonalDictRecord {
+  id: string; // `${lang}::${word}`
+  lang: string;
+  word: string;
+  freq: number;
+  custom: boolean; // true if user manually added; false if learned (opt-in only!)
+  updatedAt: number;
+}
+
 class NekoFolioStudioDB extends Dexie {
   /** Legacy monolithic project table (v1-v3, read-only for one-time migration) */
   projects!: Table<{ id: string; data: BookProject }, string>;
@@ -104,6 +113,8 @@ class NekoFolioStudioDB extends Dexie {
   slideDecks!: Table<SlideDeckRecord, string>;
   /** NekoGrid Myanmar-First Spreadsheets (v5) */
   spreadsheets!: Table<SpreadsheetRecord, string>;
+  /** Privacy-first Local Personal Keyboard Dictionary & Frequent Words (v6, opt-in learning) */
+  personalDictionary!: Table<PersonalDictRecord, string>;
 
   constructor() {
     super("InkwellStudioDB");
@@ -138,6 +149,19 @@ class NekoFolioStudioDB extends Dexie {
       offlineImages: "id, url, savedAt",
       slideDecks: "id, updatedAt",
       spreadsheets: "id, updatedAt",
+    });
+    this.version(6).stores({
+      projects: "id",
+      projectMeta: "id",
+      documents: "id, updatedAt, order",
+      recovery: "id",
+      backups: "id",
+      versions: "id, createdAt",
+      customFonts: "name, addedAt",
+      offlineImages: "id, url, savedAt",
+      slideDecks: "id, updatedAt",
+      spreadsheets: "id, updatedAt",
+      personalDictionary: "id, lang, word, freq, updatedAt",
     });
   }
 }
