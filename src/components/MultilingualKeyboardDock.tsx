@@ -36,7 +36,7 @@ import {
 } from "../services/unicodeCompositionEngine";
 import { playKeyboardSound, type KeyboardSoundProfile } from "../services/keyboardAudio";
 import { studioDb, type PersonalDictRecord } from "../persistence/incrementalStore";
-import type { PredictionCandidate } from "../workers/keyboardPrediction.worker";
+import type { ModelMetaInfo, PredictionCandidate } from "../workers/keyboardPrediction.worker";
 import { emitCuteToast } from "./CuteFeedback";
 
 export type EthnicKeyboardId =
@@ -97,7 +97,7 @@ const PREFS_STORAGE_KEY = "nekofolio_kbd_prefs_v3";
 
 const DEFAULT_PREFS: KeyboardPrefs = {
   hiddenLangs: [],
-  myanmarMethod: "visual",
+  myanmarMethod: "logical", // Default: Logical Myanmar3 + Auto-Fix Visual Order (both အ+ေ+ာ+င+် AND ေ+အ+ာ+င+် => အောင်!)
   formFactor: "docked",
   sizeScale: 1.0,
   soundProfile: "soft",
@@ -531,6 +531,7 @@ export function MultilingualKeyboardDock({
   const [prevWord, setPrevWord] = useState<string>("");
   const [recentTrail, setRecentTrail] = useState<string>("");
   const [predictions, setPredictions] = useState<PredictionCandidate[]>([]);
+  const [loadedModels, setLoadedModels] = useState<Partial<Record<EthnicKeyboardId, ModelMetaInfo>>>({});
 
   // Long-press character popup state
   const [longPressPopup, setLongPressPopup] = useState<{
@@ -648,9 +649,26 @@ export function MultilingualKeyboardDock({
         new URL("../workers/keyboardPrediction.worker.ts", import.meta.url),
         { type: "module" }
       );
-      w.onmessage = (ev: MessageEvent<{ type: string; reqId: number; candidates: PredictionCandidate[] }>) => {
+      w.onmessage = (
+        ev: MessageEvent<
+          | { type: "predictions"; reqId: number; candidates: PredictionCandidate[] }
+          | { type: "model-loaded"; meta: ModelMetaInfo }
+        >
+      ) => {
         if (ev.data?.type === "predictions" && ev.data.reqId === reqIdRef.current) {
           setPredictions(ev.data.candidates || []);
+        } else if (ev.data?.type === "model-loaded" && ev.data.meta) {
+          const meta = ev.data.meta;
+          setLoadedModels((prev) => ({ ...prev, [meta.lang]: meta }));
+          // Refresh predictions immediately once the real corpus lexical model finishes loading!
+          const reqId = ++reqIdRef.current;
+          w.postMessage({
+            type: "predict",
+            reqId,
+            lang: meta.lang,
+            prefix: "",
+            prevWord: "",
+          });
         }
       };
       workerRef.current = w;
@@ -663,6 +681,20 @@ export function MultilingualKeyboardDock({
       return undefined;
     }
   }, [open, reloadPersonalDict]);
+
+  // Lazily load the REAL open-source Keyman / myWord / ShanNLP / KanyawTech lexical model for the active language!
+  useEffect(() => {
+    if (!open || !workerRef.current) return;
+    const baseUrl =
+      typeof window !== "undefined"
+        ? new URL(import.meta.env.BASE_URL || "/", window.location.origin).href
+        : "/";
+    workerRef.current.postMessage({
+      type: "load-model",
+      lang: layoutId,
+      baseUrl,
+    });
+  }, [open, layoutId]);
 
   // Request fresh Trie / N-gram / Spelling predictions from Web Worker on every word change!
   useEffect(() => {
@@ -1692,7 +1724,17 @@ export function MultilingualKeyboardDock({
               ))
             ) : (
               <span className="nf-kbd-pred-hint">
-                Hold any key for variants · Local Trie &amp; N-gram ready
+                {loadedModels[activeLayout.id]
+                  ? `${loadedModels[activeLayout.id]!.wordCount.toLocaleString()} words · ${loadedModels[activeLayout.id]!.source}`
+                  : "Loading official lexical model…"}
+              </span>
+            )}
+            {loadedModels[activeLayout.id] && (
+              <span
+                className="nf-kbd-model-badge"
+                title={`${loadedModels[activeLayout.id]!.source} (${loadedModels[activeLayout.id]!.license}) — ${loadedModels[activeLayout.id]!.wordCount.toLocaleString()} words${loadedModels[activeLayout.id]!.bigramCount ? ` + ${loadedModels[activeLayout.id]!.bigramCount.toLocaleString()} bigrams` : ""}`}
+              >
+                {Math.round(loadedModels[activeLayout.id]!.wordCount / 1000)}k
               </span>
             )}
           </div>
@@ -1738,7 +1780,7 @@ export function MultilingualKeyboardDock({
                       {rIdx === 3 && (
                         <button
                           type="button"
-                          className={`nf-kbd-key fn-key ${shifted || capsLock ? "active" : ""}`}
+                          className={`nf-kbd-key fn-key shift-key ${shifted || capsLock ? "active" : ""}`}
                           onPointerDown={(e) => e.preventDefault()}
                           onClick={() => {
                             playKeyboardSound("modifier", prefs.soundProfile, prefs.soundVolume);
@@ -1757,14 +1799,14 @@ export function MultilingualKeyboardDock({
                           title="Shift (Double-tap for Caps Lock)"
                         >
                           <ArrowUp size={15} />
-                          <span>{capsLock ? "CAPS" : "Shift"}</span>
+                          <span className="nf-kbd-fn-lbl">{capsLock ? "CAPS" : "Shift"}</span>
                         </button>
                       )}
                       {leftHalf.map(renderLetterKey)}
                       {!isSplit && rIdx === 3 && (
                         <button
                           type="button"
-                          className={`nf-kbd-key fn-key ${pressedCode === "backspace" ? "pressed" : ""}`}
+                          className={`nf-kbd-key fn-key bksp-key ${pressedCode === "backspace" ? "pressed" : ""}`}
                           onPointerDown={(e) => e.preventDefault()}
                           onClick={triggerSmartBackspace}
                           title="Smart Unicode Backspace"
@@ -1780,7 +1822,7 @@ export function MultilingualKeyboardDock({
                         {rIdx === 3 && (
                           <button
                             type="button"
-                            className={`nf-kbd-key fn-key ${pressedCode === "backspace" ? "pressed" : ""}`}
+                            className={`nf-kbd-key fn-key bksp-key ${pressedCode === "backspace" ? "pressed" : ""}`}
                             onPointerDown={(e) => e.preventDefault()}
                             onClick={triggerSmartBackspace}
                             title="Smart Unicode Backspace"
@@ -1795,12 +1837,12 @@ export function MultilingualKeyboardDock({
               })
             )}
 
-            {/* Bottom Action Row: ၁၂၃/ABC + Globe Language Switcher + Spacebar + Enter */}
+            {/* Bottom Action Row: Compact 123 + Compact Globe + WIDE Laptop/Android Spacebar + Crisp Enter */}
             <div className={`nf-kbd-row bottom-row ${isSplit ? "split-row" : ""}`}>
               <div className="nf-kbd-half">
                 <button
                   type="button"
-                  className={`nf-kbd-key fn-key ${symbolLayer !== "letters" ? "active" : ""}`}
+                  className={`nf-kbd-key fn-key num-key ${symbolLayer !== "letters" ? "active" : ""}`}
                   onPointerDown={(e) => e.preventDefault()}
                   onClick={() => {
                     playKeyboardSound("modifier", prefs.soundProfile, prefs.soundVolume);
@@ -1818,10 +1860,10 @@ export function MultilingualKeyboardDock({
                   className="nf-kbd-key fn-key globe-key"
                   onPointerDown={(e) => e.preventDefault()}
                   onClick={cycleLanguage}
-                  title={`Switch language to ${nextLang.nativeLabel} (Ctrl+Space)`}
+                  title={`Switch language → ${nextLang.nativeLabel} (Ctrl+Space)`}
                 >
                   <Globe size={15} />
-                  <span>{activeLayout.shortTag} → {nextLang.shortTag}</span>
+                  <span className="nf-kbd-globe-tag">{activeLayout.shortTag}</span>
                 </button>
 
                 {isSplit && (
@@ -1830,8 +1872,9 @@ export function MultilingualKeyboardDock({
                     className={`nf-kbd-key space-key ${pressedCode === "space" ? "pressed" : ""}`}
                     onPointerDown={(e) => e.preventDefault()}
                     onClick={() => emitComposedChar(" ", "space")}
+                    title="Space"
                   >
-                    <Space size={14} /> Space
+                    <Space size={14} /> <span>Space</span>
                   </button>
                 )}
               </div>
@@ -1843,19 +1886,24 @@ export function MultilingualKeyboardDock({
                     className={`nf-kbd-key space-key ${pressedCode === "space" ? "pressed" : ""}`}
                     onPointerDown={(e) => e.preventDefault()}
                     onClick={() => emitComposedChar(" ", "space")}
+                    title="Spacebar"
                   >
-                    <Space size={15} />{" "}
-                    {activeLayout.id === "myanmar3"
-                      ? `${activeLayout.nativeLabel} · ${prefs.myanmarMethod === "visual" ? "လက်ရေး" : "စံ Unicode"}`
-                      : activeLayout.nativeLabel}
+                    <Space size={15} />
+                    <span className="nf-kbd-space-lbl">
+                      {activeLayout.id === "myanmar3"
+                        ? `${activeLayout.nativeLabel} · ${prefs.myanmarMethod === "visual" ? "လက်ရေး" : "စံ Unicode"}`
+                        : activeLayout.nativeLabel}
+                    </span>
                   </button>
                   <button
                     type="button"
                     className="nf-kbd-key fn-key enter-key"
                     onPointerDown={(e) => e.preventDefault()}
                     onClick={() => emitComposedChar("\n", "enter")}
+                    title="Enter / New Line"
                   >
-                    <CornerDownLeft size={15} /> Enter
+                    <CornerDownLeft size={15} />
+                    <span className="nf-kbd-fn-lbl">Enter</span>
                   </button>
                 </>
               ) : (
@@ -1865,16 +1913,18 @@ export function MultilingualKeyboardDock({
                     className={`nf-kbd-key space-key ${pressedCode === "space" ? "pressed" : ""}`}
                     onPointerDown={(e) => e.preventDefault()}
                     onClick={() => emitComposedChar(" ", "space")}
+                    title="Space"
                   >
-                    <Space size={14} /> Space
+                    <Space size={14} /> <span>Space</span>
                   </button>
                   <button
                     type="button"
                     className="nf-kbd-key fn-key enter-key"
                     onPointerDown={(e) => e.preventDefault()}
                     onClick={() => emitComposedChar("\n", "enter")}
+                    title="Enter / New Line"
                   >
-                    <CornerDownLeft size={15} /> Enter
+                    <CornerDownLeft size={15} />
                   </button>
                 </div>
               )}

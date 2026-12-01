@@ -3,9 +3,18 @@
  *
  * Implements the 3-stage architecture:
  *   1. User Keystrokes (Touch · Physical Keyboard · Visual / Logical Input Mode)
- *   2. Language-Specific Composition Engine (Visual pre-base reordering for Myanmar,
- *      UTN #11 canonical combining mark ordering, Kinzi & stacked Virama support,
- *      with strict script isolation so Shan / Mon / Karen are NEVER corrupted by Burmese rules!)
+ *   2. Language-Specific Composition Engine:
+ *      - Logical mode (စံ Unicode / အသံထွက် — default):
+ *          * အ + ေ + ာ + င + ်  =>  အောင်  (\u1021\u1031\u102C\u1004\u103A)
+ *          * မ + ြ + င + ်       =>  မြင်    (\u1019\u103C\u1004\u103A)
+ *          * Auto-fixes accidental visual order!
+ *            ေ + အ + ာ + င + ်  =>  အောင်  (\u1021\u1031\u102C\u1004\u103A)
+ *            ြ + မ + င + ်       =>  မြင်    (\u1019\u103C\u1004\u103A)
+ *            ေ + ြ + ပ + ာ       =>  ပြော    (\u1015\u103C\u1031\u102C)
+ *            မင်း + ေ + အ + ာ + င + ် => မင်းအောင် (even mid-sentence with no space!)
+ *      - Visual mode (လက်ရေးစနစ် — ရေးသလိုရိုက်):
+ *          * Type ေ or ြ before the consonant (buffers ေ◌ / ေြ◌ and emits canonical Unicode when consonant is tapped)
+ *      - Strict script isolation: Shan / Mon / Karen are NEVER modified by Burmese UTN #11 rules!
  *   3. Unicode Validation & Intl.Segmenter Grapheme Cluster Segmentation (Cursor & Backspace)
  *
  * 100% Safari/WebKit safe (zero RegExp lookbehinds), 100% offline local execution.
@@ -19,12 +28,7 @@ export type KeyboardLangId =
   | "geba-karen"
   | "mon";
 
-/**
- * 2 Myanmar Input Methods:
- * - "visual":  လက်ရေးစနစ် (Handwritten / Visual order — type ေ or ြ BEFORE consonant, auto-reorders into canonical Unicode!)
- * - "logical": အသံထွက် / စံ Unicode စနစ် (Phonetic / Logical order — Myanmar3 SIL standard with UTN #11 smart mark ordering)
- */
-export type MyanmarInputMethod = "visual" | "logical";
+export type MyanmarInputMethod = "logical" | "visual";
 
 export interface CompositionState {
   /** Buffered pre-base marks in Visual mode (e.g., ေ, ြ, or ေ + ြ waiting for base consonant) */
@@ -34,11 +38,11 @@ export interface CompositionState {
 export interface CompositionResult {
   /** Text to insert immediately into the editor (already canonical Unicode) */
   emit: string;
-  /** Number of trailing code units in the current syllable to replace (for live UTN #11 reordering) */
+  /** Number of trailing code units in the current syllable to replace (for live UTN #11 / visual auto-fix) */
   replacePrevChars: number;
   /** Updated pending pre-base visual buffer */
   nextState: CompositionState;
-  /** Validation badge status */
+  /** True when the engine normalized or auto-corrected order */
   normalized: boolean;
 }
 
@@ -47,7 +51,6 @@ const MY_COMBINING_RE = /[\u102B-\u103E]/;
 
 /**
  * Canonical Unicode UTN #11 priority order for Myanmar combining marks after a base consonant.
- * Reference: Unicode Technical Note #11 (Representing Myanmar in Unicode).
  */
 function getMyanmarMarkOrder(cp: number): number {
   switch (cp) {
@@ -91,7 +94,6 @@ function getMyanmarMarkOrder(cp: number): number {
 export function normalizeMyanmarSyllable(syllable: string): string {
   if (!syllable || syllable.length <= 1) return syllable;
 
-  // Preserve leading Kinzi (\u1004\u103A\u1039) cleanly if present
   let prefix = "";
   let body = syllable;
   if (body.startsWith("\u1004\u103A\u1039") && body.length > 3) {
@@ -99,7 +101,6 @@ export function normalizeMyanmarSyllable(syllable: string): string {
     body = body.slice(3);
   }
 
-  // Extract base consonant (+ optional stacked virama consonant \u1039 + consonant)
   let baseEnd = 1;
   if (body.length >= 3 && body.charCodeAt(1) === 0x1039) {
     baseEnd = 3;
@@ -108,7 +109,6 @@ export function normalizeMyanmarSyllable(syllable: string): string {
   const marksRaw = body.slice(baseEnd);
   if (!marksRaw) return prefix + base;
 
-  // If marks contain non-combining chars (e.g. a second consonant without virama), don't scramble
   const marks: number[] = [];
   for (let i = 0; i < marksRaw.length; i++) {
     const cp = marksRaw.charCodeAt(i);
@@ -118,53 +118,52 @@ export function normalizeMyanmarSyllable(syllable: string): string {
     marks.push(cp);
   }
 
-  // Deduplicate identical combining marks (e.g. accidental double ေေ or ိိ)
   const uniqueMarks: number[] = [];
   for (const cp of marks) {
     if (!uniqueMarks.includes(cp)) uniqueMarks.push(cp);
   }
 
-  // Special Myanmar canonical rule: Asat (\u103A) attached to vowel E + AA (e.g. ော်) or tall AA
-  // remains after AA, while dot below (\u1037) can precede or follow Asat; UTN #11 prefers 103A then 1037 then 1038
-  // EXCEPT in ဲ့ (\u1032\u1037), ို (\u102D\u102F), ေ + ာ + ် (\u1031\u102C\u103A), all of which match our priority table!
   uniqueMarks.sort((a, b) => getMyanmarMarkOrder(a) - getMyanmarMarkOrder(b));
-
   return prefix + base + String.fromCharCode(...uniqueMarks);
 }
 
 /**
- * Validates and normalizes text strictly according to the active language.
- * Respects Unicode Consortium's script separation:
- * - Myanmar (`myanmar3`): applies NFC + UTN #11 mark reordering
- * - Shan / Mon / Sgaw Karen / Geba Karen: preserves ethnic script order cleanly (no Burmese overrides!)
+ * Checks if `trailingContext` ends with an unfinished base consonant (plus optional medials)
+ * that can legitimately accept a logical-order `ေ` or `ြ`.
+ * Examples:
+ * - "အ" -> true (so အ + ေ -> အေ -> အောင်!)
+ * - "မ" -> true (so မ + ြ -> မြ -> မြင်!)
+ * - "ပြ" -> true for ေ (so ပ + ြ + ေ + ာ -> ပြော!)
+ * - "" or " " or "မင်း" or "အောင်" or "စာ" -> false (so typing ေ now is visual pre-base for the NEXT consonant!)
  */
-export function validateLanguageUnicode(text: string, lang: KeyboardLangId): {
-  text: string;
-  valid: boolean;
-  scriptTag: string;
-} {
-  if (!text) return { text: "", valid: true, scriptTag: lang };
-  if (lang !== "myanmar3") {
-    // Ethnic scripts & English: never apply Burmese UTN #11 or Burmese Zawgyi rules!
-    return {
-      text: text.normalize ? text.normalize("NFC") : text,
-      valid: true,
-      scriptTag: lang,
-    };
+function canTrailingAcceptPreBaseMark(trailingContext: string, mark: "\u1031" | "\u103C"): boolean {
+  if (!trailingContext) return false;
+  if (mark === "\u103C") {
+    // ြ attaches ONLY directly after a base consonant (or stacked consonant), never after a vowel/tone/asat/another ြ
+    return /[\u1000-\u1021\u103F]$/.test(trailingContext);
   }
-  // Check for orphan leading \u1031 before consonant in Burmese
-  const fixed = text.replace(/\u1031([\u1000-\u1021])/g, "$1\u1031");
-  return {
-    text: fixed,
-    valid: fixed === text,
-    scriptTag: "my-UTN11",
-  };
+  // ေ (\u1031) attaches after a base consonant (+ optional medials ျ ြ ွ ှ), NEVER after vowels/asat/tones/existing ေ
+  return /[\u1000-\u1021\u103F][\u103B-\u103E]*$/.test(trailingContext);
+}
+
+/**
+ * Auto-fixes Myanmar visual-order slips anywhere in a Burmese string:
+ * e.g. "ေအာင်" -> "အောင်", "ြမင်" -> "မြင်", "ေြပာ" -> "ပြော"
+ * ONLY for Burmese (`myanmar3`) — never called on Shan/Mon/Karen!
+ */
+export function autoFixMyanmarVisualOrder(text: string): string {
+  if (!text) return text;
+  return text
+    .replace(/\u1031\u103C([\u1000-\u1021\u103F])/g, "$1\u103C\u1031")
+    .replace(/\u103C\u1031([\u1000-\u1021\u103F])/g, "$1\u103C\u1031")
+    .replace(/\u1031([\u1000-\u1021\u103F])/g, "$1\u1031")
+    .replace(/\u103C([\u1000-\u1021\u103F])/g, "$1\u103C");
 }
 
 /**
  * Core Keystroke Composition Pipeline:
- * Handles both Myanmar typing methods (Visual handwritten order & Logical phonetic order)
- * plus live UTN #11 mark reordering without ever touching Shan/Mon/Karen encoding!
+ * Supports BOTH logical order (အ+ေ+ာ+င+် = အောင်, မ+ြ+င+် = မြင်)
+ * AND automatic visual-order correction (ေ+အ+ာ+င+် => အောင်, ြ+မ+င+် => မြင်, ေ+ြ+ပ+ာ => ပြော)!
  */
 export function composeKeystroke(
   char: string,
@@ -184,11 +183,14 @@ export function composeKeystroke(
     };
   }
 
-  // --- STAGE 1: MYANMAR VISUAL / HANDWRITTEN MODE (လက်ရေးစနစ် — ရေးသလိုရိုက်) ---
-  if (myanmarMethod === "visual") {
-    // Pre-base visual glyphs: ေ (\u1031) and ြ (\u103C) typed BEFORE the base consonant
-    if (char === "\u1031" || char === "\u103C") {
-      // Allow typing ေ + ြ before consonant (e.g. ေ + ြ + ပ + ာ -> ပြော)
+  // --- STAGE 1: PRE-BASE BUFFERING (Visual mode ALWAYS buffers ေ/ြ; Logical mode ALSO auto-catches orphan leading ေ/ြ!) ---
+  if (char === "\u1031" || char === "\u103C") {
+    const shouldBufferAsVisualPreBase =
+      myanmarMethod === "visual" ||
+      state.preBase.length > 0 ||
+      !canTrailingAcceptPreBaseMark(trailingContext, char);
+
+    if (shouldBufferAsVisualPreBase) {
       if (!state.preBase.includes(char)) {
         return {
           emit: "",
@@ -204,36 +206,57 @@ export function composeKeystroke(
         normalized: true,
       };
     }
+  }
 
-    // If we have buffered pre-base mark(s) (ေ / ြ) and the user now types a consonant:
-    if (state.preBase) {
-      if (MY_CONSONANT_RE.test(char)) {
-        // Canonical Unicode UTN #11 order: Base Consonant + ြ (if any) + ေ (if any)!
-        const orderedPre =
-          (state.preBase.includes("\u103C") ? "\u103C" : "") +
-          (state.preBase.includes("\u1031") ? "\u1031" : "");
-        return {
-          emit: char + orderedPre,
-          replacePrevChars: 0,
-          nextState: { preBase: "" },
-          normalized: true,
-        };
-      }
-      // If user typed something else (space, punctuation, digit), flush cleanly
+  // If we have buffered pre-base mark(s) (e.g. user typed ေ before အ, or ြ before မ, or ေ+ြ before ပ):
+  if (state.preBase) {
+    if (MY_CONSONANT_RE.test(char)) {
+      // Emit canonical Unicode UTN #11 order: Base Consonant + ြ (if any) + ေ (if any)!
+      // Example: ေ + အ => အေ (+ ာ + င + ် => အောင်!)
+      // Example: ြ + မ => မြ (+ င + ် => မြင်!)
+      // Example: ေ + ြ + ပ => ပြေ (+ ာ => ပြော!)
+      const orderedPre =
+        (state.preBase.includes("\u103C") ? "\u103C" : "") +
+        (state.preBase.includes("\u1031") ? "\u1031" : "");
       return {
-        emit: state.preBase + char,
+        emit: char + orderedPre,
         replacePrevChars: 0,
         nextState: { preBase: "" },
-        normalized: false,
+        normalized: true,
+      };
+    }
+    // User typed non-consonant (space/punctuation/etc.) -> flush cleanly
+    return {
+      emit: state.preBase + char,
+      replacePrevChars: 0,
+      nextState: { preBase: "" },
+      normalized: false,
+    };
+  }
+
+  // --- STAGE 2: CATCH ALREADY-EMITTED ORPHAN ေ/ြ RIGHT BEFORE A NEWLY TYPED CONSONANT ---
+  // (Safety net if an orphan ေ or ြ was already in the text right before the caret, e.g., pasted or edited)
+  if (MY_CONSONANT_RE.test(char) && trailingContext.length > 0) {
+    const orphanMatch = trailingContext.match(/(?:^|[\s\u102B-\u1030\u1032\u1036-\u1038\u103A\u104A\u104B.,!?;:()])(\u1031\u103C|\u103C\u1031|\u1031|\u103C)$/);
+    if (orphanMatch) {
+      const orphanMarks = orphanMatch[1];
+      const orderedPre =
+        (orphanMarks.includes("\u103C") ? "\u103C" : "") +
+        (orphanMarks.includes("\u1031") ? "\u1031" : "");
+      return {
+        emit: char + orderedPre,
+        replacePrevChars: orphanMarks.length,
+        nextState: { preBase: "" },
+        normalized: true,
       };
     }
   }
 
-  // --- STAGE 2: LIVE UTN #11 REORDERING FOR BOTH MYANMAR MODES ---
-  // Also handles Kinzi shortcut: if trailing ends with င + ် (\u1004\u103A) and user types ္ (\u1039), keep canonical Kinzi!
+  // --- STAGE 3: LIVE UTN #11 COMBINING MARK REORDERING FOR MYANMAR SYLLABLES ---
   if (MY_COMBINING_RE.test(char) && trailingContext.length > 0) {
-    // Extract the active trailing syllable (last consonant + any combining marks after it)
-    const m = trailingContext.match(/(\u1004\u103A\u1039)?[\u1000-\u1021\u1023-\u102A\u103F](?:\u1039[\u1000-\u1021])?[\u102B-\u103E]*$/);
+    const m = trailingContext.match(
+      /(\u1004\u103A\u1039)?[\u1000-\u1021\u1023-\u102A\u103F](?:\u1039[\u1000-\u1021])?[\u102B-\u103E]*$/
+    );
     if (m) {
       const currentSyl = m[0];
       const combined = currentSyl + char;
@@ -259,7 +282,6 @@ export function composeKeystroke(
 
 /**
  * Intl.Segmenter Grapheme-Cluster Segmentation (for accurate Myanmar/Ethnic cursor & Backspace).
- * Falls back gracefully on older WebKit builds without Intl.Segmenter.
  */
 interface SegmenterLike {
   segment(input: string): Iterable<{ segment: string; index: number }>;
@@ -299,24 +321,18 @@ export function splitGraphemes(text: string): string[] {
 
 /**
  * Smart Myanmar/Unicode Backspace helper:
- * Deletes 1 combining mark when peeling diacritics off a consonant, OR 1 full grapheme cluster
- * (like an emoji/surrogate pair) cleanly using Intl.Segmenter!
+ * Peels 1 combining mark on Myanmar/Ethnic syllables (just like iOS/Gboard/Keyman)
+ * or deletes 1 full grapheme cluster for emoji/surrogates cleanly.
  */
 export function computeSmartBackspaceCount(textBeforeCaret: string): number {
   if (!textBeforeCaret) return 0;
   const graphemes = splitGraphemes(textBeforeCaret);
   const lastCluster = graphemes[graphemes.length - 1];
   if (!lastCluster) return 1;
-  // For Myanmar/Ethnic syllables with combining marks, backspace peels 1 code unit (like iOS/Keyman/Gboard)
-  // so the user doesn't lose the whole consonant when fixing a single vowel/tone!
   const lastCp = lastCluster.charCodeAt(lastCluster.length - 1);
-  if (lastCp >= 0x102b && lastCp <= 0x103e) {
-    return 1;
-  }
-  // For Shan/Mon/Karen combining marks
-  if ((lastCp >= 0x105e && lastCp <= 0x1064) || (lastCp >= 0x1082 && lastCp <= 0x108d)) {
-    return 1;
-  }
-  // For Kinzi/Virama or emoji/surrogate pairs, delete cleanly by codepoint/grapheme
-  return lastCluster.length > 2 && lastCp > 0x2000 ? lastCluster.length : Array.from(lastCluster).pop()?.length || 1;
+  if (lastCp >= 0x102b && lastCp <= 0x103e) return 1;
+  if ((lastCp >= 0x105e && lastCp <= 0x1064) || (lastCp >= 0x1082 && lastCp <= 0x108d)) return 1;
+  return lastCluster.length > 2 && lastCp > 0x2000
+    ? lastCluster.length
+    : Array.from(lastCluster).pop()?.length || 1;
 }

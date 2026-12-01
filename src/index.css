@@ -24966,3 +24966,204 @@ dialog.nf-device-guide-dialog[open]:not(:modal) {
   width: 115px;
   accent-color: var(--accent);
 }
+
+
+/* ============================================================================
+   16. KEYBOARD V3.1 ERGONOMICS — WIDE SPACEBAR, COMPACT GLOBE, ZERO 1-HAND CLIPPING
+   ============================================================================ */
+.nf-kbd-dock {
+  box-sizing: border-box !important;
+  overflow: visible !important;
+}
+
+.nf-kbd-row {
+  overflow: visible !important;
+  flex-wrap: nowrap !important;
+  box-sizing: border-box;
+  width: 100%;
+}
+
+/* Override legacy min-width: 44px & max-width: 72px so ALL 10 keys fit every width cleanly! */
+.nf-kbd-key {
+  min-width: 0 !important;
+  max-width: none !important;
+  flex: 1 1 0% !important;
+  padding: 3px 2px !important;
+  box-sizing: border-box !important;
+  overflow: hidden;
+}
+
+.nf-kbd-key.fn-key {
+  flex: 1.25 1 0% !important;
+  min-width: 0 !important;
+  font-size: 11.5px !important;
+  font-weight: 700;
+  gap: 2px;
+}
+
+.nf-kbd-key.num-key {
+  flex: 1.25 1 0% !important;
+}
+
+/* Compact Globe Key (never steals space from Spacebar!) */
+.nf-kbd-key.globe-key {
+  flex: 1.05 1 0% !important;
+  min-width: 0 !important;
+  max-width: 72px !important;
+  padding: 2px 4px !important;
+  flex-direction: column !important;
+  gap: 1px !important;
+  font-size: 10px !important;
+}
+
+.nf-kbd-globe-tag {
+  font-size: 9.5px;
+  font-weight: 800;
+  line-height: 1;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* WIDE Laptop / Android Gboard-Style Spacebar! */
+.nf-kbd-key.space-key {
+  flex: 5.4 1 0% !important;
+  max-width: none !important;
+  min-width: 0 !important;
+  flex-direction: row !important;
+  gap: 6px !important;
+  font-size: 12.5px !important;
+  font-weight: 650;
+  padding: 0 12px !important;
+}
+
+.nf-kbd-space-lbl {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.nf-kbd-key.enter-key {
+  flex: 1.55 1 0% !important;
+  min-width: 0 !important;
+  flex-direction: row !important;
+  gap: 4px !important;
+  font-size: 12px !important;
+}
+
+/* Split Mode balanced halves */
+.nf-kbd-row.split-row .nf-kbd-key.space-key {
+  flex: 2.8 1 0% !important;
+}
+
+.nf-kbd-row.split-row .nf-kbd-key.globe-key {
+  flex: 1.15 1 0% !important;
+  max-width: 64px !important;
+}
+
+/* One-Handed Mode (Left / Right) — ZERO Key Clipping Inside Frame! */
+.nf-kbd-dock.form-onehand-left,
+.nf-kbd-dock.form-onehand-right {
+  width: min(392px, calc(100vw - 16px)) !important;
+  padding: 8px 7px !important;
+}
+
+.nf-kbd-dock.form-onehand-left .nf-kbd-head,
+.nf-kbd-dock.form-onehand-right .nf-kbd-head {
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.nf-kbd-dock.form-onehand-left .nf-kbd-tabs,
+.nf-kbd-dock.form-onehand-right .nf-kbd-tabs {
+  order: 3;
+  width: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.nf-kbd-dock.form-onehand-left .nf-kbd-body,
+.nf-kbd-dock.form-onehand-right .nf-kbd-body {
+  gap: 3.5px !important;
+}
+
+.nf-kbd-dock.form-onehand-left .nf-kbd-row,
+.nf-kbd-dock.form-onehand-right .nf-kbd-row {
+  gap: 3px !important;
+}
+
+.nf-kbd-dock.form-onehand-left .nf-kbd-key,
+.nf-kbd-dock.form-onehand-right .nf-kbd-key {
+  min-height: calc(39px * var(--kbd-scale)) !important;
+  border-radius: 7px !important;
+  padding: 2px 1px !important;
+}
+
+.nf-kbd-dock.form-onehand-left .nf-kbd-key-main,
+.nf-kbd-dock.form-onehand-right .nf-kbd-key-main {
+  font-size: calc(14px * var(--kbd-scale)) !important;
+}
+
+.nf-kbd-dock.form-onehand-left .nf-kbd-key-sub,
+.nf-kbd-dock.form-onehand-right .nf-kbd-key-sub {
+  font-size: calc(8.5px * var(--kbd-scale)) !important;
+}
+
+.nf-kbd-dock.form-onehand-left .nf-kbd-fn-lbl,
+.nf-kbd-dock.form-onehand-right .nf-kbd-fn-lbl,
+.nf-kbd-dock.form-onehand-left .nf-kbd-script-tag,
+.nf-kbd-dock.form-onehand-right .nf-kbd-script-tag {
+  display: none !important;
+}
+
+.nf-kbd-dock.form-onehand-left .nf-kbd-key.shift-key,
+.nf-kbd-dock.form-onehand-right .nf-kbd-key.shift-key,
+.nf-kbd-dock.form-onehand-left .nf-kbd-key.bksp-key,
+.nf-kbd-dock.form-onehand-right .nf-kbd-key.bksp-key {
+  flex: 1.15 1 0% !important;
+}
+
+.nf-kbd-dock.form-onehand-left .nf-kbd-key.space-key,
+.nf-kbd-dock.form-onehand-right .nf-kbd-key.space-key {
+  flex: 4.6 1 0% !important;
+  font-size: 11.5px !important;
+  padding: 0 6px !important;
+}
+
+/* Floating Compact Mode ergonomics */
+.nf-kbd-dock.form-floating .nf-kbd-row {
+  gap: 4px !important;
+}
+
+.nf-kbd-dock.form-floating .nf-kbd-fn-lbl {
+  display: none;
+}
+
+/* Real Loaded Lexical Model Count Pill in Suggestion Bar */
+.nf-kbd-model-badge {
+  margin-left: auto;
+  flex-shrink: 0;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 800;
+  background: var(--bg-app);
+  border: 1px solid var(--border);
+  color: var(--text-muted);
+}
+
+/* Tablet Portrait & Mobile Ergonomics */
+@media (max-width: 720px) {
+  .nf-kbd-dock.form-docked {
+    width: calc(100vw - 8px) !important;
+    padding: 7px 5px !important;
+    bottom: calc(4px + env(safe-area-inset-bottom, 0px)) !important;
+  }
+  .nf-kbd-row {
+    gap: 3px !important;
+  }
+  .nf-kbd-fn-lbl {
+    display: none;
+  }
+}
