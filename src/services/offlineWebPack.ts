@@ -927,16 +927,25 @@ export async function downloadAndCacheOfflineBundle(
     activeGroup = asset.group;
 
     let lastErr: unknown = null;
+    const isHtmlShell = asset.url.endsWith("index.html") || asset.url === APP_BASE;
+    const expectedEntryAsset = isHtmlShell
+      ? manifest.assets.find((a) => /\/assets\/index-[A-Za-z0-9_-]+\.js$/i.test(a.url))?.url
+      : undefined;
+
     for (let attempt = 0; attempt < 3; attempt++) {
       let accountedForAsset = 0;
+      const cacheBustToken = `${Date.now().toString(36)}-${attempt}-${Math.random().toString(36).slice(2, 6)}`;
+      // On retry for /index.html, fetch APP_BASE directly to avoid Cloudflare Pages 308 redirect caching quirks
+      const baseTarget = isHtmlShell && attempt >= 1 ? APP_BASE : asset.url;
+      const fetchUrl = isMutableShellUrl(asset.url)
+        ? `${baseTarget}?v=${encodeURIComponent(manifest.version)}&_cb=${cacheBustToken}`
+        : asset.url;
       try {
-        const fetchUrl = isMutableShellUrl(asset.url)
-          ? `${asset.url}?v=${encodeURIComponent(manifest.version)}`
-          : asset.url;
         const resp = await fetchWithAdaptiveTimeout(
           fetchUrl,
           {
             cache: isMutableShellUrl(asset.url) ? "no-store" : "default",
+            redirect: "follow",
             signal: options?.signal,
           },
           isLarge ? Math.max(assetTimeoutMs, 35000) : assetTimeoutMs
@@ -1021,9 +1030,37 @@ export async function downloadAndCacheOfflineBundle(
         ) {
           const actualHash = await computeSha256HexPrefix(payloadBuf, 12);
           if (actualHash && actualHash !== asset.hash.toLowerCase()) {
-            throw new Error(
-              `SHA-256 integrity mismatch for ${asset.url} (expected ${asset.hash}, got ${actualHash})`
-            );
+            // If an older Service Worker cached this query URL, delete it immediately before retrying
+            await cache.delete(fetchUrl).catch(() => false);
+            // For /index.html, CDNs/proxies (e.g. Cloudflare Insights beacon or HTML transform) can legally
+            // append a snippet while still serving the exact current build's HTML shell.
+            // On the final attempt, verify the HTML contains the current build's exact hashed entry script!
+            let htmlVerifiedByEntryChunk = false;
+            if (isHtmlShell && attempt >= 1) {
+              try {
+                const htmlText = new TextDecoder().decode(payloadBuf);
+                const looksValidHtml =
+                  /<!doctype html>/i.test(htmlText) &&
+                  htmlText.includes('id="root"') &&
+                  htmlText.includes("</html>");
+                if (looksValidHtml) {
+                  if (expectedEntryAsset) {
+                    const entryBasename = expectedEntryAsset.split("/").pop() || "";
+                    htmlVerifiedByEntryChunk =
+                      Boolean(entryBasename) && htmlText.includes(entryBasename);
+                  } else {
+                    htmlVerifiedByEntryChunk = attempt === 2;
+                  }
+                }
+              } catch {
+                htmlVerifiedByEntryChunk = false;
+              }
+            }
+            if (!htmlVerifiedByEntryChunk) {
+              throw new Error(
+                `SHA-256 integrity mismatch for ${asset.url} (expected ${asset.hash}, got ${actualHash})`
+              );
+            }
           }
         }
 

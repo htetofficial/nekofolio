@@ -10,7 +10,7 @@
  *    first install or client sends SKIP_WAITING; never caches 404/HTML error responses for JS/CSS chunks.
  * 4. Preserves single persistent Smart Delta cache (nekofolio-smart-assets-v2) & never touches IndexedDB.
  */
-const SW_VERSION = "2.2.2";
+const SW_VERSION = "2.2.3";
 const BASE = new URL("./", self.location.href).pathname;
 const SMART_CACHE = "nekofolio-smart-assets-v2";
 const LEGACY_NEKO_PREFIX = "nekofolio-offline-";
@@ -100,6 +100,23 @@ self.addEventListener("activate", (event) => {
           keys
             .filter((k) => k.startsWith(LEGACY_INKWELL_PREFIX))
             .map((k) => caches.delete(k).catch(() => false))
+        );
+        // Scrub any poisoned query-string shell cache entries (e.g. /index.html?v=...) from SMART_CACHE
+        const smart = await caches.open(SMART_CACHE);
+        const smartKeys = await smart.keys();
+        await Promise.all(
+          smartKeys
+            .filter((r) => {
+              const u = new URL(r.url);
+              return (
+                Boolean(u.search) &&
+                (u.pathname === BASE ||
+                  u.pathname === `${BASE}index.html` ||
+                  u.pathname.endsWith("/index.html") ||
+                  u.pathname.endsWith("/manifest.webmanifest"))
+              );
+            })
+            .map((r) => smart.delete(r).catch(() => false))
         );
       } catch {
         // ignore
@@ -326,6 +343,27 @@ self.addEventListener("fetch", (event) => {
           status: 503,
         });
       })()
+    );
+    return;
+  }
+
+  // 3b. Non-navigation programmatic fetches for mutable shell files (e.g. offlineWebPack downloading /index.html)
+  //     or explicit cache-busted requests (?_cb=...): ALWAYS go Network-Only (no-store) and NEVER pollute SMART_CACHE!
+  if (
+    url.searchParams.has("_cb") ||
+    url.pathname === BASE ||
+    url.pathname === `${BASE}index.html` ||
+    url.pathname === `${BASE}manifest.webmanifest`
+  ) {
+    event.respondWith(
+      fetch(new Request(req.url, { cache: "no-store", redirect: "follow" })).catch(async () => {
+        const fallback = await matchSmartThenLegacy(new Request(url.pathname), { ignoreSearch: true });
+        if (fallback) return fallback;
+        return new Response("Offline resource not cached yet.", {
+          status: 503,
+          headers: { "Content-Type": "text/plain; charset=utf-8" },
+        });
+      })
     );
     return;
   }
