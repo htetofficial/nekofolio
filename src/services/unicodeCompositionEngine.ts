@@ -139,8 +139,10 @@ export function normalizeMyanmarSyllable(syllable: string): string {
 function canTrailingAcceptPreBaseMark(trailingContext: string, mark: "\u1031" | "\u103C"): boolean {
   if (!trailingContext) return false;
   if (mark === "\u103C") {
-    // ြ attaches ONLY directly after a base consonant (or stacked consonant), never after a vowel/tone/asat/another ြ
-    return /[\u1000-\u1021\u103F]$/.test(trailingContext);
+    // Medial Ra (ြ) in Burmese ONLY attaches to consonants that legally take ြ:
+    // က ခ ဂ င ပ ဖ ဗ ဘ မ သ (never after အ, တ, န, စ, လ, ဝ, vowels, asat, or tones!)
+    // So typing e.g. အ + ြ + မ + င + ် or အောင် + ြ + မ + င + ် cleanly buffers ြ for မ => မြင်!
+    return /[\u1000-\u1002\u1004\u1015-\u1019\u101E]$/.test(trailingContext);
   }
   // ေ (\u1031) attaches after a base consonant (+ optional medials ျ ြ ွ ှ), NEVER after vowels/asat/tones/existing ေ
   return /[\u1000-\u1021\u103F][\u103B-\u103E]*$/.test(trailingContext);

@@ -4,19 +4,27 @@ import {
   ArrowUp,
   BookA,
   Check,
+  ClipboardList,
+  ClipboardPaste,
   Columns2,
+  Copy,
   CornerDownLeft,
   Delete,
   Eye,
   EyeOff,
   Globe,
   GripHorizontal,
+  KeyRound,
   Keyboard,
+  Mail,
+  MapPin,
   Maximize2,
   Minimize2,
   Move,
   PanelBottom,
+  Pin,
   Plus,
+  RefreshCw,
   RotateCcw,
   Settings,
   ShieldCheck,
@@ -24,6 +32,7 @@ import {
   Space,
   Sparkles,
   Trash2,
+  User,
   Volume2,
   VolumeX,
   X,
@@ -34,8 +43,18 @@ import {
   type CompositionState,
   type MyanmarInputMethod,
 } from "../services/unicodeCompositionEngine";
-import { playKeyboardSound, type KeyboardSoundProfile } from "../services/keyboardAudio";
-import { studioDb, type PersonalDictRecord } from "../persistence/incrementalStore";
+import {
+  playKeyboardSound,
+  unlockKeyboardAudio,
+  type KeyboardSoundProfile,
+} from "../services/keyboardAudio";
+import {
+  studioDb,
+  type AutofillCategory,
+  type AutofillVaultRecord,
+  type ClipboardClipRecord,
+  type PersonalDictRecord,
+} from "../persistence/incrementalStore";
 import type { ModelMetaInfo, PredictionCandidate } from "../workers/keyboardPrediction.worker";
 import { emitCuteToast } from "./CuteFeedback";
 
@@ -101,7 +120,7 @@ const DEFAULT_PREFS: KeyboardPrefs = {
   formFactor: "docked",
   sizeScale: 1.0,
   soundProfile: "soft",
-  soundVolume: 0.6,
+  soundVolume: 0.78,
   learnPersonalWords: false, // Opt-in ONLY!
   suppressOsKeyboard: true,
   capturePhysical: true,
@@ -558,6 +577,27 @@ export function MultilingualKeyboardDock({
   const [editShiftVal, setEditShiftVal] = useState("");
   const [editAltsVal, setEditAltsVal] = useState("");
 
+  // Copy/Paste Clipboard Manager + External Clipboard Detection
+  const [activeTray, setActiveTray] = useState<"none" | "clipboard" | "vault">("none");
+  const [clipboardItems, setClipboardItems] = useState<ClipboardClipRecord[]>([]);
+  const [externalClipBanner, setExternalClipBanner] = useState<string | null>(null);
+  const lastSeenClipTextRef = useRef<string>("");
+
+  // Local Autofill Vault (Name, Email, Password, Address — 100% Local IndexedDB)
+  const [vaultItems, setVaultItems] = useState<AutofillVaultRecord[]>([]);
+  const [vaultFilter, setVaultFilter] = useState<"all" | AutofillCategory>("all");
+  const [vaultNewCat, setVaultNewCat] = useState<AutofillCategory>("email");
+  const [vaultNewLabel, setVaultNewLabel] = useState("");
+  const [vaultNewValue, setVaultNewValue] = useState("");
+  const [revealedPassIds, setRevealedPassIds] = useState<Record<string, boolean>>({});
+  const [focusedFieldHint, setFocusedFieldHint] = useState<AutofillCategory | null>(null);
+
+  // Fast accelerating Delete (Backspace) repeat refs
+  const deleteHoldTimeoutRef = useRef<number | null>(null);
+  const deleteRepeatIntervalRef = useRef<number | null>(null);
+  const deleteTickCountRef = useRef(0);
+  const triggerSmartBackspaceRef = useRef<(burstCount?: number) => void>(() => undefined);
+
   const workerRef = useRef<Worker | null>(null);
   const reqIdRef = useRef(0);
   const lastFocusedInputRef = useRef<HTMLInputElement | HTMLTextAreaElement | null>(null);
@@ -734,7 +774,8 @@ export function MultilingualKeyboardDock({
     [prefs.learnPersonalWords, reloadPersonalDict]
   );
 
-  // Track last focused text input outside the keyboard dock so clicks go cleanly to it
+  // Track last focused text input + detect field hint (email / password / name / address)
+  // AND reset stale Myanmar composition trail whenever user taps a new cursor position in the document!
   useEffect(() => {
     if (!open) return;
     const onFocusIn = (e: FocusEvent) => {
@@ -742,17 +783,165 @@ export function MultilingualKeyboardDock({
       if (!target || target.closest(".nf-kbd-dock")) return;
       if (target.tagName === "INPUT" || target.tagName === "TEXTAREA") {
         const inp = target as HTMLInputElement | HTMLTextAreaElement;
-        const type = (inp as HTMLInputElement).type || "text";
+        const type = ((inp as HTMLInputElement).type || "text").toLowerCase();
         if (!["checkbox", "radio", "range", "file", "color", "button", "submit"].includes(type)) {
           lastFocusedInputRef.current = inp;
+          const sig = `${type} ${inp.name || ""} ${inp.id || ""} ${inp.placeholder || ""} ${inp.getAttribute("autocomplete") || ""}`.toLowerCase();
+          if (type === "password" || sig.includes("pass")) setFocusedFieldHint("password");
+          else if (type === "email" || sig.includes("email") || sig.includes("mail")) setFocusedFieldHint("email");
+          else if (sig.includes("address") || sig.includes("street") || sig.includes("city") || sig.includes("လိပ်စာ")) setFocusedFieldHint("address");
+          else if (sig.includes("name") || sig.includes("author") || sig.includes("အမည်")) setFocusedFieldHint("name");
+          else setFocusedFieldHint(null);
         }
       } else if (target.closest(".ProseMirror")) {
         lastFocusedInputRef.current = null;
+        setFocusedFieldHint(null);
       }
     };
+    const onOutsidePointer = (e: PointerEvent) => {
+      const t = e.target as HTMLElement | null;
+      if (!t || t.closest(".nf-kbd-dock")) return;
+      // Cursor likely moved to a different line/word -> clear stale composition buffer cleanly!
+      setCompState({ preBase: "" });
+      setCurrentWord("");
+      setRecentTrail("");
+    };
     document.addEventListener("focusin", onFocusIn, true);
-    return () => document.removeEventListener("focusin", onFocusIn, true);
+    document.addEventListener("pointerdown", onOutsidePointer, true);
+    return () => {
+      document.removeEventListener("focusin", onFocusIn, true);
+      document.removeEventListener("pointerdown", onOutsidePointer, true);
+    };
   }, [open]);
+
+  // --- Hydrate & Manage Local IndexedDB Clipboard History + External Clipboard Auto-Detection ---
+  const reloadClipboard = useCallback(async () => {
+    try {
+      const all = await studioDb.clipboardClips.orderBy("createdAt").reverse().toArray();
+      all.sort((a, b) => Number(b.pinned) - Number(a.pinned) || b.createdAt - a.createdAt);
+      setClipboardItems(all.slice(0, 24));
+    } catch {
+      // ignore
+    }
+  }, []);
+
+  const recordClip = useCallback(
+    async (text: string, source: "local" | "external") => {
+      const clean = text.trim();
+      if (!clean) return;
+      lastSeenClipTextRef.current = text;
+      try {
+        const existing = await studioDb.clipboardClips.toArray();
+        const dup = existing.find((c) => c.text === text);
+        if (dup) {
+          await studioDb.clipboardClips.put({ ...dup, createdAt: Date.now(), source });
+        } else {
+          await studioDb.clipboardClips.put({
+            id: `clip-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 5)}`,
+            text: text.slice(0, 2000),
+            pinned: false,
+            source,
+            createdAt: Date.now(),
+          });
+          // Trim unpinned clips beyond 25
+          const unpinned = existing.filter((c) => !c.pinned).sort((a, b) => b.createdAt - a.createdAt);
+          if (unpinned.length > 24) {
+            await Promise.all(unpinned.slice(24).map((c) => studioDb.clipboardClips.delete(c.id)));
+          }
+        }
+        void reloadClipboard();
+      } catch {
+        // ignore
+      }
+    },
+    [reloadClipboard]
+  );
+
+  // Detect text copied from OTHER apps/tabs when user returns to NekoFolio or opens keyboard!
+  const checkExternalClipboard = useCallback(
+    async (explicitUserTap = false): Promise<string | null> => {
+      try {
+        if (!navigator.clipboard?.readText) return null;
+        if (!explicitUserTap && navigator.permissions?.query) {
+          try {
+            const perm = await navigator.permissions.query({
+              name: "clipboard-read" as PermissionName,
+            });
+            if (perm.state === "denied") return null;
+          } catch {
+            // Safari doesn't support clipboard-read in Permissions API; only prompt on explicit tap on Safari
+            const isSafari = /^((?!chrome|android).)*safari/i.test(navigator.userAgent);
+            if (isSafari) return null;
+          }
+        }
+        const txt = await navigator.clipboard.readText();
+        if (txt && txt.trim()) {
+          if (txt !== lastSeenClipTextRef.current) {
+            lastSeenClipTextRef.current = txt;
+            setExternalClipBanner(txt);
+            void recordClip(txt, "external");
+          }
+          return txt;
+        }
+      } catch {
+        // Browser blocked silent read (normal on Safari without tap) -> ignore silently
+      }
+      return null;
+    },
+    [recordClip]
+  );
+
+  // Hydrate Autofill Vault (Name, Email, Password, Address — 100% local IndexedDB)
+  const reloadVault = useCallback(async () => {
+    try {
+      const all = await studioDb.autofillVault.orderBy("updatedAt").reverse().toArray();
+      setVaultItems(all);
+    } catch {
+      // ignore
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!open) return;
+    void reloadClipboard();
+    void reloadVault();
+    void checkExternalClipboard(false);
+
+    const onWindowFocus = () => {
+      void checkExternalClipboard(false);
+    };
+    const onVisChange = () => {
+      if (document.visibilityState === "visible") void checkExternalClipboard(false);
+    };
+    const onDomCopyOrCut = () => {
+      window.setTimeout(() => {
+        const sel = window.getSelection()?.toString() || "";
+        if (sel.trim()) {
+          setExternalClipBanner(sel);
+          void recordClip(sel, "local");
+        }
+      }, 40);
+    };
+    const onDomPaste = (ev: ClipboardEvent) => {
+      const txt = ev.clipboardData?.getData("text/plain") || "";
+      if (txt.trim() && txt !== lastSeenClipTextRef.current) {
+        void recordClip(txt, "external");
+      }
+    };
+
+    window.addEventListener("focus", onWindowFocus);
+    document.addEventListener("visibilitychange", onVisChange);
+    document.addEventListener("copy", onDomCopyOrCut, true);
+    document.addEventListener("cut", onDomCopyOrCut, true);
+    document.addEventListener("paste", onDomPaste, true);
+    return () => {
+      window.removeEventListener("focus", onWindowFocus);
+      document.removeEventListener("visibilitychange", onVisChange);
+      document.removeEventListener("copy", onDomCopyOrCut, true);
+      document.removeEventListener("cut", onDomCopyOrCut, true);
+      document.removeEventListener("paste", onDomPaste, true);
+    };
+  }, [open, reloadClipboard, reloadVault, checkExternalClipboard, recordClip]);
 
   // Suppress Tablet / iPad Built-In OS Touch Keyboard (`inputMode="none"`) while Neko Keyboard is open
   useEffect(() => {
@@ -790,6 +979,39 @@ export function MultilingualKeyboardDock({
       });
     };
   }, [open, prefs.suppressOsKeyboard]);
+
+  // Read REAL text immediately before the blinking cursor (Input/Textarea OR Tiptap ProseMirror!)
+  // Eliminates stale context bugs so `ြ+မ+င+် => မြင်`, `မ+ြ+င+် => မြင်`, `ေ+အ+ာ+င+် => အောင်` ALWAYS work!
+  const getActualTextBeforeCaret = useCallback((): string => {
+    const inp = lastFocusedInputRef.current;
+    if (inp && document.contains(inp) && document.activeElement === inp) {
+      const pos = inp.selectionStart ?? inp.value.length;
+      return inp.value.slice(Math.max(0, pos - 24), pos);
+    }
+    try {
+      const sel = window.getSelection();
+      if (sel && sel.rangeCount > 0) {
+        const node = sel.anchorNode;
+        if (node && node.nodeType === Node.TEXT_NODE && node.textContent) {
+          const off = Math.min(sel.anchorOffset, node.textContent.length);
+          return node.textContent.slice(Math.max(0, off - 24), off);
+        }
+        // Empty paragraph / element node right after a line break -> genuine empty start!
+        if (node && node.nodeType === Node.ELEMENT_NODE) {
+          const el = node as Element;
+          if (el.closest(".ProseMirror")) {
+            if (sel.anchorOffset === 0) return "";
+            const prevChild = el.childNodes[sel.anchorOffset - 1];
+            const txt = prevChild?.textContent || "";
+            return txt.slice(-24);
+          }
+        }
+      }
+    } catch {
+      // fallback to tracked trail
+    }
+    return recentTrail;
+  }, [recentTrail]);
 
   // --- Low-Level Editor / Input Insert, Replace-Back & Smart Backspace ---
   const replaceInTarget = useCallback(
@@ -829,14 +1051,69 @@ export function MultilingualKeyboardDock({
     [onInsertChar]
   );
 
-  // Full Keystroke Pipeline: Composition Engine -> Canonical Unicode -> Editor -> Prediction
+  // Copy active selection from Document or focused Input/Textarea
+  const handleKeyboardCopy = useCallback(async () => {
+    playKeyboardSound("modifier", prefs.soundProfile, prefs.soundVolume);
+    let selected = "";
+    const inp = lastFocusedInputRef.current;
+    if (inp && document.contains(inp) && document.activeElement === inp) {
+      const s = inp.selectionStart ?? 0;
+      const e = inp.selectionEnd ?? 0;
+      if (e > s) selected = inp.value.slice(s, e);
+      else selected = inp.value;
+    } else {
+      selected = window.getSelection()?.toString() || "";
+    }
+    if (!selected.trim()) {
+      emitCuteToast("info", "Select text first to Copy · ကူးယူလိုသောစာကို ရွေးပေးပါ");
+      return;
+    }
+    try {
+      await navigator.clipboard?.writeText(selected);
+    } catch {
+      try {
+        document.execCommand("copy");
+      } catch {
+        // ignore
+      }
+    }
+    setExternalClipBanner(selected);
+    await recordClip(selected, "local");
+    emitCuteToast("success", `Copied "${selected.slice(0, 26)}${selected.length > 26 ? "…" : ""}" ✓`);
+  }, [prefs.soundProfile, prefs.soundVolume, recordClip]);
+
+  // Paste directly from live OS Clipboard (works for text copied from OTHER apps!)
+  const handleKeyboardPaste = useCallback(
+    async (explicitText?: string) => {
+      playKeyboardSound("space", prefs.soundProfile, prefs.soundVolume);
+      let text = explicitText ?? "";
+      if (!text) {
+        const live = await checkExternalClipboard(true);
+        text = live || clipboardItems[0]?.text || "";
+      }
+      if (!text) {
+        emitCuteToast("info", "Clipboard is empty · ကူးထားသောစာ မရှိသေးပါ");
+        return;
+      }
+      setCompState({ preBase: "" });
+      replaceInTarget(0, text);
+      setExternalClipBanner(null);
+      setCurrentWord("");
+      setRecentTrail(text.slice(-24));
+      emitCuteToast("success", "Pasted ✓");
+    },
+    [checkExternalClipboard, clipboardItems, prefs.soundProfile, prefs.soundVolume, replaceInTarget]
+  );
+
+  // Full Keystroke Pipeline: Live Caret Context -> Composition Engine -> Canonical Unicode -> Editor -> Prediction
   const emitComposedChar = useCallback(
-    (rawChar: string, soundKind: "char" | "space" | "enter" = "char") => {
-      playKeyboardSound(soundKind, prefs.soundProfile, prefs.soundVolume);
+    (rawChar: string, soundKind: "char" | "space" | "enter" = "char", skipSound = false) => {
+      if (!skipSound) {
+        playKeyboardSound(soundKind, prefs.soundProfile, prefs.soundVolume);
+      }
 
       const isWordBreak = rawChar === " " || rawChar === "\n" || /^[.,!?;:()၊။«»“”]$/.test(rawChar);
       if (isWordBreak) {
-        // Flush pending visual pre-base if any, record word for Next-Word prediction & opt-in learning!
         const finalEmit = compState.preBase ? compState.preBase + rawChar : rawChar;
         if (compState.preBase) setCompState({ preBase: "" });
         replaceInTarget(0, finalEmit);
@@ -850,19 +1127,20 @@ export function MultilingualKeyboardDock({
         return;
       }
 
+      const liveTrail = getActualTextBeforeCaret();
       const composed = composeKeystroke(
         rawChar,
         layoutId,
         prefs.myanmarMethod,
         compState,
-        recentTrail
+        liveTrail
       );
       setCompState(composed.nextState);
 
       if (composed.emit || composed.replacePrevChars > 0) {
         replaceInTarget(composed.replacePrevChars, composed.emit);
-        setRecentTrail((prev) => {
-          const cut = composed.replacePrevChars > 0 ? prev.slice(0, -composed.replacePrevChars) : prev;
+        setRecentTrail(() => {
+          const cut = composed.replacePrevChars > 0 ? liveTrail.slice(0, -composed.replacePrevChars) : liveTrail;
           return (cut + composed.emit).slice(-24);
         });
         setCurrentWord((prev) => {
@@ -874,53 +1152,154 @@ export function MultilingualKeyboardDock({
     [
       compState,
       currentWord,
+      getActualTextBeforeCaret,
       layoutId,
       maybeLearnWordLocally,
       prefs.myanmarMethod,
       prefs.soundProfile,
       prefs.soundVolume,
-      recentTrail,
       replaceInTarget,
     ]
   );
 
-  // Intl.Segmenter Smart Backspace!
-  const triggerSmartBackspace = useCallback(() => {
-    playKeyboardSound("backspace", prefs.soundProfile, prefs.soundVolume);
+  // Fast Smart Backspace (supports burstCount for Turbo Press-and-Hold deletion!)
+  const triggerSmartBackspace = useCallback(
+    (burstCount?: number) => {
+      playKeyboardSound("backspace", prefs.soundProfile, prefs.soundVolume);
 
-    // If user typed visual ေ / ြ and immediately taps Backspace, clear buffered pre-base mark first!
-    if (compState.preBase) {
-      setCompState((prev) => ({ preBase: prev.preBase.slice(0, -1) }));
+      if (compState.preBase) {
+        setCompState((prev) => ({ preBase: prev.preBase.slice(0, -1) }));
+        return;
+      }
+
+      const liveTrail = getActualTextBeforeCaret();
+      const delCount = burstCount
+        ? burstCount
+        : Math.max(1, computeSmartBackspaceCount(liveTrail || currentWord));
+      const inp = lastFocusedInputRef.current;
+      if (inp && document.contains(inp) && document.activeElement === inp) {
+        const start = inp.selectionStart ?? inp.value.length;
+        const end = inp.selectionEnd ?? inp.value.length;
+        const cutStart = start === end ? Math.max(0, start - delCount) : start;
+        const nextVal = inp.value.slice(0, cutStart) + inp.value.slice(end);
+        const proto =
+          inp.tagName === "TEXTAREA"
+            ? window.HTMLTextAreaElement.prototype
+            : window.HTMLInputElement.prototype;
+        const setter = Object.getOwnPropertyDescriptor(proto, "value")?.set;
+        if (setter) setter.call(inp, nextVal);
+        else inp.value = nextVal;
+        inp.dispatchEvent(new Event("input", { bubbles: true }));
+        try {
+          inp.setSelectionRange(cutStart, cutStart);
+        } catch {
+          // ignore
+        }
+      } else {
+        window.dispatchEvent(new CustomEvent("inkwell:kbd-backspace", { detail: { count: delCount } }));
+      }
+
+      setRecentTrail((prev) => prev.slice(0, Math.max(0, prev.length - delCount)));
+      setCurrentWord((prev) => prev.slice(0, Math.max(0, prev.length - delCount)));
+    },
+    [compState.preBase, currentWord, getActualTextBeforeCaret, prefs.soundProfile, prefs.soundVolume]
+  );
+
+  useEffect(() => {
+    triggerSmartBackspaceRef.current = triggerSmartBackspace;
+  }, [triggerSmartBackspace]);
+
+  // Flash key highlight for tactile feedback
+  const flashKey = useCallback((code: string) => {
+    setPressedCode(code);
+    window.setTimeout(() => setPressedCode((cur) => (cur === code ? null : cur)), 110);
+  }, []);
+
+  const stopFastDelete = useCallback(() => {
+    if (deleteHoldTimeoutRef.current !== null) {
+      window.clearTimeout(deleteHoldTimeoutRef.current);
+      deleteHoldTimeoutRef.current = null;
+    }
+    if (deleteRepeatIntervalRef.current !== null) {
+      window.clearInterval(deleteRepeatIntervalRef.current);
+      deleteRepeatIntervalRef.current = null;
+    }
+    deleteTickCountRef.current = 0;
+  }, []);
+
+  // Ultra-Responsive 0ms Delete + Accelerating Hold-to-Erase (just like iPadOS & Gboard!)
+  const startFastDelete = useCallback(
+    (e: React.PointerEvent<HTMLButtonElement>) => {
+      e.preventDefault();
+      unlockKeyboardAudio();
+      stopFastDelete();
+      flashKey("backspace");
+      triggerSmartBackspaceRef.current(undefined);
+
+      deleteHoldTimeoutRef.current = window.setTimeout(() => {
+        deleteTickCountRef.current = 0;
+        deleteRepeatIntervalRef.current = window.setInterval(() => {
+          deleteTickCountRef.current += 1;
+          flashKey("backspace");
+          // After 10 ticks (~450ms of rapid repeat), accelerate to 2 chars per tick for instant line clearing!
+          const burst = deleteTickCountRef.current > 10 ? 2 : 1;
+          triggerSmartBackspaceRef.current(burst);
+        }, 42);
+      }, 240);
+    },
+    [flashKey, stopFastDelete]
+  );
+
+  useEffect(() => {
+    window.addEventListener("pointerup", stopFastDelete);
+    window.addEventListener("pointercancel", stopFastDelete);
+    return () => {
+      stopFastDelete();
+      window.removeEventListener("pointerup", stopFastDelete);
+      window.removeEventListener("pointercancel", stopFastDelete);
+    };
+  }, [stopFastDelete]);
+
+  // Autofill Vault Save / Delete / Insert
+  const handleSaveVaultEntry = async () => {
+    const val = vaultNewValue.trim();
+    if (!val) {
+      emitCuteToast("info", "Please enter a value to save");
       return;
     }
-
-    const delCount = Math.max(1, computeSmartBackspaceCount(recentTrail || currentWord));
-    const inp = lastFocusedInputRef.current;
-    if (inp && document.contains(inp) && document.activeElement === inp) {
-      const start = inp.selectionStart ?? inp.value.length;
-      const end = inp.selectionEnd ?? inp.value.length;
-      const cutStart = start === end ? Math.max(0, start - delCount) : start;
-      const nextVal = inp.value.slice(0, cutStart) + inp.value.slice(end);
-      const proto =
-        inp.tagName === "TEXTAREA"
-          ? window.HTMLTextAreaElement.prototype
-          : window.HTMLInputElement.prototype;
-      const setter = Object.getOwnPropertyDescriptor(proto, "value")?.set;
-      if (setter) setter.call(inp, nextVal);
-      else inp.value = nextVal;
-      inp.dispatchEvent(new Event("input", { bubbles: true }));
-      try {
-        inp.setSelectionRange(cutStart, cutStart);
-      } catch {
-        // ignore
-      }
-    } else {
-      window.dispatchEvent(new CustomEvent("inkwell:kbd-backspace", { detail: { count: delCount } }));
+    const defaultLbl =
+      vaultNewCat === "email"
+        ? "Email"
+        : vaultNewCat === "password"
+        ? "Password"
+        : vaultNewCat === "address"
+        ? "Address"
+        : "Name";
+    try {
+      await studioDb.autofillVault.put({
+        id: `vault-${Date.now().toString(36)}`,
+        category: vaultNewCat,
+        label: vaultNewLabel.trim() || defaultLbl,
+        value: val,
+        updatedAt: Date.now(),
+      });
+      setVaultNewLabel("");
+      setVaultNewValue("");
+      await reloadVault();
+      emitCuteToast("success", `Saved ${vaultNewCat} locally ✓`);
+    } catch {
+      emitCuteToast("error", "Could not save Autofill item");
     }
+  };
 
-    setRecentTrail((prev) => prev.slice(0, Math.max(0, prev.length - delCount)));
-    setCurrentWord((prev) => prev.slice(0, Math.max(0, prev.length - delCount)));
-  }, [compState.preBase, currentWord, prefs.soundProfile, prefs.soundVolume, recentTrail]);
+  const handleInsertVaultValue = (item: AutofillVaultRecord) => {
+    playKeyboardSound("space", prefs.soundProfile, prefs.soundVolume);
+    setCompState({ preBase: "" });
+    replaceInTarget(0, item.value);
+    setCurrentWord("");
+    setRecentTrail("");
+    emitCuteToast("success", `Inserted ${item.label} ✓`);
+  };
 
   // Apply 1-tap Prediction / Spelling Correction / Next-Word Suggestion
   const handleSelectPrediction = useCallback(
@@ -937,12 +1316,6 @@ export function MultilingualKeyboardDock({
     [layoutId, maybeLearnWordLocally, prefs.soundProfile, prefs.soundVolume, replaceInTarget]
   );
 
-  // Flash key highlight for tactile feedback
-  const flashKey = useCallback((code: string) => {
-    setPressedCode(code);
-    window.setTimeout(() => setPressedCode((cur) => (cur === code ? null : cur)), 135);
-  }, []);
-
   // --- Physical Laptop / Desktop Keyboard Interception (capture phase, ON by default!) ---
   useEffect(() => {
     if (!open || !prefs.capturePhysical) return;
@@ -955,12 +1328,14 @@ export function MultilingualKeyboardDock({
         }
         return;
       }
-      // Don't hijack typing inside Keyboard Settings inputs!
+      // Don't hijack typing inside Keyboard Settings, Clipboard, or Autofill Vault inputs!
       const target = e.target as HTMLElement | null;
-      if (target && target.closest(".nf-kbd-settings-panel")) return;
+      if (target && (target.closest(".nf-kbd-settings-panel") || target.closest(".nf-kbd-tray-panel"))) {
+        return;
+      }
+      unlockKeyboardAudio();
 
       if (e.code === "Space") {
-        // Let physical space run through our prediction/composition tracker
         e.preventDefault();
         e.stopPropagation();
         flashKey("space");
@@ -1007,9 +1382,12 @@ export function MultilingualKeyboardDock({
     flashKey,
   ]);
 
-  // --- Touch/Mouse Key Press + Long-Press Alternate Character Picker ---
+  // --- Touch/Mouse Key Press (instant audible click + Safari unlock) + Long-Press Picker ---
   const handleKeyPointerDown = (e: React.PointerEvent<HTMLButtonElement>, keySpec: KeySpec) => {
     e.preventDefault();
+    unlockKeyboardAudio();
+    playKeyboardSound("char", prefs.soundProfile, prefs.soundVolume);
+    flashKey(keySpec.code);
     longPressTriggeredRef.current = false;
     if (longPressTimerRef.current) window.clearTimeout(longPressTimerRef.current);
 
@@ -1039,8 +1417,8 @@ export function MultilingualKeyboardDock({
       return;
     }
     const ch = shifted || capsLock ? keySpec.shift : keySpec.base;
-    flashKey(keySpec.code);
-    emitComposedChar(ch, "char");
+    // skipSound=true because tactile click already played on pointerDown with 0ms latency!
+    emitComposedChar(ch, "char", true);
     if (shifted && !capsLock) setShifted(false);
   };
 
@@ -1165,6 +1543,7 @@ export function MultilingualKeyboardDock({
       style={dockStyle}
       aria-label="Neko Multilingual Keyboard Engine"
       onPointerDown={() => {
+        unlockKeyboardAudio();
         if (longPressPopup) setLongPressPopup(null);
       }}
     >
@@ -1253,6 +1632,51 @@ export function MultilingualKeyboardDock({
         </div>
 
         <div className="nf-kbd-actions">
+          <button
+            type="button"
+            className="nf-kbd-mini-btn"
+            onPointerDown={(e) => e.preventDefault()}
+            onClick={() => void handleKeyboardCopy()}
+            title="Copy selected text (ကူးယူရန်)"
+          >
+            <Copy size={13} />
+          </button>
+          <button
+            type="button"
+            className="nf-kbd-mini-btn"
+            onPointerDown={(e) => e.preventDefault()}
+            onClick={() => void handleKeyboardPaste()}
+            title="Paste from Clipboard · အခြားနေရာက ကူးလာတာကို ချထည့်ရန်"
+          >
+            <ClipboardPaste size={13} />
+          </button>
+          <button
+            type="button"
+            className={`nf-kbd-mini-btn ${activeTray === "clipboard" ? "active" : ""}`}
+            onClick={() => {
+              const next = activeTray === "clipboard" ? "none" : "clipboard";
+              setActiveTray(next);
+              if (next === "clipboard") {
+                setShowSettings(false);
+                void checkExternalClipboard(true);
+              }
+            }}
+            title="Clipboard History & External Clipboard Reader"
+          >
+            <ClipboardList size={13} />
+          </button>
+          <button
+            type="button"
+            className={`nf-kbd-mini-btn ${activeTray === "vault" ? "active" : ""}`}
+            onClick={() => {
+              const next = activeTray === "vault" ? "none" : "vault";
+              setActiveTray(next);
+              if (next === "vault") setShowSettings(false);
+            }}
+            title="Saved Autofill Vault (Name · Email · Password · Address)"
+          >
+            <KeyRound size={13} />
+          </button>
           {isOneHand && (
             <button
               type="button"
@@ -1308,7 +1732,12 @@ export function MultilingualKeyboardDock({
           <button
             type="button"
             className={`nf-kbd-mini-btn ${showSettings ? "active" : ""}`}
-            onClick={() => setShowSettings((v) => !v)}
+            onClick={() => {
+              setShowSettings((v) => {
+                if (!v) setActiveTray("none");
+                return !v;
+              });
+            }}
             title="Keyboard Settings · Layout Editor · Personal Dictionary · Size"
           >
             <Settings size={13} />
@@ -1669,17 +2098,29 @@ export function MultilingualKeyboardDock({
                   ))}
                 </div>
                 {prefs.soundProfile !== "off" && (
-                  <label className="nf-kbd-slider-lbl">
-                    <span>Vol</span>
-                    <input
-                      type="range"
-                      min={0.15}
-                      max={1}
-                      step={0.05}
-                      value={prefs.soundVolume}
-                      onChange={(e) => updatePref("soundVolume", Number(e.target.value))}
-                    />
-                  </label>
+                  <>
+                    <label className="nf-kbd-slider-lbl">
+                      <span>Vol</span>
+                      <input
+                        type="range"
+                        min={0.15}
+                        max={1}
+                        step={0.05}
+                        value={prefs.soundVolume}
+                        onChange={(e) => updatePref("soundVolume", Number(e.target.value))}
+                      />
+                    </label>
+                    <button
+                      type="button"
+                      className="nf-dd-btn"
+                      onClick={() => {
+                        unlockKeyboardAudio();
+                        playKeyboardSound("char", prefs.soundProfile, prefs.soundVolume);
+                      }}
+                    >
+                      <Volume2 size={12} /> Test Sound
+                    </button>
+                  </>
                 )}
               </div>
             </div>
@@ -1687,9 +2128,243 @@ export function MultilingualKeyboardDock({
         </div>
       )}
 
+      {/* Inline Clipboard History & External Clipboard Detector Tray */}
+      {activeTray === "clipboard" && !minimized && (
+        <div className="nf-kbd-tray-panel" onPointerDown={(e) => e.stopPropagation()}>
+          <div className="nf-kbd-tray-head">
+            <strong><ClipboardList size={13} /> Clipboard · ကူးယူမှတ်တမ်း</strong>
+            <div className="nf-kbd-tray-acts">
+              <button
+                type="button"
+                className="nf-dd-btn"
+                onClick={async () => {
+                  const txt = await checkExternalClipboard(true);
+                  if (txt) emitCuteToast("success", "Detected external clipboard ✓");
+                  else emitCuteToast("info", "No new external clipboard text (Allow Paste if prompted)");
+                }}
+                title="Read latest text copied from other apps (Safari, Notes, Telegram…)"
+              >
+                <RefreshCw size={11} /> Check External
+              </button>
+              <button type="button" className="nf-dd-btn" onClick={() => void handleKeyboardCopy()}>
+                <Copy size={11} /> Copy
+              </button>
+              <button type="button" className="nf-dd-btn primary" onClick={() => void handleKeyboardPaste()}>
+                <ClipboardPaste size={11} /> Paste
+              </button>
+              {clipboardItems.some((c) => !c.pinned) && (
+                <button
+                  type="button"
+                  className="nf-dd-btn"
+                  onClick={async () => {
+                    const unpinned = clipboardItems.filter((c) => !c.pinned);
+                    await Promise.all(unpinned.map((c) => studioDb.clipboardClips.delete(c.id)));
+                    void reloadClipboard();
+                    emitCuteToast("info", "Cleared unpinned clips ✓");
+                  }}
+                >
+                  <Trash2 size={11} /> Clear
+                </button>
+              )}
+              <button type="button" className="nf-kbd-mini-btn" onClick={() => setActiveTray("none")}>
+                <X size={13} />
+              </button>
+            </div>
+          </div>
+          <div className="nf-kbd-clip-list">
+            {clipboardItems.length === 0 ? (
+              <div className="nf-kbd-dict-empty">
+                No clips yet — tap Copy or copy text from any other app, then tap “Check External” or Paste.
+              </div>
+            ) : (
+              clipboardItems.map((clip) => (
+                <div key={clip.id} className={`nf-kbd-clip-card ${clip.pinned ? "is-pinned" : ""}`}>
+                  <button
+                    type="button"
+                    className="nf-kbd-clip-text"
+                    onPointerDown={(e) => e.preventDefault()}
+                    onClick={() => void handleKeyboardPaste(clip.text)}
+                    title="Tap to Paste at cursor"
+                  >
+                    {clip.source === "external" && <span className="nf-kbd-clip-src">External</span>}
+                    <span>{clip.text}</span>
+                  </button>
+                  <div className="nf-kbd-clip-btns">
+                    <button
+                      type="button"
+                      className={clip.pinned ? "active" : ""}
+                      onClick={async () => {
+                        await studioDb.clipboardClips.put({ ...clip, pinned: !clip.pinned });
+                        void reloadClipboard();
+                      }}
+                      title={clip.pinned ? "Unpin clip" : "Pin clip"}
+                    >
+                      <Pin size={11} />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        await studioDb.clipboardClips.delete(clip.id);
+                        void reloadClipboard();
+                      }}
+                      title="Delete clip"
+                    >
+                      <Trash2 size={11} />
+                    </button>
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* Inline 100% Local Autofill Vault Tray (Name · Email · Password · Address) */}
+      {activeTray === "vault" && !minimized && (
+        <div className="nf-kbd-tray-panel" onPointerDown={(e) => e.stopPropagation()}>
+          <div className="nf-kbd-tray-head">
+            <strong><KeyRound size={13} /> Autofill Vault · Name, Email, Password &amp; Address</strong>
+            <span className="nf-kbd-vault-priv">
+              <ShieldCheck size={11} /> Local IndexedDB Only
+            </span>
+            <button
+              type="button"
+              className="nf-kbd-mini-btn"
+              style={{ marginLeft: "auto" }}
+              onClick={() => setActiveTray("none")}
+            >
+              <X size={13} />
+            </button>
+          </div>
+
+          <div className="nf-kbd-vault-filters">
+            {(
+              [
+                ["all", "All"],
+                ["name", "👤 Name"],
+                ["email", "📧 Email"],
+                ["password", "🔑 Password"],
+                ["address", "📍 Address"],
+              ] as Array<["all" | AutofillCategory, string]>
+            ).map(([cat, lbl]) => (
+              <button
+                key={cat}
+                type="button"
+                className={vaultFilter === cat ? "active" : ""}
+                onClick={() => setVaultFilter(cat)}
+              >
+                {lbl}
+              </button>
+            ))}
+          </div>
+
+          {/* Add New Saved Autofill Item */}
+          <div className="nf-kbd-vault-form">
+            <select
+              value={vaultNewCat}
+              onChange={(e) => setVaultNewCat(e.target.value as AutofillCategory)}
+              aria-label="Category"
+            >
+              <option value="name">👤 Name</option>
+              <option value="email">📧 Email</option>
+              <option value="password">🔑 Password</option>
+              <option value="address">📍 Address</option>
+            </select>
+            <input
+              value={vaultNewLabel}
+              onChange={(e) => setVaultNewLabel(e.target.value)}
+              placeholder="Label (e.g. Work)"
+              style={{ maxWidth: 118 }}
+            />
+            <input
+              type={vaultNewCat === "password" ? "password" : "text"}
+              value={vaultNewValue}
+              onChange={(e) => setVaultNewValue(e.target.value)}
+              placeholder={
+                vaultNewCat === "email"
+                  ? "name@example.com"
+                  : vaultNewCat === "password"
+                  ? "Saved password…"
+                  : vaultNewCat === "address"
+                  ? "Full address…"
+                  : "Full name…"
+              }
+              onKeyDown={(e) => {
+                if (e.key === "Enter") void handleSaveVaultEntry();
+              }}
+              style={{ flex: 1, minWidth: 130 }}
+            />
+            <button type="button" className="nf-dd-btn primary" onClick={() => void handleSaveVaultEntry()}>
+              <Plus size={12} /> Save
+            </button>
+          </div>
+
+          {/* Saved Vault Cards */}
+          <div className="nf-kbd-vault-list">
+            {vaultItems
+              .filter((v) => vaultFilter === "all" || v.category === vaultFilter)
+              .map((item) => {
+                const isPass = item.category === "password";
+                const revealed = Boolean(revealedPassIds[item.id]);
+                const CatIcon =
+                  item.category === "email"
+                    ? Mail
+                    : item.category === "password"
+                    ? KeyRound
+                    : item.category === "address"
+                    ? MapPin
+                    : User;
+                return (
+                  <div key={item.id} className="nf-kbd-vault-card">
+                    <button
+                      type="button"
+                      className="nf-kbd-vault-fill"
+                      onPointerDown={(e) => e.preventDefault()}
+                      onClick={() => handleInsertVaultValue(item)}
+                      title={`Tap to insert ${item.label}`}
+                    >
+                      <CatIcon size={12} />
+                      <strong>{item.label}:</strong>
+                      <span>{isPass && !revealed ? "••••••••" : item.value}</span>
+                    </button>
+                    {isPass && (
+                      <button
+                        type="button"
+                        className="nf-kbd-vault-ico"
+                        onClick={() =>
+                          setRevealedPassIds((p) => ({ ...p, [item.id]: !p[item.id] }))
+                        }
+                        title={revealed ? "Hide password" : "Reveal password"}
+                      >
+                        {revealed ? <EyeOff size={11} /> : <Eye size={11} />}
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      className="nf-kbd-vault-ico"
+                      onClick={async () => {
+                        await studioDb.autofillVault.delete(item.id);
+                        void reloadVault();
+                      }}
+                      title="Delete saved entry"
+                    >
+                      <Trash2 size={11} />
+                    </button>
+                  </div>
+                );
+              })}
+            {vaultItems.filter((v) => vaultFilter === "all" || v.category === vaultFilter).length === 0 && (
+              <div className="nf-kbd-dict-empty">
+                No saved entries yet — add your Name, Email, Password, or Address above for 1-tap autofill.
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
       {!minimized && (
         <>
-          {/* Predictive Text, Next-Word & Myanmar Spelling Auto-Suggestion Bar (Web Worker Powered!) */}
+          {/* Predictive Text, External Clipboard Banner, Smart Autofill & Myanmar Spelling Bar */}
           <div className="nf-kbd-predict-bar" role="region" aria-label="Word Suggestions">
             {compState.preBase && (
               <span
@@ -1699,6 +2374,49 @@ export function MultilingualKeyboardDock({
                 {compState.preBase}◌
               </span>
             )}
+            {externalClipBanner && (
+              <span className="nf-kbd-ext-clip-pill">
+                <button
+                  type="button"
+                  onPointerDown={(e) => e.preventDefault()}
+                  onClick={() => void handleKeyboardPaste(externalClipBanner)}
+                  title={`Paste detected clipboard text: ${externalClipBanner}`}
+                >
+                  <ClipboardPaste size={11} />
+                  <span>
+                    Paste: “{externalClipBanner.replace(/\s+/g, " ").slice(0, 22)}
+                    {externalClipBanner.length > 22 ? "…" : ""}”
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  className="nf-kbd-ext-clip-x"
+                  onClick={() => setExternalClipBanner(null)}
+                  aria-label="Dismiss clipboard pill"
+                >
+                  <X size={10} />
+                </button>
+              </span>
+            )}
+            {focusedFieldHint &&
+              vaultItems
+                .filter((v) => v.category === focusedFieldHint)
+                .slice(0, 2)
+                .map((v) => (
+                  <button
+                    key={v.id}
+                    type="button"
+                    className="nf-kbd-pred-chip kind-vault"
+                    onPointerDown={(e) => e.preventDefault()}
+                    onClick={() => handleInsertVaultValue(v)}
+                    title={`Autofill saved ${v.label}`}
+                  >
+                    <KeyRound size={11} />
+                    <span>
+                      {v.label}: {v.category === "password" ? "••••••" : v.value.slice(0, 22)}
+                    </span>
+                  </button>
+                ))}
             {predictions.length > 0 ? (
               predictions.map((cand, idx) => (
                 <button
@@ -1758,10 +2476,12 @@ export function MultilingualKeyboardDock({
                   {rIdx === 3 && (
                     <button
                       type="button"
-                      className={`nf-kbd-key fn-key ${pressedCode === "backspace" ? "pressed" : ""}`}
-                      onPointerDown={(e) => e.preventDefault()}
-                      onClick={triggerSmartBackspace}
-                      title="Backspace"
+                      className={`nf-kbd-key fn-key bksp-key ${pressedCode === "backspace" ? "pressed" : ""}`}
+                      onPointerDown={startFastDelete}
+                      onPointerUp={stopFastDelete}
+                      onPointerLeave={stopFastDelete}
+                      onPointerCancel={stopFastDelete}
+                      title="Fast Delete (Hold to erase rapidly)"
                     >
                       <Delete size={16} />
                     </button>
@@ -1781,7 +2501,10 @@ export function MultilingualKeyboardDock({
                         <button
                           type="button"
                           className={`nf-kbd-key fn-key shift-key ${shifted || capsLock ? "active" : ""}`}
-                          onPointerDown={(e) => e.preventDefault()}
+                          onPointerDown={(e) => {
+                            e.preventDefault();
+                            unlockKeyboardAudio();
+                          }}
                           onClick={() => {
                             playKeyboardSound("modifier", prefs.soundProfile, prefs.soundVolume);
                             if (capsLock) {
@@ -1807,9 +2530,11 @@ export function MultilingualKeyboardDock({
                         <button
                           type="button"
                           className={`nf-kbd-key fn-key bksp-key ${pressedCode === "backspace" ? "pressed" : ""}`}
-                          onPointerDown={(e) => e.preventDefault()}
-                          onClick={triggerSmartBackspace}
-                          title="Smart Unicode Backspace"
+                          onPointerDown={startFastDelete}
+                          onPointerUp={stopFastDelete}
+                          onPointerLeave={stopFastDelete}
+                          onPointerCancel={stopFastDelete}
+                          title="Fast Delete (Hold to erase rapidly)"
                         >
                           <Delete size={16} />
                         </button>
@@ -1823,9 +2548,11 @@ export function MultilingualKeyboardDock({
                           <button
                             type="button"
                             className={`nf-kbd-key fn-key bksp-key ${pressedCode === "backspace" ? "pressed" : ""}`}
-                            onPointerDown={(e) => e.preventDefault()}
-                            onClick={triggerSmartBackspace}
-                            title="Smart Unicode Backspace"
+                            onPointerDown={startFastDelete}
+                            onPointerUp={stopFastDelete}
+                            onPointerLeave={stopFastDelete}
+                            onPointerCancel={stopFastDelete}
+                            title="Fast Delete (Hold to erase rapidly)"
                           >
                             <Delete size={16} />
                           </button>

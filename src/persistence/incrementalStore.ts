@@ -95,6 +95,24 @@ export interface PersonalDictRecord {
   updatedAt: number;
 }
 
+export type AutofillCategory = "name" | "email" | "password" | "address";
+
+export interface AutofillVaultRecord {
+  id: string;
+  category: AutofillCategory;
+  label: string;
+  value: string;
+  updatedAt: number;
+}
+
+export interface ClipboardClipRecord {
+  id: string;
+  text: string;
+  pinned: boolean;
+  source: "local" | "external";
+  createdAt: number;
+}
+
 class NekoFolioStudioDB extends Dexie {
   /** Legacy monolithic project table (v1-v3, read-only for one-time migration) */
   projects!: Table<{ id: string; data: BookProject }, string>;
@@ -115,6 +133,10 @@ class NekoFolioStudioDB extends Dexie {
   spreadsheets!: Table<SpreadsheetRecord, string>;
   /** Privacy-first Local Personal Keyboard Dictionary & Frequent Words (v6, opt-in learning) */
   personalDictionary!: Table<PersonalDictRecord, string>;
+  /** 100% Local Autofill Vault for Name, Email, Password, Address (v7) */
+  autofillVault!: Table<AutofillVaultRecord, string>;
+  /** Local Keyboard Clipboard History with Pinning (v7) */
+  clipboardClips!: Table<ClipboardClipRecord, string>;
 
   constructor() {
     super("InkwellStudioDB");
@@ -162,6 +184,21 @@ class NekoFolioStudioDB extends Dexie {
       slideDecks: "id, updatedAt",
       spreadsheets: "id, updatedAt",
       personalDictionary: "id, lang, word, freq, updatedAt",
+    });
+    this.version(7).stores({
+      projects: "id",
+      projectMeta: "id",
+      documents: "id, updatedAt, order",
+      recovery: "id",
+      backups: "id",
+      versions: "id, createdAt",
+      customFonts: "name, addedAt",
+      offlineImages: "id, url, savedAt",
+      slideDecks: "id, updatedAt",
+      spreadsheets: "id, updatedAt",
+      personalDictionary: "id, lang, word, freq, updatedAt",
+      autofillVault: "id, category, updatedAt",
+      clipboardClips: "id, pinned, createdAt",
     });
   }
 }
