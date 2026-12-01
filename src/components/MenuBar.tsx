@@ -88,6 +88,10 @@ interface MenuBarProps {
   onChangeDisplayMode?: (mode: DisplayLayoutModePref) => void;
   onOpenPanel: (tab: "format" | "ai" | "paraphrase" | "grammar" | "dictionary" | "citations" | "collab" | "tools" | "research") => void;
   onOpenDoubleDocx?: () => void;
+  onOpenNekoFrame?: () => void;
+  onOpenNekoGrid?: () => void;
+  onToggleKeyboardDock?: () => void;
+  onOpenMyanmarMigration?: () => void;
   onOpenSettings: () => void;
   onOpenTutorial?: () => void;
   onOpenDeviceGuide?: () => void;
@@ -134,6 +138,10 @@ export function MenuBar({
   onChangeDisplayMode,
   onOpenPanel,
   onOpenDoubleDocx,
+  onOpenNekoFrame,
+  onOpenNekoGrid,
+  onToggleKeyboardDock,
+  onOpenMyanmarMigration,
   onOpenSettings,
   onOpenTutorial,
   onOpenDeviceGuide,
@@ -519,6 +527,16 @@ export function MenuBar({
                 <span className="m-left"><PanelLeft size={14} /> Double DOCX Side-by-Side Studio (2× DOCX)</span>
               </button>
             )}
+            {onOpenNekoFrame && (
+              <button type="button" role="menuitem" onClick={() => run(onOpenNekoFrame)}>
+                <span className="m-left"><Sparkles size={14} /> NekoFrame Presentation Studio (.pptx)</span>
+              </button>
+            )}
+            {onOpenNekoGrid && (
+              <button type="button" role="menuitem" onClick={() => run(onOpenNekoGrid)}>
+                <span className="m-left"><TableIcon size={14} /> NekoGrid Myanmar Spreadsheet (.xlsx)</span>
+              </button>
+            )}
             <button type="button" role="menuitem" onClick={() => run(onToggleZen)}>
               <span className="m-left"><Maximize2 size={14} /> Toggle Zen Focus Mode</span>
             </button>
@@ -664,6 +682,16 @@ export function MenuBar({
             <button type="button" role="menuitem" onClick={() => run(() => onOpenPanel("research"))}>
               <span className="m-left"><Globe size={14} /> Built-in Research Browser (Images &amp; Info Only)</span>
             </button>
+            {onToggleKeyboardDock && (
+              <button type="button" role="menuitem" onClick={() => run(onToggleKeyboardDock)}>
+                <span className="m-left"><Keyboard size={14} /> Built-in Keyboard (Myanmar3 · Shan · Karen · Mon)</span>
+              </button>
+            )}
+            {onOpenMyanmarMigration && (
+              <button type="button" role="menuitem" onClick={() => run(onOpenMyanmarMigration)}>
+                <span className="m-left"><Sparkles size={14} /> Zawgyi → Unicode Migration (Preview &amp; Undo)</span>
+              </button>
+            )}
             <div className="menu-divider" role="separator" />
             <button
               type="button"

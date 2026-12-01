@@ -349,6 +349,7 @@ export async function queryDeviceLocalFonts(): Promise<string[]> {
 
 /**
  * Universal Custom Font Importer (.ttf / .otf / .woff / .woff2) — works on Safari, iPad, Chrome, Firefox & Desktop!
+ * Persists the font binary in IndexedDB (`studioDb.customFonts`) so it stays active across app restarts.
  */
 export async function importCustomFontFile(file: File): Promise<string | null> {
   if (typeof window === "undefined" || typeof FontFace === "undefined") return null;
@@ -358,12 +359,58 @@ export async function importCustomFontFile(file: File): Promise<string | null> {
       .replace(/[-_]+/g, " ")
       .trim() || "Custom Font";
     const buf = await file.arrayBuffer();
-    const face = new FontFace(cleanName, buf);
+    const face = new FontFace(cleanName, buf.slice(0));
     const loaded = await face.load();
     document.fonts.add(loaded);
+    try {
+      const { studioDb } = await import("../persistence/incrementalStore");
+      await studioDb.customFonts.put({
+        name: cleanName,
+        fileName: file.name,
+        buffer: buf,
+        addedAt: Date.now(),
+      });
+    } catch {
+      // Keep working in-memory even if IndexedDB is restricted
+    }
     return cleanName;
   } catch {
     return null;
+  }
+}
+
+/**
+ * Rehydrates all user-imported custom fonts from IndexedDB on app boot.
+ */
+export async function rehydrateCustomFonts(): Promise<string[]> {
+  if (typeof window === "undefined" || typeof FontFace === "undefined") return [];
+  try {
+    const { studioDb } = await import("../persistence/incrementalStore");
+    const rows = await studioDb.customFonts.toArray();
+    const loadedNames: string[] = [];
+    for (const row of rows) {
+      if (!row?.name || !row.buffer) continue;
+      try {
+        const face = new FontFace(row.name, row.buffer.slice(0));
+        const loaded = await face.load();
+        document.fonts.add(loaded);
+        loadedNames.push(row.name);
+      } catch {
+        // skip corrupted entry
+      }
+    }
+    return loadedNames;
+  } catch {
+    return [];
+  }
+}
+
+export async function deleteSavedCustomFont(name: string): Promise<void> {
+  try {
+    const { studioDb } = await import("../persistence/incrementalStore");
+    await studioDb.customFonts.delete(name);
+  } catch {
+    // ignore
   }
 }
 

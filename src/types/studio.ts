@@ -304,7 +304,15 @@ export type CoverStyle =
   | "pride-spectrum"
   | "trans-horizon"
   | "transgirl-blossom"
-  | "lesbian-sunset";
+  | "lesbian-sunset"
+  | "myanmar-lacquer"
+  | "bagan-terracotta"
+  | "editorial-magazine"
+  | "emerald-monograph"
+  | "pastel-storybook"
+  | "cyber-indigo"
+  | "linen-poetry"
+  | "art-deco-gilded";
 export type PageBorder = "none" | "thin" | "double" | "rose";
 export type DocumentViewMode = "print" | "web" | "read";
 export type PageNumberStyle = "english" | "numeric" | "burmese";
@@ -517,7 +525,7 @@ export interface SystemToolsStatus {
   builtinAi: boolean;
 }
 
-export type EditorMode = "rich" | "markdown" | "docx-render" | "double-docx";
+export type EditorMode = "rich" | "markdown" | "docx-render" | "double-docx" | "nekoframe" | "nekogrid";
 
 export type EditorialTask =
   | "proofread"

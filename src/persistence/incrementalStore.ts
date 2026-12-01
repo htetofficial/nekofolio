@@ -54,6 +54,38 @@ export interface SaveStatusEvent {
   quotaExceeded?: boolean;
 }
 
+export interface CustomFontRecord {
+  name: string;
+  fileName: string;
+  buffer: ArrayBuffer;
+  addedAt: number;
+}
+
+export interface OfflineResearchImageRecord {
+  id: string;
+  url: string;
+  title: string;
+  author: string;
+  license: string;
+  source: string;
+  dataUrl: string;
+  savedAt: number;
+}
+
+export interface SlideDeckRecord {
+  id: string;
+  title: string;
+  data: unknown;
+  updatedAt: number;
+}
+
+export interface SpreadsheetRecord {
+  id: string;
+  title: string;
+  data: unknown;
+  updatedAt: number;
+}
+
 class NekoFolioStudioDB extends Dexie {
   /** Legacy monolithic project table (v1-v3, read-only for one-time migration) */
   projects!: Table<{ id: string; data: BookProject }, string>;
@@ -64,6 +96,14 @@ class NekoFolioStudioDB extends Dexie {
   recovery!: Table<{ id: string; data: RecoverySnapshot }, string>;
   backups!: Table<{ id: string; meta: BackupEntry; project: BookProject }, string>;
   versions!: Table<WebVersionEntry, string>;
+  /** Persistent user-imported custom fonts (.ttf/.otf/.woff2) (v5) */
+  customFonts!: Table<CustomFontRecord, string>;
+  /** Offline-cached Research Browser images (base64 data URLs) (v5) */
+  offlineImages!: Table<OfflineResearchImageRecord, string>;
+  /** NekoFrame Presentation Slide Decks (v5) */
+  slideDecks!: Table<SlideDeckRecord, string>;
+  /** NekoGrid Myanmar-First Spreadsheets (v5) */
+  spreadsheets!: Table<SpreadsheetRecord, string>;
 
   constructor() {
     super("InkwellStudioDB");
@@ -86,6 +126,18 @@ class NekoFolioStudioDB extends Dexie {
       recovery: "id",
       backups: "id",
       versions: "id, createdAt",
+    });
+    this.version(5).stores({
+      projects: "id",
+      projectMeta: "id",
+      documents: "id, updatedAt, order",
+      recovery: "id",
+      backups: "id",
+      versions: "id, createdAt",
+      customFonts: "name, addedAt",
+      offlineImages: "id, url, savedAt",
+      slideDecks: "id, updatedAt",
+      spreadsheets: "id, updatedAt",
     });
   }
 }
@@ -133,28 +185,72 @@ export function emitSaveStatus(evt: SaveStatusEvent): void {
 }
 
 /**
+ * Fast non-cryptographic FNV-1a 32-bit string hash for change detection without false negatives
+ * when array length or string length stays identical after an edit.
+ */
+function fastHashString(input: string): string {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < input.length; i++) {
+    h ^= input.charCodeAt(i);
+    h = Math.imul(h, 0x01000193);
+  }
+  return (h >>> 0).toString(36);
+}
+
+/**
  * Pure dirty-document fingerprint used to avoid writing untouched chapters during incremental saves.
+ * Uses full content hashing for comments, layout, markdown, and richHtml so same-length edits
+ * and comment/reply updates NEVER get skipped.
  */
 export function computeDocStamp(doc: ManuscriptDoc): string {
   const pmTag = doc.pmJson
     ? `pm:${(doc.pmJson as { content?: unknown[] }).content?.length ?? 0}:${doc.wordCountCache ?? 0}`
     : "nopm";
+  const commentsHash = doc.comments?.length
+    ? fastHashString(JSON.stringify(doc.comments))
+    : "0";
+  const layoutHash = doc.docLayout ? fastHashString(JSON.stringify(doc.docLayout)) : "0";
+  const mdHash = fastHashString(doc.markdown || "");
+  const htmlHash = doc.richHtml ? fastHashString(doc.richHtml) : "0";
   return [
     doc.updatedAt,
     doc.order,
     doc.title,
     doc.category,
     doc.markdown.length,
+    mdHash,
     doc.richHtml?.length ?? 0,
+    htmlHash,
     doc.markdownDirty ? 1 : 0,
     pmTag,
-    doc.comments?.length ?? 0,
+    commentsHash,
+    layoutHash,
     doc.pinned ? 1 : 0,
     doc.favorite ? 1 : 0,
     doc.trashed ? 1 : 0,
     doc.fileFormat ?? "",
     doc.sourceFilePath ?? "",
   ].join("|");
+}
+
+function computeMetaSignature(meta: ProjectMetaRecord): string {
+  return fastHashString(
+    JSON.stringify({
+      projectId: meta.projectId,
+      title: meta.title,
+      author: meta.author,
+      language: meta.language,
+      isbn: meta.isbn,
+      publisher: meta.publisher,
+      frontMatter: meta.frontMatter,
+      backMatter: meta.backMatter,
+      autoNumberChapters: meta.autoNumberChapters,
+      docOrder: meta.docOrder,
+      styles: meta.styles ?? [],
+      citations: meta.citations ?? [],
+      layout: meta.layout ?? null,
+    })
+  );
 }
 
 const persistedDocStamps = new Map<string, string>();
@@ -196,6 +292,7 @@ export async function loadProjectFromIndexedDb(): Promise<BookProject | null> {
         for (const d of allDocs) {
           persistedDocStamps.set(d.id, computeDocStamp(d));
         }
+        persistedMetaSig = computeMetaSignature(meta);
         return {
           id: meta.projectId || "book-1",
           title: meta.title,
@@ -307,18 +404,7 @@ export async function saveProjectIncrementalToIndexedDb(
     updatedAt: Date.now(),
   };
 
-  const nextMetaSig = JSON.stringify({
-    title: metaRecord.title,
-    author: metaRecord.author,
-    language: metaRecord.language,
-    isbn: metaRecord.isbn,
-    publisher: metaRecord.publisher,
-    autoNumberChapters: metaRecord.autoNumberChapters,
-    docOrder: metaRecord.docOrder,
-    stylesLen: metaRecord.styles?.length ?? 0,
-    citesLen: metaRecord.citations?.length ?? 0,
-    layout: metaRecord.layout,
-  });
+  const nextMetaSig = computeMetaSignature(metaRecord);
   const metaChanged = Boolean(options?.forceAll) || nextMetaSig !== persistedMetaSig;
 
   if (docsToWrite.length === 0 && deletedIds.length === 0 && !metaChanged) {

@@ -24,9 +24,14 @@ import {
   Languages,
   Repeat2,
   Minimize2,
+  Maximize2,
+  ArrowLeftRight,
   Scan,
   Columns2,
   Globe,
+  Presentation,
+  FileSpreadsheet,
+  Keyboard as KeyboardIcon,
 } from "lucide-react";
 import { listen } from "@tauri-apps/api/event";
 import { getCurrentWebview } from "@tauri-apps/api/webview";
@@ -64,7 +69,7 @@ import {
 } from "./persistence/incrementalStore";
 import type { PaginationTelemetry } from "./pagination/incrementalPaginator";
 import { PerfBenchmarkModal, SaveRecoveryBanner } from "./ui";
-import { buildMyanmarFontPairingCss } from "./services/fontSystem";
+import { buildMyanmarFontPairingCss, rehydrateCustomFonts } from "./services/fontSystem";
 import { MenuBar } from "./components/MenuBar";
 import { DocumentTabsBar } from "./components/DocumentTabsBar";
 import { ManuscriptSidebar } from "./components/ManuscriptSidebar";
@@ -118,6 +123,20 @@ const DoubleDocxStudio = lazy(() =>
 );
 const ResearchBrowserPanel = lazy(() =>
   import("./components/ResearchBrowserPanel").then((m) => ({ default: m.ResearchBrowserPanel }))
+);
+const NekoFrameStudio = lazy(() =>
+  import("./components/NekoFrameStudio").then((m) => ({ default: m.NekoFrameStudio }))
+);
+const NekoGridStudio = lazy(() =>
+  import("./components/NekoGridStudio").then((m) => ({ default: m.NekoGridStudio }))
+);
+const MyanmarMigrationModal = lazy(() =>
+  import("./components/MyanmarMigrationModal").then((m) => ({ default: m.MyanmarMigrationModal }))
+);
+const MultilingualKeyboardDock = lazy(() =>
+  import("./components/MultilingualKeyboardDock").then((m) => ({
+    default: m.MultilingualKeyboardDock,
+  }))
 );
 import {
   SECRET_FLAG_PIN_KEY,
@@ -385,7 +404,53 @@ export function App() {
   const handleToggleRightSidebar = useCallback(() => {
     setRightTab((prev) => (prev ? null : lastRightTabRef.current));
   }, [setRightTab]);
+  const [rightDrawerWidth, setRightDrawerWidth] = useState<number>(() => {
+    try {
+      const saved = Number(localStorage.getItem("nekofolio_right_drawer_w_v1"));
+      if (Number.isFinite(saved) && saved >= 280 && saved <= 780) return saved;
+    } catch {
+      // ignore
+    }
+    return 360;
+  });
+  const [rightDrawerPopout, setRightDrawerPopout] = useState(false);
+  const startResizeRightDrawer = useCallback(
+    (e: React.PointerEvent<HTMLDivElement>) => {
+      if (rightDrawerPopout) return;
+      e.preventDefault();
+      const startX = e.clientX;
+      const startW = rightDrawerWidth;
+      const onMove = (ev: PointerEvent) => {
+        const delta = startX - ev.clientX;
+        const maxW = Math.min(780, Math.max(360, window.innerWidth - 260));
+        const nextW = Math.max(280, Math.min(maxW, Math.round(startW + delta)));
+        setRightDrawerWidth(nextW);
+      };
+      const onUp = () => {
+        window.removeEventListener("pointermove", onMove);
+        window.removeEventListener("pointerup", onUp);
+        setRightDrawerWidth((latest) => {
+          try {
+            localStorage.setItem("nekofolio_right_drawer_w_v1", String(latest));
+          } catch {
+            // ignore
+          }
+          return latest;
+        });
+      };
+      window.addEventListener("pointermove", onMove);
+      window.addEventListener("pointerup", onUp);
+    },
+    [rightDrawerWidth, rightDrawerPopout]
+  );
   const [zenMode, setZenMode] = useState(false);
+  const [showKeyboardDock, setShowKeyboardDock] = useState(false);
+  const [showMyanmarMigration, setShowMyanmarMigration] = useState(false);
+  const [migrationUndoSnap, setMigrationUndoSnap] = useState<{
+    docId: string;
+    richHtml?: string;
+    markdown: string;
+  } | null>(null);
   const [zenTypewriter, setZenTypewriter] = useState(true);
   const [zenSpotlight, setZenSpotlight] = useState(false);
   const [zenTone, setZenTone] = useState<"cream" | "white" | "sepia" | "night">("cream");
@@ -1104,7 +1169,10 @@ export function App() {
     });
     void listBackupSnapshots().then(setBackups);
     void checkSystemTools().then(setTools);
-    void listSystemFonts().then(setFonts);
+    void Promise.all([listSystemFonts(), rehydrateCustomFonts()]).then(([sys, custom]) => {
+      const merged = Array.from(new Set([...custom, ...sys]));
+      setFonts(merged);
+    });
     void listOfflineVoices().then(setVoices);
 
     const onBeforeUnload = () => {
@@ -2270,6 +2338,18 @@ export function App() {
       );
       openDocInTab(id);
       setShowStartScreen(false);
+      // Auto-detect Zawgyi-One in imported documents and open Preview & Undo Migration Modal!
+      void import("./services/myanmarEncoding").then(({ detectMyanmarEncoding }) => {
+        const det = detectMyanmarEncoding(imported.markdown || imported.richHtml || "");
+        if (det.encoding === "zawgyi" || det.encoding === "mixed") {
+          setShowMyanmarMigration(true);
+          emitCuteToast(
+            "info",
+            "Zawgyi-One Detected — Review Unicode Conversion Preview",
+            "မူရင်း Formatting မပျက်စေဘဲ Preview ကြည့်ပြီး ပြောင်းနိုင်ပါသည်။"
+          );
+        }
+      });
     } catch (err) {
       emitCuteToast(
         "error",
@@ -2985,6 +3065,10 @@ export function App() {
             }
             onOpenPanel={handleOpenPanel}
             onOpenDoubleDocx={() => setEditorMode("double-docx")}
+            onOpenNekoFrame={() => setEditorMode("nekoframe")}
+            onOpenNekoGrid={() => setEditorMode("nekogrid")}
+            onToggleKeyboardDock={() => setShowKeyboardDock((v) => !v)}
+            onOpenMyanmarMigration={() => setShowMyanmarMigration(true)}
             onOpenSettings={handleOpenSettings}
             onOpenTutorial={() => setShowTutorial(true)}
             onOpenDeviceGuide={() => setShowDeviceGuide(true)}
@@ -3050,7 +3134,36 @@ export function App() {
             >
               <Columns2 size={12} /> <span className="top-lbl-xs">2× DOCX</span>
             </button>
+            <button
+              type="button"
+              className={`top-mode-docx-btn ${editorMode === "nekoframe" ? "active" : ""}`}
+              onClick={() =>
+                setEditorMode((m) => (m === "nekoframe" ? "rich" : "nekoframe"))
+              }
+              title="NekoFrame Presentation Studio (PowerPoint Alternative · .pptx)"
+            >
+              <Presentation size={12} /> <span className="top-lbl-xs">Frame</span>
+            </button>
+            <button
+              type="button"
+              className={`top-mode-docx-btn ${editorMode === "nekogrid" ? "active" : ""}`}
+              onClick={() =>
+                setEditorMode((m) => (m === "nekogrid" ? "rich" : "nekogrid"))
+              }
+              title="NekoGrid Myanmar Spreadsheet Studio (Excel Alternative · =MMDATE, =MMWORDS, =MMKFORMAT)"
+            >
+              <FileSpreadsheet size={12} /> <span className="top-lbl-xs">Grid</span>
+            </button>
           </div>
+
+          <button
+            type="button"
+            className={`icon-btn ${showKeyboardDock ? "active-icon" : ""}`}
+            onClick={() => setShowKeyboardDock((v) => !v)}
+            title="Built-in Multilingual Keyboard (Myanmar3 · Shan · Sgaw Karen · Geba Karen · Mon)"
+          >
+            <KeyboardIcon size={14} />
+          </button>
 
           <button
             type="button"
@@ -3552,6 +3665,14 @@ export function App() {
                 onExitDoubleDocx={() => setEditorMode("rich")}
               />
             </OptionalPanelBoundary>
+          ) : editorMode === "nekoframe" ? (
+            <OptionalPanelBoundary name="NekoFrame Presentation Studio">
+              <NekoFrameStudio onExit={() => setEditorMode("rich")} />
+            </OptionalPanelBoundary>
+          ) : editorMode === "nekogrid" ? (
+            <OptionalPanelBoundary name="NekoGrid Myanmar Spreadsheet">
+              <NekoGridStudio onExit={() => setEditorMode("rich")} />
+            </OptionalPanelBoundary>
           ) : editorMode === "docx-render" ? (
             <OptionalPanelBoundary name="DOCX Preview">
               <DocxOnlyOfficeView
@@ -3607,9 +3728,51 @@ export function App() {
         </main>
 
         {!zenMode && (
-          <div className={`right-studio-wrap ${rightTab === null ? "collapsed" : ""}`}>
+          <div
+            className={`right-studio-wrap ${rightTab === null ? "collapsed" : ""} ${
+              rightDrawerPopout && rightTab !== null ? "is-popout" : ""
+            }`}
+          >
+            {rightTab !== null && rightDrawerPopout && (
+              <div
+                className="right-popout-backdrop"
+                onClick={() => setRightDrawerPopout(false)}
+                aria-hidden="true"
+              />
+            )}
             {rightTab !== null && (
-              <div className="right-drawer-frame">
+              <div
+                className={`right-drawer-frame ${rightDrawerPopout ? "popout-window" : ""}`}
+                style={
+                  rightDrawerPopout
+                    ? undefined
+                    : {
+                        width: `${Math.max(
+                          rightDrawerWidth,
+                          rightTab === "research" ? 390 : 280
+                        )}px`,
+                      }
+                }
+              >
+                {!rightDrawerPopout && (
+                  <div
+                    className="right-drawer-resizer"
+                    role="separator"
+                    aria-orientation="vertical"
+                    aria-label="Drag to resize panel"
+                    title="Drag to resize panel · ဆွဲ၍ ချဲ့/ကျဉ်းနိုင်သည်"
+                    onPointerDown={startResizeRightDrawer}
+                    onDoubleClick={() => {
+                      const next = rightDrawerWidth >= 500 ? 360 : 540;
+                      setRightDrawerWidth(next);
+                      try {
+                        localStorage.setItem("nekofolio_right_drawer_w_v1", String(next));
+                      } catch {
+                        // ignore
+                      }
+                    }}
+                  />
+                )}
                 <div className="right-drawer-bar">
                   <span>
                     {rightTab === "format"
@@ -3630,14 +3793,49 @@ export function App() {
                       ? "Research Browser (Images & Info)"
                       : "OCR & PDF Viewer"}
                   </span>
-                  <button
-                    type="button"
-                    className="icon-btn"
-                    onClick={() => setRightTab(null)}
-                    title="Close Right Sidebar"
-                  >
-                    <X size={13} />
-                  </button>
+                  <div className="right-drawer-bar-actions">
+                    {!rightDrawerPopout && (
+                      <button
+                        type="button"
+                        className="icon-btn"
+                        onClick={() => {
+                          const next = rightDrawerWidth >= 490 ? 360 : 560;
+                          setRightDrawerWidth(next);
+                          try {
+                            localStorage.setItem("nekofolio_right_drawer_w_v1", String(next));
+                          } catch {
+                            // ignore
+                          }
+                        }}
+                        title={rightDrawerWidth >= 490 ? "Shrink Panel Width" : "Expand Panel Width"}
+                      >
+                        <ArrowLeftRight size={13} />
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      className={`icon-btn ${rightDrawerPopout ? "active-icon" : ""}`}
+                      onClick={() => setRightDrawerPopout((v) => !v)}
+                      title={
+                        rightDrawerPopout
+                          ? "Dock Panel Back to Sidebar"
+                          : "Open Panel in Standalone Window"
+                      }
+                    >
+                      {rightDrawerPopout ? <Minimize2 size={13} /> : <Maximize2 size={13} />}
+                    </button>
+                    <button
+                      type="button"
+                      className="icon-btn"
+                      onClick={() => {
+                        setRightDrawerPopout(false);
+                        setRightTab(null);
+                      }}
+                      title="Close Right Sidebar"
+                    >
+                      <X size={13} />
+                    </button>
+                  </div>
                 </div>
 
                 {rightTab === "format" && (
@@ -4117,6 +4315,64 @@ export function App() {
         lang={settings.uiLanguage}
         onClose={() => setUpdateSupportModal((m) => ({ ...m, open: false }))}
       />
+
+      {showMyanmarMigration && (
+        <OptionalPanelBoundary name="Myanmar Zawgyi Migration">
+          <MyanmarMigrationModal
+            open={showMyanmarMigration}
+            docTitle={activeDoc.title || "Untitled Document"}
+            currentHtml={resolveDocHtml(activeDoc)}
+            currentMarkdown={resolveDocMarkdown(activeDoc)}
+            canUndo={Boolean(migrationUndoSnap && migrationUndoSnap.docId === activeDoc.id)}
+            onApplyMigration={(convertedHtml, convertedMd) => {
+              setMigrationUndoSnap({
+                docId: activeDoc.id,
+                richHtml: activeDoc.richHtml,
+                markdown: activeDoc.markdown,
+              });
+              updateDoc(activeDoc.id, {
+                richHtml: convertedHtml,
+                markdown: convertedMd,
+                pmJson: undefined,
+                markdownDirty: false,
+              });
+              emitCuteToast("success", "Converted Zawgyi → Myanmar Unicode (Formatting Preserved ✓)");
+              setShowMyanmarMigration(false);
+            }}
+            onUndoMigration={() => {
+              if (!migrationUndoSnap || migrationUndoSnap.docId !== activeDoc.id) return;
+              updateDoc(activeDoc.id, {
+                richHtml: migrationUndoSnap.richHtml,
+                markdown: migrationUndoSnap.markdown,
+                pmJson: undefined,
+                markdownDirty: false,
+              });
+              setMigrationUndoSnap(null);
+              emitCuteToast("info", "Restored pre-migration document cleanly ✓");
+            }}
+            onClose={() => setShowMyanmarMigration(false)}
+          />
+        </OptionalPanelBoundary>
+      )}
+
+      {showKeyboardDock && (
+        <OptionalPanelBoundary name="Multilingual Keyboard Engine">
+          <MultilingualKeyboardDock
+            open={showKeyboardDock}
+            onInsertChar={(ch) => {
+              if (editorMode === "rich") {
+                window.dispatchEvent(new CustomEvent("inkwell:insert-text", { detail: ch }));
+              } else if (editorMode === "markdown") {
+                updateDoc(activeDoc.id, {
+                  markdown: `${activeDoc.markdown}${ch}`,
+                  richHtml: undefined,
+                });
+              }
+            }}
+            onClose={() => setShowKeyboardDock(false)}
+          />
+        </OptionalPanelBoundary>
+      )}
 
       {showShowcase && (
         <OptionalPanelBoundary name="App Guide & Showcase">

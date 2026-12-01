@@ -908,22 +908,101 @@ export const TrackChangesExtension = Extension.create({
             return meta ? { ...prev, ...meta } : prev;
           },
         },
+        appendTransaction(transactions, oldState, newState) {
+          const st = trackChangesPluginKey.getState(newState);
+          if (!st?.enabled) return null;
+          // Skip if transaction was explicitly produced by trackChanges or decision accept/reject
+          if (
+            transactions.some(
+              (t) =>
+                t.getMeta("trackChangesHandled") ||
+                t.getMeta("trackChangesDecision") ||
+                t.getMeta("history$")
+            )
+          ) {
+            return null;
+          }
+          const insType = newState.schema.marks.trackInsert;
+          const delType = newState.schema.marks.trackDelete;
+          if (!insType || !delType) return null;
+
+          let tr: import("@tiptap/pm/state").Transaction | null = null;
+          const now = Date.now();
+
+          for (const txn of transactions) {
+            if (!txn.docChanged) continue;
+            // Capture IME composition insertions (e.g. Myanmar Unicode / Zawgyi IME) and formatting mark changes
+            for (const step of txn.steps) {
+              const stepJson = step.toJSON() as {
+                stepType?: string;
+                from?: number;
+                to?: number;
+                slice?: { content?: unknown[] };
+                mark?: { type?: string };
+              };
+              if (stepJson.stepType === "replace" && stepJson.slice?.content?.length) {
+                const start = Math.max(0, Math.min(stepJson.from ?? 0, newState.doc.content.size));
+                const mapTo = txn.mapping.map(stepJson.to ?? start);
+                const end = Math.max(start, Math.min(mapTo, newState.doc.content.size));
+                if (end > start && !newState.doc.rangeHasMark(start, end, insType)) {
+                  if (!tr) tr = newState.tr.setMeta("trackChangesHandled", true);
+                  tr.addMark(
+                    start,
+                    end,
+                    insType.create({
+                      changeId: `ime-${now}-${Math.random().toString(36).slice(2, 6)}`,
+                      author: st.author,
+                      timestamp: now,
+                    })
+                  );
+                }
+              } else if (
+                stepJson.stepType === "addMark" &&
+                stepJson.mark?.type &&
+                stepJson.mark.type !== "trackInsert" &&
+                stepJson.mark.type !== "trackDelete"
+              ) {
+                // Record formatting changes cleanly on existing non-deleted text
+                const start = Math.max(0, Math.min(stepJson.from ?? 0, newState.doc.content.size));
+                const end = Math.max(start, Math.min(stepJson.to ?? start, newState.doc.content.size));
+                if (
+                  end > start &&
+                  !oldState.doc.rangeHasMark(start, Math.min(end, oldState.doc.content.size), delType) &&
+                  !newState.doc.rangeHasMark(start, end, insType)
+                ) {
+                  if (!tr) tr = newState.tr.setMeta("trackChangesHandled", true);
+                  tr.addMark(
+                    start,
+                    end,
+                    insType.create({
+                      changeId: `fmt-${now}-${Math.random().toString(36).slice(2, 6)}`,
+                      author: `${st.author} (Format)`,
+                      timestamp: now,
+                    })
+                  );
+                }
+              }
+            }
+          }
+          return tr;
+        },
         props: {
           handleTextInput(view, from, to, text) {
             const st = trackChangesPluginKey.getState(view.state);
             if (!st?.enabled || !text) return false;
+            // Let Myanmar / CJK IME composition complete uninterrupted; appendTransaction tags the committed syllables cleanly!
+            if (view.composing) return false;
             const insType = view.state.schema.marks.trackInsert;
             const delType = view.state.schema.marks.trackDelete;
             if (!insType || !delType) return false;
 
             const now = Date.now();
             const changeId = `chg-${now}-${Math.random().toString(36).slice(2, 6)}`;
-            const tr = view.state.tr;
+            const tr = view.state.tr.setMeta("trackChangesHandled", true);
             const insMark = insType.create({ changeId, author: st.author, timestamp: now });
             const delMark = delType.create({ changeId: `${changeId}-d`, author: st.author, timestamp: now });
 
             if (from < to) {
-              // Mark non-inserted replaced text as tracked deletion, then insert new tracked text after
               const allIns = view.state.doc.rangeHasMark(from, to, insType);
               if (allIns) {
                 tr.replaceWith(from, to, view.state.schema.text(text, [insMark]));
@@ -939,9 +1018,42 @@ export const TrackChangesExtension = Extension.create({
             view.dispatch(tr.scrollIntoView());
             return true;
           },
-          handleKeyDown(view, event) {
+          handlePaste(view, event) {
             const st = trackChangesPluginKey.getState(view.state);
             if (!st?.enabled) return false;
+            const plain = event.clipboardData?.getData("text/plain");
+            const hasFiles = (event.clipboardData?.files?.length ?? 0) > 0;
+            // Let image/file pastes pass through so ExtendedImage handles them safely
+            if (!plain || hasFiles) return false;
+            const insType = view.state.schema.marks.trackInsert;
+            const delType = view.state.schema.marks.trackDelete;
+            if (!insType || !delType) return false;
+
+            event.preventDefault();
+            const { from, to } = view.state.selection;
+            const now = Date.now();
+            const changeId = `paste-${now}-${Math.random().toString(36).slice(2, 6)}`;
+            const insMark = insType.create({ changeId, author: st.author, timestamp: now });
+            const delMark = delType.create({ changeId: `${changeId}-d`, author: st.author, timestamp: now });
+            const tr = view.state.tr.setMeta("trackChangesHandled", true);
+            const cleanText = plain.replace(/\r\n/g, "\n").normalize("NFC");
+
+            if (from < to) {
+              if (view.state.doc.rangeHasMark(from, to, insType)) {
+                tr.replaceWith(from, to, view.state.schema.text(cleanText, [insMark]));
+              } else {
+                tr.addMark(from, to, delMark);
+                tr.insert(to, view.state.schema.text(cleanText, [insMark]));
+              }
+            } else {
+              tr.insert(from, view.state.schema.text(cleanText, [insMark]));
+            }
+            view.dispatch(tr.scrollIntoView());
+            return true;
+          },
+          handleKeyDown(view, event) {
+            const st = trackChangesPluginKey.getState(view.state);
+            if (!st?.enabled || view.composing) return false;
             if (event.metaKey || event.ctrlKey || event.altKey) return false;
             if (event.key !== "Backspace" && event.key !== "Delete") return false;
 
@@ -950,6 +1062,23 @@ export const TrackChangesExtension = Extension.create({
             if (!insType || !delType) return false;
 
             const { from, to, empty } = view.state.selection;
+            // Protect image/atom node selections from silent schema breakage
+            const selectedNode = (view.state.selection as { node?: { type?: { name?: string }; attrs?: { alt?: string } } }).node;
+            if (selectedNode && selectedNode.type?.name === "image") {
+              const now = Date.now();
+              const delMark = delType.create({
+                changeId: `imgdel-${now}-${Math.random().toString(36).slice(2, 6)}`,
+                author: st.author,
+                timestamp: now,
+              });
+              const altLabel = `[Deleted Image: ${selectedNode.attrs?.alt || "Image"}]`;
+              const tr = view.state.tr
+                .setMeta("trackChangesHandled", true)
+                .replaceWith(from, to, view.state.schema.text(altLabel, [delMark]));
+              view.dispatch(tr.scrollIntoView());
+              return true;
+            }
+
             const now = Date.now();
             const delMark = delType.create({
               changeId: `del-${now}-${Math.random().toString(36).slice(2, 6)}`,
@@ -959,10 +1088,9 @@ export const TrackChangesExtension = Extension.create({
 
             if (!empty) {
               if (view.state.doc.rangeHasMark(from, to, insType)) {
-                // Allow direct deletion of newly tracked insertions
                 return false;
               }
-              const tr = view.state.tr.addMark(from, to, delMark);
+              const tr = view.state.tr.setMeta("trackChangesHandled", true).addMark(from, to, delMark);
               const targetPos = event.key === "Backspace" ? from : to;
               const ResolvedSel = (view.state.selection.constructor as typeof import("@tiptap/pm/state").TextSelection);
               if (typeof ResolvedSel.create === "function") {
@@ -973,11 +1101,21 @@ export const TrackChangesExtension = Extension.create({
             }
 
             const $pos = view.state.selection.$from;
+            // Protect table cell structural boundaries
+            let inTableCell = false;
+            for (let d = $pos.depth; d > 0; d--) {
+              const nm = $pos.node(d).type.name;
+              if (nm === "tableCell" || nm === "tableHeader") {
+                inTableCell = true;
+                break;
+              }
+            }
+
             if (event.key === "Backspace") {
-              if ($pos.parentOffset === 0) return false;
+              if ($pos.parentOffset === 0) return inTableCell;
               const charFrom = from - 1;
               if (view.state.doc.rangeHasMark(charFrom, from, insType)) return false;
-              const tr = view.state.tr;
+              const tr = view.state.tr.setMeta("trackChangesHandled", true);
               if (!view.state.doc.rangeHasMark(charFrom, from, delType)) {
                 tr.addMark(charFrom, from, delMark);
               }
@@ -990,10 +1128,10 @@ export const TrackChangesExtension = Extension.create({
             }
 
             if (event.key === "Delete") {
-              if ($pos.parentOffset >= $pos.parent.content.size) return false;
+              if ($pos.parentOffset >= $pos.parent.content.size) return inTableCell;
               const charTo = from + 1;
               if (view.state.doc.rangeHasMark(from, charTo, insType)) return false;
-              const tr = view.state.tr;
+              const tr = view.state.tr.setMeta("trackChangesHandled", true);
               if (!view.state.doc.rangeHasMark(from, charTo, delType)) {
                 tr.addMark(from, charTo, delMark);
               }
@@ -1055,7 +1193,7 @@ export function applyTrackedChangeDecision(
 ): void {
   const insType = editor.state.schema.marks.trackInsert;
   const delType = editor.state.schema.marks.trackDelete;
-  const tr = editor.state.tr;
+  const tr = editor.state.tr.setMeta("trackChangesDecision", true);
   const keepText =
     (change.kind === "ins" && decision === "accept") ||
     (change.kind === "del" && decision === "reject");
@@ -1076,7 +1214,7 @@ export function applyAllTrackedChangesDecision(
   if (changes.length === 0) return 0;
   const insType = editor.state.schema.marks.trackInsert;
   const delType = editor.state.schema.marks.trackDelete;
-  const tr = editor.state.tr;
+  const tr = editor.state.tr.setMeta("trackChangesDecision", true);
   for (let i = changes.length - 1; i >= 0; i--) {
     const ch = changes[i];
     const keepText =

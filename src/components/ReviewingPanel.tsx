@@ -11,6 +11,9 @@ import {
   Eye,
   Trash2,
   CornerDownRight,
+  Maximize2,
+  Minimize2,
+  ArrowLeftRight,
 } from "lucide-react";
 import type { TrackedChangeEntry } from "../editor-core/extensions";
 import type { DocComment, ReviewMarkupMode } from "../types/studio";
@@ -56,6 +59,8 @@ export function ReviewingPanel({
   const [commentFilter, setCommentFilter] = useState<"all" | "open" | "resolved">("all");
   const [newComment, setNewComment] = useState("");
   const [replyDrafts, setReplyDrafts] = useState<Record<string, string>>({});
+  const [paneWide, setPaneWide] = useState(false);
+  const [panePopout, setPanePopout] = useState(false);
 
   const insCount = useMemo(
     () => trackedChanges.filter((c) => c.kind === "ins").length,
@@ -73,16 +78,55 @@ export function ReviewingPanel({
   }, [comments, commentFilter]);
 
   return (
-    <aside className="nf-review-pane" aria-label="Reviewing and Track Changes Studio">
-      <div className="nf-rp-head">
-        <div className="nf-rp-title">
-          <GitPullRequest size={15} />
-          <strong>Reviewing Studio · ပြန်လည်စစ်ဆေးရန်</strong>
+    <>
+      {panePopout && (
+        <div
+          className="right-popout-backdrop"
+          onClick={() => setPanePopout(false)}
+          aria-hidden="true"
+        />
+      )}
+      <aside
+        className={`nf-review-pane ${paneWide ? "is-wide" : ""} ${panePopout ? "is-popout" : ""}`}
+        aria-label="Reviewing and Track Changes Studio"
+      >
+        <div className="nf-rp-head">
+          <div className="nf-rp-title">
+            <GitPullRequest size={15} />
+            <strong>Reviewing Studio · ပြန်လည်စစ်ဆေးရန်</strong>
+          </div>
+          <div className="right-drawer-bar-actions">
+            {!panePopout && (
+              <button
+                type="button"
+                className="icon-btn"
+                onClick={() => setPaneWide((w) => !w)}
+                title={paneWide ? "Shrink Reviewing Pane" : "Expand Reviewing Pane"}
+              >
+                <ArrowLeftRight size={13} />
+              </button>
+            )}
+            <button
+              type="button"
+              className="icon-btn"
+              onClick={() => setPanePopout((p) => !p)}
+              title={panePopout ? "Dock Reviewing Pane" : "Open Reviewing Pane in Standalone Window"}
+            >
+              {panePopout ? <Minimize2 size={13} /> : <Maximize2 size={13} />}
+            </button>
+            <button
+              type="button"
+              className="icon-btn"
+              onClick={() => {
+                setPanePopout(false);
+                onClose();
+              }}
+              aria-label="Close Reviewing Pane"
+            >
+              <X size={14} />
+            </button>
+          </div>
         </div>
-        <button type="button" className="icon-btn" onClick={onClose} aria-label="Close Reviewing Pane">
-          <X size={14} />
-        </button>
-      </div>
 
       {/* Master Track Changes Switch + Markup Display Mode */}
       <div className="nf-rp-controls">
@@ -335,6 +379,7 @@ export function ReviewingPanel({
           </>
         )}
       </div>
-    </aside>
+      </aside>
+    </>
   );
 }

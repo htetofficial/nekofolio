@@ -630,7 +630,7 @@ export function ExportModal({
               {/* STEP 2: OUTPUT FORMAT GRID */}
               <div className="exp-card">
                 <div className="exp-card-head">
-                  <strong>Output Format (10 Professional Formats)</strong>
+                  <strong>Output Format ({FORMAT_CARDS.length} Professional Formats)</strong>
                   <label className="exp-mini-chk" title="Preserves rich tables, styles, colors, and embedded images/shapes">
                     <input
                       type="checkbox"

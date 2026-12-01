@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import DiffMatchPatch from "diff-match-patch";
 import {
   ArrowLeftRight,
@@ -13,11 +13,16 @@ import {
   ArrowLeft,
   Eye,
   Edit3,
+  Code2,
+  Bold,
+  Italic,
+  Underline,
+  List,
 } from "lucide-react";
 import type { ManuscriptDoc, PageLayoutConfig, StudioSettings } from "../types/studio";
 import { resolveDocHtml, resolveDocMarkdown } from "../editor-core/documentModel";
 import { exportWysiwygDocx, pickAndImportDocument } from "../services/bridge";
-import { markdownToHtml } from "../services/markdown";
+import { htmlToMarkdown, markdownToHtml } from "../services/markdown";
 import { emitCuteToast } from "./CuteFeedback";
 
 interface DoubleDocxStudioProps {
@@ -35,6 +40,92 @@ interface DoubleDocxStudioProps {
     docxBase64?: string;
   }) => string;
   onExitDoubleDocx: () => void;
+}
+
+/**
+ * Rich HTML contentEditable pane that preserves inline fonts, colors, tables, alignment,
+ * tracked changes, and embedded images WITHOUT round-tripping destructively through Markdown.
+ */
+function RichDocxEditablePane({
+  docId,
+  initialHtml,
+  fontStyle,
+  onRichChange,
+}: {
+  docId: string;
+  initialHtml: string;
+  fontStyle: React.CSSProperties;
+  onRichChange: (html: string, md: string, words: number) => void;
+}) {
+  const ref = useRef<HTMLDivElement | null>(null);
+  const lastDocIdRef = useRef<string>("");
+  const lastExternalHtmlRef = useRef<string>("");
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    // Only reset innerHTML when switching documents or external content changed while not focused
+    const switchedDoc = lastDocIdRef.current !== docId;
+    const isFocused = document.activeElement === el;
+    if (switchedDoc || (!isFocused && lastExternalHtmlRef.current !== initialHtml)) {
+      el.innerHTML = initialHtml || "<p></p>";
+      lastDocIdRef.current = docId;
+      lastExternalHtmlRef.current = initialHtml;
+    }
+  }, [docId, initialHtml]);
+
+  const emitSync = () => {
+    const el = ref.current;
+    if (!el) return;
+    const html = el.innerHTML;
+    lastExternalHtmlRef.current = html;
+    const plain = (el.innerText || "").trim();
+    const wc = plain ? plain.split(/\s+/).filter(Boolean).length : 0;
+    onRichChange(html, htmlToMarkdown(html), wc);
+  };
+
+  const execFmt = (cmd: string, val?: string) => {
+    ref.current?.focus();
+    try {
+      document.execCommand(cmd, false, val);
+    } catch {
+      // ignore unsupported command
+    }
+    emitSync();
+  };
+
+  return (
+    <div className="nf-dd-rich-wrap">
+      <div className="nf-dd-mini-fmt" role="toolbar" aria-label="Quick Rich Formatting">
+        <button type="button" title="Bold" onMouseDown={(e) => e.preventDefault()} onClick={() => execFmt("bold")}>
+          <Bold size={12} />
+        </button>
+        <button type="button" title="Italic" onMouseDown={(e) => e.preventDefault()} onClick={() => execFmt("italic")}>
+          <Italic size={12} />
+        </button>
+        <button type="button" title="Underline" onMouseDown={(e) => e.preventDefault()} onClick={() => execFmt("underline")}>
+          <Underline size={12} />
+        </button>
+        <button type="button" title="Heading 2" onMouseDown={(e) => e.preventDefault()} onClick={() => execFmt("formatBlock", "h2")}>
+          H2
+        </button>
+        <button type="button" title="Bullet List" onMouseDown={(e) => e.preventDefault()} onClick={() => execFmt("insertUnorderedList")}>
+          <List size={12} />
+        </button>
+        <span className="nf-dd-fmt-badge">Rich Formatting Preserved ✓</span>
+      </div>
+      <div
+        ref={ref}
+        className="nf-dd-paper-preview tiptap-prose nf-dd-rich-editable"
+        contentEditable
+        suppressContentEditableWarning
+        spellCheck={false}
+        style={fontStyle}
+        onInput={emitSync}
+        onBlur={emitSync}
+      />
+    </div>
+  );
 }
 
 export function DoubleDocxStudio({
@@ -59,7 +150,7 @@ export function DoubleDocxStudio({
   );
   const [syncScroll, setSyncScroll] = useState(true);
   const [showDiffOverlay, setShowDiffOverlay] = useState(false);
-  const [paneView, setPaneView] = useState<"edit" | "preview">("edit");
+  const [paneView, setPaneView] = useState<"rich" | "markdown" | "preview">("rich");
   const [exporting, setExporting] = useState<"left" | "right" | "both" | null>(null);
 
   const leftScrollRef = useRef<HTMLDivElement | null>(null);
@@ -88,7 +179,8 @@ export function DoubleDocxStudio({
     const toEl = source === "left" ? rightScrollRef.current : leftScrollRef.current;
     if (!fromEl || !toEl) return;
     syncingRef.current = true;
-    const ratio = fromEl.scrollTop / Math.max(1, fromEl.scrollHeight - fromEl.clientHeight);
+    const maxFrom = Math.max(1, fromEl.scrollHeight - fromEl.clientHeight);
+    const ratio = fromEl.scrollTop / maxFrom;
     toEl.scrollTop = ratio * Math.max(0, toEl.scrollHeight - toEl.clientHeight);
     window.requestAnimationFrame(() => {
       syncingRef.current = false;
@@ -97,36 +189,39 @@ export function DoubleDocxStudio({
 
   const handleOpenExternalDocxInto = async (side: "left" | "right") => {
     try {
-      const res = await pickAndImportDocument();
-      if (!res) return;
+      const imported = await pickAndImportDocument();
+      if (!imported) return;
       const newId = onImportDocAsNew({
-        title: res.title,
-        markdown: res.markdown,
-        richHtml: res.richHtml,
-        docxBase64: res.docxBase64,
+        title: imported.title,
+        markdown: imported.markdown,
+        richHtml: imported.richHtml,
+        docxBase64: imported.docxBase64,
       });
       if (side === "left") setLeftId(newId);
       else setRightId(newId);
-      emitCuteToast("success", `Loaded "${res.title}" into ${side === "left" ? "Left" : "Right"} DOCX ✓`);
+      emitCuteToast("success", `Opened "${imported.title}" in ${side === "left" ? "Left" : "Right"} DOCX pane ✓`);
     } catch (err) {
-      emitCuteToast("error", "Could not open file", String(err));
+      emitCuteToast("error", err instanceof Error ? err.message : "Could not open file");
     }
   };
 
-  const handleExportOne = async (doc: ManuscriptDoc, which: "left" | "right") => {
-    setExporting(which);
+  const handleExportOne = async (doc: ManuscriptDoc, side: "left" | "right") => {
+    setExporting(side);
     try {
-      const html = resolveDocHtml(doc) || markdownToHtml(resolveDocMarkdown(doc));
-      await exportWysiwygDocx(html, `${doc.title || "Document"}.docx`, {
-        title: doc.title || "Document",
-        author: authorName || "Author",
-        layout,
-        fontFamily: settings.fontFamily,
-        myanmarFontFamily: settings.myanmarFontFamily,
-      });
-      emitCuteToast("success", `Exported ${doc.title}.docx ✓`);
+      await exportWysiwygDocx(
+        resolveDocHtml(doc),
+        `${(doc.title || "Untitled").replace(/\s+/g, "-")}.docx`,
+        {
+          title: doc.title || "Untitled",
+          author: authorName || "Author",
+          layout,
+          fontFamily: settings.fontFamily || "Pyidaungsu",
+          myanmarFontFamily: settings.myanmarFontFamily || "Pyidaungsu",
+        }
+      );
+      emitCuteToast("success", `Exported "${doc.title}.docx" ✓`);
     } catch (err) {
-      emitCuteToast("error", "DOCX export failed", String(err));
+      emitCuteToast("error", err instanceof Error ? err.message : "Export failed");
     } finally {
       setExporting(null);
     }
@@ -146,6 +241,11 @@ export function DoubleDocxStudio({
   };
 
   const wordCount = (txt: string) => txt.trim().split(/\s+/).filter(Boolean).length;
+  const sharedFontStyle: React.CSSProperties = {
+    fontFamily: `"${settings.fontFamily}", "${settings.myanmarFontFamily || "Pyidaungsu"}", "Pyidaungsu", serif`,
+    fontSize: `${settings.fontSize}px`,
+    lineHeight: settings.lineHeight,
+  };
 
   return (
     <section className="nf-double-docx" aria-label="Double DOCX Side-by-Side Studio">
@@ -159,13 +259,25 @@ export function DoubleDocxStudio({
           <div className="nf-dd-seg" role="group" aria-label="Pane Mode">
             <button
               type="button"
-              className={paneView === "edit" && !showDiffOverlay ? "active" : ""}
+              className={paneView === "rich" && !showDiffOverlay ? "active" : ""}
               onClick={() => {
                 setShowDiffOverlay(false);
-                setPaneView("edit");
+                setPaneView("rich");
               }}
+              title="Edit Both DOCX with Rich Formatting Preserved"
             >
-              <Edit3 size={12} /> Dual Edit
+              <Edit3 size={12} /> Rich Edit
+            </button>
+            <button
+              type="button"
+              className={paneView === "markdown" && !showDiffOverlay ? "active" : ""}
+              onClick={() => {
+                setShowDiffOverlay(false);
+                setPaneView("markdown");
+              }}
+              title="Edit Raw Markdown Source"
+            >
+              <Code2 size={12} /> MD Source
             </button>
             <button
               type="button"
@@ -175,7 +287,7 @@ export function DoubleDocxStudio({
                 setPaneView("preview");
               }}
             >
-              <Eye size={12} /> Paper Preview
+              <Eye size={12} /> Preview
             </button>
             <button
               type="button"
@@ -217,11 +329,7 @@ export function DoubleDocxStudio({
             <Download size={12} /> {exporting === "both" ? "Exporting…" : "Export Both .docx"}
           </button>
 
-          <button
-            type="button"
-            className="nf-dd-btn"
-            onClick={onExitDoubleDocx}
-          >
+          <button type="button" className="nf-dd-btn" onClick={onExitDoubleDocx}>
             Single View
           </button>
         </div>
@@ -271,16 +379,17 @@ export function DoubleDocxStudio({
               <button
                 type="button"
                 className="nf-dd-icon-btn"
-                title="Copy Left content to Right document"
+                title="Copy Left formatted content to Right document (Preserves Rich Formatting)"
                 onClick={() => {
                   if (!leftDoc || !rightDoc || leftDoc.id === rightDoc.id) return;
+                  const combinedHtml = `${rightHtml || markdownToHtml(rightMd)}\n${leftHtml || markdownToHtml(leftMd)}`;
                   onUpdateDoc(rightDoc.id, {
+                    richHtml: combinedHtml,
                     markdown: `${rightMd}\n\n${leftMd}`.trim(),
-                    richHtml: undefined,
                     pmJson: undefined,
                     markdownDirty: false,
                   });
-                  emitCuteToast("success", `Appended "${leftDoc.title}" → "${rightDoc.title}" ✓`);
+                  emitCuteToast("success", `Copied formatted "${leftDoc.title}" → "${rightDoc.title}" ✓`);
                 }}
               >
                 <ArrowRight size={13} />
@@ -300,29 +409,41 @@ export function DoubleDocxStudio({
               className="nf-dd-pane-scroll"
               onScroll={() => handleSyncScroll("left")}
             >
-              {paneView === "edit" && leftDoc ? (
+              {paneView === "rich" && leftDoc ? (
+                <RichDocxEditablePane
+                  docId={leftDoc.id}
+                  initialHtml={leftHtml || markdownToHtml(leftMd)}
+                  fontStyle={sharedFontStyle}
+                  onRichChange={(html, md, wc) =>
+                    onUpdateDoc(leftDoc.id, {
+                      richHtml: html,
+                      markdown: md,
+                      pmJson: undefined,
+                      markdownDirty: false,
+                      wordCountCache: wc,
+                    })
+                  }
+                />
+              ) : paneView === "markdown" && leftDoc ? (
                 <textarea
                   className="nf-dd-editor"
                   value={leftMd}
-                  style={{
-                    fontFamily: `"${settings.fontFamily}", "${settings.myanmarFontFamily || "Pyidaungsu"}", "Pyidaungsu", serif`,
-                    fontSize: `${settings.fontSize}px`,
-                    lineHeight: settings.lineHeight,
-                  }}
+                  style={sharedFontStyle}
                   onChange={(e) =>
                     onUpdateDoc(leftDoc.id, {
                       markdown: e.target.value,
-                      richHtml: undefined,
+                      richHtml: markdownToHtml(e.target.value),
                       pmJson: undefined,
                       markdownDirty: false,
                       wordCountCache: wordCount(e.target.value),
                     })
                   }
-                  placeholder="Write or edit Left DOCX…"
+                  placeholder="Write or edit Left DOCX Markdown…"
                 />
               ) : (
                 <article
                   className="nf-dd-paper-preview tiptap-prose"
+                  style={sharedFontStyle}
                   dangerouslySetInnerHTML={{ __html: leftHtml || markdownToHtml(leftMd) }}
                 />
               )}
@@ -363,16 +484,17 @@ export function DoubleDocxStudio({
               <button
                 type="button"
                 className="nf-dd-icon-btn"
-                title="Copy Right content to Left document"
+                title="Copy Right formatted content to Left document (Preserves Rich Formatting)"
                 onClick={() => {
                   if (!leftDoc || !rightDoc || leftDoc.id === rightDoc.id) return;
+                  const combinedHtml = `${leftHtml || markdownToHtml(leftMd)}\n${rightHtml || markdownToHtml(rightMd)}`;
                   onUpdateDoc(leftDoc.id, {
+                    richHtml: combinedHtml,
                     markdown: `${leftMd}\n\n${rightMd}`.trim(),
-                    richHtml: undefined,
                     pmJson: undefined,
                     markdownDirty: false,
                   });
-                  emitCuteToast("success", `Appended "${rightDoc.title}" → "${leftDoc.title}" ✓`);
+                  emitCuteToast("success", `Copied formatted "${rightDoc.title}" → "${leftDoc.title}" ✓`);
                 }}
               >
                 <ArrowLeft size={13} />
@@ -392,29 +514,41 @@ export function DoubleDocxStudio({
               className="nf-dd-pane-scroll"
               onScroll={() => handleSyncScroll("right")}
             >
-              {paneView === "edit" && rightDoc ? (
+              {paneView === "rich" && rightDoc ? (
+                <RichDocxEditablePane
+                  docId={rightDoc.id}
+                  initialHtml={rightHtml || markdownToHtml(rightMd)}
+                  fontStyle={sharedFontStyle}
+                  onRichChange={(html, md, wc) =>
+                    onUpdateDoc(rightDoc.id, {
+                      richHtml: html,
+                      markdown: md,
+                      pmJson: undefined,
+                      markdownDirty: false,
+                      wordCountCache: wc,
+                    })
+                  }
+                />
+              ) : paneView === "markdown" && rightDoc ? (
                 <textarea
                   className="nf-dd-editor"
                   value={rightMd}
-                  style={{
-                    fontFamily: `"${settings.fontFamily}", "${settings.myanmarFontFamily || "Pyidaungsu"}", "Pyidaungsu", serif`,
-                    fontSize: `${settings.fontSize}px`,
-                    lineHeight: settings.lineHeight,
-                  }}
+                  style={sharedFontStyle}
                   onChange={(e) =>
                     onUpdateDoc(rightDoc.id, {
                       markdown: e.target.value,
-                      richHtml: undefined,
+                      richHtml: markdownToHtml(e.target.value),
                       pmJson: undefined,
                       markdownDirty: false,
                       wordCountCache: wordCount(e.target.value),
                     })
                   }
-                  placeholder="Write or edit Right DOCX…"
+                  placeholder="Write or edit Right DOCX Markdown…"
                 />
               ) : (
                 <article
                   className="nf-dd-paper-preview tiptap-prose"
+                  style={sharedFontStyle}
                   dangerouslySetInnerHTML={{ __html: rightHtml || markdownToHtml(rightMd) }}
                 />
               )}

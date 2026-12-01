@@ -33,6 +33,14 @@ export const COVER_TEMPLATES: CoverTemplateMeta[] = [
   { id: "trans-horizon", name: "20. Pastel Horizon 🏳️‍⚧️", subtitle: "Affirming sky-rose-pearl banner", category: "Inclusive", recommendedAccent: "#0ea5e9" },
   { id: "transgirl-blossom", name: "21. Transgirl Blossom 🏳️‍⚧️🎀", subtitle: "Soft sky, sakura pink & pearl ribbon", category: "Inclusive", recommendedAccent: "#ec4899" },
   { id: "lesbian-sunset", name: "22. Lesbian Sunset 🧡🩷", subtitle: "Warm sunset tangerine, white & rose", category: "Inclusive", recommendedAccent: "#d52d00" },
+  { id: "myanmar-lacquer", name: "23. Myanmar Lacquer & Gold", subtitle: "Bagan shwe-zawa gold leaf on deep lacquer", category: "Heritage", recommendedAccent: "#d97706" },
+  { id: "bagan-terracotta", name: "24. Bagan Terracotta", subtitle: "Warm sandstone arch & pagoda sunset", category: "Heritage", recommendedAccent: "#b45309" },
+  { id: "editorial-magazine", name: "25. Editorial Magazine", subtitle: "High-fashion masthead & bold typographic cover", category: "Editorial", recommendedAccent: "#111827" },
+  { id: "emerald-monograph", name: "26. Emerald Monograph", subtitle: "Scholarly university press emerald crest", category: "Academic", recommendedAccent: "#047857" },
+  { id: "pastel-storybook", name: "27. Pastel Storybook", subtitle: "Dreamy sky-cream children's & journal cover", category: "Editorial", recommendedAccent: "#db2777" },
+  { id: "cyber-indigo", name: "28. Cyber Indigo Neon", subtitle: "Deep cosmos indigo & luminous violet edge", category: "Modern", recommendedAccent: "#6366f1" },
+  { id: "linen-poetry", name: "29. Natural Linen Poetry", subtitle: "Woven ivory chapbook with delicate inner border", category: "Heritage", recommendedAccent: "#57534e" },
+  { id: "art-deco-gilded", name: "30. Art Deco Gilded", subtitle: "1920s geometric gold-framed luxury edition", category: "Editorial", recommendedAccent: "#b45309" },
 ];
 
 interface CoverGalleryModalProps {
