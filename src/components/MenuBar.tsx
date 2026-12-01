@@ -46,6 +46,7 @@ import {
   Laptop,
   Download,
   Mic,
+  Calculator,
 } from "lucide-react";
 import { getUiStrings, type UiLang } from "../services/localization";
 import {
@@ -684,9 +685,19 @@ export function MenuBar({
             </button>
             {onToggleKeyboardDock && (
               <button type="button" role="menuitem" onClick={() => run(onToggleKeyboardDock)}>
-                <span className="m-left"><Keyboard size={14} /> Built-in Keyboard (Myanmar3 · Shan · Karen · Mon)</span>
+                <span className="m-left"><Keyboard size={14} /> Built-in Keyboard (English · Myanmar3 · Shan · Karen · Mon)</span>
               </button>
             )}
+            <button
+              type="button"
+              role="menuitem"
+              onClick={() => {
+                setOpenMenu(null);
+                window.dispatchEvent(new CustomEvent("inkwell:toggle-calculator"));
+              }}
+            >
+              <span className="m-left"><Calculator size={14} /> Built-in Calculator · ဂဏန်းပေါင်းစက်</span>
+            </button>
             {onOpenMyanmarMigration && (
               <button type="button" role="menuitem" onClick={() => run(onOpenMyanmarMigration)}>
                 <span className="m-left"><Sparkles size={14} /> Zawgyi → Unicode Migration (Preview &amp; Undo)</span>

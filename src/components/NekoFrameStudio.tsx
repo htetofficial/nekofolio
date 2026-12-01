@@ -26,6 +26,15 @@ import {
   Undo2,
   Upload,
   X,
+  Crosshair,
+  Scale,
+  AlignHorizontalJustifyStart,
+  AlignHorizontalJustifyCenter,
+  AlignHorizontalJustifyEnd,
+  AlignVerticalJustifyStart,
+  AlignVerticalJustifyCenter,
+  AlignVerticalJustifyEnd,
+  Magnet,
 } from "lucide-react";
 import { studioDb } from "../persistence/incrementalStore";
 import { detectMyanmarEncoding, zawgyiToUnicode } from "../services/myanmarEncoding";
@@ -447,14 +456,34 @@ interface NekoFrameStudioProps {
   onExit: () => void;
 }
 
+interface ActiveGuideLine {
+  axis: "v" | "h";
+  pos: number; // % 0-100
+  kind: "center" | "symmetry" | "sibling";
+  label?: string;
+}
+
+const SNAP_TOL = 1.25;
+const roundHalf = (v: number) => Math.round(v * 2) / 2;
+
 export function NekoFrameStudio({ onExit }: NekoFrameStudioProps) {
   const [deck, setDeck] = useState<NekoFrameDeck>(DEFAULT_DECK);
   const [activeSlideIdx, setActiveSlideIdx] = useState(0);
-  const [selectedElId, setSelectedElId] = useState<string | null>(null);
+  const [selectedElIds, setSelectedElIds] = useState<string[]>([]);
+  const [editingTextId, setEditingTextId] = useState<string | null>(null);
   const [presenting, setPresenting] = useState(false);
   const [showSaveMenu, setShowSaveMenu] = useState(false);
   const [warnDismissed, setWarnDismissed] = useState(false);
   const [showPresenterNotes, setShowPresenterNotes] = useState(false);
+  const [showGuidesOverlay, setShowGuidesOverlay] = useState(true);
+  const [snapEnabled, setSnapEnabled] = useState(true);
+  const [activeGuides, setActiveGuides] = useState<ActiveGuideLine[]>([]);
+
+  const selectedElId = selectedElIds.length > 0 ? selectedElIds[selectedElIds.length - 1] : null;
+  const setSelectedElId = useCallback((id: string | null) => {
+    setSelectedElIds(id ? [id] : []);
+    if (!id) setEditingTextId(null);
+  }, []);
 
   const canvasRef = useRef<HTMLDivElement | null>(null);
   const undoStackRef = useRef<NekoFrameDeck[]>([]);
@@ -531,6 +560,7 @@ export function NekoFrameStudio({ onExit }: NekoFrameStudioProps) {
   const currentSlide = deck.slides[activeSlideIdx] || deck.slides[0];
   const theme = SLIDE_THEMES[deck.theme] || SLIDE_THEMES["lacquer-gold"];
   const selectedEl = currentSlide?.elements.find((e) => e.id === selectedElId) || null;
+  const selectedElements = currentSlide?.elements.filter((e) => selectedElIds.includes(e.id)) || [];
 
   const updateCurrentSlide = useCallback(
     (updater: (s: FrameSlide) => FrameSlide, pushUndo = true) => {
@@ -543,36 +573,290 @@ export function NekoFrameStudio({ onExit }: NekoFrameStudioProps) {
     [activeSlideIdx, commitDeck]
   );
 
-  const updateElement = (elId: string, patch: Partial<SlideElement>, pushUndo = true) => {
-    updateCurrentSlide(
-      (s) => ({
-        ...s,
-        elements: s.elements.map((x) => (x.id === elId ? { ...x, ...patch } : x)),
-      }),
-      pushUndo
-    );
-  };
+  const updateElement = useCallback(
+    (elId: string, patch: Partial<SlideElement>, pushUndo = true) => {
+      updateCurrentSlide(
+        (s) => ({
+          ...s,
+          elements: s.elements.map((x) => (x.id === elId ? { ...x, ...patch } : x)),
+        }),
+        pushUndo
+      );
+    },
+    [updateCurrentSlide]
+  );
 
-  // Direct Drag-to-Move on the 16:9 Canvas
-  const startDragElement = (e: React.PointerEvent<HTMLDivElement>, el: SlideElement) => {
-    if ((e.target as HTMLElement).tagName === "TEXTAREA") return;
+  // Precision keyboard nudging (Arrow = 1%, Shift+Arrow = 5%, Alt+Arrow = 0.5%) & Delete/Esc
+  useEffect(() => {
+    if (presenting) return;
+    const onKey = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.isContentEditable)
+      ) {
+        if (e.key === "Escape") {
+          target.blur();
+          setEditingTextId(null);
+        }
+        return;
+      }
+      if (selectedElIds.length === 0) return;
+
+      if (e.key === "Escape") {
+        setSelectedElIds([]);
+        setEditingTextId(null);
+        return;
+      }
+      if (e.key === "Delete" || e.key === "Backspace") {
+        e.preventDefault();
+        const delSet = new Set(selectedElIds);
+        updateCurrentSlide((s) => ({
+          ...s,
+          elements: s.elements.filter((x) => !delSet.has(x.id)),
+        }));
+        setSelectedElIds([]);
+        return;
+      }
+      const step = e.shiftKey ? 5 : e.altKey ? 0.5 : 1;
+      let dx = 0;
+      let dy = 0;
+      if (e.key === "ArrowLeft") dx = -step;
+      else if (e.key === "ArrowRight") dx = step;
+      else if (e.key === "ArrowUp") dy = -step;
+      else if (e.key === "ArrowDown") dy = step;
+      else return;
+
+      e.preventDefault();
+      const selSet = new Set(selectedElIds);
+      updateCurrentSlide(
+        (s) => ({
+          ...s,
+          elements: s.elements.map((x) =>
+            selSet.has(x.id)
+              ? {
+                  ...x,
+                  x: roundHalf(Math.max(0, Math.min(100 - x.w, x.x + dx))),
+                  y: roundHalf(Math.max(0, Math.min(100 - x.h, x.y + dy))),
+                }
+              : x
+          ),
+        }),
+        false
+      );
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [presenting, selectedElIds, updateCurrentSlide]);
+
+  // Smart Magnetic Snap & 2-Sided Symmetry Calculation
+  const computeSnappedPosition = useCallback(
+    (
+      rawX: number,
+      rawY: number,
+      w: number,
+      h: number,
+      movingIds: Set<string>,
+      siblings: SlideElement[]
+    ): { x: number; y: number; guides: ActiveGuideLine[] } => {
+      let x = roundHalf(Math.max(0, Math.min(100 - w, rawX)));
+      let y = roundHalf(Math.max(0, Math.min(100 - h, rawY)));
+      const guides: ActiveGuideLine[] = [];
+      if (!snapEnabled) return { x, y, guides };
+
+      const others = siblings.filter((s) => !movingIds.has(s.id));
+
+      // --- X Axis Snapping ---
+      const cx = x + w / 2;
+      const right = x + w;
+      let snappedX = false;
+
+      // 1. Canvas Center X (50% — Perfect Left/Right Symmetry!)
+      if (Math.abs(cx - 50) <= SNAP_TOL) {
+        x = roundHalf(50 - w / 2);
+        guides.push({ axis: "v", pos: 50, kind: "center", label: "50% Center · ၂ ဖက်ညီ" });
+        snappedX = true;
+      }
+
+      // 2. Canvas Safe Margins (6% / 94%)
+      if (!snappedX && Math.abs(x - 6) <= SNAP_TOL) {
+        x = 6;
+        guides.push({ axis: "v", pos: 6, kind: "symmetry", label: "L 6%" });
+        snappedX = true;
+      } else if (!snappedX && Math.abs(right - 94) <= SNAP_TOL) {
+        x = roundHalf(94 - w);
+        guides.push({ axis: "v", pos: 94, kind: "symmetry", label: "R 6%" });
+        snappedX = true;
+      }
+
+      // 3. Mirror Symmetry against any sibling (Left margin === Sibling Right margin, or Right margin === Sibling Left margin)
+      if (!snappedX) {
+        for (const sib of others) {
+          const sibLeft = sib.x;
+          const sibRightMargin = 100 - (sib.x + sib.w);
+          const myMirrorRightX = 100 - sibLeft - w;
+          if (Math.abs(x - myMirrorRightX) <= SNAP_TOL && myMirrorRightX >= 0 && myMirrorRightX + w <= 100) {
+            x = roundHalf(myMirrorRightX);
+            guides.push({ axis: "v", pos: 50, kind: "symmetry", label: `Mirror ${sibLeft}% | ${sibLeft}%` });
+            guides.push({ axis: "v", pos: roundHalf(x + w), kind: "symmetry" });
+            snappedX = true;
+            break;
+          }
+          if (Math.abs(x - sibRightMargin) <= SNAP_TOL && sibRightMargin >= 0 && sibRightMargin + w <= 100) {
+            x = roundHalf(sibRightMargin);
+            guides.push({ axis: "v", pos: 50, kind: "symmetry", label: `Mirror ${sibRightMargin}% | ${sibRightMargin}%` });
+            guides.push({ axis: "v", pos: x, kind: "symmetry" });
+            snappedX = true;
+            break;
+          }
+        }
+      }
+
+      // 4. Sibling Edge/Center X alignment
+      if (!snappedX) {
+        for (const sib of others) {
+          const sibCx = sib.x + sib.w / 2;
+          const sibRight = sib.x + sib.w;
+          if (Math.abs(x - sib.x) <= SNAP_TOL) {
+            x = sib.x;
+            guides.push({ axis: "v", pos: sib.x, kind: "sibling" });
+            break;
+          }
+          if (Math.abs(cx - sibCx) <= SNAP_TOL) {
+            x = roundHalf(sibCx - w / 2);
+            guides.push({ axis: "v", pos: sibCx, kind: "sibling" });
+            break;
+          }
+          if (Math.abs(right - sibRight) <= SNAP_TOL) {
+            x = roundHalf(sibRight - w);
+            guides.push({ axis: "v", pos: sibRight, kind: "sibling" });
+            break;
+          }
+        }
+      }
+
+      // --- Y Axis Snapping ---
+      const cy = y + h / 2;
+      const bottom = y + h;
+      let snappedY = false;
+
+      if (Math.abs(cy - 50) <= SNAP_TOL) {
+        y = roundHalf(50 - h / 2);
+        guides.push({ axis: "h", pos: 50, kind: "center", label: "50% Middle · အပေါ်အောက်ညီ" });
+        snappedY = true;
+      }
+
+      if (!snappedY && Math.abs(y - 8) <= SNAP_TOL) {
+        y = 8;
+        guides.push({ axis: "h", pos: 8, kind: "symmetry", label: "T 8%" });
+        snappedY = true;
+      } else if (!snappedY && Math.abs(bottom - 92) <= SNAP_TOL) {
+        y = roundHalf(92 - h);
+        guides.push({ axis: "h", pos: 92, kind: "symmetry", label: "B 8%" });
+        snappedY = true;
+      }
+
+      if (!snappedY) {
+        for (const sib of others) {
+          const sibCy = sib.y + sib.h / 2;
+          const sibBottom = sib.y + sib.h;
+          if (Math.abs(y - sib.y) <= SNAP_TOL) {
+            y = sib.y;
+            guides.push({ axis: "h", pos: sib.y, kind: "sibling" });
+            break;
+          }
+          if (Math.abs(cy - sibCy) <= SNAP_TOL) {
+            y = roundHalf(sibCy - h / 2);
+            guides.push({ axis: "h", pos: sibCy, kind: "sibling" });
+            break;
+          }
+          if (Math.abs(bottom - sibBottom) <= SNAP_TOL) {
+            y = roundHalf(sibBottom - h);
+            guides.push({ axis: "h", pos: sibBottom, kind: "sibling" });
+            break;
+          }
+        }
+      }
+
+      return {
+        x: Math.max(0, Math.min(100 - w, x)),
+        y: Math.max(0, Math.min(100 - h, y)),
+        guides,
+      };
+    },
+    [snapEnabled]
+  );
+
+  // Direct Drag-to-Move on the 16:9 Canvas (supports Multi-Select & Smart Snap Guides!)
+  const startDragElement = (e: React.PointerEvent<HTMLElement>, el: SlideElement) => {
+    if ((e.target as HTMLElement).tagName === "TEXTAREA" && editingTextId === el.id) return;
     e.preventDefault();
     e.stopPropagation();
-    setSelectedElId(el.id);
+
+    const isMulti = e.shiftKey;
+    let movingIds: string[];
+    if (isMulti) {
+      movingIds = selectedElIds.includes(el.id)
+        ? selectedElIds.filter((id) => id !== el.id)
+        : [...selectedElIds, el.id];
+      setSelectedElIds(movingIds);
+      return;
+    } else if (selectedElIds.includes(el.id) && selectedElIds.length > 1) {
+      movingIds = selectedElIds;
+    } else {
+      movingIds = [el.id];
+      setSelectedElIds([el.id]);
+    }
+
     const rect = canvasRef.current?.getBoundingClientRect();
     if (!rect || rect.width === 0 || rect.height === 0) return;
     const startX = e.clientX;
     const startY = e.clientY;
-    const origX = el.x;
-    const origY = el.y;
+    const movingSet = new Set(movingIds);
+    const snapshot = currentSlide.elements.map((item) => ({ ...item }));
+    const origMap = new Map(snapshot.map((item) => [item.id, { x: item.x, y: item.y }]));
+    let moved = false;
+
     const onMove = (ev: PointerEvent) => {
-      const dxPct = ((ev.clientX - startX) / rect.width) * 100;
-      const dyPct = ((ev.clientY - startY) / rect.height) * 100;
-      const nextX = Math.max(0, Math.min(100 - el.w, Math.round(origX + dxPct)));
-      const nextY = Math.max(0, Math.min(100 - el.h, Math.round(origY + dyPct)));
-      updateElement(el.id, { x: nextX, y: nextY }, false);
+      const dxPx = ev.clientX - startX;
+      const dyPx = ev.clientY - startY;
+      if (!moved && Math.hypot(dxPx, dyPx) < 3) return;
+      moved = true;
+      const dxPct = (dxPx / rect.width) * 100;
+      const dyPct = (dyPx / rect.height) * 100;
+
+      if (movingIds.length === 1) {
+        const snapped = computeSnappedPosition(
+          el.x + dxPct,
+          el.y + dyPct,
+          el.w,
+          el.h,
+          movingSet,
+          snapshot
+        );
+        setActiveGuides(snapped.guides);
+        updateElement(el.id, { x: snapped.x, y: snapped.y }, false);
+      } else {
+        setActiveGuides([]);
+        updateCurrentSlide(
+          (s) => ({
+            ...s,
+            elements: s.elements.map((item) => {
+              const orig = origMap.get(item.id);
+              if (!orig || !movingSet.has(item.id)) return item;
+              return {
+                ...item,
+                x: roundHalf(Math.max(0, Math.min(100 - item.w, orig.x + dxPct))),
+                y: roundHalf(Math.max(0, Math.min(100 - item.h, orig.y + dyPct))),
+              };
+            }),
+          }),
+          false
+        );
+      }
     };
     const onUp = () => {
+      setActiveGuides([]);
       window.removeEventListener("pointermove", onMove);
       window.removeEventListener("pointerup", onUp);
     };
@@ -580,8 +864,12 @@ export function NekoFrameStudio({ onExit }: NekoFrameStudioProps) {
     window.addEventListener("pointerup", onUp);
   };
 
-  // Direct Corner Resize on the 16:9 Canvas
-  const startResizeElement = (e: React.PointerEvent<HTMLDivElement>, el: SlideElement) => {
+  // Direct Resize with Edge/Corner support & Symmetry Snapping
+  const startResizeElement = (
+    e: React.PointerEvent<HTMLDivElement>,
+    el: SlideElement,
+    mode: "se" | "e" | "s" = "se"
+  ) => {
     e.preventDefault();
     e.stopPropagation();
     const rect = canvasRef.current?.getBoundingClientRect();
@@ -591,19 +879,131 @@ export function NekoFrameStudio({ onExit }: NekoFrameStudioProps) {
     const origW = el.w;
     const origH = el.h;
     const onMove = (ev: PointerEvent) => {
-      const dwPct = ((ev.clientX - startX) / rect.width) * 100;
-      const dhPct = ((ev.clientY - startY) / rect.height) * 100;
-      const nextW = Math.max(10, Math.min(100 - el.x, Math.round(origW + dwPct)));
-      const nextH = Math.max(8, Math.min(100 - el.y, Math.round(origH + dhPct)));
+      const dwPct = mode === "s" ? 0 : ((ev.clientX - startX) / rect.width) * 100;
+      const dhPct = mode === "e" ? 0 : ((ev.clientY - startY) / rect.height) * 100;
+      let nextW = roundHalf(Math.max(10, Math.min(100 - el.x, origW + dwPct)));
+      let nextH = roundHalf(Math.max(8, Math.min(100 - el.y, origH + dhPct)));
+      const guides: ActiveGuideLine[] = [];
+
+      if (snapEnabled) {
+        // Snap right margin equal to left margin (2-sided balance while resizing!)
+        const targetBalancedW = 100 - el.x * 2;
+        if (mode !== "s" && targetBalancedW >= 10 && Math.abs(nextW - targetBalancedW) <= SNAP_TOL) {
+          nextW = roundHalf(targetBalancedW);
+          guides.push({ axis: "v", pos: 50, kind: "center", label: `Balanced ${el.x}% | ${el.x}%` });
+        }
+        // Snap bottom margin equal to top margin
+        const targetBalancedH = 100 - el.y * 2;
+        if (mode !== "e" && targetBalancedH >= 8 && Math.abs(nextH - targetBalancedH) <= SNAP_TOL) {
+          nextH = roundHalf(targetBalancedH);
+          guides.push({ axis: "h", pos: 50, kind: "center", label: `Balanced T/B ${el.y}%` });
+        }
+      }
+
+      setActiveGuides(guides);
       updateElement(el.id, { w: nextW, h: nextH }, false);
     };
     const onUp = () => {
+      setActiveGuides([]);
       window.removeEventListener("pointermove", onMove);
       window.removeEventListener("pointerup", onUp);
     };
     window.addEventListener("pointermove", onMove);
     window.addEventListener("pointerup", onUp);
   };
+
+  // 1-Click Precision Alignment & 2-Sided Symmetry Helpers
+  const applyAlignment = (
+    action: "left" | "center-h" | "right" | "top" | "center-v" | "bottom" | "mirror-pair" | "same-size"
+  ) => {
+    if (selectedElements.length === 0) return;
+    const selSet = new Set(selectedElIds);
+    updateCurrentSlide((s) => {
+      if (action === "mirror-pair" && selectedElements.length >= 2) {
+        const sorted = [...selectedElements].sort((a, b) => a.x - b.x);
+        const count = sorted.length;
+        const margin = 6;
+        const gap = 4;
+        const equalW = roundHalf((100 - margin * 2 - gap * (count - 1)) / count);
+        const avgY = roundHalf(sorted.reduce((sum, item) => sum + item.y, 0) / count);
+        const maxH = Math.max(...sorted.map((item) => item.h));
+        const posById = new Map<string, Partial<SlideElement>>();
+        sorted.forEach((item, i) => {
+          posById.set(item.id, {
+            x: roundHalf(margin + i * (equalW + gap)),
+            y: avgY,
+            w: equalW,
+            h: maxH,
+          });
+        });
+        return {
+          ...s,
+          elements: s.elements.map((item) => (posById.has(item.id) ? { ...item, ...posById.get(item.id) } : item)),
+        };
+      }
+      if (action === "same-size" && selectedEl) {
+        return {
+          ...s,
+          elements: s.elements.map((item) =>
+            selSet.has(item.id) ? { ...item, w: selectedEl.w, h: selectedEl.h } : item
+          ),
+        };
+      }
+      return {
+        ...s,
+        elements: s.elements.map((item) => {
+          if (!selSet.has(item.id)) return item;
+          if (action === "left") return { ...item, x: 6 };
+          if (action === "center-h") return { ...item, x: roundHalf((100 - item.w) / 2) };
+          if (action === "right") return { ...item, x: roundHalf(94 - item.w) };
+          if (action === "top") return { ...item, y: 8 };
+          if (action === "center-v") return { ...item, y: roundHalf((100 - item.h) / 2) };
+          if (action === "bottom") return { ...item, y: roundHalf(92 - item.h) };
+          return item;
+        }),
+      };
+    });
+    if (action === "center-h") emitCuteToast("success", "Centered horizontally — ၂ ဖက်ညီပြီ ✓");
+    else if (action === "center-v") emitCuteToast("success", "Centered vertically — အပေါ်အောက်ညီပြီ ✓");
+    else if (action === "mirror-pair") emitCuteToast("success", "Balanced columns symmetrically (L = R) ✓");
+  };
+
+  // Compute live 2-sided symmetry metrics for selected box (or pair!)
+  const symmetryInfo = (() => {
+    if (selectedElements.length === 2) {
+      const [a, b] = [...selectedElements].sort((p, q) => p.x - q.x);
+      const leftMargin = roundHalf(a.x);
+      const rightMargin = roundHalf(100 - (b.x + b.w));
+      const gap = roundHalf(b.x - (a.x + a.w));
+      const lrBalanced = Math.abs(leftMargin - rightMargin) <= 0.6;
+      const topAligned = Math.abs(a.y - b.y) <= 0.6;
+      return {
+        mode: "pair" as const,
+        leftMargin,
+        rightMargin,
+        gap,
+        lrBalanced,
+        topAligned,
+        topMargin: roundHalf(a.y),
+        bottomMargin: roundHalf(100 - (a.y + a.h)),
+        tbBalanced: topAligned,
+      };
+    }
+    if (!selectedEl) return null;
+    const leftMargin = roundHalf(selectedEl.x);
+    const rightMargin = roundHalf(100 - (selectedEl.x + selectedEl.w));
+    const topMargin = roundHalf(selectedEl.y);
+    const bottomMargin = roundHalf(100 - (selectedEl.y + selectedEl.h));
+    return {
+      mode: "single" as const,
+      leftMargin,
+      rightMargin,
+      topMargin,
+      bottomMargin,
+      lrBalanced: Math.abs(leftMargin - rightMargin) <= 0.6,
+      tbBalanced: Math.abs(topMargin - bottomMargin) <= 0.6,
+    };
+  })();
 
   const addElement = (kind: SlideElement["kind"], content?: string) => {
     const el: SlideElement = {
@@ -847,6 +1247,23 @@ export function NekoFrameStudio({ onExit }: NekoFrameStudioProps) {
             ))}
           </select>
 
+          <button
+            type="button"
+            className={`nf-dd-btn ${showGuidesOverlay ? "active" : ""}`}
+            onClick={() => setShowGuidesOverlay((v) => !v)}
+            title="Toggle 2-Sided Symmetry Center Crosshair & Rule Grid"
+          >
+            <Crosshair size={13} /> Guides
+          </button>
+          <button
+            type="button"
+            className={`nf-dd-btn ${snapEnabled ? "active" : ""}`}
+            onClick={() => setSnapEnabled((v) => !v)}
+            title="Magnetic Smart Snap & Symmetry Guides"
+          >
+            <Magnet size={13} /> Snap
+          </button>
+
           <button type="button" className="nf-dd-btn" onClick={() => addElement("heading")}>
             <Type size={13} /> +Heading
           </button>
@@ -1060,19 +1477,154 @@ export function NekoFrameStudio({ onExit }: NekoFrameStudioProps) {
 
         {/* Main Direct-Manipulation Visual Slide Stage */}
         <div className="nf-frame-stage-col">
+          {/* Live 2-Sided Symmetry & Selection HUD Bar */}
+          <div className="nf-frame-sym-hud">
+            <div className="nf-frame-sym-left">
+              <Scale size={13} />
+              {symmetryInfo ? (
+                symmetryInfo.mode === "pair" ? (
+                  <>
+                    <span className={`nf-frame-sym-badge ${symmetryInfo.lrBalanced ? "balanced" : ""}`}>
+                      L: {symmetryInfo.leftMargin}% ⇄ R: {symmetryInfo.rightMargin}% · Gap {symmetryInfo.gap}%{" "}
+                      {symmetryInfo.lrBalanced ? "✓ ၂ ဖက်ညီ" : "(မညီသေး)"}
+                    </span>
+                    <span className={`nf-frame-sym-badge ${symmetryInfo.topAligned ? "balanced" : ""}`}>
+                      {symmetryInfo.topAligned ? "✓ Top Aligned" : "Tops Offset"}
+                    </span>
+                  </>
+                ) : (
+                  <>
+                    <span className={`nf-frame-sym-badge ${symmetryInfo.lrBalanced ? "balanced" : ""}`}>
+                      L: {symmetryInfo.leftMargin}% ⇄ R: {symmetryInfo.rightMargin}%{" "}
+                      {symmetryInfo.lrBalanced ? "✓ ၂ ဖက်ညီ" : `(Diff ${roundHalf(Math.abs(symmetryInfo.leftMargin - symmetryInfo.rightMargin))}%)`}
+                    </span>
+                    <span className={`nf-frame-sym-badge ${symmetryInfo.tbBalanced ? "balanced" : ""}`}>
+                      T: {symmetryInfo.topMargin}% ⇅ B: {symmetryInfo.bottomMargin}%{" "}
+                      {symmetryInfo.tbBalanced ? "✓ အလယ်ညီ" : ""}
+                    </span>
+                  </>
+                )
+              ) : (
+                <span className="nf-frame-sym-hint">
+                  Click any box to select · <strong>Shift+Click</strong> multi-select · <strong>Double-click</strong> to edit text · Arrow keys nudge 1%
+                </span>
+              )}
+            </div>
+
+            {selectedElements.length > 0 && (
+              <div className="nf-frame-sym-quick">
+                <button
+                  type="button"
+                  className="nf-dd-btn"
+                  onClick={() => applyAlignment("center-h")}
+                  title="Balance Left & Right margins equally (၂ ဖက်ညီအောင်ချိန်)"
+                >
+                  ⚖️ ၂ ဖက်ညီ (L/R)
+                </button>
+                <button
+                  type="button"
+                  className="nf-dd-btn"
+                  onClick={() => applyAlignment("center-v")}
+                  title="Balance Top & Bottom margins equally (အပေါ်အောက်ညီအောင်ချိန်)"
+                >
+                  ⇅ အလယ် (T/B)
+                </button>
+                {selectedElements.length >= 2 && (
+                  <button
+                    type="button"
+                    className="nf-dd-btn primary"
+                    onClick={() => applyAlignment("mirror-pair")}
+                    title="Auto-arrange selected boxes symmetrically across Left & Right"
+                  >
+                    ⚖️ Mirror Columns
+                  </button>
+                )}
+              </div>
+            )}
+          </div>
+
           <div className="nf-frame-stage-scroll">
             <div
               ref={canvasRef}
               className="nf-frame-canvas-16x9"
               style={{ background: theme.bg, color: theme.fg }}
-              onClick={() => setSelectedElId(null)}
+              onClick={() => {
+                setSelectedElIds([]);
+                setEditingTextId(null);
+              }}
             >
+              {/* Optional Subtle 2-Sided Symmetry Center Crosshair & Rule Grid */}
+              {showGuidesOverlay && (
+                <div className="nf-frame-grid-overlay" aria-hidden="true">
+                  <div className="nf-frame-grid-safe" />
+                  <div className="nf-frame-grid-axis-v" />
+                  <div className="nf-frame-grid-axis-h" />
+                  <div className="nf-frame-grid-quarter-v" style={{ left: "25%" }} />
+                  <div className="nf-frame-grid-quarter-v" style={{ left: "75%" }} />
+                </div>
+              )}
+
+              {/* Live Visual Left vs Right Margin Bridge on Canvas for Selected Element */}
+              {selectedEl && selectedElements.length === 1 && (
+                <>
+                  {selectedEl.x > 1 && (
+                    <div
+                      className={`nf-frame-margin-bridge h ${symmetryInfo?.lrBalanced ? "balanced" : ""}`}
+                      style={{
+                        left: 0,
+                        width: `${selectedEl.x}%`,
+                        top: `${selectedEl.y + selectedEl.h / 2}%`,
+                      }}
+                    >
+                      <span>L {roundHalf(selectedEl.x)}%</span>
+                    </div>
+                  )}
+                  {100 - (selectedEl.x + selectedEl.w) > 1 && (
+                    <div
+                      className={`nf-frame-margin-bridge h ${symmetryInfo?.lrBalanced ? "balanced" : ""}`}
+                      style={{
+                        left: `${selectedEl.x + selectedEl.w}%`,
+                        width: `${Math.max(0, 100 - (selectedEl.x + selectedEl.w))}%`,
+                        top: `${selectedEl.y + selectedEl.h / 2}%`,
+                      }}
+                    >
+                      <span>R {roundHalf(100 - (selectedEl.x + selectedEl.w))}%</span>
+                    </div>
+                  )}
+                </>
+              )}
+
+              {/* Live Glowing Magnetic Snap Guide Lines */}
+              {activeGuides.map((g, i) =>
+                g.axis === "v" ? (
+                  <div
+                    key={`gv-${i}`}
+                    className={`nf-frame-guide-v kind-${g.kind}`}
+                    style={{ left: `${g.pos}%` }}
+                  >
+                    {g.label && <span className="nf-frame-guide-tag">{g.label}</span>}
+                  </div>
+                ) : (
+                  <div
+                    key={`gh-${i}`}
+                    className={`nf-frame-guide-h kind-${g.kind}`}
+                    style={{ top: `${g.pos}%` }}
+                  >
+                    {g.label && <span className="nf-frame-guide-tag">{g.label}</span>}
+                  </div>
+                )
+              )}
+
               {currentSlide.elements.map((el) => {
-                const isSel = selectedElId === el.id;
+                const isSel = selectedElIds.includes(el.id);
+                const isPrimarySel = selectedElId === el.id;
+                const isEditingText = editingTextId === el.id;
                 return (
                   <div
                     key={el.id}
-                    className={`nf-frame-el kind-${el.kind} ${isSel ? "selected" : ""}`}
+                    className={`nf-frame-el kind-${el.kind} ${isSel ? "selected" : ""} ${
+                      isSel && selectedElIds.length > 1 ? "multi-selected" : ""
+                    }`}
                     style={{
                       left: `${el.x}%`,
                       top: `${el.y}%`,
@@ -1080,20 +1632,45 @@ export function NekoFrameStudio({ onExit }: NekoFrameStudioProps) {
                       height: `${el.h}%`,
                       fontSize: `${el.fontSize || 18}px`,
                       background: el.kind === "shape" ? theme.cardBg : "transparent",
-                      borderColor: isSel ? theme.accent : el.kind === "shape" ? `${theme.accent}55` : "transparent",
+                      borderColor: isSel
+                        ? symmetryInfo?.lrBalanced && isPrimarySel
+                          ? "#10b981"
+                          : theme.accent
+                        : el.kind === "shape"
+                        ? `${theme.accent}55`
+                        : "transparent",
+                    }}
+                    onPointerDown={(e) => {
+                      if (!isEditingText) startDragElement(e, el);
                     }}
                     onClick={(e) => {
                       e.stopPropagation();
-                      setSelectedElId(el.id);
+                      if (e.shiftKey) return; // handled in pointerDown
+                      if (isPrimarySel && el.kind !== "image" && !isEditingText) {
+                        setEditingTextId(el.id);
+                      } else if (!isSel) {
+                        setSelectedElIds([el.id]);
+                        setEditingTextId(null);
+                      }
+                    }}
+                    onDoubleClick={(e) => {
+                      e.stopPropagation();
+                      if (el.kind !== "image") {
+                        setSelectedElIds([el.id]);
+                        setEditingTextId(el.id);
+                      }
                     }}
                   >
                     {isSel && (
                       <div
                         className="nf-frame-drag-grip"
-                        onPointerDown={(e) => startDragElement(e, el)}
-                        title="Drag to move box anywhere on slide"
+                        onPointerDown={(e) => {
+                          setEditingTextId(null);
+                          startDragElement(e, el);
+                        }}
+                        title="Drag to move box · Double-click box to type"
                       >
-                        ⠿ Move
+                        ⠿ Move {isEditingText ? "(Typing)" : ""}
                       </div>
                     )}
                     {el.kind === "image" ? (
@@ -1101,27 +1678,45 @@ export function NekoFrameStudio({ onExit }: NekoFrameStudioProps) {
                         src={el.content}
                         alt="Slide visual"
                         className="nf-frame-el-img"
-                        onPointerDown={(e) => startDragElement(e as unknown as React.PointerEvent<HTMLDivElement>, el)}
+                        draggable={false}
                       />
                     ) : (
                       <textarea
                         className="nf-frame-el-textarea"
                         value={el.content}
+                        autoFocus={isEditingText}
                         style={{
                           color: theme.fg,
                           fontSize: `${el.fontSize || 18}px`,
                           fontWeight: el.bold || el.kind === "heading" ? 700 : 400,
                           textAlign: el.align || "left",
+                          pointerEvents: isEditingText ? "auto" : "none",
+                          userSelect: isEditingText ? "text" : "none",
+                        }}
+                        onBlur={() => {
+                          if (editingTextId === el.id) setEditingTextId(null);
                         }}
                         onChange={(e) => updateElement(el.id, { content: e.target.value }, false)}
                       />
                     )}
-                    {isSel && (
-                      <div
-                        className="nf-frame-resize-corner"
-                        onPointerDown={(e) => startResizeElement(e, el)}
-                        title="Drag corner to resize box"
-                      />
+                    {isPrimarySel && (
+                      <>
+                        <div
+                          className="nf-frame-resize-edge-e"
+                          onPointerDown={(e) => startResizeElement(e, el, "e")}
+                          title="Drag right edge to resize width"
+                        />
+                        <div
+                          className="nf-frame-resize-edge-s"
+                          onPointerDown={(e) => startResizeElement(e, el, "s")}
+                          title="Drag bottom edge to resize height"
+                        />
+                        <div
+                          className="nf-frame-resize-corner"
+                          onPointerDown={(e) => startResizeElement(e, el, "se")}
+                          title="Drag corner to resize box"
+                        />
+                      </>
                     )}
                   </div>
                 );
@@ -1129,13 +1724,51 @@ export function NekoFrameStudio({ onExit }: NekoFrameStudioProps) {
             </div>
           </div>
 
-          {/* Selected Element Styling Bar or Speaker Notes */}
+          {/* Selected Element Styling, Alignment & 2-Sided Symmetry Bar */}
           <div className="nf-frame-bottom-bar">
             {selectedEl ? (
               <div className="nf-frame-el-controls">
-                <strong>Box:</strong>
+                <strong>
+                  {selectedElIds.length > 1 ? `${selectedElIds.length} Boxes:` : "Box:"}
+                </strong>
+
+                {/* Precision Alignment Buttons */}
+                <div className="nf-frame-align-group" role="group" aria-label="Slide Alignment">
+                  <button type="button" className="nf-dd-btn" onClick={() => applyAlignment("left")} title="Align Left Margin (6%)">
+                    <AlignHorizontalJustifyStart size={12} />
+                  </button>
+                  <button type="button" className="nf-dd-btn" onClick={() => applyAlignment("center-h")} title="Center Horizontally (၂ ဖက်ညီ)">
+                    <AlignHorizontalJustifyCenter size={12} />
+                  </button>
+                  <button type="button" className="nf-dd-btn" onClick={() => applyAlignment("right")} title="Align Right Margin (6%)">
+                    <AlignHorizontalJustifyEnd size={12} />
+                  </button>
+                  <button type="button" className="nf-dd-btn" onClick={() => applyAlignment("top")} title="Align Top Margin (8%)">
+                    <AlignVerticalJustifyStart size={12} />
+                  </button>
+                  <button type="button" className="nf-dd-btn" onClick={() => applyAlignment("center-v")} title="Center Vertically (အပေါ်အောက်ညီ)">
+                    <AlignVerticalJustifyCenter size={12} />
+                  </button>
+                  <button type="button" className="nf-dd-btn" onClick={() => applyAlignment("bottom")} title="Align Bottom Margin (8%)">
+                    <AlignVerticalJustifyEnd size={12} />
+                  </button>
+                  {selectedElIds.length >= 2 && (
+                    <button type="button" className="nf-dd-btn" onClick={() => applyAlignment("same-size")} title="Match Width & Height of Selected Boxes">
+                      Same Size
+                    </button>
+                  )}
+                </div>
+
                 {selectedEl.kind !== "image" && (
                   <>
+                    <button
+                      type="button"
+                      className={`nf-dd-btn ${editingTextId === selectedEl.id ? "active" : ""}`}
+                      onClick={() => setEditingTextId(editingTextId === selectedEl.id ? null : selectedEl.id)}
+                      title="Edit text inside this box"
+                    >
+                      <Type size={12} /> Text
+                    </button>
                     <button
                       type="button"
                       className={`nf-dd-btn ${selectedEl.bold ? "active" : ""}`}
@@ -1181,6 +1814,7 @@ export function NekoFrameStudio({ onExit }: NekoFrameStudioProps) {
                   X%
                   <input
                     type="number"
+                    step={0.5}
                     min={0}
                     max={90}
                     value={selectedEl.x}
@@ -1191,6 +1825,7 @@ export function NekoFrameStudio({ onExit }: NekoFrameStudioProps) {
                   Y%
                   <input
                     type="number"
+                    step={0.5}
                     min={0}
                     max={90}
                     value={selectedEl.y}
@@ -1201,6 +1836,7 @@ export function NekoFrameStudio({ onExit }: NekoFrameStudioProps) {
                   W%
                   <input
                     type="number"
+                    step={0.5}
                     min={10}
                     max={96}
                     value={selectedEl.w}
@@ -1211,6 +1847,7 @@ export function NekoFrameStudio({ onExit }: NekoFrameStudioProps) {
                   H%
                   <input
                     type="number"
+                    step={0.5}
                     min={8}
                     max={90}
                     value={selectedEl.h}
@@ -1237,9 +1874,10 @@ export function NekoFrameStudio({ onExit }: NekoFrameStudioProps) {
                   type="button"
                   className="nf-dd-btn"
                   onClick={() => {
+                    const delSet = new Set(selectedElIds);
                     updateCurrentSlide((s) => ({
                       ...s,
-                      elements: s.elements.filter((x) => x.id !== selectedEl.id),
+                      elements: s.elements.filter((x) => !delSet.has(x.id)),
                     }));
                     setSelectedElId(null);
                   }}
@@ -1253,7 +1891,7 @@ export function NekoFrameStudio({ onExit }: NekoFrameStudioProps) {
                 <input
                   value={currentSlide.notes}
                   onChange={(e) => updateCurrentSlide((s) => ({ ...s, notes: e.target.value }), false)}
-                  placeholder="Add presenter notes for this slide… (Click any box on slide to drag/resize/style)"
+                  placeholder="Add presenter notes for this slide… (Click any box to select & check 2-sided symmetry)"
                 />
               </div>
             )}

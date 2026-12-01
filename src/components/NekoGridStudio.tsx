@@ -19,6 +19,12 @@ import {
   AlertTriangle,
   Save,
   X,
+  Eye,
+  WrapText,
+  Calculator,
+  Printer,
+  Copy,
+  Maximize2,
 } from "lucide-react";
 import {
   colIndexToLetter,
@@ -37,6 +43,8 @@ interface NekoGridSheet {
   id: string;
   name: string;
   cells: GridCellsMap;
+  colWidths?: Record<string, number>;
+  rowHeights?: Record<number, number>;
 }
 
 interface NekoGridWorkbook {
@@ -219,6 +227,8 @@ export function NekoGridStudio({ onExit }: NekoGridStudioProps) {
   const [showSaveMenu, setShowSaveMenu] = useState(false);
   const [warnDismissed, setWarnDismissed] = useState(false);
   const [renamingSheetId, setRenamingSheetId] = useState<string | null>(null);
+  const [wrapText, setWrapText] = useState(true);
+  const [previewMode, setPreviewMode] = useState(false);
 
   const undoStackRef = useRef<NekoGridWorkbook[]>([]);
   const redoStackRef = useRef<NekoGridWorkbook[]>([]);
@@ -536,6 +546,175 @@ export function NekoGridStudio({ onExit }: NekoGridStudioProps) {
     [colsCount]
   );
 
+  // Column & Row resizing (persisted per sheet in IndexedDB + .nekogrid.json)
+  const getColWidth = useCallback(
+    (col: string) => activeSheet.colWidths?.[col] ?? (col === "A" ? 205 : col === "D" ? 260 : 148),
+    [activeSheet.colWidths]
+  );
+
+  const setColWidth = useCallback(
+    (col: string, width: number) => {
+      const clamped = Math.max(58, Math.min(620, Math.round(width)));
+      setWorkbook((prev) => ({
+        ...prev,
+        sheets: prev.sheets.map((sh) =>
+          sh.id === activeSheet.id
+            ? { ...sh, colWidths: { ...(sh.colWidths || {}), [col]: clamped } }
+            : sh
+        ),
+      }));
+    },
+    [activeSheet.id]
+  );
+
+  const setRowHeight = useCallback(
+    (rowNum: number, height: number | null) => {
+      setWorkbook((prev) => ({
+        ...prev,
+        sheets: prev.sheets.map((sh) => {
+          if (sh.id !== activeSheet.id) return sh;
+          const nextHeights = { ...(sh.rowHeights || {}) };
+          if (height === null) delete nextHeights[rowNum];
+          else nextHeights[rowNum] = Math.max(26, Math.min(280, Math.round(height)));
+          return { ...sh, rowHeights: nextHeights };
+        }),
+      }));
+    },
+    [activeSheet.id]
+  );
+
+  const startColResize = (e: React.PointerEvent<HTMLDivElement>, col: string) => {
+    e.preventDefault();
+    e.stopPropagation();
+    const startX = e.clientX;
+    const origW = getColWidth(col);
+    const onMove = (ev: PointerEvent) => {
+      setColWidth(col, origW + (ev.clientX - startX));
+    };
+    const onUp = () => {
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerup", onUp);
+    };
+    window.addEventListener("pointermove", onMove);
+    window.addEventListener("pointerup", onUp);
+  };
+
+  const startRowResize = (e: React.PointerEvent<HTMLDivElement>, rowNum: number) => {
+    e.preventDefault();
+    e.stopPropagation();
+    const startY = e.clientY;
+    const tr = (e.currentTarget.closest("tr") as HTMLTableRowElement | null);
+    const origH = activeSheet.rowHeights?.[rowNum] ?? Math.round(tr?.getBoundingClientRect().height || 34);
+    const onMove = (ev: PointerEvent) => {
+      setRowHeight(rowNum, origH + (ev.clientY - startY));
+    };
+    const onUp = () => {
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerup", onUp);
+    };
+    window.addEventListener("pointermove", onMove);
+    window.addEventListener("pointerup", onUp);
+  };
+
+  const autoFitColumn = useCallback(
+    (col: string) => {
+      let maxLen = 6;
+      for (let r = 1; r <= rowsCount; r++) {
+        const ref = `${col}${r}`;
+        if (!activeSheet.cells[ref]?.raw) continue;
+        const val = String(evaluateCellValue(ref, activeSheet.cells));
+        maxLen = Math.max(maxLen, val.length);
+      }
+      const estimated = Math.max(96, Math.min(440, maxLen * 9.5 + 32));
+      setColWidth(col, estimated);
+    },
+    [activeSheet.cells, rowsCount, setColWidth]
+  );
+
+  const handleAutoFitAll = useCallback(() => {
+    const nextWidths: Record<string, number> = { ...(activeSheet.colWidths || {}) };
+    for (const col of colLetters) {
+      let maxLen = 6;
+      for (let r = 1; r <= rowsCount; r++) {
+        const ref = `${col}${r}`;
+        if (!activeSheet.cells[ref]?.raw) continue;
+        const val = String(evaluateCellValue(ref, activeSheet.cells));
+        maxLen = Math.max(maxLen, val.length);
+      }
+      nextWidths[col] = Math.max(100, Math.min(420, Math.round(maxLen * 9.2 + 32)));
+    }
+    commitWorkbookChange((prev) => ({
+      ...prev,
+      sheets: prev.sheets.map((sh) => (sh.id === activeSheet.id ? { ...sh, colWidths: nextWidths } : sh)),
+    }));
+    emitCuteToast("success", "Auto-fitted all columns to content ✓");
+  }, [activeSheet, colLetters, commitWorkbookChange, rowsCount]);
+
+  // Listen for direct Calculator insertion into active selected cell when NekoGrid is open!
+  useEffect(() => {
+    const onInsertCalc = (ev: Event) => {
+      const text = (ev as CustomEvent<{ text?: string }>).detail?.text;
+      if (!text) return;
+      updateCell(selectedRef, { raw: text });
+      emitCuteToast("success", `Inserted into cell ${selectedRef} ✓`);
+    };
+    window.addEventListener("inkwell:grid-insert-value", onInsertCalc);
+    return () => window.removeEventListener("inkwell:grid-insert-value", onInsertCalc);
+  }, [selectedRef, updateCell]);
+
+  // Compute populated bounding range for crisp Print / Full Preview mode
+  const previewBounds = useMemo(() => {
+    let maxR = 1;
+    let maxC = 1;
+    for (const ref of Object.keys(activeSheet.cells)) {
+      if (!activeSheet.cells[ref]?.raw) continue;
+      const pos = parseCellRef(ref);
+      if (pos) {
+        maxR = Math.max(maxR, pos.row + 1);
+        maxC = Math.max(maxC, pos.col + 1);
+      }
+    }
+    return { rows: Math.min(rowsCount, Math.max(4, maxR)), cols: Math.min(colsCount, Math.max(3, maxC)) };
+  }, [activeSheet.cells, colsCount, rowsCount]);
+
+  const selectedEvaluated = useMemo(
+    () => String(evaluateCellValue(selectedRef, activeSheet.cells)),
+    [selectedRef, activeSheet.cells]
+  );
+
+  const handlePrintPreview = useCallback(() => {
+    const w = window.open("", "_blank");
+    if (!w) {
+      emitCuteToast("info", "Allow pop-ups to print/save spreadsheet as PDF");
+      return;
+    }
+    const headers = Array.from({ length: previewBounds.cols }, (_, c) => colIndexToLetter(c));
+    const bodyRows = Array.from({ length: previewBounds.rows }, (_, r) => {
+      const rNum = r + 1;
+      const tds = headers
+        .map((col) => {
+          const ref = `${col}${rNum}`;
+          const cell = activeSheet.cells[ref];
+          const val = String(evaluateCellValue(ref, activeSheet.cells))
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;");
+          const style = `font-weight:${cell?.bold ? 700 : 400};text-align:${cell?.align || "left"};background:${cell?.bg || "transparent"}`;
+          return `<td style="${style}">${val}</td>`;
+        })
+        .join("");
+      return `<tr>${tds}</tr>`;
+    }).join("");
+    w.document.write(`<!doctype html><html><head><title>${workbook.title} — ${activeSheet.name}</title>
+      <style>
+        body { font-family: "Pyidaungsu","Noto Sans Myanmar",system-ui,sans-serif; padding: 24px; color: #0f172a; }
+        h2 { margin: 0 0 12px; font-size: 18px; }
+        table { border-collapse: collapse; width: 100%; font-size: 13px; }
+        td, th { border: 1px solid #cbd5e1; padding: 8px 10px; line-height: 1.5; word-break: break-word; }
+      </style></head><body><h2>${workbook.title} · ${activeSheet.name}</h2><table><tbody>${bodyRows}</tbody></table><script>setTimeout(()=>window.print(),300);</script></body></html>`);
+    w.document.close();
+  }, [activeSheet, previewBounds, workbook.title]);
+
   // Live Sheet Summary Stats for bottom status bar
   const sheetStats = useMemo(() => {
     const nums: number[] = [];
@@ -640,6 +819,38 @@ export function NekoGridStudio({ onExit }: NekoGridStudioProps) {
           </button>
           <button type="button" className="nf-dd-btn" onClick={() => handleSortColumn(false)} title="Sort active column A→Z">
             <ArrowUpDown size={13} /> Sort
+          </button>
+          <button
+            type="button"
+            className={`nf-dd-btn ${wrapText ? "active" : ""}`}
+            onClick={() => setWrapText((v) => !v)}
+            title="Wrap long Burmese & English text inside cells"
+          >
+            <WrapText size={13} /> Wrap
+          </button>
+          <button
+            type="button"
+            className="nf-dd-btn"
+            onClick={handleAutoFitAll}
+            title="Auto-fit all column widths to content"
+          >
+            <Maximize2 size={12} /> Fit
+          </button>
+          <button
+            type="button"
+            className={`nf-dd-btn ${previewMode ? "primary" : ""}`}
+            onClick={() => setPreviewMode((v) => !v)}
+            title="Toggle full-width formatted Preview mode"
+          >
+            <Eye size={13} /> {previewMode ? "Edit" : "Preview"}
+          </button>
+          <button
+            type="button"
+            className="nf-dd-btn"
+            onClick={() => window.dispatchEvent(new CustomEvent("inkwell:toggle-calculator"))}
+            title="Open Built-in Calculator (ဂဏန်းပေါင်းစက်)"
+          >
+            <Calculator size={13} /> Calc
           </button>
 
           <button
@@ -760,9 +971,30 @@ export function NekoGridStudio({ onExit }: NekoGridStudioProps) {
           onChange={(e) => updateCell(selectedRef, { raw: e.target.value })}
           placeholder="Type value or formula e.g. =MMDATE(B2), =MMWORDS(B3), =VISS2KG(B4), =MMKFORMAT(B5), =SUM(B2:B5)"
         />
-        <span className="nf-grid-eval-preview">
-          = {String(evaluateCellValue(selectedRef, activeSheet.cells))}
+      </div>
+
+      {/* Dedicated Full-Width Live Result Preview Strip (never clipped!) */}
+      <div className="nf-grid-result-strip" role="status" aria-live="polite">
+        <span className="nf-grid-result-label">
+          👁 {selectedRef} Preview · ရလဒ်:
         </span>
+        <span className="nf-grid-result-value">
+          {selectedEvaluated || <em style={{ opacity: 0.55 }}>(Empty cell · ဗလာအကွက်)</em>}
+        </span>
+        {selectedEvaluated && (
+          <button
+            type="button"
+            className="nf-dd-btn"
+            style={{ marginLeft: "auto", flexShrink: 0 }}
+            onClick={() => {
+              void navigator.clipboard?.writeText(selectedEvaluated);
+              emitCuteToast("success", `Copied ${selectedRef} preview ✓`);
+            }}
+            title="Copy evaluated result"
+          >
+            <Copy size={12} /> Copy
+          </button>
+        )}
       </div>
 
       {showFnMenu && (
@@ -789,77 +1021,156 @@ export function NekoGridStudio({ onExit }: NekoGridStudioProps) {
         </div>
       )}
 
-      {/* Spreadsheet Grid */}
-      <div className="nf-grid-table-wrap">
-        <table className="nf-grid-table">
-          <thead>
-            <tr>
-              <th className="nf-grid-corner">#</th>
-              {colLetters.map((col) => (
-                <th key={col}>{col}</th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {Array.from({ length: rowsCount }, (_, rIdx) => {
-              const rowNum = rIdx + 1;
-              return (
-                <tr key={rowNum}>
-                  <td className="nf-grid-row-hdr">{rowNum}</td>
-                  {colLetters.map((col, cIdx) => {
-                    const ref = `${col}${rowNum}`;
-                    const cell = activeSheet.cells[ref];
-                    const isSelected = selectedRef === ref;
-                    const evaluated = evaluateCellValue(ref, activeSheet.cells);
+      {/* Spreadsheet Grid OR Full-Sheet Formatted Preview */}
+      {previewMode ? (
+        <div className="nf-grid-preview-stage">
+          <div className="nf-grid-preview-card">
+            <div className="nf-grid-preview-head">
+              <div>
+                <h3>{workbook.title} — {activeSheet.name}</h3>
+                <p>Full formatted sheet preview · စာသားအပြည့်အစုံ ကြည့်ရှုရန် (ပုံနှိပ်/PDF ထုတ်နိုင်သည်)</p>
+              </div>
+              <div style={{ display: "flex", gap: 8 }}>
+                <button type="button" className="nf-dd-btn primary" onClick={handlePrintPreview}>
+                  <Printer size={13} /> Print / PDF
+                </button>
+                <button type="button" className="nf-dd-btn" onClick={() => setPreviewMode(false)}>
+                  Back to Edit
+                </button>
+              </div>
+            </div>
+            <div className="nf-grid-preview-scroll">
+              <table className="nf-grid-preview-table">
+                <tbody>
+                  {Array.from({ length: previewBounds.rows }, (_, rIdx) => {
+                    const rowNum = rIdx + 1;
                     return (
-                      <td
-                        key={ref}
-                        className={`nf-grid-cell ${isSelected ? "selected" : ""}`}
-                        style={{
-                          fontWeight: cell?.bold ? 700 : 400,
-                          textAlign: cell?.align || (typeof evaluated === "number" ? "right" : "left"),
-                          background: cell?.bg || undefined,
-                        }}
-                        onClick={() => setSelectedRef(ref)}
-                      >
-                        {isSelected ? (
-                          <input
-                            className="nf-grid-cell-input"
-                            autoFocus
-                            value={cell?.raw || ""}
-                            onChange={(e) => updateCell(ref, { raw: e.target.value })}
-                            onPaste={(e) => handleCellPaste(e, ref)}
-                            onKeyDown={(e) => {
-                              if (e.key === "Enter" || e.key === "ArrowDown") {
-                                e.preventDefault();
-                                setSelectedRef(`${col}${Math.min(rowsCount, rowNum + 1)}`);
-                              } else if (e.key === "ArrowUp") {
-                                e.preventDefault();
-                                setSelectedRef(`${col}${Math.max(1, rowNum - 1)}`);
-                              } else if (e.key === "Tab") {
-                                e.preventDefault();
-                                const delta = e.shiftKey ? -1 : 1;
-                                const nextC = Math.max(0, Math.min(colsCount - 1, cIdx + delta));
-                                setSelectedRef(`${colIndexToLetter(nextC)}${rowNum}`);
-                              } else if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "z") {
-                                e.preventDefault();
-                                if (e.shiftKey) handleRedo();
-                                else handleUndo();
-                              }
-                            }}
-                          />
-                        ) : (
-                          <span className="nf-grid-cell-val">{String(evaluated)}</span>
-                        )}
-                      </td>
+                      <tr key={rowNum}>
+                        {Array.from({ length: previewBounds.cols }, (_, cIdx) => {
+                          const col = colIndexToLetter(cIdx);
+                          const ref = `${col}${rowNum}`;
+                          const cell = activeSheet.cells[ref];
+                          const evaluated = evaluateCellValue(ref, activeSheet.cells);
+                          return (
+                            <td
+                              key={ref}
+                              style={{
+                                fontWeight: cell?.bold ? 700 : 400,
+                                textAlign: cell?.align || (typeof evaluated === "number" ? "right" : "left"),
+                                background: cell?.bg || undefined,
+                                minWidth: Math.min(260, getColWidth(col)),
+                              }}
+                            >
+                              {String(evaluated)}
+                            </td>
+                          );
+                        })}
+                      </tr>
                     );
                   })}
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      </div>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      ) : (
+        <div className="nf-grid-table-wrap">
+          <table className={`nf-grid-table ${wrapText ? "wrap-on" : ""}`}>
+            <colgroup>
+              <col style={{ width: 46 }} />
+              {colLetters.map((col) => (
+                <col key={col} style={{ width: getColWidth(col) }} />
+              ))}
+            </colgroup>
+            <thead>
+              <tr>
+                <th className="nf-grid-corner" title="Double-click column border to auto-fit">#</th>
+                {colLetters.map((col) => (
+                  <th key={col} style={{ width: getColWidth(col) }}>
+                    <span className="nf-grid-col-label">{col}</span>
+                    <div
+                      className="nf-grid-col-resizer"
+                      onPointerDown={(e) => startColResize(e, col)}
+                      onDoubleClick={() => autoFitColumn(col)}
+                      title={`Drag to resize column ${col} · Double-click to auto-fit`}
+                    />
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {Array.from({ length: rowsCount }, (_, rIdx) => {
+                const rowNum = rIdx + 1;
+                const customRowH = activeSheet.rowHeights?.[rowNum];
+                return (
+                  <tr key={rowNum} style={customRowH ? { height: customRowH } : undefined}>
+                    <td className="nf-grid-row-hdr" style={customRowH ? { height: customRowH } : undefined}>
+                      <span>{rowNum}</span>
+                      <div
+                        className="nf-grid-row-resizer"
+                        onPointerDown={(e) => startRowResize(e, rowNum)}
+                        onDoubleClick={() => setRowHeight(rowNum, null)}
+                        title={`Drag to resize row ${rowNum} height · Double-click to reset`}
+                      />
+                    </td>
+                    {colLetters.map((col, cIdx) => {
+                      const ref = `${col}${rowNum}`;
+                      const cell = activeSheet.cells[ref];
+                      const isSelected = selectedRef === ref;
+                      const evaluated = evaluateCellValue(ref, activeSheet.cells);
+                      return (
+                        <td
+                          key={ref}
+                          className={`nf-grid-cell ${isSelected ? "selected" : ""}`}
+                          style={{
+                            fontWeight: cell?.bold ? 700 : 400,
+                            textAlign: cell?.align || (typeof evaluated === "number" ? "right" : "left"),
+                            background: cell?.bg || undefined,
+                            height: customRowH || undefined,
+                          }}
+                          onClick={() => setSelectedRef(ref)}
+                        >
+                          {isSelected ? (
+                            <input
+                              className="nf-grid-cell-input"
+                              autoFocus
+                              value={cell?.raw || ""}
+                              onChange={(e) => updateCell(ref, { raw: e.target.value })}
+                              onPaste={(e) => handleCellPaste(e, ref)}
+                              onKeyDown={(e) => {
+                                if (e.key === "Enter" || e.key === "ArrowDown") {
+                                  e.preventDefault();
+                                  setSelectedRef(`${col}${Math.min(rowsCount, rowNum + 1)}`);
+                                } else if (e.key === "ArrowUp") {
+                                  e.preventDefault();
+                                  setSelectedRef(`${col}${Math.max(1, rowNum - 1)}`);
+                                } else if (e.key === "Tab") {
+                                  e.preventDefault();
+                                  const delta = e.shiftKey ? -1 : 1;
+                                  const nextC = Math.max(0, Math.min(colsCount - 1, cIdx + delta));
+                                  setSelectedRef(`${colIndexToLetter(nextC)}${rowNum}`);
+                                } else if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "z") {
+                                  e.preventDefault();
+                                  if (e.shiftKey) handleRedo();
+                                  else handleUndo();
+                                }
+                              }}
+                            />
+                          ) : (
+                            <span className="nf-grid-cell-val" title={String(evaluated)}>
+                              {String(evaluated)}
+                            </span>
+                          )}
+                        </td>
+                      );
+                    })}
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      )}
 
       {/* Bottom Sheet Tabs + Live Calculation Bar */}
       <footer className="nf-grid-sheet-bar">

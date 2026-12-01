@@ -32,6 +32,7 @@ import {
   Presentation,
   FileSpreadsheet,
   Keyboard as KeyboardIcon,
+  Calculator,
 } from "lucide-react";
 import { listen } from "@tauri-apps/api/event";
 import { getCurrentWebview } from "@tauri-apps/api/webview";
@@ -136,6 +137,11 @@ const MyanmarMigrationModal = lazy(() =>
 const MultilingualKeyboardDock = lazy(() =>
   import("./components/MultilingualKeyboardDock").then((m) => ({
     default: m.MultilingualKeyboardDock,
+  }))
+);
+const CalculatorWidget = lazy(() =>
+  import("./components/CalculatorWidget").then((m) => ({
+    default: m.CalculatorWidget,
   }))
 );
 import {
@@ -549,6 +555,13 @@ export function App() {
   );
   const [zenMode, setZenMode] = useState(false);
   const [showKeyboardDock, setShowKeyboardDock] = useState(false);
+  const [showCalculator, setShowCalculator] = useState(false);
+
+  useEffect(() => {
+    const onToggleCalc = () => setShowCalculator((v) => !v);
+    window.addEventListener("inkwell:toggle-calculator", onToggleCalc);
+    return () => window.removeEventListener("inkwell:toggle-calculator", onToggleCalc);
+  }, []);
   const [showMyanmarMigration, setShowMyanmarMigration] = useState(false);
   const [migrationUndoSnap, setMigrationUndoSnap] = useState<{
     docId: string;
@@ -3319,9 +3332,18 @@ export function App() {
             type="button"
             className={`icon-btn ${showKeyboardDock ? "active-icon" : ""}`}
             onClick={() => setShowKeyboardDock((v) => !v)}
-            title="Built-in Multilingual Keyboard (Myanmar3 · Shan · Sgaw Karen · Geba Karen · Mon)"
+            title="Neko Multilingual Keyboard (English · Myanmar3 · Shan · Sgaw Karen · Geba Karen · Mon)"
           >
             <KeyboardIcon size={14} />
+          </button>
+
+          <button
+            type="button"
+            className={`icon-btn ${showCalculator ? "active-icon" : ""}`}
+            onClick={() => setShowCalculator((v) => !v)}
+            title="Built-in Calculator · ဂဏန်းပေါင်းစက် (Myanmar + English + Units)"
+          >
+            <Calculator size={14} />
           </button>
 
           <button
@@ -4501,6 +4523,22 @@ export function App() {
               }
             }}
             onClose={() => setShowKeyboardDock(false)}
+          />
+        </OptionalPanelBoundary>
+      )}
+
+      {showCalculator && (
+        <OptionalPanelBoundary name="Built-in Calculator">
+          <CalculatorWidget
+            open={showCalculator}
+            activeAppMode={
+              editorMode === "nekogrid"
+                ? "grid"
+                : editorMode === "nekoframe"
+                ? "frame"
+                : "word"
+            }
+            onClose={() => setShowCalculator(false)}
           />
         </OptionalPanelBoundary>
       )}
