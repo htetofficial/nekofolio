@@ -4,13 +4,11 @@ import {
   FilePlus2,
   FileText,
   FolderOpen,
-  FileUp,
   LayoutGrid,
   List,
   Clock,
   Pin,
   Star,
-  Users,
   Folder,
   Trash2,
   Search,
@@ -34,7 +32,6 @@ import {
   Copy,
   ClipboardPaste,
   Globe,
-  HelpCircle,
   Compass,
   Languages,
   FileEdit,
@@ -44,6 +41,7 @@ import {
   Sun,
   Moon,
   Menu as MenuIcon,
+  Save,
 } from "lucide-react";
 import { markdownToHtml } from "../services/markdown";
 import {
@@ -51,11 +49,7 @@ import {
   type TemplateCategory,
   type TemplateDef,
 } from "../data/templates";
-import {
-  NewDocumentModal,
-  OTHER_CREATE_FORMATS,
-  PRIMARY_CREATE_FORMATS,
-} from "./NewDocumentModal";
+import { NewDocumentModal } from "./NewDocumentModal";
 import { BatchRenameModal, type RenameTargetItem } from "./BatchRenameModal";
 import { WelcomeTutorialModal } from "./WelcomeTutorialModal";
 import { LesbianSunsetFlagSvg, TransgirlFlagSvg, WelcomeHeroCat } from "./CuteLiveCats";
@@ -74,13 +68,17 @@ import {
   exportProjectDocToFile,
   getQuickAccessFolders,
   getStorageOverview,
+  isTauriRuntime,
   listFolderDocuments,
   pickBatchOutputFolder,
   pickFolderToPin,
   pruneOldBackups,
   registerMacosFileAssociations,
   runBatchConversion,
+  saveFormattedDocumentFile,
 } from "../services/bridge";
+import { downloadEmergencyProjectBackup } from "../persistence/incrementalStore";
+import { emitCuteToast } from "./CuteFeedback";
 import type {
   BatchRenameOps,
   BookProject,
@@ -154,6 +152,10 @@ interface StartScreenProps {
   onOpenSettings: () => void;
   onOpenAbout: () => void;
   onOpenShowcase?: () => void;
+  onOpenNekoFrame?: () => void;
+  onOpenNekoGrid?: () => void;
+  onOpenDoubleDocx?: () => void;
+  onSaveActiveToLocal?: () => void;
   cleanUi?: boolean;
   onToggleCleanUi?: () => void;
   showCuteCats?: boolean;
@@ -408,6 +410,10 @@ export const StartScreen = memo(function StartScreen({
   onOpenSettings,
   onOpenAbout,
   onOpenShowcase,
+  onOpenNekoFrame,
+  onOpenNekoGrid,
+  onOpenDoubleDocx,
+  onSaveActiveToLocal,
   cleanUi = false,
   onToggleCleanUi,
   showCuteCats = true,
@@ -771,13 +777,17 @@ export const StartScreen = memo(function StartScreen({
             <FolderOpen size={15} /> {s.openFile}
           </button>
 
-          <button
-            type="button"
-            className="rail-item"
-            onClick={onOpenLocalDocument}
-          >
-            <FileUp size={15} /> {s.importDoc}
-          </button>
+          {onSaveActiveToLocal && (
+            <button
+              type="button"
+              className="rail-item"
+              onClick={onSaveActiveToLocal}
+              title="Save current document directly to your local device"
+            >
+              <Save size={15} />{" "}
+              {uiLanguage === "my" ? "စက်ထဲသို့ သိမ်းမည်" : "Save to Local"}
+            </button>
+          )}
         </div>
 
         <div className="rail-sep" />
@@ -790,9 +800,8 @@ export const StartScreen = memo(function StartScreen({
               ["recent", s.recentDocs, Clock],
               ["pinned", s.pinnedDocs, Pin],
               ["favorites", s.favorites, Star],
-              ["shared", s.sharedWithMe, Users],
               ["my-docs", s.myDocs, Folder],
-              ["folders", s.quickFolders, FolderOpen],
+              ...(isTauriRuntime() ? ([["folders", s.quickFolders, FolderOpen]] as [DashboardSection, string, typeof Home][]) : []),
               ["stats", s.docStats, BarChart3],
               ["storage", s.storageOverview, HardDrive],
               ["trash", s.trash, Trash2],
@@ -802,7 +811,10 @@ export const StartScreen = memo(function StartScreen({
               key={key}
               type="button"
               className={`rail-item ${section === key ? "active" : ""}`}
-              onClick={() => setSection(key)}
+              onClick={() => {
+                setSection(key);
+                setMobileRailOpen(false);
+              }}
             >
               <Icon size={15} /> {label}
             </button>
@@ -828,9 +840,6 @@ export const StartScreen = memo(function StartScreen({
           <button type="button" className="rail-item" onClick={onOpenExport}>
             <BookUp size={15} /> {s.exportPublish}
           </button>
-          <button type="button" className="rail-item" onClick={() => setShowTutorial(true)}>
-            <HelpCircle size={15} /> {s.welcomeTutorial}
-          </button>
           <button
             type="button"
             className="rail-item"
@@ -841,64 +850,31 @@ export const StartScreen = memo(function StartScreen({
             title="Auto-detected User Guide tailored for your current device"
           >
             <Compass size={15} />{" "}
-            {uiLanguage === "my"
-              ? "သင့်စက်အတွက် လမ်းညွှန်"
-              : "User Guide for This Device"}
+            {uiLanguage === "my" ? "စက်အတွက် လမ်းညွှန်" : "Device Guide"}
           </button>
         </nav>
 
         <div className="rail-foot">
-          {onOpenShowcase && (
+          {isTauriRuntime() && (
             <button
               type="button"
-              className="rail-item rail-showcase-cute"
-              onClick={onOpenShowcase}
-              title="Detailed Guide About NekoFolio & Comparisons"
+              className="rail-item"
+              onClick={() => window.dispatchEvent(new CustomEvent("inkwell:open-dmg-update"))}
+              title="Check GitHub Releases for a newer macOS .dmg installer"
             >
-              <Sparkles size={15} />{" "}
-              {uiLanguage === "my"
-                ? "🌸 App အကြောင်း & နှိုင်းယှဉ်ချက်"
-                : "🌸 About App & Compare"}
+              <Download size={15} />{" "}
+              {uiLanguage === "my" ? ".dmg ဗားရှင်းသစ်" : "Check .dmg Update"}
             </button>
           )}
-          <button
-            type="button"
-            className="rail-item"
-            onClick={() => window.dispatchEvent(new CustomEvent("inkwell:open-dmg-update"))}
-            title="Check GitHub Releases for a newer macOS .dmg installer"
-          >
-            <Download size={15} />{" "}
-            {uiLanguage === "my" ? ".dmg ဗားရှင်းသစ်စစ်ရန်" : "Check .dmg Update"}
-          </button>
           <button
             type="button"
             className="rail-item rail-donate-cute"
             onClick={() => window.dispatchEvent(new CustomEvent("inkwell:open-support-donate"))}
-            title="Support NekoFolio development — ask for donation details via Email"
+            title="Support NekoFolio development"
           >
             <Heart size={15} />{" "}
-            {uiLanguage === "my" ? "💝 Support / ငွေအလှူခံ" : "💝 Support & Donate"}
+            {uiLanguage === "my" ? "💝 Support / လှူဒါန်းရန်" : "💝 Support & Donate"}
           </button>
-          {onToggleCleanUi && (
-            <button
-              type="button"
-              className={`rail-item ${cleanUi ? "active" : ""}`}
-              onClick={() => {
-                onToggleCleanUi();
-                setMobileRailOpen(false);
-              }}
-              title="Toggle Clean Minimal UI Mode"
-            >
-              <Sparkles size={15} />{" "}
-              {cleanUi
-                ? uiLanguage === "my"
-                  ? "✨ Clean UI (ဖွင့်ထား)"
-                  : "✨ Clean UI (On)"
-                : uiLanguage === "my"
-                ? "✨ Clean UI ပြောင်းမည်"
-                : "✨ Clean UI Mode"}
-            </button>
-          )}
           <button type="button" className="rail-item" onClick={onOpenSettings}>
             <Settings size={15} /> {s.settings}
           </button>
@@ -994,58 +970,35 @@ export const StartScreen = memo(function StartScreen({
           </div>
 
           <div className="dash-quick-actions">
-            {onToggleCleanUi && (
-              <button
-                type="button"
-                className={`secondary-btn dash-clean-toggle-btn ${cleanUi ? "active" : ""}`}
-                onClick={onToggleCleanUi}
-                title="Switch between Clean Minimal UI and Full Cozy Studio UI"
-              >
-                <Sparkles size={13} />{" "}
-                {cleanUi
-                  ? uiLanguage === "my"
-                    ? "Clean UI ✓"
-                    : "Clean UI ✓"
-                  : uiLanguage === "my"
-                  ? "Clean UI"
-                  : "Clean UI"}
-              </button>
-            )}
-            {!cleanUi && onChangeTheme && (
-              <div className="theme-quick-strip" title="Full-App Theme & Light/Dark Mode">
-                {(
-                  [
-                    ["transgirl-blossom", "linear-gradient(135deg,#5bcefa 0%,#f5a9b8 50%,#ffffff 100%)", "Transgirl Blossom 🏳️‍⚧️🎀"],
-                    ["lesbian-sunset", "linear-gradient(135deg,#d52d00 0%,#ff9a56 35%,#ffffff 52%,#d162a4 75%,#a30262 100%)", "Lesbian Sunset 🧡🩷"],
-                    ["coquette-ribbon", "linear-gradient(135deg,#f472b6,#fbcfe8)", "Coquette Ribbon 🎀"],
-                    ["cotton-candy", "linear-gradient(135deg,#f472b6,#60a5fa)", "Cotton Candy Dream ✨"],
-                    ["matcha-milk", "linear-gradient(135deg,#84cc16,#d9f99d)", "Matcha Milk Tea 🍵"],
-                    ["peachy-kawaii", "linear-gradient(135deg,#fb7185,#fdba74)", "Peachy Kawaii 🍑"],
-                    ["blue", "#2563eb", "Academic Blue"],
-                    ["rose", "#db2777", "Rose Blossom"],
-                    ["emerald", "#059669", "Emerald Press"],
-                    ["lavender", "#7c3aed", "Lavender Studio"],
-                    ["amber-gold", "#d97706", "Amber Gold"],
-                    ["nordic-slate", "#475569", "Nordic Slate"],
-                    ["ocean-teal", "#0d9488", "Ocean Teal"],
-                    ["crimson-ink", "#be123c", "Crimson Ink"],
-                    ["sakura-blush", "#f43f5e", "Sakura Blush"],
-                    ["forest-sage", "#3f6212", "Forest Sage"],
-                    ["midnight-aurora", "linear-gradient(135deg,#312e81,#6366f1,#06b6d4)", "Midnight Aurora"],
-                    ["pride", "linear-gradient(135deg,#e11d48,#f59e0b,#10b981,#3b82f6,#8b5cf6)", "Pride Spectrum 🏳️‍🌈"],
-                    ["trans-pastel", "linear-gradient(135deg,#5bcefa,#f5a9b8,#ffffff)", "Pastel Horizon 🏳️‍⚧️"],
-                    ["high-contrast", "#000000", "High Contrast"],
-                  ] as [ThemeAccent, string, string][]
-                ).map(([id, bg, label]) => (
-                  <button
-                    key={id}
-                    type="button"
-                    className={`theme-swatch-btn ${themeAccent === id ? "active" : ""}`}
-                    style={{ background: bg }}
-                    onClick={() => onChangeTheme({ themeAccent: id, customAccentColor: "" })}
-                    title={label}
-                  />
-                ))}
+            {onChangeTheme && (
+              <div className="dash-compact-theme-bar">
+                <select
+                  className="ribbon-select"
+                  value={themeAccent}
+                  onChange={(e) =>
+                    onChangeTheme({
+                      themeAccent: e.target.value as ThemeAccent,
+                      customAccentColor: "",
+                    })
+                  }
+                  title="App Theme Palette"
+                >
+                  <option value="transgirl-blossom">Transgirl Blossom 🏳️‍⚧️</option>
+                  <option value="lesbian-sunset">Lesbian Sunset 🧡🩷</option>
+                  <option value="blue">Academic Blue</option>
+                  <option value="rose">Rose Blossom</option>
+                  <option value="emerald">Emerald Press</option>
+                  <option value="lavender">Lavender Studio</option>
+                  <option value="amber-gold">Amber Gold</option>
+                  <option value="nordic-slate">Nordic Slate</option>
+                  <option value="ocean-teal">Ocean Teal</option>
+                  <option value="midnight-aurora">Midnight Aurora</option>
+                  <option value="coquette-ribbon">Coquette Ribbon 🎀</option>
+                  <option value="cotton-candy">Cotton Candy ✨</option>
+                  <option value="matcha-milk">Matcha Milk 🍵</option>
+                  <option value="pride">Pride Spectrum 🏳️‍🌈</option>
+                  <option value="high-contrast">High Contrast</option>
+                </select>
                 <button
                   type="button"
                   className="icon-btn"
@@ -1057,7 +1010,7 @@ export const StartScreen = memo(function StartScreen({
                   }
                   title="Toggle Light / Dark Theme"
                 >
-                  {themeMode === "dark" ? <Sun size={13} /> : <Moon size={13} />}
+                  {themeMode === "dark" ? <Sun size={14} /> : <Moon size={14} />}
                 </button>
               </div>
             )}
@@ -1076,17 +1029,42 @@ export const StartScreen = memo(function StartScreen({
               ))}
             </div>
 
-            <button
-              type="button"
-              className="secondary-btn"
-              onClick={async () => {
-                const msg = await registerMacosFileAssociations();
-                setAssocStatus(msg);
-              }}
-              title="Refresh macOS Finder Right-Click Open With menu"
-            >
-              <FileCheck2 size={14} /> Open With (Finder)
-            </button>
+            {onToggleCleanUi && (
+              <button
+                type="button"
+                className={`secondary-btn dash-clean-toggle-btn ${cleanUi ? "active" : ""}`}
+                onClick={onToggleCleanUi}
+                title="Switch between Clean Minimal UI and Cozy Studio UI"
+              >
+                <Sparkles size={13} /> {cleanUi ? "Clean ✓" : "Clean"}
+              </button>
+            )}
+
+            {isTauriRuntime() && (
+              <button
+                type="button"
+                className="secondary-btn"
+                onClick={async () => {
+                  const msg = await registerMacosFileAssociations();
+                  setAssocStatus(msg);
+                }}
+                title="Refresh macOS Finder Right-Click Open With menu"
+              >
+                <FileCheck2 size={14} /> Open With (Finder)
+              </button>
+            )}
+
+            {onSaveActiveToLocal && (
+              <button
+                type="button"
+                className="secondary-btn"
+                onClick={onSaveActiveToLocal}
+                title="Save active document to your local device"
+              >
+                <Save size={14} />{" "}
+                {uiLanguage === "my" ? "စက်ထဲသိမ်းမည်" : "Save Local"}
+              </button>
+            )}
 
             <button
               type="button"
@@ -1114,8 +1092,8 @@ export const StartScreen = memo(function StartScreen({
           </div>
         )}
 
-        {/* AUTOMATIC NEW .dmg UPDATE BANNER (ONLY SHOWN WHEN NEWER .dmg EXISTS) */}
-        {dmgUpdateBanner && !dmgBannerDismissed && (
+        {/* AUTOMATIC NEW .dmg UPDATE BANNER (DESKTOP ONLY) */}
+        {isTauriRuntime() && dmgUpdateBanner && !dmgBannerDismissed && (
           <DmgUpdateAvailableBanner
             update={dmgUpdateBanner}
             lang={uiLanguage}
@@ -1123,105 +1101,159 @@ export const StartScreen = memo(function StartScreen({
           />
         )}
 
-        {/* ALPHA PREVIEW NOTICE */}
-        <div className="nf-alpha-notice-strip" role="note">
-          <span className="nf-alpha-pill solid">🧪 ALPHA v0.2.2-alpha</span>
-          <span>
-            {uiLanguage === "my"
-              ? "တည်ဆောက်နေဆဲ စမ်းသပ်ဗားရှင်းဖြစ်ပြီး အပြည့်အစုံ မပြီးပြတ်သေးပါ — အရေးကြီးစာဖိုင်များကို .docx / .md ဖြင့် Backup ပုံမှန်သိမ်းထားပေးပါ။"
-              : uiLanguage === "en"
-              ? "Early Alpha preview (work in progress, not yet complete) — minor bugs may exist; please export regular backups of important documents."
-              : "Early Alpha Preview (Work in Progress) · စမ်းသပ်ဗားရှင်းဖြစ်ပြီး အပြည့်အစုံ မပြီးပြတ်သေးပါ — အရေးကြီးစာဖိုင်များကို Backup/Export ပုံမှန်သိမ်းပေးပါ။"}
-          </span>
-        </div>
-
-        {/* DROPZONE HINT */}
-        <div className="dash-drop-strip">
-          <Sparkles size={13} />
-          <span>{s.dropFilesHint}</span>
-        </div>
-
         {/* HOME VIEW */}
         {section === "home" && (
           <>
-            {/* PROMINENT NEW DOCUMENT SECTION */}
+            {/* FLAGSHIP NEKO SUITE + REAL FILE FORMATS HUB */}
             <div className="dash-section new-doc-hub-card">
               <div className="dash-sec-head">
-                <h2>{s.createNewSection}</h2>
+                <h2>
+                  {uiLanguage === "my"
+                    ? "Neko Suite · ဖိုင်အမျိုးအစားအစစ် ဖန်တီးရန်"
+                    : "Create Real File · Neko Suite"}
+                </h2>
                 <button
                   type="button"
                   className="more-tpl-btn"
                   onClick={() => setShowNewDocModal(true)}
                 >
-                  All Formats &amp; URL / Clipboard Options →
+                  All 20 Formats &amp; Import Options →
                 </button>
               </div>
 
+              {/* 4 Flagship Real-Format Suite Cards */}
               <div className="nd-primary-grid">
-                {PRIMARY_CREATE_FORMATS.map((f) => (
-                  <button
-                    key={f.format}
-                    type="button"
-                    className="nd-format-card"
-                    onClick={() => onCreateBlankFormat(f.format)}
-                  >
-                    <div className="nd-format-badge" style={{ background: f.accent }}>
-                      {f.badge}
-                    </div>
-                    <div className="nd-format-meta">
-                      <strong>{f.title}</strong>
-                      <span>{f.subtitle}</span>
-                    </div>
-                    <ArrowRight size={14} className="nd-arrow" />
-                  </button>
-                ))}
+                <button
+                  type="button"
+                  className="nd-format-card"
+                  onClick={() => onCreateBlankFormat("docx")}
+                >
+                  <div className="nd-format-badge" style={{ background: "#2563eb" }}>
+                    .docx
+                  </div>
+                  <div className="nd-format-meta">
+                    <strong>Word Document</strong>
+                    <span>NekoFolio Rich Writer · A4</span>
+                  </div>
+                  <ArrowRight size={14} className="nd-arrow" />
+                </button>
+
+                <button
+                  type="button"
+                  className="nd-format-card"
+                  onClick={() => (onOpenNekoFrame ? onOpenNekoFrame() : onCreateBlankFormat("docx"))}
+                >
+                  <div className="nd-format-badge" style={{ background: "#d97706" }}>
+                    .pptx
+                  </div>
+                  <div className="nd-format-meta">
+                    <strong>NekoFrame Slides</strong>
+                    <span>PowerPoint Studio · 16:9</span>
+                  </div>
+                  <ArrowRight size={14} className="nd-arrow" />
+                </button>
+
+                <button
+                  type="button"
+                  className="nd-format-card"
+                  onClick={() => (onOpenNekoGrid ? onOpenNekoGrid() : onCreateBlankFormat("csv"))}
+                >
+                  <div className="nd-format-badge" style={{ background: "#059669" }}>
+                    .xlsx
+                  </div>
+                  <div className="nd-format-meta">
+                    <strong>NekoGrid Sheet</strong>
+                    <span>Myanmar Excel · =MMDATE</span>
+                  </div>
+                  <ArrowRight size={14} className="nd-arrow" />
+                </button>
+
+                <button
+                  type="button"
+                  className="nd-format-card"
+                  onClick={() => (onOpenDoubleDocx ? onOpenDoubleDocx() : onCreateBlankFormat("docx"))}
+                >
+                  <div className="nd-format-badge" style={{ background: "#7c3aed" }}>
+                    2×
+                  </div>
+                  <div className="nd-format-meta">
+                    <strong>Double DOCX</strong>
+                    <span>Side-by-Side Edit &amp; Diff</span>
+                  </div>
+                  <ArrowRight size={14} className="nd-arrow" />
+                </button>
               </div>
 
+              {/* Real Document Formats Strip */}
               <div className="nd-other-row">
-                <span className="nd-row-tag">{s.otherFormats}:</span>
-                {OTHER_CREATE_FORMATS.map((f) => (
+                <span className="nd-row-tag">Real Formats:</span>
+                {(
+                  [
+                    ["odt", ".odt", "OpenDocument"],
+                    ["rtf", ".rtf", "Rich Text"],
+                    ["md", ".md", "Markdown"],
+                    ["html", ".html", "HTML5"],
+                    ["txt", ".txt", "Plain Text"],
+                    ["tex", ".tex", "LaTeX"],
+                    ["typ", ".typ", "Typst"],
+                    ["fountain", ".fountain", "Screenplay"],
+                    ["csv", ".csv", "CSV Table"],
+                    ["json", ".json", "JSON"],
+                  ] as [DocFileFormat, string, string][]
+                ).map(([fmt, badge, label]) => (
                   <button
-                    key={f.format}
+                    key={fmt}
                     type="button"
                     className="secondary-btn"
-                    onClick={() => onCreateBlankFormat(f.format)}
+                    onClick={() => onCreateBlankFormat(fmt)}
+                    title={`Create real ${badge} (${label}) file`}
                   >
-                    <strong>{f.badge}</strong> {f.title.replace(/\s*\(.+\)/, "")}
+                    <strong>{badge}</strong> {label}
                   </button>
                 ))}
               </div>
 
+              {/* Local File & Save to Local Actions Bar */}
               <div className="nd-options-bar">
+                {onSaveActiveToLocal && (
+                  <button
+                    type="button"
+                    className="nd-chip-btn active"
+                    onClick={onSaveActiveToLocal}
+                    title="Save active document to your device disk / Files app in its real file format"
+                  >
+                    <Save size={13} />{" "}
+                    {uiLanguage === "my"
+                      ? "စက်ထဲသို့ သိမ်းမည် (Save to Local)"
+                      : "Save Active to Local"}
+                  </button>
+                )}
+                <button
+                  type="button"
+                  className="nd-chip-btn"
+                  onClick={() => {
+                    downloadEmergencyProjectBackup(project);
+                    emitCuteToast("success", "Saved full local backup (.nekofolio.json) ✓");
+                  }}
+                  title="Download a complete local backup of all documents, citations & layouts"
+                >
+                  <HardDrive size={13} />{" "}
+                  {uiLanguage === "my" ? "အားလုံး Local Backup သိမ်းမည်" : "Backup All to Local"}
+                </button>
+                <button
+                  type="button"
+                  className="nd-chip-btn"
+                  onClick={onOpenLocalDocument}
+                  title="Open .docx, .odt, .rtf, .md, .txt, .html, .csv from your device (auto-detects Zawgyi!)"
+                >
+                  <FolderOpen size={13} /> {s.openFile}
+                </button>
                 <button
                   type="button"
                   className="nd-chip-btn"
                   onClick={() => setSection("templates")}
                 >
-                  <LayoutGrid size={13} /> {s.optFromTemplate}
-                </button>
-                <button
-                  type="button"
-                  className="nd-chip-btn"
-                  onClick={onOpenLocalDocument}
-                >
-                  <FileText size={13} /> {s.optFromExisting}
-                </button>
-                <button
-                  type="button"
-                  className="nd-chip-btn"
-                  onClick={() => {
-                    const target = project.docs.find((d) => !d.trashed);
-                    if (target) onDuplicateDoc(target.id);
-                  }}
-                >
-                  <Copy size={13} /> {s.optDuplicate}
-                </button>
-                <button
-                  type="button"
-                  className="nd-chip-btn"
-                  onClick={onOpenLocalDocument}
-                >
-                  <FolderOpen size={13} /> {s.optImport}
+                  <LayoutGrid size={13} /> Templates ({START_TEMPLATES.length})
                 </button>
                 <button
                   type="button"
@@ -1288,51 +1320,53 @@ export const StartScreen = memo(function StartScreen({
               )}
             </div>
 
-            {/* QUICK INSIGHTS ROW: QUICK FOLDERS + MINI STATS + MINI STORAGE */}
+            {/* QUICK INSIGHTS ROW (HIDE EMPTY FINDER CARD ON WEB) */}
             <div className="dash-insights-grid">
-              <div className="insight-card">
-                <div className="insight-head">
-                  <strong><FolderOpen size={14} /> {s.quickFolders}</strong>
-                  <button
-                    type="button"
-                    className="mini-chip"
-                    onClick={() => setSection("folders")}
-                  >
-                    Browse →
-                  </button>
-                </div>
-                <div className="quick-folder-pills">
-                  {quickFolders.map((qf) => (
+              {isTauriRuntime() && (
+                <div className="insight-card">
+                  <div className="insight-head">
+                    <strong><FolderOpen size={14} /> {s.quickFolders}</strong>
                     <button
-                      key={qf.id}
                       type="button"
-                      className="qf-pill"
-                      onClick={() => {
-                        setActiveFolderPath(qf.path);
-                        setSection("folders");
-                      }}
+                      className="mini-chip"
+                      onClick={() => setSection("folders")}
                     >
-                      <Folder size={12} />
-                      <span>{qf.label}</span>
-                      <small>{qf.doc_count}</small>
+                      Browse →
                     </button>
-                  ))}
-                  {pinnedFolders.map((pf) => (
-                    <button
-                      key={pf}
-                      type="button"
-                      className="qf-pill pinned"
-                      onClick={() => {
-                        setActiveFolderPath(pf);
-                        setSection("folders");
-                      }}
-                    >
-                      <Pin size={11} />
-                      <span>{pf.split("/").pop() || pf}</span>
-                    </button>
-                  ))}
+                  </div>
+                  <div className="quick-folder-pills">
+                    {quickFolders.map((qf) => (
+                      <button
+                        key={qf.id}
+                        type="button"
+                        className="qf-pill"
+                        onClick={() => {
+                          setActiveFolderPath(qf.path);
+                          setSection("folders");
+                        }}
+                      >
+                        <Folder size={12} />
+                        <span>{qf.label}</span>
+                        <small>{qf.doc_count}</small>
+                      </button>
+                    ))}
+                    {pinnedFolders.map((pf) => (
+                      <button
+                        key={pf}
+                        type="button"
+                        className="qf-pill pinned"
+                        onClick={() => {
+                          setActiveFolderPath(pf);
+                          setSection("folders");
+                        }}
+                      >
+                        <Pin size={11} />
+                        <span>{pf.split("/").pop() || pf}</span>
+                      </button>
+                    ))}
+                  </div>
                 </div>
-              </div>
+              )}
 
               <div
                 className="insight-card clickable"
@@ -1424,11 +1458,13 @@ export const StartScreen = memo(function StartScreen({
               </div>
             </div>
 
-            {/* MACOS .dmg VERSION CHECKER + SUPPORT / DONATE VIA EMAIL */}
-            <div className="nf-dash-support-grid">
-              <DmgUpdateCheckerCard lang={uiLanguage} compact />
-              <SupportDonateCard lang={uiLanguage} compact />
-            </div>
+            {/* DESKTOP .dmg CHECKER ONLY ON DESKTOP; COMPACT SUPPORT CARD WHEN NOT CLEAN UI */}
+            {!cleanUi && (
+              <div className="nf-dash-support-grid">
+                {isTauriRuntime() && <DmgUpdateCheckerCard lang={uiLanguage} compact />}
+                <SupportDonateCard lang={uiLanguage} compact />
+              </div>
+            )}
           </>
         )}
 
@@ -2040,6 +2076,29 @@ export const StartScreen = memo(function StartScreen({
                         </button>
 
                         <div className="doc-row-actions">
+                          <button
+                            type="button"
+                            className="icon-btn"
+                            onClick={async () => {
+                              try {
+                                await saveFormattedDocumentFile(doc, fmt as DocFileFormat, {
+                                  customName: cleanTitle,
+                                });
+                                emitCuteToast(
+                                  "success",
+                                  `Saved "${cleanTitle}.${fmt}" to Local Device ✓`
+                                );
+                              } catch (err) {
+                                emitCuteToast(
+                                  "error",
+                                  err instanceof Error ? err.message : "Local save failed"
+                                );
+                              }
+                            }}
+                            title={`Save "${cleanTitle}.${fmt}" directly to your local device`}
+                          >
+                            <Download size={13} />
+                          </button>
                           <button
                             type="button"
                             className="icon-btn"

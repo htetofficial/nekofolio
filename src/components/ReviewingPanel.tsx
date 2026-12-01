@@ -13,7 +13,6 @@ import {
   CornerDownRight,
   Maximize2,
   Minimize2,
-  ArrowLeftRight,
 } from "lucide-react";
 import type { TrackedChangeEntry } from "../editor-core/extensions";
 import type { DocComment, ReviewMarkupMode } from "../types/studio";
@@ -59,8 +58,54 @@ export function ReviewingPanel({
   const [commentFilter, setCommentFilter] = useState<"all" | "open" | "resolved">("all");
   const [newComment, setNewComment] = useState("");
   const [replyDrafts, setReplyDrafts] = useState<Record<string, string>>({});
-  const [paneWide, setPaneWide] = useState(false);
+  const [paneWidth, setPaneWidth] = useState<number>(330);
   const [panePopout, setPanePopout] = useState(false);
+  const [floatRect, setFloatRect] = useState({ x: 96, y: 84, w: 460, h: 560 });
+
+  const startDrag = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!panePopout || (e.target as HTMLElement).closest("button")) return;
+    e.preventDefault();
+    const sx = e.clientX;
+    const sy = e.clientY;
+    const ox = floatRect.x;
+    const oy = floatRect.y;
+    const onMove = (ev: PointerEvent) => {
+      setFloatRect((r) => ({
+        ...r,
+        x: Math.max(8, Math.min(window.innerWidth - 220, Math.round(ox + ev.clientX - sx))),
+        y: Math.max(46, Math.min(window.innerHeight - 120, Math.round(oy + ev.clientY - sy))),
+      }));
+    };
+    const onUp = () => {
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerup", onUp);
+    };
+    window.addEventListener("pointermove", onMove);
+    window.addEventListener("pointerup", onUp);
+  };
+
+  const startResize = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!panePopout) return;
+    e.preventDefault();
+    e.stopPropagation();
+    const sx = e.clientX;
+    const sy = e.clientY;
+    const ow = floatRect.w;
+    const oh = floatRect.h;
+    const onMove = (ev: PointerEvent) => {
+      setFloatRect((r) => ({
+        ...r,
+        w: Math.max(300, Math.min(window.innerWidth - 24, Math.round(ow + ev.clientX - sx))),
+        h: Math.max(320, Math.min(window.innerHeight - 64, Math.round(oh + ev.clientY - sy))),
+      }));
+    };
+    const onUp = () => {
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerup", onUp);
+    };
+    window.addEventListener("pointermove", onMove);
+    window.addEventListener("pointerup", onUp);
+  };
 
   const insCount = useMemo(
     () => trackedChanges.filter((c) => c.kind === "ins").length,
@@ -79,38 +124,67 @@ export function ReviewingPanel({
 
   return (
     <>
-      {panePopout && (
-        <div
-          className="right-popout-backdrop"
-          onClick={() => setPanePopout(false)}
-          aria-hidden="true"
-        />
-      )}
       <aside
-        className={`nf-review-pane ${paneWide ? "is-wide" : ""} ${panePopout ? "is-popout" : ""}`}
+        className={`nf-review-pane ${panePopout ? "is-popout-floating" : ""}`}
+        style={
+          panePopout
+            ? {
+                left: `${Math.min(floatRect.x, Math.max(8, window.innerWidth - 320))}px`,
+                top: `${Math.min(floatRect.y, Math.max(46, window.innerHeight - 200))}px`,
+                width: `${Math.min(floatRect.w, window.innerWidth - 20)}px`,
+                height: `${Math.min(floatRect.h, window.innerHeight - 64)}px`,
+              }
+            : { width: `${paneWidth}px` }
+        }
         aria-label="Reviewing and Track Changes Studio"
       >
-        <div className="nf-rp-head">
+        <div
+          className={`nf-rp-head ${panePopout ? "is-draggable" : ""}`}
+          onPointerDown={startDrag}
+          title={panePopout ? "Drag header to move Reviewing Studio anywhere (Document stays editable!)" : undefined}
+        >
           <div className="nf-rp-title">
             <GitPullRequest size={15} />
-            <strong>Reviewing Studio · ပြန်လည်စစ်ဆေးရန်</strong>
+            <strong>{panePopout ? "⠿ " : ""}Reviewing Studio</strong>
           </div>
           <div className="right-drawer-bar-actions">
             {!panePopout && (
-              <button
-                type="button"
-                className="icon-btn"
-                onClick={() => setPaneWide((w) => !w)}
-                title={paneWide ? "Shrink Reviewing Pane" : "Expand Reviewing Pane"}
-              >
-                <ArrowLeftRight size={13} />
-              </button>
+              <div className="drawer-size-pills" role="group" aria-label="Reviewing Pane Width">
+                <button
+                  type="button"
+                  className={paneWidth <= 340 ? "active" : ""}
+                  onClick={() => setPaneWidth(310)}
+                  title="Compact (310px)"
+                >
+                  S
+                </button>
+                <button
+                  type="button"
+                  className={paneWidth > 340 && paneWidth <= 450 ? "active" : ""}
+                  onClick={() => setPaneWidth(410)}
+                  title="Medium (410px)"
+                >
+                  M
+                </button>
+                <button
+                  type="button"
+                  className={paneWidth > 450 ? "active" : ""}
+                  onClick={() => setPaneWidth(540)}
+                  title="Wide (540px)"
+                >
+                  L
+                </button>
+              </div>
             )}
             <button
               type="button"
-              className="icon-btn"
+              className={`icon-btn ${panePopout ? "active-icon" : ""}`}
               onClick={() => setPanePopout((p) => !p)}
-              title={panePopout ? "Dock Reviewing Pane" : "Open Reviewing Pane in Standalone Window"}
+              title={
+                panePopout
+                  ? "Dock Reviewing Pane Back to Editor"
+                  : "Pop Out as Draggable Floating Window (Non-Blocking)"
+              }
             >
               {panePopout ? <Minimize2 size={13} /> : <Maximize2 size={13} />}
             </button>
@@ -379,6 +453,14 @@ export function ReviewingPanel({
           </>
         )}
       </div>
+      {panePopout && (
+        <div
+          className="floating-panel-resize-handle"
+          onPointerDown={startResize}
+          title="Drag corner to resize Reviewing Window"
+          aria-label="Resize Reviewing Window"
+        />
+      )}
       </aside>
     </>
   );

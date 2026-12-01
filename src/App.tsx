@@ -413,20 +413,60 @@ export function App() {
     }
     return 360;
   });
+  const [rightDrawerResizing, setRightDrawerResizing] = useState(false);
   const [rightDrawerPopout, setRightDrawerPopout] = useState(false);
+  const [rightDrawerMax, setRightDrawerMax] = useState(false);
+  const [floatingPanelRect, setFloatingPanelRect] = useState<{
+    x: number;
+    y: number;
+    w: number;
+    h: number;
+  }>(() => {
+    try {
+      const raw = localStorage.getItem("nekofolio_floating_panel_rect_v1");
+      if (raw) {
+        const parsed = JSON.parse(raw) as { x: number; y: number; w: number; h: number };
+        if (
+          Number.isFinite(parsed.x) &&
+          Number.isFinite(parsed.y) &&
+          Number.isFinite(parsed.w) &&
+          Number.isFinite(parsed.h)
+        ) {
+          return parsed;
+        }
+      }
+    } catch {
+      // ignore
+    }
+    return { x: 120, y: 74, w: 620, h: 600 };
+  });
+
+  const setDrawerPresetWidth = useCallback((w: number) => {
+    const maxW = Math.min(780, Math.max(320, window.innerWidth - 220));
+    const clamped = Math.max(280, Math.min(maxW, w));
+    setRightDrawerWidth(clamped);
+    try {
+      localStorage.setItem("nekofolio_right_drawer_w_v1", String(clamped));
+    } catch {
+      // ignore
+    }
+  }, []);
+
   const startResizeRightDrawer = useCallback(
     (e: React.PointerEvent<HTMLDivElement>) => {
       if (rightDrawerPopout) return;
       e.preventDefault();
+      setRightDrawerResizing(true);
       const startX = e.clientX;
       const startW = rightDrawerWidth;
       const onMove = (ev: PointerEvent) => {
         const delta = startX - ev.clientX;
-        const maxW = Math.min(780, Math.max(360, window.innerWidth - 260));
+        const maxW = Math.min(780, Math.max(340, window.innerWidth - 220));
         const nextW = Math.max(280, Math.min(maxW, Math.round(startW + delta)));
         setRightDrawerWidth(nextW);
       };
       const onUp = () => {
+        setRightDrawerResizing(false);
         window.removeEventListener("pointermove", onMove);
         window.removeEventListener("pointerup", onUp);
         setRightDrawerWidth((latest) => {
@@ -442,6 +482,70 @@ export function App() {
       window.addEventListener("pointerup", onUp);
     },
     [rightDrawerWidth, rightDrawerPopout]
+  );
+
+  const startDragFloatingPanel = useCallback(
+    (e: React.PointerEvent<HTMLDivElement>) => {
+      if (!rightDrawerPopout || rightDrawerMax) return;
+      if ((e.target as HTMLElement).closest("button")) return;
+      e.preventDefault();
+      const startX = e.clientX;
+      const startY = e.clientY;
+      const origX = floatingPanelRect.x;
+      const origY = floatingPanelRect.y;
+      const onMove = (ev: PointerEvent) => {
+        const nextX = Math.max(8, Math.min(window.innerWidth - 220, Math.round(origX + (ev.clientX - startX))));
+        const nextY = Math.max(46, Math.min(window.innerHeight - 120, Math.round(origY + (ev.clientY - startY))));
+        setFloatingPanelRect((r) => ({ ...r, x: nextX, y: nextY }));
+      };
+      const onUp = () => {
+        window.removeEventListener("pointermove", onMove);
+        window.removeEventListener("pointerup", onUp);
+        setFloatingPanelRect((latest) => {
+          try {
+            localStorage.setItem("nekofolio_floating_panel_rect_v1", JSON.stringify(latest));
+          } catch {
+            // ignore
+          }
+          return latest;
+        });
+      };
+      window.addEventListener("pointermove", onMove);
+      window.addEventListener("pointerup", onUp);
+    },
+    [rightDrawerPopout, rightDrawerMax, floatingPanelRect.x, floatingPanelRect.y]
+  );
+
+  const startResizeFloatingPanel = useCallback(
+    (e: React.PointerEvent<HTMLDivElement>) => {
+      if (!rightDrawerPopout || rightDrawerMax) return;
+      e.preventDefault();
+      e.stopPropagation();
+      const startX = e.clientX;
+      const startY = e.clientY;
+      const origW = floatingPanelRect.w;
+      const origH = floatingPanelRect.h;
+      const onMove = (ev: PointerEvent) => {
+        const nextW = Math.max(320, Math.min(window.innerWidth - 24, Math.round(origW + (ev.clientX - startX))));
+        const nextH = Math.max(340, Math.min(window.innerHeight - 64, Math.round(origH + (ev.clientY - startY))));
+        setFloatingPanelRect((r) => ({ ...r, w: nextW, h: nextH }));
+      };
+      const onUp = () => {
+        window.removeEventListener("pointermove", onMove);
+        window.removeEventListener("pointerup", onUp);
+        setFloatingPanelRect((latest) => {
+          try {
+            localStorage.setItem("nekofolio_floating_panel_rect_v1", JSON.stringify(latest));
+          } catch {
+            // ignore
+          }
+          return latest;
+        });
+      };
+      window.addEventListener("pointermove", onMove);
+      window.addEventListener("pointerup", onUp);
+    },
+    [rightDrawerPopout, rightDrawerMax, floatingPanelRect.w, floatingPanelRect.h]
   );
   const [zenMode, setZenMode] = useState(false);
   const [showKeyboardDock, setShowKeyboardDock] = useState(false);
@@ -2497,6 +2601,19 @@ export function App() {
           onOpenSettings={handleOpenSettings}
           onOpenAbout={() => setShowAbout(true)}
           onOpenShowcase={() => setShowShowcase(true)}
+          onOpenNekoFrame={() => {
+            setEditorMode("nekoframe");
+            setShowStartScreen(false);
+          }}
+          onOpenNekoGrid={() => {
+            setEditorMode("nekogrid");
+            setShowStartScreen(false);
+          }}
+          onOpenDoubleDocx={() => {
+            setEditorMode("double-docx");
+            setShowStartScreen(false);
+          }}
+          onSaveActiveToLocal={() => void handleSaveDocx(false)}
           cleanUi={cleanUi}
           onToggleCleanUi={toggleCleanUi}
           showCuteCats={settings.preferences?.showCuteCats !== false}
@@ -2955,21 +3072,23 @@ export function App() {
           </button>
           <button
             type="button"
-            className="save-pill"
+            className="save-pill top-save-pill"
             onClick={() => void handleSaveDocx(false)}
             title={
               activeDoc.sourceFilePath
                 ? `Saved to: ${activeDoc.sourceFilePath} (⌘S saves directly · ⇧⌘S Save As Studio)`
-                : "Not yet saved to disk — press ⌘S to choose save location (asked only once!)"
+                : "Save document to local disk (⌘S · ⇧⌘S Save As Studio)"
             }
-            style={{ border: "none", cursor: "pointer" }}
+            style={{ border: "none", cursor: "pointer", whiteSpace: "nowrap" }}
           >
-            <Save size={11} />
-            {saving
-              ? "Saving…"
-              : activeDoc.sourceFilePath
-              ? `.${(activeDoc.fileFormat || "docx").toUpperCase()} Saved`
-              : `Save .${(activeDoc.fileFormat || "docx").toUpperCase()}…`}
+            <Save size={12} />
+            <span>
+              {saving
+                ? "Saving…"
+                : activeDoc.sourceFilePath
+                ? "Saved"
+                : "Save"}
+            </span>
           </button>
           <MenuBar
             uiLanguage={settings.uiLanguage}
@@ -3091,38 +3210,37 @@ export function App() {
           {!isTauriRuntime() && (
             <button
               type="button"
-              className="top-btn top-web-portal-btn"
+              className="icon-btn top-web-portal-btn"
               onClick={() => window.dispatchEvent(new CustomEvent("inkwell:open-web-portal"))}
-              title="Open NekoFolio Website & Offline Cache Status"
-              style={{ fontWeight: 700 }}
+              title="NekoFolio Offline Web Status & Cache Manager"
             >
-              🌐 <span className="top-lbl-xs">Offline Web</span>
+              <Globe size={14} />
             </button>
           )}
-          <div className="segmented">
+          <div className="segmented top-suite-segmented" role="group" aria-label="Neko Suite Studio Switcher">
             <button
               type="button"
               className={editorMode === "rich" ? "active" : ""}
               onClick={() => setEditorMode("rich")}
-              title="Rich Word Layout Editor"
+              title="NekoFolio Rich Word Editor (.docx)"
             >
-              <FileText size={12} /> <span className="top-lbl-xs">Word</span>
+              <FileText size={12} /> <span>Word</span>
             </button>
             <button
               type="button"
               className={editorMode === "markdown" ? "active" : ""}
               onClick={() => setEditorMode("markdown")}
-              title="Markdown Source Mode"
+              title="Markdown Source Editor (.md)"
             >
-              <Code2 size={12} /> <span className="top-lbl-xs">MD</span>
+              <Code2 size={12} /> <span className="top-lbl-md">MD</span>
             </button>
             <button
               type="button"
               className={`top-mode-docx-btn ${editorMode === "docx-render" ? "active" : ""}`}
               onClick={() => setEditorMode("docx-render")}
-              title="High-Fidelity DOCX / WordCraft / ONLYOFFICE View"
+              title="High-Fidelity DOCX Preview"
             >
-              <FileCheck2 size={12} /> <span className="top-lbl-xs">DOCX</span>
+              <FileCheck2 size={12} /> <span className="top-lbl-lg">DOCX</span>
             </button>
             <button
               type="button"
@@ -3132,7 +3250,7 @@ export function App() {
               }
               title="Double DOCX Side-by-Side Workspace (Edit, Preview or Diff Two Documents)"
             >
-              <Columns2 size={12} /> <span className="top-lbl-xs">2× DOCX</span>
+              <Columns2 size={12} /> <span>2×</span>
             </button>
             <button
               type="button"
@@ -3140,9 +3258,9 @@ export function App() {
               onClick={() =>
                 setEditorMode((m) => (m === "nekoframe" ? "rich" : "nekoframe"))
               }
-              title="NekoFrame Presentation Studio (PowerPoint Alternative · .pptx)"
+              title="NekoFrame Presentation Studio (.pptx)"
             >
-              <Presentation size={12} /> <span className="top-lbl-xs">Frame</span>
+              <Presentation size={12} /> <span>Frame</span>
             </button>
             <button
               type="button"
@@ -3150,9 +3268,9 @@ export function App() {
               onClick={() =>
                 setEditorMode((m) => (m === "nekogrid" ? "rich" : "nekogrid"))
               }
-              title="NekoGrid Myanmar Spreadsheet Studio (Excel Alternative · =MMDATE, =MMWORDS, =MMKFORMAT)"
+              title="NekoGrid Myanmar Spreadsheet Studio (.xlsx)"
             >
-              <FileSpreadsheet size={12} /> <span className="top-lbl-xs">Grid</span>
+              <FileSpreadsheet size={12} /> <span>Grid</span>
             </button>
           </div>
 
@@ -3167,84 +3285,9 @@ export function App() {
 
           <button
             type="button"
-            className={`top-btn top-panel-btn ${rightTab === "format" ? "active" : ""}`}
-            onClick={() => setRightTab((t) => (t === "format" ? null : "format"))}
-            title="Context-Sensitive Format Inspector"
-          >
-            <SlidersHorizontal size={13} /> <span className="top-lbl">Format</span>
-          </button>
-
-          <button
-            type="button"
-            className={`top-btn top-panel-btn ${rightTab === "ai" ? "active" : ""}`}
-            onClick={() => setRightTab((t) => (t === "ai" ? null : "ai"))}
-            title="AI Editorial Assistant"
-          >
-            <Sparkles size={13} /> <span className="top-lbl">AI</span>
-          </button>
-
-          <button
-            type="button"
-            className={`top-btn top-panel-btn ${rightTab === "paraphrase" ? "active" : ""}`}
-            onClick={() =>
-              setRightTab((t) => (t === "paraphrase" ? null : "paraphrase"))
-            }
-            title="Offline English Paraphraser (Ateeqq + Vamsi PAWS + RasaHQ + WordNet)"
-          >
-            <Repeat2 size={13} /> <span className="top-lbl">Rewrite</span>
-          </button>
-
-          <button
-            type="button"
-            className={`top-btn top-panel-btn ${rightTab === "dictionary" ? "active" : ""}`}
-            onClick={() =>
-              setRightTab((t) => (t === "dictionary" ? null : "dictionary"))
-            }
-            title="Offline English↔Myanmar & Multilingual Dictionaries"
-          >
-            <BookA size={13} /> <span className="top-lbl">Dict</span>
-          </button>
-
-          <button
-            type="button"
-            className={`top-btn top-panel-btn ${rightTab === "grammar" ? "active" : ""}`}
-            onClick={() =>
-              setRightTab((t) => (t === "grammar" ? null : "grammar"))
-            }
-            title="Offline Myanmar (mySpellChecker + mySpellCorrect) & English Grammar"
-          >
-            <ShieldCheck size={13} /> <span className="top-lbl">Grammar</span>
-          </button>
-
-          <button
-            type="button"
-            className={`top-btn top-panel-btn ${rightTab === "citations" ? "active" : ""}`}
-            onClick={() =>
-              setRightTab((t) => (t === "citations" ? null : "citations"))
-            }
-            title="Citations & Bibliography"
-          >
-            <BookMarked size={13} /> <span className="top-lbl">Cite</span>
-          </button>
-
-          <button
-            type="button"
-            className={`icon-btn ${rightTab !== null ? "active-icon" : ""}`}
-            onClick={handleToggleRightSidebar}
-            title={rightTab !== null ? "Close Right Sidebar" : "Open Right Sidebar"}
-          >
-            {rightTab !== null ? (
-              <PanelRightClose size={14} />
-            ) : (
-              <PanelRightOpen size={14} />
-            )}
-          </button>
-
-          <button
-            type="button"
             className="top-btn top-btn-primary"
             onClick={() => setShowExport(true)}
-            title="Export & Publish (PDF, DOCX, EPUB, ODT)"
+            title="Export & Publish (20 Formats: PDF, DOCX, EPUB, ODT, PPTX, XLSX…)"
           >
             <BookUp size={13} /> <span className="top-lbl-sm">Publish</span>
           </button>
@@ -3257,17 +3300,8 @@ export function App() {
             aria-label={cleanUi ? "Disable Clean Minimal UI" : "Enable Clean Minimal UI"}
             title={cleanUi ? "Clean Minimal UI Active — Click for Full Studio UI" : "Switch to Clean Minimal UI"}
           >
-            <Sparkles size={14} className="top-clean-ico" aria-hidden="true" />{" "}
-            <span className="top-lbl-sm">{cleanUi ? "Clean ✓" : "Clean"}</span>
-          </button>
-
-          <button
-            type="button"
-            className="top-btn top-btn-cute-guide"
-            onClick={() => setShowShowcase(true)}
-            title="🌸 Full Cute Guide About NekoFolio & Comparisons"
-          >
-            <span aria-hidden="true">🌸</span> <span className="top-lbl-sm">Guide</span>
+            <Sparkles size={13} className="top-clean-ico" aria-hidden="true" />{" "}
+            <span className="top-lbl-lg">{cleanUi ? "Clean ✓" : "Clean"}</span>
           </button>
 
           <button
@@ -3733,19 +3767,25 @@ export function App() {
               rightDrawerPopout && rightTab !== null ? "is-popout" : ""
             }`}
           >
-            {rightTab !== null && rightDrawerPopout && (
-              <div
-                className="right-popout-backdrop"
-                onClick={() => setRightDrawerPopout(false)}
-                aria-hidden="true"
-              />
-            )}
             {rightTab !== null && (
               <div
-                className={`right-drawer-frame ${rightDrawerPopout ? "popout-window" : ""}`}
+                className={`right-drawer-frame ${
+                  rightDrawerPopout
+                    ? rightDrawerMax
+                      ? "popout-window popout-maximized"
+                      : "popout-window popout-floating"
+                    : ""
+                } ${rightDrawerResizing ? "is-resizing" : ""}`}
                 style={
                   rightDrawerPopout
-                    ? undefined
+                    ? rightDrawerMax
+                      ? undefined
+                      : {
+                          left: `${Math.min(floatingPanelRect.x, Math.max(8, window.innerWidth - 340))}px`,
+                          top: `${Math.min(floatingPanelRect.y, Math.max(46, window.innerHeight - 200))}px`,
+                          width: `${Math.min(floatingPanelRect.w, window.innerWidth - 20)}px`,
+                          height: `${Math.min(floatingPanelRect.h, window.innerHeight - 64)}px`,
+                        }
                     : {
                         width: `${Math.max(
                           rightDrawerWidth,
@@ -3760,21 +3800,26 @@ export function App() {
                     role="separator"
                     aria-orientation="vertical"
                     aria-label="Drag to resize panel"
-                    title="Drag to resize panel · ဆွဲ၍ ချဲ့/ကျဉ်းနိုင်သည်"
+                    title="Drag to resize panel · Double-click to reset"
                     onPointerDown={startResizeRightDrawer}
-                    onDoubleClick={() => {
-                      const next = rightDrawerWidth >= 500 ? 360 : 540;
-                      setRightDrawerWidth(next);
-                      try {
-                        localStorage.setItem("nekofolio_right_drawer_w_v1", String(next));
-                      } catch {
-                        // ignore
-                      }
-                    }}
-                  />
+                    onDoubleClick={() => setDrawerPresetWidth(rightDrawerWidth >= 480 ? 360 : 540)}
+                  >
+                    {rightDrawerResizing && (
+                      <span className="drawer-resize-pill">{rightDrawerWidth}px</span>
+                    )}
+                  </div>
                 )}
-                <div className="right-drawer-bar">
-                  <span>
+                <div
+                  className={`right-drawer-bar ${rightDrawerPopout && !rightDrawerMax ? "is-draggable" : ""}`}
+                  onPointerDown={startDragFloatingPanel}
+                  title={
+                    rightDrawerPopout && !rightDrawerMax
+                      ? "Drag window bar to move anywhere on screen (Document stays editable!)"
+                      : undefined
+                  }
+                >
+                  <span className="right-drawer-title-text">
+                    {rightDrawerPopout ? "⠿ " : ""}
                     {rightTab === "format"
                       ? "Format & Styles"
                       : rightTab === "ai"
@@ -3794,20 +3839,39 @@ export function App() {
                       : "OCR & PDF Viewer"}
                   </span>
                   <div className="right-drawer-bar-actions">
-                    {!rightDrawerPopout && (
+                    {!rightDrawerPopout ? (
+                      <div className="drawer-size-pills" role="group" aria-label="Panel Width">
+                        <button
+                          type="button"
+                          className={rightDrawerWidth <= 370 ? "active" : ""}
+                          onClick={() => setDrawerPresetWidth(330)}
+                          title="Compact Width (330px)"
+                        >
+                          S
+                        </button>
+                        <button
+                          type="button"
+                          className={rightDrawerWidth > 370 && rightDrawerWidth <= 510 ? "active" : ""}
+                          onClick={() => setDrawerPresetWidth(460)}
+                          title="Medium Width (460px)"
+                        >
+                          M
+                        </button>
+                        <button
+                          type="button"
+                          className={rightDrawerWidth > 510 ? "active" : ""}
+                          onClick={() => setDrawerPresetWidth(640)}
+                          title="Wide Width (640px)"
+                        >
+                          L
+                        </button>
+                      </div>
+                    ) : (
                       <button
                         type="button"
-                        className="icon-btn"
-                        onClick={() => {
-                          const next = rightDrawerWidth >= 490 ? 360 : 560;
-                          setRightDrawerWidth(next);
-                          try {
-                            localStorage.setItem("nekofolio_right_drawer_w_v1", String(next));
-                          } catch {
-                            // ignore
-                          }
-                        }}
-                        title={rightDrawerWidth >= 490 ? "Shrink Panel Width" : "Expand Panel Width"}
+                        className={`icon-btn ${rightDrawerMax ? "active-icon" : ""}`}
+                        onClick={() => setRightDrawerMax((m) => !m)}
+                        title={rightDrawerMax ? "Restore Floating Size" : "Maximize Window"}
                       >
                         <ArrowLeftRight size={13} />
                       </button>
@@ -3815,11 +3879,14 @@ export function App() {
                     <button
                       type="button"
                       className={`icon-btn ${rightDrawerPopout ? "active-icon" : ""}`}
-                      onClick={() => setRightDrawerPopout((v) => !v)}
+                      onClick={() => {
+                        setRightDrawerMax(false);
+                        setRightDrawerPopout((v) => !v);
+                      }}
                       title={
                         rightDrawerPopout
-                          ? "Dock Panel Back to Sidebar"
-                          : "Open Panel in Standalone Window"
+                          ? "Dock Panel Back into Right Sidebar"
+                          : "Pop Out as Draggable Floating Window (Non-Blocking)"
                       }
                     >
                       {rightDrawerPopout ? <Minimize2 size={13} /> : <Maximize2 size={13} />}
@@ -3828,10 +3895,11 @@ export function App() {
                       type="button"
                       className="icon-btn"
                       onClick={() => {
+                        setRightDrawerMax(false);
                         setRightDrawerPopout(false);
                         setRightTab(null);
                       }}
-                      title="Close Right Sidebar"
+                      title="Close Panel"
                     >
                       <X size={13} />
                     </button>
@@ -4055,6 +4123,14 @@ export function App() {
                       onClose={() => setRightTab(null)}
                     />
                   </OptionalPanelBoundary>
+                )}
+                {rightDrawerPopout && !rightDrawerMax && (
+                  <div
+                    className="floating-panel-resize-handle"
+                    onPointerDown={startResizeFloatingPanel}
+                    title="Drag corner to resize floating window"
+                    aria-label="Resize floating panel"
+                  />
                 )}
               </div>
             )}

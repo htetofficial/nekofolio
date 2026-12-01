@@ -23231,3 +23231,210 @@ dialog.nf-device-guide-dialog[open]:not(:modal) {
   color: #ffffff;
   cursor: pointer;
 }
+
+/* ============================================================================
+   9. DECLUTTERED ANTI-OVERLAP TOPBAR, STARTSCREEN & FLOATING STANDALONE PANELS
+   ============================================================================ */
+.topbar {
+  gap: 8px;
+  overflow: visible;
+}
+
+.topbar-left {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+  min-width: 0;
+}
+
+.topbar-right {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+  margin-left: auto;
+}
+
+.menubar {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+.top-save-pill {
+  white-space: nowrap !important;
+  flex-shrink: 0;
+  padding: 4px 10px !important;
+  font-size: 12px !important;
+  font-weight: 700;
+  gap: 5px;
+}
+
+/* Prevent breadcrumb center from ever colliding with MenuBar or Suite Switcher */
+@media (max-width: 1520px) {
+  .topbar-center {
+    display: none !important;
+  }
+}
+
+.top-suite-segmented button {
+  white-space: nowrap;
+  padding: 4px 8px !important;
+  gap: 4px;
+}
+
+@media (max-width: 1180px) {
+  .top-lbl-lg {
+    display: none !important;
+  }
+}
+
+@media (max-width: 1020px) {
+  .top-lbl-md {
+    display: none !important;
+  }
+}
+
+/* Crisp Bottom Statusbar buddy pill (no text clipping) */
+.cute-buddy-pill,
+.ws-buddy-pill {
+  max-width: none !important;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+/* StartScreen Compact Theme Bar */
+.dash-compact-theme-bar {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+/* Enhanced S / M / L Width Presets + Live Drag Resize Indicator */
+.right-drawer-frame.is-resizing {
+  transition: none !important;
+  user-select: none;
+}
+
+.drawer-resize-pill {
+  position: absolute;
+  top: 50%;
+  left: -46px;
+  transform: translateY(-50%);
+  padding: 3px 7px;
+  border-radius: 6px;
+  background: var(--accent);
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 750;
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.22);
+  pointer-events: none;
+  white-space: nowrap;
+}
+
+.drawer-size-pills {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px;
+  border-radius: 7px;
+  background: var(--bg-app);
+  border: 1px solid var(--border);
+  gap: 2px;
+}
+
+.drawer-size-pills button {
+  min-width: 22px;
+  height: 22px;
+  padding: 0 5px;
+  border: none;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 10.5px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.drawer-size-pills button.active {
+  background: var(--accent);
+  color: #ffffff;
+}
+
+.right-drawer-title-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+
+/* Non-Blocking Draggable & Resizable Standalone Floating Panel Window */
+.right-drawer-bar.is-draggable,
+.nf-rp-head.is-draggable {
+  cursor: grab;
+  user-select: none;
+  touch-action: none;
+  background: color-mix(in srgb, var(--accent) 8%, var(--bg-surface));
+}
+
+.right-drawer-bar.is-draggable:active,
+.nf-rp-head.is-draggable:active {
+  cursor: grabbing;
+}
+
+.right-drawer-frame.popout-floating,
+.nf-review-pane.is-popout-floating {
+  position: fixed !important;
+  right: auto !important;
+  bottom: auto !important;
+  transform: none !important;
+  z-index: 1520 !important;
+  border-radius: 16px !important;
+  border: 1.5px solid color-mix(in srgb, var(--accent) 42%, var(--border)) !important;
+  box-shadow: 0 22px 64px rgba(15, 23, 42, 0.28), 0 0 0 1px rgba(255, 255, 255, 0.08) !important;
+  overflow: hidden !important;
+  transition: none !important;
+  max-width: 96vw !important;
+  max-height: 92dvh !important;
+}
+
+.right-drawer-frame.popout-maximized {
+  position: fixed !important;
+  top: 50% !important;
+  left: 50% !important;
+  right: auto !important;
+  bottom: auto !important;
+  transform: translate(-50%, -50%) !important;
+  width: min(94vw, 1080px) !important;
+  height: min(88dvh, 880px) !important;
+  z-index: 1520 !important;
+  border-radius: 16px !important;
+  border: 1.5px solid color-mix(in srgb, var(--accent) 45%, var(--border)) !important;
+  box-shadow: 0 26px 80px rgba(15, 23, 42, 0.34) !important;
+  overflow: hidden !important;
+}
+
+.right-drawer-frame.popout-floating .nf-rb-img-grid,
+.right-drawer-frame.popout-maximized .nf-rb-img-grid {
+  grid-template-columns: repeat(auto-fill, minmax(185px, 1fr));
+}
+
+.floating-panel-resize-handle {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 22px;
+  height: 22px;
+  cursor: nwse-resize;
+  touch-action: none;
+  z-index: 40;
+  background: linear-gradient(
+    135deg,
+    transparent 45%,
+    color-mix(in srgb, var(--accent) 55%, var(--border)) 46%,
+    color-mix(in srgb, var(--accent) 55%, var(--border)) 58%,
+    transparent 59%,
+    transparent 70%,
+    color-mix(in srgb, var(--accent) 75%, var(--border)) 71%
+  );
+  border-bottom-right-radius: 14px;
+}
