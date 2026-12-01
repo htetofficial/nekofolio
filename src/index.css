@@ -23438,3 +23438,157 @@ dialog.nf-device-guide-dialog[open]:not(:modal) {
   );
   border-bottom-right-radius: 14px;
 }
+
+/* ============================================================================
+   10. NEKOGRID & NEKOFRAME EXPERIMENTAL NOTICE, SAVE BAR & DIRECT DRAG HANDLES
+   ============================================================================ */
+.nf-exp-warning-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 14px;
+  background: color-mix(in srgb, #f59e0b 14%, var(--bg-surface));
+  border-bottom: 1px solid rgba(217, 119, 6, 0.35);
+  color: #92400e;
+  font-size: 12.5px;
+  line-height: 1.55;
+  flex-shrink: 0;
+}
+
+.dark .nf-exp-warning-bar {
+  background: rgba(180, 83, 9, 0.22);
+  color: #fde68a;
+}
+
+.nf-exp-warning-bar span {
+  flex: 1;
+}
+
+.nf-suite-badge.exp {
+  background: rgba(245, 158, 11, 0.16);
+  color: #b45309;
+  border: 1px solid rgba(245, 158, 11, 0.35);
+}
+
+.dark .nf-suite-badge.exp {
+  color: #fcd34d;
+}
+
+.nf-card-exp-tag {
+  display: inline-block;
+  margin-left: 5px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  font-style: normal;
+  font-size: 10px;
+  font-weight: 750;
+  background: rgba(245, 158, 11, 0.16);
+  color: #b45309;
+  vertical-align: middle;
+}
+
+.dark .nf-card-exp-tag {
+  color: #fcd34d;
+}
+
+.nf-suite-save-drawer {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 8px 14px;
+  background: color-mix(in srgb, var(--accent) 8%, var(--bg-surface));
+  border-bottom: 1px solid var(--border);
+  font-size: 12.5px;
+  flex-shrink: 0;
+}
+
+.nf-grid-swatches {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 3px 5px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--bg-app);
+}
+
+.nf-grid-swatch {
+  width: 16px;
+  height: 16px;
+  border-radius: 4px;
+  border: 1px solid var(--border);
+  cursor: pointer;
+  padding: 0;
+}
+
+.nf-grid-swatch.active {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.nf-grid-status-metrics {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.nf-grid-status-metrics b {
+  color: var(--text);
+}
+
+/* Direct Canvas Drag & Resize Handles on NekoFrame Slides */
+.nf-frame-el.selected {
+  overflow: visible !important;
+}
+
+.nf-frame-drag-grip {
+  position: absolute;
+  top: -22px;
+  left: 0;
+  padding: 2px 8px;
+  border-radius: 6px 6px 0 0;
+  background: var(--accent);
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 750;
+  cursor: grab;
+  user-select: none;
+  touch-action: none;
+  z-index: 20;
+  white-space: nowrap;
+}
+
+.nf-frame-drag-grip:active {
+  cursor: grabbing;
+}
+
+.nf-frame-resize-corner {
+  position: absolute;
+  right: -6px;
+  bottom: -6px;
+  width: 14px;
+  height: 14px;
+  border-radius: 4px;
+  background: var(--accent);
+  border: 2px solid #ffffff;
+  cursor: nwse-resize;
+  touch-action: none;
+  z-index: 25;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+}
+
+.nf-frame-present-notes {
+  margin-top: 10px;
+  max-width: min(920px, 92vw);
+  padding: 8px 14px;
+  border-radius: 10px;
+  background: rgba(15, 23, 42, 0.9);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  color: #e2e8f0;
+  font-size: 13px;
+  line-height: 1.5;
+}

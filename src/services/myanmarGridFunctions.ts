@@ -14,7 +14,7 @@
  * and real .xlsx Import/Export via JSZip with automatic Excel Formula Compatibility!
  */
 import JSZip from "jszip";
-import { zawgyiToUnicode } from "./myanmarEncoding";
+import { detectMyanmarEncoding, zawgyiToUnicode } from "./myanmarEncoding";
 
 const MY_DIGITS = ["၀", "၁", "၂", "၃", "၄", "၅", "၆", "၇", "၈", "၉"];
 
@@ -199,6 +199,7 @@ export interface GridCellData {
   bold?: boolean;
   align?: "left" | "center" | "right";
   bg?: string;
+  color?: string;
 }
 
 export type GridCellsMap = Record<string, GridCellData>; // key: "A1", "B2"
@@ -587,4 +588,103 @@ export async function exportNekoGridToXlsx(
 
   void workbookTitle;
   return await zip.generateAsync({ type: "blob" });
+}
+
+/**
+ * Imports a real Microsoft Excel .xlsx workbook using JSZip.
+ * Reads sheet names, sharedStrings.xml, inline strings, numbers & formulas,
+ * and auto-converts legacy Zawgyi text cells into Myanmar Unicode.
+ */
+export async function importXlsxToNekoGrid(file: File): Promise<{
+  title: string;
+  sheets: Array<{ id: string; name: string; cells: GridCellsMap }>;
+  convertedZawgyi: boolean;
+}> {
+  const zip = await JSZip.loadAsync(file);
+  const parser = new DOMParser();
+
+  // 1. Parse sharedStrings.xml if present
+  const sharedStrings: string[] = [];
+  const ssFile = zip.file("xl/sharedStrings.xml");
+  if (ssFile) {
+    const ssXml = await ssFile.async("string");
+    const ssDoc = parser.parseFromString(ssXml, "application/xml");
+    const siNodes = Array.from(ssDoc.getElementsByTagName("si"));
+    for (const si of siNodes) {
+      const tNodes = Array.from(si.getElementsByTagName("t"));
+      sharedStrings.push(tNodes.map((n) => n.textContent || "").join(""));
+    }
+  }
+
+  // 2. Parse sheet names from xl/workbook.xml
+  const sheetNames: string[] = [];
+  const wbFile = zip.file("xl/workbook.xml");
+  if (wbFile) {
+    const wbXml = await wbFile.async("string");
+    const wbDoc = parser.parseFromString(wbXml, "application/xml");
+    const shNodes = Array.from(wbDoc.getElementsByTagName("sheet"));
+    for (const sh of shNodes) {
+      sheetNames.push(sh.getAttribute("name") || `Sheet ${sheetNames.length + 1}`);
+    }
+  }
+
+  // 3. Parse xl/worksheets/sheet*.xml in order
+  const sheetPaths = Object.keys(zip.files)
+    .filter((p) => /^xl\/worksheets\/sheet\d+\.xml$/i.test(p))
+    .sort((a, b) => {
+      const na = Number(/\d+/.exec(a)?.[0] || 0);
+      const nb = Number(/\d+/.exec(b)?.[0] || 0);
+      return na - nb;
+    });
+
+  let convertedZawgyi = false;
+  const sheets: Array<{ id: string; name: string; cells: GridCellsMap }> = [];
+
+  for (let i = 0; i < sheetPaths.length; i++) {
+    const xml = await zip.files[sheetPaths[i]].async("string");
+    const doc = parser.parseFromString(xml, "application/xml");
+    const cells: GridCellsMap = {};
+    const cNodes = Array.from(doc.getElementsByTagName("c"));
+    for (const c of cNodes) {
+      const ref = (c.getAttribute("r") || "").toUpperCase();
+      if (!ref) continue;
+      const tAttr = c.getAttribute("t") || "";
+      const fEl = c.getElementsByTagName("f")[0];
+      const vEl = c.getElementsByTagName("v")[0];
+      const isEl = c.getElementsByTagName("is")[0];
+
+      let raw = "";
+      if (fEl?.textContent) {
+        raw = `=${fEl.textContent}`;
+      } else if (tAttr === "s" && vEl?.textContent) {
+        raw = sharedStrings[Number(vEl.textContent)] ?? "";
+      } else if (tAttr === "inlineStr" && isEl) {
+        raw = Array.from(isEl.getElementsByTagName("t"))
+          .map((n) => n.textContent || "")
+          .join("");
+      } else if (vEl?.textContent) {
+        raw = vEl.textContent;
+      }
+
+      if (raw) {
+        if (!raw.startsWith("=") && detectMyanmarEncoding(raw).encoding === "zawgyi") {
+          raw = zawgyiToUnicode(raw);
+          convertedZawgyi = true;
+        }
+        const parsed = parseCellRef(ref);
+        cells[ref] = { raw, bold: parsed?.row === 0 };
+      }
+    }
+    sheets.push({
+      id: `xlsx-${Date.now().toString(36)}-${i}`,
+      name: sheetNames[i] || `Sheet ${i + 1}`,
+      cells,
+    });
+  }
+
+  return {
+    title: file.name.replace(/\.xlsx$/i, "") || "Imported Workbook",
+    sheets: sheets.length > 0 ? sheets : [{ id: `sheet-${Date.now()}`, name: "Sheet1", cells: {} }],
+    convertedZawgyi,
+  };
 }

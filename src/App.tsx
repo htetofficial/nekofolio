@@ -2006,6 +2006,25 @@ export function App() {
     [project, activeDocId, settings.fontFamily, settings.myanmarFontFamily, updateDoc]
   );
 
+  const handleContextAwareSave = useCallback(
+    (saveAs = false) => {
+      if (editorMode === "nekogrid") {
+        window.dispatchEvent(
+          new CustomEvent(saveAs ? "inkwell:grid-save-as" : "inkwell:grid-save")
+        );
+        return;
+      }
+      if (editorMode === "nekoframe") {
+        window.dispatchEvent(
+          new CustomEvent(saveAs ? "inkwell:frame-save-as" : "inkwell:frame-save")
+        );
+        return;
+      }
+      void handleSaveDocx(saveAs);
+    },
+    [editorMode, handleSaveDocx]
+  );
+
   // Global macOS Keyboard Shortcuts (Save, Save As, Export, New, Open, Close Tab, Settings, Shortcuts, Tabs, Zen)
   useEffect(() => {
     const onGlobalKey = (e: KeyboardEvent) => {
@@ -2013,10 +2032,16 @@ export function App() {
       const k = e.key.toLowerCase();
       if (mod && !e.altKey && k === "s") {
         e.preventDefault();
-        void handleSaveDocx(e.shiftKey);
+        handleContextAwareSave(e.shiftKey);
       } else if (mod && !e.altKey && !e.shiftKey && k === "e") {
         e.preventDefault();
-        setShowExport(true);
+        if (editorMode === "nekogrid") {
+          window.dispatchEvent(new CustomEvent("inkwell:grid-save-as"));
+        } else if (editorMode === "nekoframe") {
+          window.dispatchEvent(new CustomEvent("inkwell:frame-save-as"));
+        } else {
+          setShowExport(true);
+        }
       } else if (mod && !e.altKey && !e.shiftKey && k === "n") {
         e.preventDefault();
         setShowNewDocModal(true);
@@ -2051,7 +2076,7 @@ export function App() {
     };
     window.addEventListener("keydown", onGlobalKey);
     return () => window.removeEventListener("keydown", onGlobalKey);
-  }, [handleSaveDocx, openTabIds, activeDocId]);
+  }, [handleContextAwareSave, editorMode, openTabIds, activeDocId]);
 
   const handleChangeActiveComments = useCallback(
     (comments: ManuscriptDoc["comments"]) => {
@@ -3073,21 +3098,29 @@ export function App() {
           <button
             type="button"
             className="save-pill top-save-pill"
-            onClick={() => void handleSaveDocx(false)}
+            onClick={() => handleContextAwareSave(false)}
             title={
-              activeDoc.sourceFilePath
+              editorMode === "nekogrid"
+                ? "Save NekoGrid Spreadsheet as .XLSX (⌘S · ⇧⌘S for CSV/TSV/JSON)"
+                : editorMode === "nekoframe"
+                ? "Save NekoFrame Presentation as .PPTX (⌘S · ⇧⌘S for PDF/JSON)"
+                : activeDoc.sourceFilePath
                 ? `Saved to: ${activeDoc.sourceFilePath} (⌘S saves directly · ⇧⌘S Save As Studio)`
-                : "Save document to local disk (⌘S · ⇧⌘S Save As Studio)"
+                : `Save active .${(activeDoc.fileFormat || "docx").toUpperCase()} document to local disk (⌘S · ⇧⌘S Save As)`
             }
             style={{ border: "none", cursor: "pointer", whiteSpace: "nowrap" }}
           >
             <Save size={12} />
             <span>
-              {saving
+              {editorMode === "nekogrid"
+                ? "Save .XLSX"
+                : editorMode === "nekoframe"
+                ? "Save .PPTX"
+                : saving
                 ? "Saving…"
                 : activeDoc.sourceFilePath
                 ? "Saved"
-                : "Save"}
+                : `Save .${(activeDoc.fileFormat || "docx").toUpperCase()}`}
             </span>
           </button>
           <MenuBar
@@ -3108,9 +3141,17 @@ export function App() {
             onOpenNewDocHub={() => setShowNewDocModal(true)}
             onNewNote={() => handleAddDoc("note")}
             onOpenDocument={() => void handleOpenDocument()}
-            onSaveDocx={() => void handleSaveDocx(false)}
-            onSaveDocxAs={() => void handleSaveDocx(true)}
-            onOpenExport={() => setShowExport(true)}
+            onSaveDocx={() => handleContextAwareSave(false)}
+            onSaveDocxAs={() => handleContextAwareSave(true)}
+            onOpenExport={() => {
+              if (editorMode === "nekogrid") {
+                window.dispatchEvent(new CustomEvent("inkwell:grid-save-as"));
+              } else if (editorMode === "nekoframe") {
+                window.dispatchEvent(new CustomEvent("inkwell:frame-save-as"));
+              } else {
+                setShowExport(true);
+              }
+            }}
             onToggleSidebar={handleToggleSidebar}
             onToggleZen={handleToggleZen}
             onToggleFullDisplay={() => void toggleFullDisplay()}
@@ -3286,8 +3327,22 @@ export function App() {
           <button
             type="button"
             className="top-btn top-btn-primary"
-            onClick={() => setShowExport(true)}
-            title="Export & Publish (20 Formats: PDF, DOCX, EPUB, ODT, PPTX, XLSX…)"
+            onClick={() => {
+              if (editorMode === "nekogrid") {
+                window.dispatchEvent(new CustomEvent("inkwell:grid-save-as"));
+              } else if (editorMode === "nekoframe") {
+                window.dispatchEvent(new CustomEvent("inkwell:frame-save-as"));
+              } else {
+                setShowExport(true);
+              }
+            }}
+            title={
+              editorMode === "nekogrid"
+                ? "Export NekoGrid (.xlsx, .csv, .tsv, .nekogrid.json)"
+                : editorMode === "nekoframe"
+                ? "Export NekoFrame (.pptx, PDF, .nekoframe.json)"
+                : "Export & Publish (20 Formats: PDF, DOCX, EPUB, ODT…)"
+            }
           >
             <BookUp size={13} /> <span className="top-lbl-sm">Publish</span>
           </button>

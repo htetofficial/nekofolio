@@ -1147,8 +1147,10 @@ export const StartScreen = memo(function StartScreen({
                     .pptx
                   </div>
                   <div className="nd-format-meta">
-                    <strong>NekoFrame Slides</strong>
-                    <span>PowerPoint Studio · 16:9</span>
+                    <strong>
+                      NekoFrame Slides <em className="nf-card-exp-tag">စမ်းသပ်ဆဲ</em>
+                    </strong>
+                    <span>PowerPoint Studio · Early Experimental</span>
                   </div>
                   <ArrowRight size={14} className="nd-arrow" />
                 </button>
@@ -1162,8 +1164,10 @@ export const StartScreen = memo(function StartScreen({
                     .xlsx
                   </div>
                   <div className="nd-format-meta">
-                    <strong>NekoGrid Sheet</strong>
-                    <span>Myanmar Excel · =MMDATE</span>
+                    <strong>
+                      NekoGrid Sheet <em className="nf-card-exp-tag">စမ်းသပ်ဆဲ</em>
+                    </strong>
+                    <span>Myanmar Excel · Early Experimental</span>
                   </div>
                   <ArrowRight size={14} className="nd-arrow" />
                 </button>
