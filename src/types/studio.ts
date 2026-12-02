@@ -525,7 +525,16 @@ export interface SystemToolsStatus {
   builtinAi: boolean;
 }
 
-export type EditorMode = "rich" | "markdown" | "docx-render" | "double-docx" | "nekoframe" | "nekogrid";
+export type EditorMode =
+  | "rich"
+  | "markdown"
+  | "docx-render"
+  | "double-docx"
+  | "nekoframe"
+  | "nekogrid"
+  | "nekopress"
+  | "nekoreader"
+  | "nekonote";
 
 export type EditorialTask =
   | "proofread"

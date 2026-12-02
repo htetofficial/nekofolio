@@ -70,7 +70,7 @@ export function AboutModal({ onClose, onApplyPrideTheme, onOpenShowcase }: About
           <div>
             <h2>NekoFolio <span className="nf-alpha-pill">ALPHA</span></h2>
             <p className="about-version">
-              Version 0.3.0 · Bilingual Word Processor, Book Publishing Studio &amp; Office Suite
+              Version 0.3.1 · Neko Ecosystem (NekoFolio · NekoGrid · NekoFrame · NekoPress · NekoReader · NekoNote)
             </p>
             <div className="about-pill-row">
               <span className="about-pill alpha-pill">🧪 Alpha Preview · မပြည့်စုံသေးပါ</span>
@@ -98,14 +98,14 @@ export function AboutModal({ onClose, onApplyPrideTheme, onOpenShowcase }: About
         )}
 
         <div className="about-alpha-note">
-          <strong>✨ NekoFolio v0.3.0 · Public Preview (Security Hardened)</strong>
+          <strong>✨ NekoFolio v0.3.1 · Neko Ecosystem (6 Standalone Apps)</strong>
           <p>
             NekoFolio is an early Alpha release and is still actively being developed. Some features,
             export layouts, or edge cases are not yet complete — please keep exported backups of
             important work and feel free to send bug reports or suggestions.
           </p>
           <p className="my">
-            ဤဗားရှင်းသည် NekoFolio v0.3.0 Public Preview ဖြစ်ပြီး အရေးကြီးစာဖိုင်များကို SHA-256 Verified Backup / .docx ပုံမှန်သိမ်းထားပေးပါ။
+            ဤဗားရှင်းသည် NekoFolio v0.3.1 (Neko Ecosystem) ဖြစ်ပြီး အရေးကြီးစာဖိုင်များကို SHA-256 Verified Backup / .docx ပုံမှန်သိမ်းထားပေးပါ။
             တည်ဆောက်ပြုပြင်နေဆဲဖြစ်သောကြောင့် အရေးကြီးစာဖိုင်များကို Backup/Export ပုံမှန်သိမ်းထားပေးပါ။
           </p>
         </div>

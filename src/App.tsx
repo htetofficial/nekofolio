@@ -1,7 +1,5 @@
 import { lazy, useCallback, useEffect, useRef, useState } from "react";
 import {
-  FileText,
-  Code2,
   Sparkles,
   ShieldCheck,
   BookMarked,
@@ -19,7 +17,6 @@ import {
   Settings,
   Home,
   SlidersHorizontal,
-  FileCheck2,
   AlertTriangle,
   Languages,
   Repeat2,
@@ -27,10 +24,7 @@ import {
   Maximize2,
   ArrowLeftRight,
   Scan,
-  Columns2,
   Globe,
-  Presentation,
-  FileSpreadsheet,
   Keyboard as KeyboardIcon,
   Calculator,
 } from "lucide-react";
@@ -144,11 +138,23 @@ const CalculatorWidget = lazy(() =>
     default: m.CalculatorWidget,
   }))
 );
-const BookReaderAndPagedModal = lazy(() =>
-  import("./components/BookReaderAndPagedModal").then((m) => ({
-    default: m.BookReaderAndPagedModal,
+const NekoPressStudio = lazy(() =>
+  import("./components/NekoPressStudio").then((m) => ({
+    default: m.NekoPressStudio,
   }))
 );
+const NekoReaderStudio = lazy(() =>
+  import("./components/NekoReaderStudio").then((m) => ({
+    default: m.NekoReaderStudio,
+  }))
+);
+const NekoNoteStudio = lazy(() =>
+  import("./components/NekoNoteStudio").then((m) => ({
+    default: m.NekoNoteStudio,
+  }))
+);
+import { NekoEcosystemSwitcher } from "./components/NekoEcosystemSwitcher";
+import { getNekoAppMeta, type NekoAppId } from "./services/nekoEcosystem";
 import {
   SECRET_FLAG_PIN_KEY,
   SecretStarFlagSurprise,
@@ -561,21 +567,37 @@ export function App() {
   const [zenMode, setZenMode] = useState(false);
   const [showKeyboardDock, setShowKeyboardDock] = useState(false);
   const [showCalculator, setShowCalculator] = useState(false);
-  const [bookStudioTab, setBookStudioTab] = useState<"paged" | "foliate" | null>(null);
+  const [pendingReaderEpub, setPendingReaderEpub] = useState<File | null>(null);
+
+  const openEcosystemApp = useCallback((app: NekoAppId) => {
+    setShowStartScreen(false);
+    if (app === "nekofolio") setEditorMode("rich");
+    else if (app === "nekogrid") setEditorMode("nekogrid");
+    else if (app === "nekoframe") setEditorMode("nekoframe");
+    else if (app === "nekopress") setEditorMode("nekopress");
+    else if (app === "nekoreader") setEditorMode("nekoreader");
+    else if (app === "nekonote") setEditorMode("nekonote");
+  }, []);
 
   useEffect(() => {
     const onToggleCalc = () => setShowCalculator((v) => !v);
     const onOpenBookStudio = (ev: Event) => {
       const tab = (ev as CustomEvent<{ tab?: "paged" | "foliate" }>).detail?.tab || "paged";
-      setBookStudioTab(tab);
+      openEcosystemApp(tab === "foliate" ? "nekoreader" : "nekopress");
+    };
+    const onOpenEcoApp = (ev: Event) => {
+      const app = (ev as CustomEvent<{ app?: NekoAppId }>).detail?.app;
+      if (app) openEcosystemApp(app);
     };
     window.addEventListener("inkwell:toggle-calculator", onToggleCalc);
     window.addEventListener("inkwell:open-book-studio", onOpenBookStudio);
+    window.addEventListener("inkwell:open-ecosystem-app", onOpenEcoApp);
     return () => {
       window.removeEventListener("inkwell:toggle-calculator", onToggleCalc);
       window.removeEventListener("inkwell:open-book-studio", onOpenBookStudio);
+      window.removeEventListener("inkwell:open-ecosystem-app", onOpenEcoApp);
     };
-  }, []);
+  }, [openEcosystemApp]);
   const [showMyanmarMigration, setShowMyanmarMigration] = useState(false);
   const [migrationUndoSnap, setMigrationUndoSnap] = useState<{
     docId: string;
@@ -2047,9 +2069,50 @@ export function App() {
         );
         return;
       }
+      if (editorMode === "nekopress") {
+        window.dispatchEvent(
+          new CustomEvent(saveAs ? "inkwell:press-save-as" : "inkwell:press-save")
+        );
+        return;
+      }
+      if (editorMode === "nekonote") {
+        window.dispatchEvent(
+          new CustomEvent(saveAs ? "inkwell:note-save-as" : "inkwell:note-save")
+        );
+        return;
+      }
+      if (editorMode === "nekoreader") {
+        emitCuteToast("info", "NekoReader automatically saves your Bookshelf, Bookmarks & Reading Progress locally ✓");
+        return;
+      }
       void handleSaveDocx(saveAs);
     },
     [editorMode, handleSaveDocx]
+  );
+
+  const handlePromoteNoteToFolio = useCallback(
+    (noteTitle: string, noteText: string) => {
+      const id = `doc-note-${Date.now().toString(36)}`;
+      const cleanTitle = noteTitle.trim() || "Note Document";
+      const html = markdownToHtml(noteText || "");
+      const newDoc: ManuscriptDoc = {
+        id,
+        title: cleanTitle,
+        category: "chapter",
+        order: project?.docs.length || 0,
+        updatedAt: Date.now(),
+        fileFormat: "docx",
+        markdown: noteText || "",
+        richHtml: html,
+      };
+      dirtyDocIdsRef.current.add(id);
+      setProject((prev) => (prev ? { ...prev, docs: [...prev.docs, newDoc] } : prev));
+      setOpenTabIds((tabs) => (tabs.includes(id) ? tabs : [...tabs, id]));
+      setActiveDocId(id);
+      setEditorMode("rich");
+      emitCuteToast("success", `Opened "${cleanTitle}" inside NekoFolio ✓`);
+    },
+    [project?.docs.length]
   );
 
   // Global macOS Keyboard Shortcuts (Save, Save As, Export, New, Open, Close Tab, Settings, Shortcuts, Tabs, Zen)
@@ -2653,14 +2716,9 @@ export function App() {
           onOpenSettings={handleOpenSettings}
           onOpenAbout={() => setShowAbout(true)}
           onOpenShowcase={() => setShowShowcase(true)}
-          onOpenNekoFrame={() => {
-            setEditorMode("nekoframe");
-            setShowStartScreen(false);
-          }}
-          onOpenNekoGrid={() => {
-            setEditorMode("nekogrid");
-            setShowStartScreen(false);
-          }}
+          onOpenNekoFrame={() => openEcosystemApp("nekoframe")}
+          onOpenNekoGrid={() => openEcosystemApp("nekogrid")}
+          onOpenEcosystemApp={openEcosystemApp}
           onOpenDoubleDocx={() => {
             setEditorMode("double-docx");
             setShowStartScreen(false);
@@ -2754,18 +2812,6 @@ export function App() {
           lang={settings.uiLanguage}
           onClose={() => setUpdateSupportModal((m) => ({ ...m, open: false }))}
         />
-        {bookStudioTab && (
-        <OptionalPanelBoundary name="Paged.js & Foliate-js Book Studio">
-          <BookReaderAndPagedModal
-            open={Boolean(bookStudioTab)}
-            initialTab={bookStudioTab}
-            docTitle={activeDoc.title || project.title || "Untitled Manuscript"}
-            author={project.author || "NekoFolio Author"}
-            docHtml={resolveDocHtml(activeDoc)}
-            onClose={() => setBookStudioTab(null)}
-          />
-        </OptionalPanelBoundary>
-      )}
 
       {showShowcase && (
           <OptionalPanelBoundary name="App Guide & Showcase">
@@ -2857,6 +2903,21 @@ export function App() {
       </>
     );
   }
+
+  const activeEcosystemApp: NekoAppId =
+    editorMode === "nekogrid"
+      ? "nekogrid"
+      : editorMode === "nekoframe"
+      ? "nekoframe"
+      : editorMode === "nekopress"
+      ? "nekopress"
+      : editorMode === "nekoreader"
+      ? "nekoreader"
+      : editorMode === "nekonote"
+      ? "nekonote"
+      : "nekofolio";
+  const isFolioApp = activeEcosystemApp === "nekofolio";
+  const activeAppMeta = getNekoAppMeta(activeEcosystemApp);
 
   return (
     <div className="studio-layout">
@@ -3123,18 +3184,28 @@ export function App() {
             type="button"
             className="icon-btn"
             onClick={() => setShowStartScreen(true)}
-            title="Home / Start Screen"
+            title="Neko Ecosystem Home / Start Screen"
           >
             <Home size={14} />
           </button>
-          <button
-            type="button"
-            className={`icon-btn ${showSidebar ? "active-icon" : ""}`}
-            onClick={handleToggleSidebar}
-            title="Navigation Pane"
-          >
-            <PanelLeft size={14} />
-          </button>
+          <NekoEcosystemSwitcher
+            activeApp={activeEcosystemApp}
+            editorMode={editorMode}
+            uiLanguage={settings.uiLanguage}
+            onSelectApp={openEcosystemApp}
+            onSelectFolioView={(mode) => setEditorMode(mode)}
+            onGoHome={() => setShowStartScreen(true)}
+          />
+          {isFolioApp && (
+            <button
+              type="button"
+              className={`icon-btn ${showSidebar ? "active-icon" : ""}`}
+              onClick={handleToggleSidebar}
+              title="Navigation Pane"
+            >
+              <PanelLeft size={14} />
+            </button>
+          )}
           <button
             type="button"
             className="save-pill top-save-pill"
@@ -3144,6 +3215,12 @@ export function App() {
                 ? "Save NekoGrid Spreadsheet as .XLSX (⌘S · ⇧⌘S for CSV/TSV/JSON)"
                 : editorMode === "nekoframe"
                 ? "Save NekoFrame Presentation as .PPTX (⌘S · ⇧⌘S for PDF/JSON)"
+                : editorMode === "nekopress"
+                ? "Print / Save NekoPress Book PDF (⌘S · ⇧⌘S Export EPUB)"
+                : editorMode === "nekonote"
+                ? "Export NekoNote as .MD (⌘S · ⇧⌘S Backup All Notes)"
+                : editorMode === "nekoreader"
+                ? "NekoReader auto-saves library & bookmarks locally"
                 : activeDoc.sourceFilePath
                 ? `Saved to: ${activeDoc.sourceFilePath} (⌘S saves directly · ⇧⌘S Save As Studio)`
                 : `Save active .${(activeDoc.fileFormat || "docx").toUpperCase()} document to local disk (⌘S · ⇧⌘S Save As)`
@@ -3156,6 +3233,12 @@ export function App() {
                 ? "Save .XLSX"
                 : editorMode === "nekoframe"
                 ? "Save .PPTX"
+                : editorMode === "nekopress"
+                ? "Print PDF"
+                : editorMode === "nekonote"
+                ? "Save .MD"
+                : editorMode === "nekoreader"
+                ? "Synced"
                 : saving
                 ? "Saving…"
                 : activeDoc.sourceFilePath
@@ -3279,12 +3362,26 @@ export function App() {
         </div>
 
         <div className="topbar-center">
-          <div className="topbar-doc-crumb" title={`${project.title} · ${activeDoc.title || "Untitled Document"}`}>
-            <span className="topbar-crumb-project">{project.title}</span>
-            <span className="topbar-crumb-sep">/</span>
-            <span className="topbar-crumb-doc">{activeDoc.title || "Untitled Document"}</span>
-            <span className="topbar-crumb-fmt">.{(activeDoc.fileFormat || "docx").toUpperCase()}</span>
-          </div>
+          {isFolioApp ? (
+            <div className="topbar-doc-crumb" title={`${project.title} · ${activeDoc.title || "Untitled Document"}`}>
+              <span className="topbar-crumb-project">{project.title}</span>
+              <span className="topbar-crumb-sep">/</span>
+              <span className="topbar-crumb-doc">{activeDoc.title || "Untitled Document"}</span>
+              <span className="topbar-crumb-fmt">.{(activeDoc.fileFormat || "docx").toUpperCase()}</span>
+            </div>
+          ) : (
+            <div className="topbar-doc-crumb" title={`${activeAppMeta.name} · Neko Ecosystem`}>
+              <span className="topbar-crumb-project">🐾 Neko Ecosystem</span>
+              <span className="topbar-crumb-sep">/</span>
+              <span className="topbar-crumb-doc">{activeAppMeta.name}</span>
+              <span
+                className="topbar-crumb-fmt"
+                style={{ background: `${activeAppMeta.color}20`, color: activeAppMeta.color }}
+              >
+                {activeAppMeta.extBadge}
+              </span>
+            </div>
+          )}
         </div>
 
         <div className="topbar-right">
@@ -3298,62 +3395,6 @@ export function App() {
               <Globe size={14} />
             </button>
           )}
-          <div className="segmented top-suite-segmented" role="group" aria-label="Neko Suite Studio Switcher">
-            <button
-              type="button"
-              className={editorMode === "rich" ? "active" : ""}
-              onClick={() => setEditorMode("rich")}
-              title="NekoFolio Rich Word Editor (.docx)"
-            >
-              <FileText size={12} /> <span>Word</span>
-            </button>
-            <button
-              type="button"
-              className={editorMode === "markdown" ? "active" : ""}
-              onClick={() => setEditorMode("markdown")}
-              title="Markdown Source Editor (.md)"
-            >
-              <Code2 size={12} /> <span className="top-lbl-md">MD</span>
-            </button>
-            <button
-              type="button"
-              className={`top-mode-docx-btn ${editorMode === "docx-render" ? "active" : ""}`}
-              onClick={() => setEditorMode("docx-render")}
-              title="High-Fidelity DOCX Preview"
-            >
-              <FileCheck2 size={12} /> <span className="top-lbl-lg">DOCX</span>
-            </button>
-            <button
-              type="button"
-              className={`top-mode-docx-btn ${editorMode === "double-docx" ? "active" : ""}`}
-              onClick={() =>
-                setEditorMode((m) => (m === "double-docx" ? "rich" : "double-docx"))
-              }
-              title="Double DOCX Side-by-Side Workspace (Edit, Preview or Diff Two Documents)"
-            >
-              <Columns2 size={12} /> <span>2×</span>
-            </button>
-            <button
-              type="button"
-              className={`top-mode-docx-btn ${editorMode === "nekoframe" ? "active" : ""}`}
-              onClick={() =>
-                setEditorMode((m) => (m === "nekoframe" ? "rich" : "nekoframe"))
-              }
-              title="NekoFrame Presentation Studio (.pptx)"
-            >
-              <Presentation size={12} /> <span>Frame</span>
-            </button>
-            <button
-              type="button"
-              className={`top-mode-docx-btn ${editorMode === "nekogrid" ? "active" : ""}`}
-              onClick={() =>
-                setEditorMode((m) => (m === "nekogrid" ? "rich" : "nekogrid"))
-              }
-              title="NekoGrid Myanmar Spreadsheet Studio (.xlsx)"
-            >
-              <FileSpreadsheet size={12} /> <span>Grid</span>
-            </button>
-          </div>
 
           <button
             type="button"
@@ -3381,6 +3422,10 @@ export function App() {
                 window.dispatchEvent(new CustomEvent("inkwell:grid-save-as"));
               } else if (editorMode === "nekoframe") {
                 window.dispatchEvent(new CustomEvent("inkwell:frame-save-as"));
+              } else if (editorMode === "nekopress") {
+                window.dispatchEvent(new CustomEvent("inkwell:press-save-as"));
+              } else if (editorMode === "nekonote") {
+                window.dispatchEvent(new CustomEvent("inkwell:note-save-as"));
               } else {
                 setShowExport(true);
               }
@@ -3390,6 +3435,10 @@ export function App() {
                 ? "Export NekoGrid (.xlsx, .csv, .tsv, .nekogrid.json)"
                 : editorMode === "nekoframe"
                 ? "Export NekoFrame (.pptx, PDF, .nekoframe.json)"
+                : editorMode === "nekopress"
+                ? "Export NekoPress EPUB 3.3 / Book PDF"
+                : editorMode === "nekonote"
+                ? "Backup All NekoNote Notes (.nekonote.json)"
                 : "Export & Publish (20 Formats: PDF, DOCX, EPUB, ODT…)"
             }
           >
@@ -3519,7 +3568,7 @@ export function App() {
       </header>
       )}
 
-      {!zenMode && (
+      {!zenMode && isFolioApp && (
         <DocumentTabsBar
           docs={project.docs}
           openTabIds={openTabIds}
@@ -3570,7 +3619,7 @@ export function App() {
             aria-hidden="true"
           />
         )}
-        {!zenMode && (
+        {!zenMode && isFolioApp && (
           <ManuscriptSidebar
             collapsed={!showSidebar}
             onExpand={() => setShowSidebar(true)}
@@ -3811,6 +3860,35 @@ export function App() {
             <OptionalPanelBoundary name="NekoGrid Myanmar Spreadsheet">
               <NekoGridStudio onExit={() => setEditorMode("rich")} />
             </OptionalPanelBoundary>
+          ) : editorMode === "nekopress" ? (
+            <OptionalPanelBoundary name="NekoPress Book Print Studio">
+              <NekoPressStudio
+                project={project}
+                activeDocId={activeDoc.id}
+                onOpenInNekoReader={(epubFile) => {
+                  if (epubFile) setPendingReaderEpub(epubFile);
+                  openEcosystemApp("nekoreader");
+                }}
+                onExitToFolio={() => openEcosystemApp("nekofolio")}
+              />
+            </OptionalPanelBoundary>
+          ) : editorMode === "nekoreader" ? (
+            <OptionalPanelBoundary name="NekoReader Offline E-Book Library">
+              <NekoReaderStudio
+                project={project}
+                initialEpubFile={pendingReaderEpub}
+                onConsumeInitialEpub={() => setPendingReaderEpub(null)}
+                onOpenNekoNote={() => openEcosystemApp("nekonote")}
+                onExitToFolio={() => openEcosystemApp("nekofolio")}
+              />
+            </OptionalPanelBoundary>
+          ) : editorMode === "nekonote" ? (
+            <OptionalPanelBoundary name="NekoNote Bilingual Notes">
+              <NekoNoteStudio
+                onPromoteToFolio={handlePromoteNoteToFolio}
+                onExitToFolio={() => openEcosystemApp("nekofolio")}
+              />
+            </OptionalPanelBoundary>
           ) : editorMode === "docx-render" ? (
             <OptionalPanelBoundary name="DOCX Preview">
               <DocxOnlyOfficeView
@@ -3865,7 +3943,7 @@ export function App() {
           )}
         </main>
 
-        {!zenMode && (
+        {!zenMode && isFolioApp && (
           <div
             className={`right-studio-wrap ${rightTab === null ? "collapsed" : ""} ${
               rightDrawerPopout && rightTab !== null ? "is-popout" : ""
@@ -4566,19 +4644,6 @@ export function App() {
                 : "word"
             }
             onClose={() => setShowCalculator(false)}
-          />
-        </OptionalPanelBoundary>
-      )}
-
-      {bookStudioTab && (
-        <OptionalPanelBoundary name="Paged.js & Foliate-js Book Studio">
-          <BookReaderAndPagedModal
-            open={Boolean(bookStudioTab)}
-            initialTab={bookStudioTab}
-            docTitle={activeDoc.title || project.title || "Untitled Manuscript"}
-            author={project.author || "NekoFolio Author"}
-            docHtml={resolveDocHtml(activeDoc)}
-            onClose={() => setBookStudioTab(null)}
           />
         </OptionalPanelBoundary>
       )}

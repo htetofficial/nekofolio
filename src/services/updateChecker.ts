@@ -10,9 +10,9 @@
 
 import { isTrustedReleaseDownloadUrl } from "./securityGuard";
 
-export const CURRENT_APP_VERSION = "0.3.0";
+export const CURRENT_APP_VERSION = "0.3.1";
 export const CURRENT_APP_IS_ALPHA = false;
-export const CURRENT_APP_LABEL = "v0.3.0";
+export const CURRENT_APP_LABEL = "v0.3.1";
 
 export const GITHUB_REPO_SLUG = "htetofficial/nekofolio";
 export const GITHUB_RELEASES_API = `https://api.github.com/repos/${GITHUB_REPO_SLUG}/releases?per_page=10`;

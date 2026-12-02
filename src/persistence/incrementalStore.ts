@@ -114,6 +114,43 @@ export interface ClipboardClipRecord {
   createdAt: number;
 }
 
+export interface NekoNoteRecord {
+  id: string;
+  title: string;
+  content: string;
+  folder: string;
+  tags: string[];
+  color: "default" | "gold" | "matcha" | "sakura" | "sky" | "lavender";
+  pinned: boolean;
+  checklistMode: boolean;
+  createdAt: number;
+  updatedAt: number;
+}
+
+export interface ReaderBookmarkItem {
+  id: string;
+  label: string;
+  href?: string;
+  chapterIdx?: number;
+  progressPct: number;
+  createdAt: number;
+}
+
+export interface ReaderBookRecord {
+  id: string;
+  title: string;
+  author: string;
+  format: "epub" | "cbz" | "fb2" | "mobi" | "azw3" | "txt" | "html";
+  fileName: string;
+  fileData?: Blob;
+  coverColor: string;
+  progressPct: number;
+  lastChapterIdx?: number;
+  bookmarks: ReaderBookmarkItem[];
+  addedAt: number;
+  lastOpenedAt: number;
+}
+
 class NekoFolioStudioDB extends Dexie {
   /** Legacy monolithic project table (v1-v3, read-only for one-time migration) */
   projects!: Table<{ id: string; data: BookProject }, string>;
@@ -138,6 +175,10 @@ class NekoFolioStudioDB extends Dexie {
   autofillVault!: Table<AutofillVaultRecord, string>;
   /** Local Keyboard Clipboard History with Pinning (v7) */
   clipboardClips!: Table<ClipboardClipRecord, string>;
+  /** NekoNote Standalone App Notes & Checklists (v8) */
+  nekoNotes!: Table<NekoNoteRecord, string>;
+  /** NekoReader Standalone App Offline E-Book Library (v8) */
+  readerLibrary!: Table<ReaderBookRecord, string>;
 
   constructor() {
     super("InkwellStudioDB");
@@ -200,6 +241,23 @@ class NekoFolioStudioDB extends Dexie {
       personalDictionary: "id, lang, word, freq, updatedAt",
       autofillVault: "id, category, updatedAt",
       clipboardClips: "id, pinned, createdAt",
+    });
+    this.version(8).stores({
+      projects: "id",
+      projectMeta: "id",
+      documents: "id, updatedAt, order",
+      recovery: "id",
+      backups: "id",
+      versions: "id, createdAt",
+      customFonts: "name, addedAt",
+      offlineImages: "id, url, savedAt",
+      slideDecks: "id, updatedAt",
+      spreadsheets: "id, updatedAt",
+      personalDictionary: "id, lang, word, freq, updatedAt",
+      autofillVault: "id, category, updatedAt",
+      clipboardClips: "id, pinned, createdAt",
+      nekoNotes: "id, folder, pinned, updatedAt",
+      readerLibrary: "id, format, lastOpenedAt",
     });
   }
 }

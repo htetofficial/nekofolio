@@ -1296,7 +1296,7 @@ export function NekoFrameStudio({ onExit }: NekoFrameStudioProps) {
         <div className="nf-exp-warning-bar" role="note">
           <AlertTriangle size={15} style={{ flexShrink: 0 }} />
           <span>
-            <strong>🧪 NekoFrame Pro · v0.3.0:</strong>{" "}
+            <strong>🧪 NekoFrame Pro · v0.3.1:</strong>{" "}
             Lossless <strong>.PPTX</strong> (Images, Charts, Speaker Notes, Transitions, Rotation &amp; Layout), Slide Master, Layers, Grouping &amp; Presenter View ပါဝင်လာပါပြီ — အရေးကြီး Slide များကို{" "}
             <strong>Save .PPTX / .nekoframe.json</strong> ဖြင့် ပုံမှန်သိမ်းထားပေးပါ။
           </span>

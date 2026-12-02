@@ -1016,7 +1016,7 @@ export function AppShowcaseScreen({
           </div>
 
           <div className="showcase-hero-badge">
-            ✨ Public Preview (v0.3.0 · Security Hardened) · Web Offline PWA (Vercel No-VPN + Cloudflare + GitHub) &amp; macOS Desktop
+            ✨ Neko Ecosystem (v0.3.1 · 6 Standalone Apps) · Web Offline PWA (Vercel No-VPN + Cloudflare + GitHub) &amp; macOS Desktop
           </div>
 
           <h1 className="showcase-hero-title">
@@ -1046,7 +1046,7 @@ export function AppShowcaseScreen({
           )}
 
           <div className="sc-alpha-notice" role="note">
-            <strong>✨ NekoFolio v0.3.0 Notice (Public Preview · Security Hardened)</strong>
+            <strong>✨ NekoFolio v0.3.1 · Neko Ecosystem (6 Standalone Apps)</strong>
             {showMy && (
               <p className="my">
                 NekoFolio သည် လက်ရှိတွင် <strong>Alpha စမ်းသပ်ဗားရှင်း</strong> အဆင့်သာဖြစ်ပြီး အပြည့်အစုံ မပြီးပြတ်သေးပါ။

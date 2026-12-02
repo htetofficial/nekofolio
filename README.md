@@ -2,19 +2,19 @@
 
 **100% Offline-First Bilingual Myanmar (မြန်မာ) & English Word Processor, Book Publishing Studio, Academic Research Workspace & Live Neko Companion**
 
-[![Version: v0.3.0](https://img.shields.io/badge/Release-v0.3.0%20(Security%20Hardened)-10b981)](#)
+[![Version: v0.3.1](https://img.shields.io/badge/Release-v0.3.1%20(Neko%20Ecosystem)-10b981)](#)
 [![License: Apache-2.0](https://img.shields.io/badge/License-Apache%202.0-7162D9)](./LICENSE)
 [![Vercel Web App (Myanmar No-VPN)](https://img.shields.io/badge/Vercel%20Web%20App%20(🇲🇲%20No--VPN)-inkwell--studio--ten.vercel.app-000000?logo=vercel&logoColor=white)](https://inkwell-studio-ten.vercel.app)
 [![Cloudflare Web App](https://img.shields.io/badge/Cloudflare%20Web%20App%20(Mirror)-nekofolio.pages.dev-F38020?logo=cloudflarepages&logoColor=white)](https://nekofolio.pages.dev)
 [![GitHub Pages](https://img.shields.io/badge/GitHub%20Website%20(Mirror)-htetofficial.github.io%2Fnekofolio-24292F?logo=github&logoColor=white)](https://htetofficial.github.io/nekofolio/)
-[![macOS Release](https://img.shields.io/badge/macOS%20Desktop-v0.3.0%20.dmg-000000?logo=apple&logoColor=white)](https://github.com/htetofficial/nekofolio/releases/tag/v0.3.0)
+[![macOS Release](https://img.shields.io/badge/macOS%20Desktop-v0.3.1%20.dmg-000000?logo=apple&logoColor=white)](https://github.com/htetofficial/nekofolio/releases/tag/v0.3.1)
 
 > [!NOTE]
-> **✨ NekoFolio `v0.3.0` — Publishing Suite, Security Hardening & Modular Offline Architecture**
+> **🐾 Neko Ecosystem `v0.3.1` — 6 Standalone Apps Unified in One Local Offline Workspace**
 >
-> **English:** NekoFolio `v0.3.0` introduces **Paged.js** print-proof pagination, **foliate-js** EPUB/e-book reading, **NekoGrid Pro** (Charts, 35+ Formulas, Lossless `.xlsx` formatting), **NekoFrame Pro** (Transitions, Animations, Slide Master, Layers, Grouping, Rotation, Gradient Backgrounds, Presenter View & Lossless `.pptx`), **7-Point Enterprise Security & Trust Hardening**, **Modular On-Demand Offline Packs**, and a native **macOS Apple Silicon `.dmg`** verified with `SHA256SUMS.txt`.
+> **English:** `v0.3.1` transforms NekoFolio into the **Neko Ecosystem** with **6 dedicated standalone apps** — **NekoFolio** (Word & Book Writer), **NekoGrid** (Spreadsheets & Charts), **NekoFrame** (Presentations & Lossless PPTX), **NekoPress** (Book Typesetting & `Paged.js` Print Proof), **NekoReader** (Offline E-Book Library with `foliate-js` + Smooth Chapter Engine), and **NekoNote** (Bilingual Notes, Checklists & Reading Quotes) — launched cleanly from the redesigned Start Screen Hub and topbar Bento App Switcher.
 >
-> **မြန်မာ:** NekoFolio `v0.3.0` တွင် **Paged.js** စာအုပ်ပုံနှိပ်စနစ်၊ **foliate-js** E-Book Reader၊ **NekoGrid Pro** (Charts, 35+ Formulas, XLSX Formatting)၊ **NekoFrame Pro** (Slide Transitions, Animations, Slide Master, Layers, Grouping, Rotation, Presenter View & Lossless `.pptx`)၊ **လုံခြုံရေးမြှင့်တင်မှု ၇ ချက်**၊ **လိုအပ်မှ Download လုပ်နိုင်သည့် Modular Offline Packs** နှင့် **macOS `.dmg` + SHA256SUMS.txt** တို့ အပြည့်အစုံ ပါဝင်လာပါသည်။
+> **မြန်မာ:** `v0.3.1` တွင် **NekoFolio, NekoGrid, NekoFrame, NekoPress, NekoReader, NekoNote** သီးခြား App ၆ ခုဖြင့် **Neko Ecosystem** ကို တည်ဆောက်ပေးထားပြီး `Paged.js` / `foliate-js` ပြဿနာများနှင့် Topbar ရှုပ်ထွေးမှုများကို အပြည့်အစုံ ပြင်ဆင်ပြီးဖြစ်ပါသည်။
 
 ---
 
@@ -24,12 +24,26 @@
 - **☁️ Global Mirror (Cloudflare Pages):** **[https://nekofolio.pages.dev](https://nekofolio.pages.dev)** *(VPN may be required in Myanmar)*
 - **🐙 Global Mirror (GitHub Pages):** **[https://htetofficial.github.io/nekofolio/](https://htetofficial.github.io/nekofolio/)** *(VPN may be required in Myanmar)*
 - **📦 Releases & macOS Desktop Installers (Apple Silicon `.dmg` + `SHA256SUMS.txt`):**
-  - Latest Release (`v0.3.0` — Paged.js, Foliate-js, NekoGrid/NekoFrame Pro, Lossless PPTX/XLSX, 7-Point Security Hardening, Modular Offline Packs & macOS `.dmg`): **[Download `NekoFolio_0.3.0_aarch64.dmg` (`v0.3.0`)](https://github.com/htetofficial/nekofolio/releases/tag/v0.3.0)**
-  - Previous Releases Archive (Preserved): **[All Releases (`v0.1.0`, `v0.2.0`, `v0.2.1`, `v0.2.2`, `v0.2.9`, `v0.3.0`)](https://github.com/htetofficial/nekofolio/releases)**
+  - Latest Release (`v0.3.1` — 6-App Neko Ecosystem: NekoFolio, NekoGrid, NekoFrame, NekoPress, NekoReader & NekoNote + WKWebView Paged.js/Foliate-js fixes): **[Download `NekoFolio_0.3.1_aarch64.dmg` (`v0.3.1`)](https://github.com/htetofficial/nekofolio/releases/tag/v0.3.1)**
+  - Previous Releases Archive (Preserved): **[All Releases (`v0.1.0`, `v0.2.0`, `v0.2.1`, `v0.2.2`, `v0.2.9`, `v0.3.0`, `v0.3.1`)](https://github.com/htetofficial/nekofolio/releases)**
 
 ---
 
-## 🚀 What's New in `v0.3.0` (Publishing Engines, Pro Office Suite, Security & Modular Offline)
+## 🚀 What's New in `v0.3.1` (Neko Ecosystem — 6 Standalone Apps)
+
+- **🐾 6 Standalone Apps in One Neko Ecosystem**:
+  - **✍️ NekoFolio** — Bilingual Word Processor & Manuscript Studio (`.docx`, `.md`, `.odt`, `.rtf`).
+  - **📊 NekoGrid** — Myanmar Spreadsheets, Offline Charts, 35+ Formulas & Lossless `.xlsx`.
+  - **🎞️ NekoFrame** — Slide Master, Layers, Transitions, Presenter View & Lossless `.pptx`.
+  - **📖 NekoPress (NEW Standalone App)** — Dedicated Book Typesetting & Print Proof Studio powered by `Paged.js` + WebKit-Safe Book Sheet Engine (6 trim sizes, 2-Page Book Spread, Burmese/Arabic page numbers, fast proof mode for 80,000+ word novels, Print Book PDF, Export EPUB 3.3, and 1-click **Open in NekoReader**).
+  - **📚 NekoReader (NEW Standalone App)** — Dedicated Offline E-Book Library & Reader powered by `foliate-js` + Built-in Smooth Chapter Reader (IndexedDB Bookshelf, `.epub`/`.cbz`/`.fb2`/`.mobi`/`.txt`/`.html`, TOC, Bookmarks, Paper/Sepia/Matcha/Night themes, zero `NaN%` bugs, and 1-click **Save Quote → NekoNote**).
+  - **📝 NekoNote (NEW Standalone App)** — Fast Bilingual Notes, Interactive Checklists, Folders, Tags, Color Labels, Markdown export, and 1-click **Send to NekoFolio Document**.
+- **✨ Cleaner Topbar & Bento App Switcher**: Removed the cluttered 6-button segmented bar from the topbar and replaced it with a sleek **Neko Ecosystem App Switcher** (`3×2` Bento launcher) + compact View dropdown inside NekoFolio only.
+- **🔧 Critical Bug Fixes**: Resolved Tauri WKWebView `style-src` nonce conflict causing `Paged.js` `this.styleSheet.insertRule` errors, fixed `foliate-js` infinite loading & `NaN%` progress calculation, and converted manuscript EPUB export to strict XML/XHTML.
+
+---
+
+## ⚡ Previous Highlights (`v0.3.0`)
 
 - **📖 Book Print Proof (`Paged.js`) & E-Book Reader (`foliate-js`)**:
   - **Paged.js CSS Paged Media Studio**: Preview your manuscript paginated across 5 print trim sizes (`A4`, `US Letter`, `6×9 Trade`, `5.5×8.5 Novel`, `A5`) with running headers, automatic page counters, zoom, and print-ready PDF output.

@@ -693,20 +693,30 @@ export function MenuBar({
               role="menuitem"
               onClick={() => {
                 setOpenMenu(null);
-                window.dispatchEvent(new CustomEvent("inkwell:open-book-studio", { detail: { tab: "paged" } }));
+                window.dispatchEvent(new CustomEvent("inkwell:open-ecosystem-app", { detail: { app: "nekopress" } }));
               }}
             >
-              <span className="m-left"><FileText size={14} /> 📖 Paged.js Book Print Proof Preview</span>
+              <span className="m-left"><FileText size={14} /> 📖 Open NekoPress (Book Print Studio · Paged.js)</span>
             </button>
             <button
               type="button"
               role="menuitem"
               onClick={() => {
                 setOpenMenu(null);
-                window.dispatchEvent(new CustomEvent("inkwell:open-book-studio", { detail: { tab: "foliate" } }));
+                window.dispatchEvent(new CustomEvent("inkwell:open-ecosystem-app", { detail: { app: "nekoreader" } }));
               }}
             >
-              <span className="m-left"><BookMarked size={14} /> 📚 Foliate-js E-Book Reader (.epub / .cbz / .fb2)</span>
+              <span className="m-left"><BookMarked size={14} /> 📚 Open NekoReader (E-Book Library · Foliate-js)</span>
+            </button>
+            <button
+              type="button"
+              role="menuitem"
+              onClick={() => {
+                setOpenMenu(null);
+                window.dispatchEvent(new CustomEvent("inkwell:open-ecosystem-app", { detail: { app: "nekonote" } }));
+              }}
+            >
+              <span className="m-left"><Sparkles size={14} /> 📝 Open NekoNote (Notes &amp; Checklists)</span>
             </button>
             <button
               type="button"
@@ -800,7 +810,7 @@ export function MenuBar({
               <span className="m-left"><Heart size={14} /> About NekoFolio (Htet · 🏳️‍🌈)</span>
             </button>
             <div className="menu-info">
-              NekoFolio v0.3.0 · Myanmar 🎀
+              NekoFolio v0.3.1 · Neko Ecosystem 🎀
               <br />
               Early Alpha · Work in Progress · Htet (She/Her)
             </div>

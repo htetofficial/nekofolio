@@ -284,7 +284,7 @@ function offlineManifestPlugin(baseUrl: string): Plugin {
 
       const totalBytes = assets.reduce((sum, a) => sum + a.bytes, 0);
       const versionHash = hash.digest("hex").slice(0, 8);
-      const versionStr = `0.3.0-${versionHash}`;
+      const versionStr = `0.3.1-${versionHash}`;
 
       // Stamp the exact build version into dist/index.html (and 404.html) so stale cached clients
       // can detect newer live builds reliably and apply tiny delta updates cleanly.
@@ -318,9 +318,9 @@ function offlineManifestPlugin(baseUrl: string): Plugin {
         basePath: baseUrl,
         builtAt: new Date().toISOString(),
         whatsNewEn:
-          "v0.3.0 Release: Paged.js Book Print Proof & Foliate-js E-Book Reader, NekoGrid Charts + 35+ Formulas + Lossless XLSX Formatting, NekoFrame Pro (Transitions, Animations, Slide Master, Layers, Grouping, Rotation, Charts/Icons, Gradient Backgrounds, Presenter View & Lossless PPTX), Enterprise Security Hardening (AES-256-GCM Encrypted Vault, Opt-In Clipboard, Password Learning Shield, Strict Tauri CSP, DOMPurify + ZIP Safety, DB Integrity Audit & SHA-256 Verified Backups/Releases), Modular On-Demand Offline Packs & Native macOS .dmg!",
+          "v0.3.1 Neko Ecosystem Release: 6 Standalone Apps (NekoFolio, NekoGrid, NekoFrame, NekoPress, NekoReader & NekoNote) united by a clean Bento App Switcher & Ecosystem Start Screen Hub! Fixes Paged.js WKWebView styleSheet crash, fixes Foliate-js loading & NaN% progress with Smooth Chapter Reader engine, and removes the cluttered topbar strip.",
         whatsNewMy:
-          "v0.3.0 ဗားရှင်းအသစ် — Paged.js စာအုပ်ပုံနှိပ်စနစ်နှင့် Foliate-js E-Book Reader၊ NekoGrid Charts + 35+ Formulas + XLSX Format ထိန်းသိမ်းမှု၊ NekoFrame Pro (Transitions, Animations, Slide Master, Layers, Grouping, Rotation, Gradient, Presenter View & Lossless PPTX)၊ AES-256-GCM Password Vault နှင့် ၇ ချက်လုံခြုံရေးမြှင့်တင်မှု၊ Modular On-Demand Offline Packs နှင့် macOS .dmg!",
+          "v0.3.1 Neko Ecosystem ဗားရှင်းအသစ် — သီးခြား App ၆ ခု (NekoFolio, NekoGrid, NekoFrame, NekoPress, NekoReader, NekoNote) ကို Neko Ecosystem Start Screen နှင့် ရှင်းလင်းသော App Switcher ဖြင့် တည်ဆောက်ပေးထားပြီး Paged.js/Foliate-js ပြဿနာများ အားလုံးပြင်ဆင်ပြီးဖြစ်ပါသည်။",
         totalBytes: finalTotalBytes,
         tier1Bytes,
         totalFiles: assets.length,

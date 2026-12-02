@@ -1374,7 +1374,7 @@ export function SettingsModal({
                         </strong>
                         <small>Early Alpha Preview · Work in Progress</small>
                       </div>
-                      <span className="nf-st-default-chip">v0.3.0</span>
+                      <span className="nf-st-default-chip">v0.3.1</span>
                     </div>
                     <div className="nf-st-status-row">
                       <div>

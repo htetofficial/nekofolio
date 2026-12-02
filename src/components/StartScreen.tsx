@@ -59,6 +59,10 @@ import {
   type DmgUpdateCheckResult,
 } from "../services/updateChecker";
 import {
+  NEKO_ECOSYSTEM_APPS,
+  type NekoAppId,
+} from "../services/nekoEcosystem";
+import {
   DmgUpdateAvailableBanner,
   DmgUpdateCheckerCard,
   SupportDonateCard,
@@ -154,6 +158,7 @@ interface StartScreenProps {
   onOpenShowcase?: () => void;
   onOpenNekoFrame?: () => void;
   onOpenNekoGrid?: () => void;
+  onOpenEcosystemApp?: (app: NekoAppId) => void;
   onOpenDoubleDocx?: () => void;
   onSaveActiveToLocal?: () => void;
   cleanUi?: boolean;
@@ -412,6 +417,7 @@ export const StartScreen = memo(function StartScreen({
   onOpenShowcase,
   onOpenNekoFrame,
   onOpenNekoGrid,
+  onOpenEcosystemApp,
   onOpenDoubleDocx,
   onSaveActiveToLocal,
   cleanUi = false,
@@ -940,11 +946,11 @@ export const StartScreen = memo(function StartScreen({
                 {project.title} · {docStats.totalCount} documents · {docStats.totalWords.toLocaleString()} words · ✨ Cozy Offline Studio
                 <span
                   className="nf-dash-alpha-pill"
-                  title="NekoFolio v0.3.0 — Security Hardened Bilingual Office & Publishing Suite"
+                  title="Neko Ecosystem v0.3.1 — NekoFolio, NekoGrid, NekoFrame, NekoPress, NekoReader & NekoNote"
                   onClick={onOpenAbout}
                   style={{ cursor: "pointer" }}
                 >
-                  ✨ {uiLanguage === "my" ? "v0.3.0 · လုံခြုံရေးမြှင့်တင်ပြီး" : "v0.3.0 · Security Hardened"}
+                  ✨ {uiLanguage === "my" ? "v0.3.1 · Neko Ecosystem" : "v0.3.1 · Neko Ecosystem"}
                 </span>
                 <span
                   className="dash-pride-mini-badge"
@@ -1109,8 +1115,8 @@ export const StartScreen = memo(function StartScreen({
               <div className="dash-sec-head">
                 <h2>
                   {uiLanguage === "my"
-                    ? "Neko Suite · ဖိုင်အမျိုးအစားအစစ် ဖန်တီးရန်"
-                    : "Create Real File · Neko Suite"}
+                    ? "🐾 Neko Ecosystem · သီးခြား App ၆ ခု"
+                    : "🐾 Neko Ecosystem · 6 Standalone Apps"}
                 </h2>
                 <button
                   type="button"
@@ -1121,76 +1127,66 @@ export const StartScreen = memo(function StartScreen({
                 </button>
               </div>
 
-              {/* 4 Flagship Real-Format Suite Cards */}
-              <div className="nd-primary-grid">
-                <button
-                  type="button"
-                  className="nd-format-card"
-                  onClick={() => onCreateBlankFormat("docx")}
-                >
-                  <div className="nd-format-badge" style={{ background: "#2563eb" }}>
-                    .docx
-                  </div>
-                  <div className="nd-format-meta">
-                    <strong>Word Document</strong>
-                    <span>NekoFolio Rich Writer · A4</span>
-                  </div>
-                  <ArrowRight size={14} className="nd-arrow" />
-                </button>
+              <p className="nf-eco-hub-sub">
+                {uiLanguage === "my"
+                  ? "NekoFolio, NekoGrid, NekoFrame, NekoPress, NekoReader နှင့် NekoNote တို့သည် သီးခြား App များဖြစ်ပြီး Neko Ecosystem တစ်ခုတည်းအတွင်း ဖိုင်၊ မှတ်စု၊ Theme နှင့် Keyboard များကို ချိတ်ဆက်အသုံးပြုနိုင်ပါသည်။"
+                  : "Six independent offline apps unified in one local Neko Ecosystem — seamlessly send manuscripts to NekoPress & NekoReader, save quotes to NekoNote, or promote notes to NekoFolio."}
+              </p>
 
-                <button
-                  type="button"
-                  className="nd-format-card"
-                  onClick={() => (onOpenNekoFrame ? onOpenNekoFrame() : onCreateBlankFormat("docx"))}
-                >
-                  <div className="nd-format-badge" style={{ background: "#d97706" }}>
-                    .pptx
-                  </div>
-                  <div className="nd-format-meta">
-                    <strong>
-                      NekoFrame Slides <em className="nf-card-exp-tag">စမ်းသပ်ဆဲ</em>
-                    </strong>
-                    <span>PowerPoint Studio · Early Experimental</span>
-                  </div>
-                  <ArrowRight size={14} className="nd-arrow" />
-                </button>
-
-                <button
-                  type="button"
-                  className="nd-format-card"
-                  onClick={() => (onOpenNekoGrid ? onOpenNekoGrid() : onCreateBlankFormat("csv"))}
-                >
-                  <div className="nd-format-badge" style={{ background: "#059669" }}>
-                    .xlsx
-                  </div>
-                  <div className="nd-format-meta">
-                    <strong>
-                      NekoGrid Sheet <em className="nf-card-exp-tag">စမ်းသပ်ဆဲ</em>
-                    </strong>
-                    <span>Myanmar Excel · Early Experimental</span>
-                  </div>
-                  <ArrowRight size={14} className="nd-arrow" />
-                </button>
-
-                <button
-                  type="button"
-                  className="nd-format-card"
-                  onClick={() => (onOpenDoubleDocx ? onOpenDoubleDocx() : onCreateBlankFormat("docx"))}
-                >
-                  <div className="nd-format-badge" style={{ background: "#7c3aed" }}>
-                    2×
-                  </div>
-                  <div className="nd-format-meta">
-                    <strong>Double DOCX</strong>
-                    <span>Side-by-Side Edit &amp; Diff</span>
-                  </div>
-                  <ArrowRight size={14} className="nd-arrow" />
-                </button>
+              {/* 6 Standalone Neko Ecosystem App Cards */}
+              <div className="nf-eco-hub-grid">
+                {NEKO_ECOSYSTEM_APPS.map((app) => (
+                  <button
+                    key={app.id}
+                    type="button"
+                    className="nf-eco-app-card"
+                    onClick={() => {
+                      if (onOpenEcosystemApp) {
+                        onOpenEcosystemApp(app.id);
+                      } else if (app.id === "nekoframe" && onOpenNekoFrame) {
+                        onOpenNekoFrame();
+                      } else if (app.id === "nekogrid" && onOpenNekoGrid) {
+                        onOpenNekoGrid();
+                      } else {
+                        onCreateBlankFormat("docx");
+                      }
+                    }}
+                  >
+                    <div
+                      className="nf-eco-app-icon"
+                      style={{ background: app.color }}
+                      aria-hidden="true"
+                    >
+                      <span className="nf-eco-app-emoji">{app.emoji}</span>
+                      <span className="nf-eco-app-ext">{app.extBadge}</span>
+                    </div>
+                    <div className="nf-eco-app-info">
+                      <strong>
+                        {app.name}
+                        {app.experimental && (
+                          <em className="nf-card-exp-tag">Beta</em>
+                        )}
+                      </strong>
+                      <span>
+                        {uiLanguage === "my" ? app.taglineMy : app.taglineEn}
+                      </span>
+                    </div>
+                    <ArrowRight size={14} className="nd-arrow" />
+                  </button>
+                ))}
               </div>
 
               {/* Real Document Formats Strip */}
               <div className="nd-other-row">
-                <span className="nd-row-tag">Real Formats:</span>
+                <span className="nd-row-tag">Quick Create:</span>
+                <button
+                  type="button"
+                  className="secondary-btn"
+                  onClick={() => (onOpenDoubleDocx ? onOpenDoubleDocx() : onCreateBlankFormat("docx"))}
+                  title="Double DOCX Side-by-Side Edit & Diff"
+                >
+                  <strong>2×</strong> Split DOCX
+                </button>
                 {(
                   [
                     ["odt", ".odt", "OpenDocument"],

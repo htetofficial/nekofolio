@@ -1,6 +1,6 @@
 [package]
 name = "nekofolio"
-version = "0.3.0"
+version = "0.3.1"
 description = "NekoFolio — Offline Bilingual Writing & Publishing Studio for macOS"
 authors = ["NekoFolio"]
 edition = "2021"
