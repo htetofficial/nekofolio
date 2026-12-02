@@ -37,6 +37,8 @@ pnpm preview     # Serves production dist/ locally (required to test Service Wor
 
 ### Lite development
 
+The [published v0.3.2-lite release](https://github.com/htetofficial/nekofolio/releases/tag/v0.3.2-lite) provides five installers for macOS, Windows, Android tablets and iPad. Compare fixes against the relevant release and device.
+
 Run `pnpm build:lite` to verify the Lite frontend. See [Lite native configuration](src-tauri-lite) and [cross-platform CI](.github/workflows/build-neko-lite.yml) for platform build details. Test the base workspace without optional resources, then test module installation, offline use and removal.
 
 ### Verify Rust Desktop Backend
