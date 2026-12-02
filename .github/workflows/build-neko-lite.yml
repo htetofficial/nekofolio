@@ -114,16 +114,16 @@ jobs:
       - name: Install JS dependencies
         run: pnpm install --frozen-lockfile
       - name: Initialize & Build Android Tablet APK
-        working-directory: src-tauri-lite
         run: |
-          ../node_modules/.bin/tauri icon icons/icon.png
-          ../node_modules/.bin/tauri android init --ci --skip-targets-install
-          node -e 'const fs=require("fs"),p="gen/android/app/src/main/AndroidManifest.xml";let t=fs.readFileSync(p,"utf8");if(!t.includes("resizeableActivity")){t=t.replace("<application","<application android:resizeableActivity=\"true\"");}if(!t.includes("supports-screens")){t=t.replace("<application","<supports-screens android:smallScreens=\"true\" android:normalScreens=\"true\" android:largeScreens=\"true\" android:xlargeScreens=\"true\" android:anyDensity=\"true\"/>\n    <application");}fs.writeFileSync(p,t);console.log("PATCHED_ANDROID_MANIFEST_OK");console.log(t);'
-          ../node_modules/.bin/tauri android build --apk --target aarch64 --ci
+          rm -rf src-tauri && mv src-tauri-lite src-tauri
+          pnpm tauri icon src-tauri/icons/icon.png
+          pnpm tauri android init --ci --skip-targets-install
+          node -e 'const fs=require("fs"),p="src-tauri/gen/android/app/src/main/AndroidManifest.xml";let t=fs.readFileSync(p,"utf8");if(!t.includes("resizeableActivity")){t=t.replace("<application","<application android:resizeableActivity=\"true\"");}if(!t.includes("supports-screens")){t=t.replace("<application","<supports-screens android:smallScreens=\"true\" android:normalScreens=\"true\" android:largeScreens=\"true\" android:xlargeScreens=\"true\" android:anyDensity=\"true\"/>\n    <application");}fs.writeFileSync(p,t);console.log("PATCHED_ANDROID_MANIFEST_OK");console.log(t);'
+          pnpm tauri android build --apk --target aarch64 --ci
       - name: Align & Sign Installable Release APK
         run: |
           mkdir -p release-assets
-          RAW_APK=$(find src-tauri-lite/gen/android/app/build/outputs/apk -name "*.apk" | sort | head -n 1)
+          RAW_APK=$(find src-tauri/gen/android/app/build/outputs/apk -name "*.apk" | sort | head -n 1)
           echo "Found APK: $RAW_APK"
           test -n "$RAW_APK"
           BT="$ANDROID_HOME/build-tools/35.0.0"
@@ -159,22 +159,24 @@ jobs:
       - name: Install JS dependencies
         run: pnpm install --frozen-lockfile
       - name: Initialize & Build iPadOS/iOS .app via Tauri v2
-        working-directory: src-tauri-lite
         run: |
-          ../node_modules/.bin/tauri icon icons/icon.png
-          ../node_modules/.bin/tauri ios init --ci --skip-targets-install
-          node -e 'const fs=require("fs"),path=require("path");function walk(d){for(const e of fs.readdirSync(d,{withFileTypes:true})){const fp=path.join(d,e.name);if(e.isDirectory())walk(fp);else if(e.name==="Info.plist"){let t=fs.readFileSync(fp,"utf8");if(!t.includes("UIRequiresFullScreen")){t=t.replace("</dict>\n</plist>","  <key>UIRequiresFullScreen</key>\n  <false/>\n</dict>\n</plist>");fs.writeFileSync(fp,t);console.log("PATCHED",fp);}}}}walk("gen/apple");'
-          ../node_modules/.bin/tauri ios build --ci --no-sign --archive-only --target aarch64
+          ln -sf "$(which pnpm)" /opt/homebrew/bin/pnpm || true
+          rm -rf src-tauri && mv src-tauri-lite src-tauri
+          pnpm tauri icon src-tauri/icons/icon.png
+          pnpm tauri ios init --ci --skip-targets-install
+          node -e 'const fs=require("fs"),path=require("path");function walk(d){for(const e of fs.readdirSync(d,{withFileTypes:true})){const fp=path.join(d,e.name);if(e.isDirectory())walk(fp);else if(e.name==="Info.plist"){let t=fs.readFileSync(fp,"utf8");if(!t.includes("UIRequiresFullScreen")){t=t.replace("</dict>\n</plist>","  <key>UIRequiresFullScreen</key>\n  <false/>\n</dict>\n</plist>");fs.writeFileSync(fp,t);console.log("PATCHED",fp);}}}}walk("src-tauri/gen/apple");'
+          grep -A10 "Build Rust Code" src-tauri/gen/apple/project.yml || true
+          pnpm tauri ios build --ci --no-sign --archive-only --target aarch64
       - name: Package real iPad .ipa (Payload/*.app)
         run: |
           mkdir -p release-assets /tmp/ipa-stage/Payload
-          EXISTING_IPA=$(find src-tauri-lite/gen/apple -name "*.ipa" 2>/dev/null | head -n 1 || true)
+          EXISTING_IPA=$(find src-tauri/gen/apple -name "*.ipa" 2>/dev/null | head -n 1 || true)
           if [ -n "$EXISTING_IPA" ]; then
             echo "Found built IPA: $EXISTING_IPA"
             cp "$EXISTING_IPA" "release-assets/Neko-Desktop-Lite_0.3.2_iPad.ipa"
           else
-            find src-tauri-lite/gen/apple -name "*.app" -type d 2>/dev/null || true
-            APP_BUNDLE=$(find src-tauri-lite/gen/apple "$HOME/Library/Developer/Xcode/DerivedData" -name "*.app" -type d 2>/dev/null | grep -vi "Simulator" | head -n 1 || true)
+            find src-tauri/gen/apple -name "*.app" -type d 2>/dev/null || true
+            APP_BUNDLE=$(find src-tauri/gen/apple "$HOME/Library/Developer/Xcode/DerivedData" -name "*.app" -type d 2>/dev/null | grep -vi "Simulator" | head -n 1 || true)
             echo "Found iOS .app bundle: $APP_BUNDLE"
             test -n "$APP_BUNDLE"
             cp -R "$APP_BUNDLE" /tmp/ipa-stage/Payload/
