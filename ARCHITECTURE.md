@@ -1,6 +1,6 @@
 # NekoFolio Software Architecture
 
-NekoFolio is an **offline-first bilingual (Myanmar + English) Word Processor & Book Publishing Studio** engineered to run identically as both a **100% Offline Web PWA** and a **macOS Native Desktop App (Tauri v2 + Rust)**, capable of smoothly editing 500+ page manuscripts.
+NekoFolio is an offline-first bilingual Neko Ecosystem with six dedicated workspace apps, sharing a React/TypeScript frontend across Web/PWA, Full macOS Tauri/Rust and the separate cross-platform Lite runtime. The 500-page manuscript target applies to the writer, not every app.
 
 ---
 
@@ -19,6 +19,15 @@ flowchart TD
     SW["Smart Delta Resumable PWA SW v2 (nekofolio-smart-assets-v2)"]
     Rust["macOS Desktop Rust Backend (Tauri v2 + SQLite FTS5 + Typst/Pandoc/llama.cpp)"]
 
+    Suite["Six-app registry and Bento switcher"]
+    Grid["NekoGrid · NekoFrame (experimental)"]
+    Books["NekoPress · NekoReader · NekoNote"]
+    Lite["Lite runtime · IndexedDB module blobs"]
+    UI --> Suite
+    Suite --> Grid
+    Suite --> Books
+    Suite --> Editor
+    UI -.-> Lite
     UI --> Editor
     Editor --> Pag
     Editor --> Store
@@ -56,18 +65,22 @@ flowchart TD
 - Pipeline: `Input → Unicode Normalization (NFC + canonical \u103A\u1037 order) & Zawgyi Detection (Rabbit) → Hybrid Segmentation (Browser-native ICU Intl.Segmenter("my") + 68,506-word Lexicon Maximum Matching) → Word Count / Sentence Count / Spellcheck / Dictionary Search`.
 
 ### F. Smart Delta Resumable Offline PWA v2 (`public/sw.js`, `src/services/offlineWebPack.ts`, `vite.config.ts`)
-- Build-time Vite plugin stamps every asset in `offline-manifest.json` (`schema: 2`) with a **12-char SHA-256 content hash** and a priority **Tier (`1` Editor Core + 17 Fonts `17.5 MB`, `2` Dictionaries + NLP + Neko `62.7 MB`, `3` OCR + SmolLM2 Local AI `155.7 MB`)**, plus embeds `<meta name="nekofolio-version">` into `dist/index.html`.
-- Single persistent cache bucket (`nekofolio-smart-assets-v2`) with local hash index:
-  - Downloads full studio **only once**; future updates fetch **only changed files (~2–3 MB delta, ~98% bandwidth savings)** and prune obsolete chunks.
-  - Zero-bandwidth local migration from legacy `nekofolio-offline-*` caches.
-  - Per-file commit makes downloads **100% resumable** across network drops.
-  - **Editor-First**: Unlocks writing immediately once Tier 1 finishes while Tier 2/3 sync quietly in background at throttled concurrency (`2` streams).
-  - **Service Worker v2.0.0**: Network-First (2.8s fast timeout) for `index.html` and `no-store` for `offline-manifest.json` prevents stale 100% cached clients from getting stuck on outdated builds.
+- Vite generates the versioned offline manifest with content hashes and priority tiers. Pack sizes vary with build; the current manifest is authoritative.
+- Web/PWA Smart Delta stores assets in a persistent cache and resumes per-file downloads; online editor entry does not wait for the core offline pack.
+- Service Worker v2.3.1 (current source constant) uses adaptive timeouts, WebKit navigation response handling, safe shell-cache transitions and non-destructive recovery. Heavy optional downloads may be paused on constrained devices.
+- Lite uses a separate IndexedDB blob store rather than relying on Cache API support in native WebViews.
 
-### G. Publishing, Research & Telemetry (`src/publishing/`, `src/services/`)
+### G. Publishing, Research & Local Performance Diagnostics (`src/publishing/`, `src/services/`)
 - **Offline EPUB 3.3 Validator (`epubValidator.ts`)**: 6-point structural & XML well-formedness check before every `.epub` download.
 - **Academic Citations (`CitationPanel.tsx`, `zoteroImport.ts`)**: Citation.js (APA, Chicago, MLA, IEEE, Vancouver, Harvard), Crossref DOI lookup, Zotero 7 Local API (`127.0.0.1:23119`), and native offline `.ris` / `.bib` / `.csl.json` import/export.
 - **Core Web Vitals (`webVitalsMonitor.ts`, `PerfBenchmarkModal.tsx`)**: Zero-dependency `PerformanceObserver` measuring live `INP`, `LCP`, `CLS`, `FCP`, `TTFB`, and 500-page benchmark suite.
 
 ### H. macOS Native Desktop Runtime (`src-tauri/`)
 - Built with **Tauri v2 + Rust** (`src-tauri/src/lib.rs`), bundling native `rusqlite` FTS5 dictionary search, native Finder Open/Save, `pandoc`, `typst`, `wordcraft-cli`, `llama-cli` (`SmolLM2-360M`), and Apple Speech dictation (`nekofolio-dictate`).
+
+### I. Six-app ecosystem and edition boundaries
+- [App registry and shared helpers](src/services/nekoEcosystem.ts) define six app IDs and cross-app EPUB workflows. Grid and Frame retain experimental flags.
+- NekoPress uses Paged.js print proof; NekoReader uses foliate-js and a chapter reader. NekoNote provides local notes/checklists and quote capture.
+- [Runtime helpers](src/services/runtime.ts) distinguish browser/PWA, full Tauri and Lite builds. The Christmas overlay is browser/PWA-only.
+- [Lite module manager](src/services/liteModuleManager.ts) uses IndexedDB blobs and object URLs, with Vercel and Cloudflare resource endpoints. Native Lite configuration lives in [src-tauri-lite](src-tauri-lite); the [CI workflow](.github/workflows/build-neko-lite.yml) targets macOS, Windows, Android and iPad. Build configuration alone does not establish release readiness.
+- [Security guard](src/services/securityGuard.ts) provides DOMPurify sanitization, ZIP limits/path checks, AES-GCM vault encryption and release checksum helpers. These controls do not replace independent security testing.
