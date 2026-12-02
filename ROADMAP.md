@@ -2,11 +2,11 @@
 
 **Language / ဘာသာစကား:** [English](#nekofolio-roadmap) · [မြန်မာဘာသာ](#myanmar-roadmap)
 
-> NekoFolio is currently in **Alpha (`v0.2.0-alpha`)** — free, open-source, and actively evolving for Myanmar and global writers.
+> NekoFolio is an actively evolving, open-source Neko Ecosystem for Myanmar and global users. Full/Web is versioned `v0.3.1`; Lite native build configuration is `v0.3.2`. See [Releases](https://github.com/htetofficial/nekofolio/releases) for published assets. Roadmap targets are provisional.
 
 ---
 
-## ✅ Shipped — `v0.2.0-alpha` (Current)
+## ✅ Historical foundation — `v0.2.0-alpha`
 
 - **Smart Delta Resumable Offline Web PWA v2**: Single persistent cache (`nekofolio-smart-assets-v2`), per-file SHA-256 delta updates (~98% bandwidth saved), zero-restart resume, Tier-1 Editor-first instant launch, and SW v2.0.0 Network-First HTML auto-updates.
 - **500-Page Performance Architecture**: ProseMirror JSON-first model, Incremental Pagination (`WeakMap` + prefix reuse), CSS `content-visibility` virtualization, Dexie v4 incremental IndexedDB saves, dedicated Dictionary & Proofing Web Workers, and live Core Web Vitals (`INP`, `LCP`, `CLS`) Benchmark Inspector.
@@ -17,10 +17,20 @@
 
 ---
 
-## 🔜 Near-Term — `v0.3.0-alpha` (Publishing & Print Craft)
+## ✅ Implemented in source — Full/Web v0.3.1 and Lite v0.3.2
 
-- **Paged.js Print Preview Mode**: Dedicated book-layout print preview (running headers/footers, page counters, footnotes, bleed/crop marks) without replacing live editor speed.
-- **Foliate.js Built-In E-Book Preview**: Inspect exported `.epub` books live inside NekoFolio before publishing.
+- Six dedicated workspace apps: NekoFolio, NekoGrid (experimental), NekoFrame (experimental), NekoPress, NekoReader and NekoNote.
+- Paged.js book print proof and foliate-js e-book reader; cross-app EPUB, quote and note workflows.
+- Spreadsheet formulas and charts, slide master, layers and presenter view; improved Office-format round trips (not universal fidelity).
+- Multilingual keyboard for English, Myanmar, Shan, Sgaw Karen, Geba Karen and Mon.
+- Safari/iPad PWA recovery, modular offline packs, local vault encryption, document import guards and backup verification.
+- Separate Lite v0.3.2 source/build configuration for macOS ARM64, Windows x64, Android ARM64 tablets and iPad; optional dictionary/OCR/AI downloads. Installer publication and device installation are separate milestones.
+- Web-only Christmas Edition and searchable website FAQ.
+
+## 🔜 Near-Term — Ecosystem quality and distribution
+
+- Validate Lite build artifacts, signing, installation and upgrades across each target device; document platform-specific limitations.
+- Improve file-format fidelity, data recovery, low-memory performance and accessibility across all six apps.
 - **Expanded Research Workspace**: Literature review tags, citation notes, and PDF highlight/annotation panel.
 - **Myanmar NLP Benchmarking**: Evaluate `myWord` and `mmTokenizer` segmentation benchmarks alongside ICU `Intl.Segmenter("my")` and Rust `ICU4X`.
 
@@ -30,7 +40,7 @@
 
 - **Experimental DOCX Fidelity Branch**: Benchmark `OpenOOXML` / `OpenDoc` against current Mammoth + `docx` round-trip engine specifically for Myanmar scripts, complex tables, images, and footnotes.
 - **Typst.ts (Web WASM)**: Bring desktop-grade Typst academic PDF typesetting directly into the offline Web App.
-- **Windows & Linux Desktop Installers**: Native Tauri v2 `.exe` / `.msi` and `.AppImage` / `.deb` builds.
+- **Native distribution**: Complete Windows Lite installer validation and explore Linux `.AppImage` / `.deb` builds.
 - **Apple Developer Notarization & Windows Code Signing**: Funded by community donations to eliminate Gatekeeper / SmartScreen warnings.
 
 ---
@@ -64,7 +74,7 @@ These are planned research and development goals, not currently shipped features
 
 > NekoFolio သည် မြန်မာနှင့် ကမ္ဘာတစ်ဝန်းရှိ စာရေးသူများအတွက် အခမဲ့၊ ပွင့်လင်းရင်းမြစ် (Open Source) ဆော့ဖ်ဝဲတစ်ခုဖြစ်ပြီး Alpha စမ်းသပ်အဆင့်တွင် ဆက်လက်တည်ဆောက်နေပါသည်။
 
-## ✅ ထည့်သွင်းပြီးသော လုပ်ဆောင်ချက်များ — `v0.2.0-alpha`
+## ✅ ယခင်က တည်ဆောက်ခဲ့သော အခြေခံစနစ် — `v0.2.0-alpha`
 
 - **Smart Delta Offline Web PWA v2** — Offline ဖိုင်များကို Cache တစ်ခုတည်းတွင် သိမ်းဆည်းခြင်း၊ SHA-256 ဖြင့် စစ်ဆေး၍ ပြောင်းလဲသည့်ဖိုင်များကိုသာ အပ်ဒိတ်လုပ်ခြင်း (ဒေတာအသုံးပြုမှု ၉၈% ခန့် သက်သာခြင်း)၊ ပြတ်တောက်သွားသော ဒေါင်းလုဒ်ကို အစမှပြန်မစဘဲ ဆက်လက်ရယူခြင်း၊ အခြေခံစာတည်းဖြတ်စနစ်ကို ဦးစွာဖွင့်နိုင်ခြင်းနှင့် Service Worker v2.0.0 ဖြင့် HTML အလိုအလျောက် အပ်ဒိတ်လုပ်ခြင်း။
 - **စာမျက်နှာ ၅၀၀ အထိ စွမ်းဆောင်ရည်မြှင့်တင်ထားသော စနစ်** — ProseMirror JSON၊ Incremental Pagination (WeakMap နှင့် ရှေ့ပိုင်းရလဒ်များ ပြန်လည်အသုံးပြုခြင်း)၊ CSS content-visibility၊ Dexie v4 IndexedDB၊ သီးခြား Dictionary နှင့် Proofing Web Workers၊ Core Web Vitals (INP, LCP, CLS) တိုင်းတာမှုတို့ဖြင့် စာမူရှည်များကို ထိရောက်စွာ တည်းဖြတ်နိုင်ရန် တည်ဆောက်ထားခြင်း။
@@ -73,10 +83,19 @@ These are planned research and development goals, not currently shipped features
 - **စာမျက်နှာမြင်ကွင်း ပြင်ဆင်မှု** — စာတည်းဖြတ်မျက်နှာပြင်တစ်ခုလုံးတွင် အပြာရောင် Focus ဘောင် မပေါ်စေဘဲ View → Show Margin Guides မှ လိုအပ်သလို အနားသတ်မျဉ်းများ ပြသနိုင်ခြင်း။
 - **ပွင့်လင်းမြင်သာသော စီမံခန့်ခွဲမှု** — Apache-2.0 လိုင်စင်၊ ပြင်ပနည်းပညာများ၏ လိုင်စင်နှင့် အသိအမှတ်ပြုချက်များ၊ ကိုယ်ရေးအချက်အလက်မူဝါဒ၊ လုံခြုံရေးနှင့် နည်းပညာဖွဲ့စည်းပုံ မှတ်တမ်းများ၊ ပံ့ပိုးလှူဒါန်းခြင်းနှင့် မျှဝေခြင်းစနစ်။
 
-## 🔜 မကြာမီ ရည်မှန်းချက်များ — `v0.3.0-alpha` (စာအုပ်ထုတ်ဝေခြင်းနှင့် ပုံနှိပ်ခြင်း)
+## ✅ Source Code တွင် ထည့်သွင်းပြီး — Full/Web v0.3.1 နှင့် Lite v0.3.2
 
-- **Paged.js** — စာတည်းဖြတ်မှုအမြန်နှုန်း မထိခိုက်စေဘဲ စာမျက်နှာနံပါတ်၊ ထပ်တလဲလဲပေါ်သည့် ခေါင်းစီး/အောက်ခြေစာသား၊ အောက်ခြေမှတ်စု၊ ပုံနှိပ်ဖြတ်တောက်မှု အမှတ်အသားများပါဝင်သော စာအုပ်ပုံနှိပ်အကြိုမြင်ကွင်း။
-- **Foliate.js** — ထုတ်ယူထားသော EPUB အီလက်ထရွန်နစ်စာအုပ်များကို မထုတ်ဝေမီ App အတွင်း တိုက်ရိုက်ဖတ်ရှုစစ်ဆေးနိုင်ရန်။
+- NekoFolio (စာရေး)၊ NekoGrid (ဇယားတွက်ချက်၊ စမ်းသပ်အဆင့်)၊ NekoFrame (တင်ဆက်မှု၊ စမ်းသပ်အဆင့်)၊ NekoPress (စာအုပ်ထုတ်ဝေ)၊ NekoReader (စာဖတ်) နှင့် NekoNote (မှတ်စု) စုစုပေါင်း App ၆ ခု။
+- Paged.js ပုံနှိပ်အကြိုမြင်ကွင်း၊ foliate-js E-book ဖတ်ရှုစနစ်နှင့် App အချင်းချင်း စာမူ၊ မှတ်စု၊ ကိုးကားစာသားများ ပေးပို့နိုင်မှု။
+- အင်္ဂလိပ်၊ မြန်မာ၊ ရှမ်း၊ စကောကရင်၊ ဂေဘားကရင်နှင့် မွန် ဘာသာစကားသုံး Keyboard။
+- Offline ဖိုင်အစုများ၊ Safari/iPad ပြန်လည်ဖွင့်နိုင်ရေး၊ စကားဝှက်ကုဒ်ဝှက်ခြင်း၊ ဖိုင်အဝင် လုံခြုံရေးနှင့် Backup စစ်ဆေးခြင်း။
+- Lite v0.3.2 အတွက် macOS၊ Windows၊ Android Tablet နှင့် iPad build စနစ်။ အဘိဓာန်၊ OCR နှင့် AI ကို လိုအပ်မှသာ ဒေါင်းလုဒ်လုပ်ရန်။ Installer ထုတ်ဝေမှုနှင့် စက်တွင် အမှန်တကယ် ထည့်သွင်းအသုံးပြုနိုင်မှုကို သီးခြားစစ်ဆေးရမည်။
+- Web သီးသန့် ခရစ္စမတ်အပြင်အဆင်နှင့် Website FAQ။
+
+## 🔜 မကြာမီ ရည်မှန်းချက်များ — Ecosystem အရည်အသွေးနှင့် ဖြန့်ဝေမှု
+
+- Lite Installer များ၏ build၊ လက်မှတ်ရေးထိုးမှု၊ ထည့်သွင်းမှုနှင့် update စနစ်ကို စက်အမျိုးအစားအလိုက် စမ်းသပ်ရန်။
+- App ၆ ခုလုံး၏ ဖိုင်ကိုက်ညီမှု၊ ဒေတာပြန်လည်ရယူနိုင်မှု၊ RAM နည်းသော စက်များအတွက် စွမ်းဆောင်ရည်နှင့် အားလုံးအသုံးပြုနိုင်မှု မြှင့်တင်ရန်။
 - **သုတေသနလုပ်ငန်းခွင် တိုးချဲ့ခြင်း** — စာပေသုံးသပ်ချက် အမျိုးအစားသတ်မှတ်ခြင်း၊ ကိုးကားချက်မှတ်စုများနှင့် PDF တွင် စာသားအမှတ်အသားပြုခြင်း၊ မှတ်ချက်ရေးခြင်း။
 - **မြန်မာဘာသာစကား နည်းပညာစမ်းသပ်မှု** — myWord၊ mmTokenizer၊ ICU Intl.Segmenter("my") နှင့် Rust ICU4X တို့၏ စကားလုံးခွဲခြားနိုင်စွမ်းကို နှိုင်းယှဉ်စမ်းသပ်ရန်။
 
@@ -84,7 +103,7 @@ These are planned research and development goals, not currently shipped features
 
 - **DOCX ဖိုင်အရည်အသွေး မြှင့်တင်ခြင်း** — မြန်မာစာ၊ ရှုပ်ထွေးသောဇယားများ၊ ပုံများနှင့် အောက်ခြေမှတ်စုများအတွက် OpenOOXML / OpenDoc နှင့် လက်ရှိ Mammoth + docx ဖိုင်အဝင်အထွက်စနစ်ကို နှိုင်းယှဉ်စမ်းသပ်ရန်။
 - **Typst.ts (Web WASM)** — ပညာရပ်ဆိုင်ရာ PDF စာတမ်းများကို အဆင့်မြင့် စာစီစာရိုက်ပုံစံဖြင့် Offline Web App အတွင်း ထုတ်လုပ်နိုင်ရန်။
-- **Windows နှင့် Linux Desktop App** — Tauri v2 ဖြင့် .exe / .msi နှင့် .AppImage / .deb Installer များ ထုတ်လုပ်ရန်။
+- **Native App ဖြန့်ဝေမှု** — Windows Lite Installer ကို စမ်းသပ်အတည်ပြုပြီး Linux .AppImage / .deb တို့ကို ဆက်လက်လေ့လာရန်။
 - **Apple Notarization နှင့် Windows Code Signing** — လူထုပံ့ပိုးလှူဒါန်းငွေဖြင့် တရားဝင်ဆော့ဖ်ဝဲ လက်မှတ်ရေးထိုးမှုများ ဆောင်ရွက်ကာ Gatekeeper / SmartScreen သတိပေးချက်များ လျော့နည်းစေရန်။
 
 ## 🌟 ရေရှည်ရည်မှန်းချက်များ — `v1.0.0` (တည်ငြိမ်သော တရားဝင်ဗားရှင်း)
