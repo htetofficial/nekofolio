@@ -1,6 +1,6 @@
 # Contributing to NekoFolio
 
-Thank you for your interest in contributing to **NekoFolio** — a free, 100% offline-first bilingual Myanmar (မြန်မာ) & English word processor and book publishing studio!
+Thank you for your interest in contributing to **NekoFolio** — a free, offline-first bilingual Myanmar (မြန်မာ) & English six-app productivity ecosystem!
 
 NekoFolio ကို ပိုမိုကောင်းမွန်စေရန် Bug Report တင်ခြင်း၊ မြန်မာဘာသာပြန် ညှိနှိုင်းပေးခြင်း၊ အဘိဓာန်နှင့် စာလုံးပေါင်းတိကျမှု စစ်ဆေးပေးခြင်း သို့မဟုတ် Code PR ပို့ခြင်းဖြင့် ပါဝင်ကူညီနိုင်ပါသည်။
 
@@ -34,6 +34,10 @@ pnpm dev
 pnpm build       # Runs `tsc && vite build` + generates v2 Smart Delta offline-manifest.json
 pnpm preview     # Serves production dist/ locally (required to test Service Worker v2)
 ```
+
+### Lite development
+
+Run `pnpm build:lite` to verify the Lite frontend. See [Lite native configuration](src-tauri-lite) and [cross-platform CI](.github/workflows/build-neko-lite.yml) for platform build details. Test the base workspace without optional resources, then test module installation, offline use and removal.
 
 ### Verify Rust Desktop Backend
 ```bash
@@ -71,6 +75,8 @@ pnpm tauri build --bundles dmg,app
 - [ ] `pnpm build` (`tsc && vite build`) passes with zero TypeScript errors
 - [ ] `cd src-tauri && cargo check` passes (if Rust files were touched)
 - [ ] Tested in Light & Dark themes and responsive Desktop/Mobile viewports
+- [ ] Verified affected ecosystem app and edition (Web/PWA, Full macOS or Lite); checked offline behavior and import/export if relevant
+- [ ] `pnpm test:webkit` passes for affected WebKit/PWA changes
 - [ ] No API keys, tokens, or personal data committed
 - [ ] Updated [CHANGELOG.md](./CHANGELOG.md) and [THIRD_PARTY_NOTICES.md](./THIRD_PARTY_NOTICES.md) if applicable
 
