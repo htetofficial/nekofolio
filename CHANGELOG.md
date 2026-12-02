@@ -4,17 +4,23 @@ All notable changes to **NekoFolio** are documented in this file. Format follows
 
 ---
 
-## [Unreleased] — Web and cross-platform Lite development
+## [Unreleased] — Web updates
 
 ### Added
 - Web/PWA-only Christmas Edition: Cozy Christmas palette, snowfall, fairy lights, Santa Neko, holiday controls, bilingual holiday letter and winter journal template.
 - Web portal: Christmas decorations, four-platform Lite showcase, searchable 18-question FAQ.
 
-### [Neko Desktop Lite 0.3.2] — 2026-12-02 (source/build configuration)
+---
+
+## [0.3.2-lite] — 2026-12-02
+
+[Official published release](https://github.com/htetofficial/nekofolio/releases/tag/v0.3.2-lite) — 16:44 UTC / 23:14 Myanmar time.
+
+### Added
 - Separate Tauri Lite runtime and app identifier with six ecosystem apps and essential fonts; heavy dictionaries, OCR and SmolLM2-135M are optional downloads.
 - IndexedDB-backed module storage, Vercel/Cloudflare resource fallback and in-app module manager.
-- GitHub Actions build targets: Apple Silicon macOS DMG, Windows x64 NSIS/MSI, Android ARM64 APK and iPad IPA; release checksum generation.
-- CI adjustments to Tauri CLI versions and native Android/iOS build invocation. Actual binary availability and signing requirements must be checked in Releases/Actions.
+- Published native installers: Apple Silicon macOS DMG, Windows x64 EXE/MSI, Android ARM64 APK and iPad IPA, plus SHA256SUMS.txt.
+- CI adjustments to Tauri CLI versions and native Android/iOS build invocation. All five installers are published; installation and signing compatibility depend on the platform.
 
 ---
 
