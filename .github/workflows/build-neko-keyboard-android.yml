@@ -6,7 +6,7 @@ on:
       release_tag:
         description: "GitHub Release tag for Neko Keyboard Android APK"
         required: true
-        default: "v1.0.0-neko-keyboard"
+        default: "v1.1.0-neko-keyboard"
   push:
     tags:
       - "v*-neko-keyboard"
@@ -55,10 +55,10 @@ jobs:
           "$BT/zipalign" -f -p 4 "$RAW_APK" /tmp/neko-kb-aligned.apk
           "$BT/apksigner" sign --ks /tmp/neko-keyboard.jks --ks-key-alias nekokb \
             --ks-pass pass:nekokb2026 --key-pass pass:nekokb2026 \
-            --out "release-assets/Neko-Keyboard_1.0.0_Android.apk" /tmp/neko-kb-aligned.apk
-          "$BT/apksigner" verify --verbose "release-assets/Neko-Keyboard_1.0.0_Android.apk"
+            --out "release-assets/Neko-Keyboard_1.1.0_Android.apk" /tmp/neko-kb-aligned.apk
+          "$BT/apksigner" verify --verbose "release-assets/Neko-Keyboard_1.1.0_Android.apk"
           cd release-assets
-          sha256sum Neko-Keyboard_1.0.0_Android.apk > SHA256SUMS.txt
+          sha256sum Neko-Keyboard_1.1.0_Android.apk > SHA256SUMS.txt
           cat SHA256SUMS.txt
           ls -lh
 
@@ -76,26 +76,30 @@ jobs:
           const fs = require("fs");
           const sums = fs.readFileSync("release-assets/SHA256SUMS.txt", "utf8").trim();
           const notes = [
-            "## 🐱🎀 Neko Keyboard (`v1.0.0`) — Cute Pastel Myanmar + English Keyboard for Android Phones",
+            "## 🐱🎀 Neko Keyboard (`v1.1.0`) — Cute Pastel Myanmar + English Keyboard for Android Phones",
             "",
-            "A real system-wide Android keyboard (`InputMethodService`) crafted with girly kawaii pastel themes, smart Myanmar Unicode reordering, Keyman predictive text, cute kaomoji, and tactile sounds — works inside **Messenger, Telegram, Viber, Facebook, TikTok, Chrome, Notes & every Android app**!",
+            "Major upgrade with **6 Complete Myanmar Layouts (0 missing characters — `ဟ`, `ရ`, `ဝ`, `ယ` & all 33 consonants 100% present)**, **83,000+ offline predictive words**, **continuous height/font/cushion sliders**, **multi-touch 2-thumb typing**, **Swipe-Up-for-Shift**, **16 girly pastel themes**, **live animated Mini Neko mascot**, **Cursor Pad**, **Fancy English Fonts**, **Mini Calculator**, and **1-tap Zawgyi → Unicode paste**!",
             "",
-            "### 🌸 12 Gorgeous Girly & Kawaii Themes",
-            "- 🌸 **Sakura Milk** · 🎀 **Coquette Ribbon** · 🍓 **Strawberry Cream** · 🧁 **Cotton Candy**",
-            "- 🍑 **Peachy Kawaii** · 💜 **Lavender Dream** · 🍵 **Matcha Milk** · 🏳️‍⚧️ **Transgirl Blossom**",
-            "- 🧡 **Lesbian Sunset** · 🌙 **Starry Velvet Dark** · 🍯 **Honey Vanilla** · 🎄 **Pink Sugar Xmas**",
+            "### 🇲🇲 6 Complete Myanmar Layouts (Instant Switch via `🇲🇲` Toolbar)",
+            "1. **🎀 Neko Smart (Recommended):** High-frequency keys (`ဟ`, `ရ`, `ဝ`, `ယ`, `ဖ`, `ထ`, `ခ`, `လ`, `ဘ`, `ည`) right on the Base layer for fast zero-Shift Burmese texting!",
+            "2. **❄️ Frozen Phone Style:** Familiar Myanmar mobile phone layout with `ဟ` on Base and `ရ`, `ဝ`, `ယ` right on Shift/Swipe-Up.",
+            "3. **🇲🇲 Myanmar3 Standard (Complete):** Faithful SIL Myanmar3 layout with `ဟ`, `ရ`, `ဝ`, `ယ`, `ဋ`, `ဌ`, `ဍ`, `ဎ`, `၏`, `ဪ` 100% complete even when the number row is hidden.",
+            "4. **✍️ Zawgyi Positions (Pure Unicode Output):** Classic Zawgyi muscle-memory typing that automatically reorders `ေ+C` and `ြ+C` into clean Myanmar Unicode.",
+            "5. **🔤 Phonetic ABC (By Sound):** Sound-mapped QWERTY (`k→က, h→ဟ, r→ရ, w→ဝ, y→ယ, m→မ, n→န, t→တ`).",
+            "6. **🧸 Big Cozy Keys (Chunky):** Extra-wide 9-key rows for zero-typo relaxed thumb typing.",
             "",
-            "### ✨ Highlights & Features",
-            "- **✍️ Smart Myanmar Unicode + Visual Order:** Both `အ+ေ+ာ+င+်` and `ေ+အ+ာ+င+် → အောင်`, `မ+ြ+င+်` and `ြ+မ+င+် → မြင်`, plus bundled **Pyidaungsu** font so Myanmar never breaks.",
-            "- **🧠 Real Offline Predictive Text & Next-Word Suggestions:** Bundled Keyman `myanmar3` (22,000 words + 4,500 bigrams) & `english` (18,000 words) lexical models + personal dictionary (automatically paused in password fields 🔒).",
-            "- **🎀 Cute Emoji, Kaomoji & Aesthetic Symbols:** `(｡•̀ᴗ-)✧`, `(づ｡◕‿‿◕｡)づ`, `♡₊˚ 🦢・₊✧`, bows, hearts, flowers & cafe treats built right into the keyboard.",
-            "- **🫧 4 Key Shapes & 4 Cute Synthesized Sounds:** Marshmallow / Cute Pill / Kawaii Bubble / Soft Square + Soft Pop, Kawaii Bubble, Neko Chirp & Creamy Click.",
-            "- **✋ One-Handed Mode, Spacebar Cursor Glide, Fast Backspace, Long-Press Alts & Clipboard/Snippets Tray.**",
+            "### 🧠 83,000+ Offline Predictive Words & Smart Typing",
+            "- **65,000 Myanmar words + 4,500 bigrams + 18,000 English words** indexed for `< 0.5ms` instant offline predictions (learning paused automatically in password fields 🔒).",
+            "- **Fast 2-Thumb Multi-Touch Rollover** + **Swipe-Up-for-Shift** gesture + **Continuous Resize Sliders** (`75%–140%` height, `80%–135%` font size, `0–24dp` bottom cushion) live inside the keyboard (`📏`) and companion app!",
             "",
-            "### 📲 How to Install on Android Phone",
-            "1. Download `Neko-Keyboard_1.0.0_Android.apk` and tap to install (allow *Install unknown apps*).",
-            "2. Open **Neko Keyboard 🐱🎀** → Tap **1. Enable Keyboard** → Turn on **Neko Keyboard**.",
-            "3. Tap **2. Switch to Neko** → Choose **Neko Keyboard** and pick your favorite pastel theme!",
+            "### 🎀 Extra Cute & Handy Built-In Tools",
+            "- **🐱 Animated Peeking Mini Neko Mascot** (winks & blushes as you type!) + **💖 Floating Heart/Sparkle Key Bursts** + **Scalloped Lace Trim**.",
+            "- **🎨 16 Girly Kawaii Themes** (+4 new: 🩰 Ballet Silk Rose, ☁️ Baby Sky Cloud, 🍒 Cherry Milkshake, 🦋 Butterfly Lilac).",
+            "- **✥ Cursor & Text Edit Pad**, **𝒜 7 Aesthetic English Fonts**, **🧮 Quick Mini Calculator with 1-Tap Insert**, **📋 Clipboard + 1-Tap Zawgyi → Unicode Fix**, and **💌 Sweet Burmese Chat Snippets**!",
+            "",
+            "### 📲 How to Install / Update on Android Phone",
+            "1. Download `Neko-Keyboard_1.1.0_Android.apk` and tap to install.",
+            "2. Open **Neko Keyboard 🐱🎀** → Pick your favorite of the **6 Myanmar Layouts**, tune your **Height & Font Sliders**, and pick from **16 Girly Themes**!",
             "",
             "### 🔒 SHA-256 Verification",
             "```",
@@ -109,6 +113,6 @@ jobs:
             gh release edit "$TAG" --notes-file /tmp/neko-kb-notes.md
           else
             gh release create "$TAG" release-assets/* \
-              --title "Neko Keyboard v1.0.0 — Cute Pastel Android Keyboard (Myanmar + English)" \
+              --title "Neko Keyboard v1.1.0 — 6 Myanmar Layouts · 65K+ Words · 16 Cute Themes" \
               --notes-file /tmp/neko-kb-notes.md
           fi

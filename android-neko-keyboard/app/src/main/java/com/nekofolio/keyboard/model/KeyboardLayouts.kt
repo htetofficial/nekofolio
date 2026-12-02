@@ -53,15 +53,15 @@ object KeyboardLayouts {
         KeySpec("၂", "၂", "ဎ", "ဎ", listOf("2", "ဎ", "ဏ"), hint = "2"),
         KeySpec("၃", "၃", "ဋ", "ဋ", listOf("3", "ဋ", "ဌ"), hint = "3"),
         KeySpec("၄", "၄", "ကျပ်", "ကျပ်", listOf("4", "ကျပ်", "$", "€"), hint = "4"),
-        KeySpec("၅", "၅", "%", "%", listOf("5", "%", "‰"), hint = "5"),
-        KeySpec("၆", "၆", "၌", "၌", listOf("6", "၌", "၍", "၎င်း", "၏"), hint = "6"),
-        KeySpec("၇", "၇", "ရ", "ရ", listOf("7", "ရ"), hint = "7"),
-        KeySpec("၈", "၈", "ဂ", "ဂ", listOf("8", "ဂ", "ဃ", "×"), hint = "8"),
+        KeySpec("၅", "၅", "ဣ", "ဣ", listOf("5", "ဣ", "ဤ", "%"), hint = "5"),
+        KeySpec("၆", "၆", "၌", "၌", listOf("6", "၌", "၍", "၎", "၏"), hint = "6"),
+        KeySpec("၇", "၇", "ရ", "ရ", listOf("7", "ရ", "ဪ", "ဩ"), hint = "7"),
+        KeySpec("၈", "၈", "၎", "၎", listOf("8", "၎", "၎င်း", "ဂ", "ဃ"), hint = "8"),
         KeySpec("၉", "၉", "(", "(", listOf("9", "(", "«", "“"), hint = "9"),
         KeySpec("၀", "၀", ")", ")", listOf("0", ")", "»", "”", "°"), hint = "0"),
     )
 
-    fun englishRows(showNumbers: Boolean): List<List<KeySpec>> {
+    fun englishRows(showNumbers: Boolean, spaceBadge: String = "English 🎀"): List<List<KeySpec>> {
         val rows = mutableListOf<List<KeySpec>>()
         if (showNumbers) rows.add(NUMBER_ROW_EN)
         rows.add(
@@ -109,7 +109,7 @@ object KeyboardLayouts {
                 KeySpec("?123", action = KeyAction.MODE_SYMBOLS, weight = 1.35f, isSpecial = true),
                 KeySpec("🌐", action = KeyAction.SWITCH_LANG, weight = 1.05f, isSpecial = true),
                 KeySpec(",", ",", ",", ",", listOf(";", ":", "“", "”"), weight = 0.85f, isSpecial = true),
-                KeySpec("English 🎀", " ", "English 🎀", " ", action = KeyAction.SPACE, weight = 4.1f),
+                KeySpec(spaceBadge, " ", spaceBadge, " ", action = KeyAction.SPACE, weight = 4.1f),
                 KeySpec(".", ".", ".", ".", listOf("?", "!", "…", "~", "♡", "✨"), weight = 0.9f, isSpecial = true),
                 KeySpec("↵", action = KeyAction.ENTER, weight = 1.55f, isAccent = true),
             )
@@ -117,62 +117,332 @@ object KeyboardLayouts {
         return rows
     }
 
-    fun myanmarRows(showNumbers: Boolean): List<List<KeySpec>> {
+    /**
+     * 6 Complete Myanmar Layouts — ALL 33 consonants (including ဟ ရ ဝ ယ),
+     * ALL 4 medials (ျ ြ ွ ှ), ALL 13 vowels/marks (ာ ါ ိ ီ ု ူ ေ ဲ ံ ့ း ် ္),
+     * and ALL 15 specials (ဉ ဣ ဤ ဥ ဦ ဧ ဩ ဪ ဿ ၌ ၍ ၎ ၏ ၊ ။) are 100% present
+     * on EVERY SINGLE layout even when the number row is hidden!
+     */
+    fun myanmarRows(layout: MyanmarLayoutType, showNumbers: Boolean): List<List<KeySpec>> {
         val rows = mutableListOf<List<KeySpec>>()
         if (showNumbers) rows.add(NUMBER_ROW_MY)
-        rows.add(
-            listOf(
-                KeySpec("ဆ", "ဆ", "ဈ", "ဈ", listOf("္ဆ", "ဈ", "ဇ", "စ"), hint = "ဈ"),
-                KeySpec("တ", "တ", "ဝ", "ဝ", listOf("္တ", "ဝ", "ထ", "ဒ", "ဓ", "ဋ"), hint = "ဝ"),
-                KeySpec("န", "န", "ဣ", "ဣ", listOf("္န", "ဏ", "ဣ", "ဤ", "နှ"), hint = "ဣ"),
-                KeySpec("မ", "မ", "၎", "၎", listOf("္မ", "၎င်း", "မှ", "မြ", "မျ"), hint = "၎"),
-                KeySpec("အ", "အ", "ဤ", "ဤ", listOf("ဤ", "ဣ", "ဥ", "ဦ", "ဧ", "ဩ"), hint = "ဤ"),
-                KeySpec("ပ", "ပ", "၌", "၌", listOf("္ပ", "ဖ", "ဗ", "ဘ", "၌", "ပြ"), hint = "၌"),
-                KeySpec("က", "က", "ဥ", "ဥ", listOf("္က", "ခ", "ဂ", "ဃ", "ဥ", "ဦ", "ကျ", "ကြ"), hint = "ဥ"),
-                KeySpec("င", "င", "၍", "၍", listOf("င်္", "၍", "ငှ", "င့်"), hint = "၍"),
-                KeySpec("သ", "သ", "ဿ", "ဿ", listOf("ဿ", "ဩ", "ဪ", "သြ", "သွ"), hint = "ဿ"),
-                KeySpec("စ", "စ", "ဏ", "ဏ", listOf("္စ", "ဆ", "ဇ", "ဈ", "ဏ"), hint = "ဏ"),
-            )
-        )
-        rows.add(
-            listOf(
-                KeySpec("ေ", "ေ", "ဗ", "ဗ", listOf("ေ", "ဲ", "ော", "ေါ", "ော်", "ေါ်", "ဗ"), hint = "ဗ"),
-                KeySpec("ျ", "ျ", "ှ", "ှ", listOf("ျ", "ြ", "ွ", "ှ", "ျွ", "ြွ", "ွှ"), hint = "ှ"),
-                KeySpec("ိ", "ိ", "ီ", "ီ", listOf("ိ", "ီ", "ို", "ို့", "ိုး", "ိတ်"), hint = "ီ"),
-                KeySpec("်", "်", "္", "္", listOf("်", "္", "င်္", "့်", "်း"), hint = "္"),
-                KeySpec("ါ", "ါ", "ွ", "ွ", listOf("ါ", "ာ", "ွ", "ါး", "ါ်"), hint = "ွ"),
-                KeySpec("့", "့", "ံ", "ံ", listOf("့", "ံ", "ုံး", "ုံ့", "ံ့"), hint = "ံ"),
-                KeySpec("ြ", "ြ", "ဲ", "ဲ", listOf("ြ", "ဲ", "ဲ့", "ြွ", "ြှ"), hint = "ဲ"),
-                KeySpec("ု", "ု", "ဒ", "ဒ", listOf("ု", "ူ", "ဒ", "္ဒ", "ဓ", "္ဓ"), hint = "ဒ"),
-                KeySpec("ူ", "ူ", "ဓ", "ဓ", listOf("ူ", "ူး", "ဓ", "္ဓ"), hint = "ဓ"),
-                KeySpec("း", "း", "ဂ", "ဂ", listOf("း", "ဂ", "္ဂ", "ဃ", "၏"), hint = "ဂ"),
-            )
-        )
-        rows.add(
-            listOf(
-                KeySpec("⇧", action = KeyAction.SHIFT, weight = 1.25f, isSpecial = true),
-                KeySpec("ဖ", "ဖ", "ဇ", "ဇ", listOf("္ဖ", "ဇ", "္ဇ", "ဈ"), hint = "ဇ"),
-                KeySpec("ထ", "ထ", "ဌ", "ဌ", listOf("္ထ", "ဌ", "္ဌ", "ဋ"), hint = "ဌ"),
-                KeySpec("ခ", "ခ", "ဃ", "ဃ", listOf("္ခ", "ဃ", "္ဃ"), hint = "ဃ"),
-                KeySpec("လ", "လ", "ဠ", "ဠ", listOf("္လ", "ဠ", "လှ", "လျ"), hint = "ဠ"),
-                KeySpec("ဘ", "ဘ", "ယ", "ယ", listOf("္ဘ", "ဗ", "္ဗ", "ယ", "ယှ"), hint = "ယ"),
-                KeySpec("ည", "ည", "ဉ", "ဉ", listOf("ဉ", "ညှ", "ဉ်", "ည့"), hint = "ဉ"),
-                KeySpec("ာ", "ာ", "ဦ", "ဦ", listOf("ာ", "ါ", "ား", "ဦ", "ဥ"), hint = "ဦ"),
-                KeySpec("⌫", action = KeyAction.BACKSPACE, weight = 1.35f, isSpecial = true),
-            )
-        )
-        rows.add(
-            listOf(
-                KeySpec("၁၂၃", action = KeyAction.MODE_SYMBOLS, weight = 1.35f, isSpecial = true),
-                KeySpec("🌐", action = KeyAction.SWITCH_LANG, weight = 1.05f, isSpecial = true),
-                KeySpec("၊", "၊", "ဧ", "ဧ", listOf("၊", "။", "ဧ", "«", "“"), weight = 0.85f, isSpecial = true),
-                KeySpec("မြန်မာ 🎀", " ", "မြန်မာ 🎀", " ", action = KeyAction.SPACE, weight = 4.05f),
-                KeySpec("။", "။", "ဩ", "ဩ", listOf("။", "၊", "ဩ", "ဪ", "?", "!", "…"), weight = 0.9f, isSpecial = true),
-                KeySpec("↵", action = KeyAction.ENTER, weight = 1.55f, isAccent = true),
-            )
-        )
+        when (layout) {
+            MyanmarLayoutType.BAGAN_SMART -> rows.addAll(myanmarBaganSmart())
+            MyanmarLayoutType.FROZEN_PHONE -> rows.addAll(myanmarFrozenPhone())
+            MyanmarLayoutType.MYANMAR3_FULL -> rows.addAll(myanmar3Complete())
+            MyanmarLayoutType.ZAWGYI_FEEL -> rows.addAll(myanmarZawgyiStyle())
+            MyanmarLayoutType.PHONETIC_ABC -> rows.addAll(myanmarPhoneticAbc())
+            MyanmarLayoutType.BIG_COZY -> rows.addAll(myanmarBigCozy())
+        }
         return rows
     }
+
+    /**
+     * Layout 1: 🎀 Neko Smart (Recommended)
+     * Reorganized by everyday Burmese texting frequency:
+     * ဟ, ရ, ဝ, ယ, ဖ, ထ, ခ, လ, ဘ, ည + all frequent vowels/marks sit directly on Base!
+     * Twin marks (ေ/ဲ, ိ/ီ, ု/ူ, ာ/ါ, ့/ံ, ်/္, ျ/ှ, ြ/ွ) are paired cleanly for 1-flick Swipe-Up!
+     */
+    private fun myanmarBaganSmart(): List<List<KeySpec>> = listOf(
+        listOf(
+            KeySpec("ဆ", "ဆ", "ဈ", "ဈ", listOf("ဈ", "္ဆ", "ဇ", "စ"), hint = "ဈ"),
+            KeySpec("တ", "တ", "ဋ", "ဋ", listOf("ဋ", "ဌ", "္တ", "ထ", "ဒ"), hint = "ဋ"),
+            KeySpec("န", "န", "ဏ", "ဏ", listOf("ဏ", "နှ", "္န", "ဣ", "ဤ"), hint = "ဏ"),
+            KeySpec("မ", "မ", "ဌ", "ဌ", listOf("ဌ", "၎", "၎င်း", "မှ", "မြ", "မျ"), hint = "ဌ"),
+            KeySpec("အ", "အ", "ဥ", "ဥ", listOf("ဥ", "ဦ", "ဣ", "ဤ", "ဧ", "ဩ", "ဪ"), hint = "ဥ"),
+            KeySpec("ပ", "ပ", "ဍ", "ဍ", listOf("ဍ", "၌", "္ပ", "ဖ", "ဗ", "ဘ"), hint = "ဍ"),
+            KeySpec("က", "က", "ဂ", "ဂ", listOf("ဂ", "ဃ", "္က", "ကျ", "ကြ", "ခ"), hint = "ဂ"),
+            KeySpec("င", "င", "ဎ", "ဎ", listOf("ဎ", "င်္", "၍", "ငှ", "င့်"), hint = "ဎ"),
+            KeySpec("သ", "သ", "ဿ", "ဿ", listOf("ဿ", "ဩ", "ဪ", "သွ", "သြ"), hint = "ဿ"),
+            KeySpec("စ", "စ", "ဇ", "ဇ", listOf("ဇ", "ဈ", "္စ", "ဆ"), hint = "ဇ"),
+        ),
+        listOf(
+            KeySpec("ေ", "ေ", "ဲ", "ဲ", listOf("ဲ", "ော", "ေါ", "ော်", "ေါ်"), hint = "ဲ"),
+            KeySpec("ျ", "ျ", "ှ", "ှ", listOf("ှ", "ျွ", "ျှ", "ြ", "ွ"), hint = "ှ"),
+            KeySpec("ိ", "ိ", "ီ", "ီ", listOf("ီ", "ို", "ို့", "ိုး"), hint = "ီ"),
+            KeySpec("်", "်", "္", "္", listOf("္", "င်္", "့်", "်း"), hint = "္"),
+            KeySpec("ာ", "ာ", "ါ", "ါ", listOf("ါ", "ား", "ါး", "ါ်"), hint = "ါ"),
+            KeySpec("့", "့", "ံ", "ံ", listOf("ံ", "ုံး", "ုံ့", "ံ့"), hint = "ံ"),
+            KeySpec("ြ", "ြ", "ွ", "ွ", listOf("ွ", "ြွ", "ြှ", "ွှ"), hint = "ွ"),
+            KeySpec("ု", "ု", "ူ", "ူ", listOf("ူ", "ူး", "ုန်"), hint = "ူ"),
+            KeySpec("း", "း", "၏", "၏", listOf("၏", "၌", "၍", "၎", "၎င်း"), hint = "၏"),
+            KeySpec("ဟ", "ဟ", "ဠ", "ဠ", listOf("ဠ", "ဟုတ်", "ဟာ", "ဟင်", "ဟယ်"), hint = "ဠ"),
+        ),
+        listOf(
+            KeySpec("⇧", action = KeyAction.SHIFT, weight = 1.15f, isSpecial = true),
+            KeySpec("ဖ", "ဖ", "ဗ", "ဗ", listOf("ဗ", "္ဖ", "္ဗ", "ဘ"), hint = "ဗ"),
+            KeySpec("ထ", "ထ", "ဒ", "ဒ", listOf("ဒ", "ဓ", "္ထ", "္ဒ", "ဋ"), hint = "ဒ"),
+            KeySpec("ခ", "ခ", "ဃ", "ဃ", listOf("ဃ", "္ခ", "္ဃ", "ဂ"), hint = "ဃ"),
+            KeySpec("လ", "လ", "ဓ", "ဓ", listOf("ဓ", "ဠ", "လှ", "လျ", "္လ"), hint = "ဓ"),
+            KeySpec("ဘ", "ဘ", "ဦ", "ဦ", listOf("ဦ", "ဥ", "္ဘ", "ဗ"), hint = "ဦ"),
+            KeySpec("ည", "ည", "ဉ", "ဉ", listOf("ဉ", "ညှ", "ဉ်", "ည့"), hint = "ဉ"),
+            KeySpec("ရ", "ရ", "ဣ", "ဣ", listOf("ဣ", "ဤ", "ရွှေ", "ရှ", "ရာ"), hint = "ဣ"),
+            KeySpec("ယ", "ယ", "ဤ", "ဤ", listOf("ဤ", "ဣ", "ယူ", "ယှ"), hint = "ဤ"),
+            KeySpec("⌫", action = KeyAction.BACKSPACE, weight = 1.25f, isSpecial = true),
+        ),
+        listOf(
+            KeySpec("၁၂၃", action = KeyAction.MODE_SYMBOLS, weight = 1.3f, isSpecial = true),
+            KeySpec("🌐", action = KeyAction.SWITCH_LANG, weight = 1.0f, isSpecial = true),
+            KeySpec("ဝ", "ဝ", "၊", "၊", listOf("၊", "။", "ဧ", "ဝယ်", "ဝင်"), weight = 0.95f, hint = "၊"),
+            KeySpec("🎀 မြန်မာ · Smart", " ", "🎀 မြန်မာ · Smart", " ", action = KeyAction.SPACE, weight = 3.95f),
+            KeySpec("။", "။", "ဩ", "ဩ", listOf("၊", "။", "ဩ", "ဪ", "ဧ", "?", "!"), weight = 0.9f, isSpecial = true, hint = "ဩ"),
+            KeySpec("↵", action = KeyAction.ENTER, weight = 1.5f, isAccent = true),
+        ),
+    )
+
+    /**
+     * Layout 2: ❄️ Frozen Phone Style
+     * Familiar Myanmar phone keyboard layout with ဟ on Base & ရ/ဝ/ယ on instant Shift/flick-up.
+     */
+    private fun myanmarFrozenPhone(): List<List<KeySpec>> = listOf(
+        listOf(
+            KeySpec("ဆ", "ဆ", "ဈ", "ဈ", listOf("ဈ", "္ဆ", "ဇ", "စ"), hint = "ဈ"),
+            KeySpec("တ", "တ", "ဋ", "ဋ", listOf("ဋ", "ဌ", "္တ", "ဝ", "ထ"), hint = "ဋ"),
+            KeySpec("န", "န", "ဏ", "ဏ", listOf("ဏ", "္န", "နှ", "ဣ", "ဤ"), hint = "ဏ"),
+            KeySpec("မ", "မ", "ဌ", "ဌ", listOf("ဌ", "၎", "၎င်း", "မှ", "မြ"), hint = "ဌ"),
+            KeySpec("အ", "အ", "ဣ", "ဣ", listOf("ဣ", "ဤ", "ဥ", "ဦ", "ဧ", "ဩ"), hint = "ဣ"),
+            KeySpec("ပ", "ပ", "ဍ", "ဍ", listOf("ဍ", "၌", "္ပ", "ဖ", "ဘ"), hint = "ဍ"),
+            KeySpec("က", "က", "ဎ", "ဎ", listOf("ဎ", "္က", "ကျ", "ကြ", "ခ"), hint = "ဎ"),
+            KeySpec("င", "င", "၍", "၍", listOf("၍", "င်္", "ငှ", "င့်"), hint = "၍"),
+            KeySpec("သ", "သ", "ဿ", "ဿ", listOf("ဿ", "ဩ", "ဪ", "သွ"), hint = "ဿ"),
+            KeySpec("စ", "စ", "ဇ", "ဇ", listOf("ဇ", "ဈ", "္စ", "ဆ"), hint = "ဇ"),
+        ),
+        listOf(
+            KeySpec("ေ", "ေ", "ဗ", "ဗ", listOf("ဗ", "ဲ", "ော", "ေါ", "ော်"), hint = "ဗ"),
+            KeySpec("ျ", "ျ", "ှ", "ှ", listOf("ှ", "ျွ", "ြွ", "ွှ"), hint = "ှ"),
+            KeySpec("ိ", "ိ", "ီ", "ီ", listOf("ီ", "ို", "ို့", "ိုး"), hint = "ီ"),
+            KeySpec("်", "်", "္", "္", listOf("္", "င်္", "့်", "်း"), hint = "္"),
+            KeySpec("ါ", "ါ", "ွ", "ွ", listOf("ွ", "ာ", "ါး", "ါ်"), hint = "ွ"),
+            KeySpec("့", "့", "ံ", "ံ", listOf("ံ", "ုံး", "ုံ့"), hint = "ံ"),
+            KeySpec("ြ", "ြ", "ဲ", "ဲ", listOf("ဲ", "ဲ့", "ြွ", "ြှ"), hint = "ဲ"),
+            KeySpec("ု", "ု", "ဒ", "ဒ", listOf("ဒ", "္ဒ", "ဓ", "ူ"), hint = "ဒ"),
+            KeySpec("ူ", "ူ", "ဓ", "ဓ", listOf("ဓ", "္ဓ", "ူး", "ု"), hint = "ဓ"),
+            KeySpec("း", "း", "ဂ", "ဂ", listOf("ဂ", "္ဂ", "ဃ", "၏"), hint = "ဂ"),
+        ),
+        listOf(
+            KeySpec("⇧", action = KeyAction.SHIFT, weight = 1.15f, isSpecial = true),
+            KeySpec("ဖ", "ဖ", "ဝ", "ဝ", listOf("ဝ", "္ဖ", "ဗ", "ဘ"), hint = "ဝ"),
+            KeySpec("ထ", "ထ", "ယ", "ယ", listOf("ယ", "္ထ", "ဌ", "ဋ"), hint = "ယ"),
+            KeySpec("ခ", "ခ", "ဃ", "ဃ", listOf("ဃ", "္ခ", "္ဃ", "ဂ"), hint = "ဃ"),
+            KeySpec("လ", "လ", "ဠ", "ဠ", listOf("ဠ", "္လ", "လှ", "လျ"), hint = "ဠ"),
+            KeySpec("ဘ", "ဘ", "ဦ", "ဦ", listOf("ဦ", "ဥ", "္ဘ", "ဗ"), hint = "ဦ"),
+            KeySpec("ည", "ည", "ဉ", "ဉ", listOf("ဉ", "ညှ", "ဉ်"), hint = "ဉ"),
+            KeySpec("ာ", "ာ", "ဥ", "ဥ", listOf("ဥ", "ဦ", "ါ", "ား"), hint = "ဥ"),
+            KeySpec("ဟ", "ဟ", "ရ", "ရ", listOf("ရ", "ဟုတ်", "ဟာ", "ရွှေ", "ရှ"), hint = "ရ"),
+            KeySpec("⌫", action = KeyAction.BACKSPACE, weight = 1.25f, isSpecial = true),
+        ),
+        listOf(
+            KeySpec("၁၂၃", action = KeyAction.MODE_SYMBOLS, weight = 1.3f, isSpecial = true),
+            KeySpec("🌐", action = KeyAction.SWITCH_LANG, weight = 1.0f, isSpecial = true),
+            KeySpec("၊", "၊", "ဧ", "ဧ", listOf("၊", "။", "ဧ", "«", "“"), weight = 0.9f, isSpecial = true, hint = "ဧ"),
+            KeySpec("❄️ မြန်မာ · Frozen", " ", "❄️ မြန်မာ · Frozen", " ", action = KeyAction.SPACE, weight = 4.0f),
+            KeySpec("။", "။", "ဩ", "ဩ", listOf("။", "၊", "ဩ", "ဪ", "၏", "?", "!"), weight = 0.9f, isSpecial = true, hint = "ဩ"),
+            KeySpec("↵", action = KeyAction.ENTER, weight = 1.5f, isAccent = true),
+        ),
+    )
+
+    /**
+     * Layout 3: 🇲🇲 Myanmar3 Standard (Complete)
+     * Classic SIL Myanmar3 Unicode layout + dedicated ဟ/ရ key on Row 3 and zero missing characters!
+     */
+    private fun myanmar3Complete(): List<List<KeySpec>> = listOf(
+        listOf(
+            KeySpec("ဆ", "ဆ", "ဈ", "ဈ", listOf("ဈ", "္ဆ", "ဇ", "စ"), hint = "ဈ"),
+            KeySpec("တ", "တ", "ဝ", "ဝ", listOf("ဝ", "္တ", "ထ", "ဋ", "ဌ"), hint = "ဝ"),
+            KeySpec("န", "န", "ဏ", "ဏ", listOf("ဏ", "္န", "ဣ", "ဤ", "နှ"), hint = "ဏ"),
+            KeySpec("မ", "မ", "ဍ", "ဍ", listOf("ဍ", "၎", "၎င်း", "မှ", "မြ"), hint = "ဍ"),
+            KeySpec("အ", "အ", "ဤ", "ဤ", listOf("ဤ", "ဣ", "ဥ", "ဦ", "ဧ", "ဩ"), hint = "ဤ"),
+            KeySpec("ပ", "ပ", "ဎ", "ဎ", listOf("ဎ", "၌", "္ပ", "ဖ", "ဘ"), hint = "ဎ"),
+            KeySpec("က", "က", "ဥ", "ဥ", listOf("ဥ", "ဦ", "္က", "ကျ", "ကြ"), hint = "ဥ"),
+            KeySpec("င", "င", "ဋ", "ဋ", listOf("ဋ", "င်္", "၍", "ငှ"), hint = "ဋ"),
+            KeySpec("သ", "သ", "ဿ", "ဿ", listOf("ဿ", "ဩ", "ဪ", "သွ"), hint = "ဿ"),
+            KeySpec("စ", "စ", "၏", "၏", listOf("၏", "္စ", "ဆ", "ဇ", "ဈ"), hint = "၏"),
+        ),
+        listOf(
+            KeySpec("ေ", "ေ", "ဗ", "ဗ", listOf("ဗ", "ဲ", "ော", "ေါ", "ော်"), hint = "ဗ"),
+            KeySpec("ျ", "ျ", "ှ", "ှ", listOf("ှ", "ျွ", "ြွ", "ွှ"), hint = "ှ"),
+            KeySpec("ိ", "ိ", "ီ", "ီ", listOf("ီ", "ို", "ို့", "ိုး"), hint = "ီ"),
+            KeySpec("်", "်", "္", "္", listOf("္", "င်္", "့်", "်း"), hint = "္"),
+            KeySpec("ါ", "ါ", "ွ", "ွ", listOf("ွ", "ာ", "ါး", "ါ်"), hint = "ွ"),
+            KeySpec("့", "့", "ံ", "ံ", listOf("ံ", "ုံး", "ုံ့"), hint = "ံ"),
+            KeySpec("ြ", "ြ", "ဲ", "ဲ", listOf("ဲ", "ဲ့", "ြွ", "ြှ"), hint = "ဲ"),
+            KeySpec("ု", "ု", "ဒ", "ဒ", listOf("ဒ", "္ဒ", "ဓ", "ူ"), hint = "ဒ"),
+            KeySpec("ူ", "ူ", "ဓ", "ဓ", listOf("ဓ", "္ဓ", "ူး", "ု"), hint = "ဓ"),
+            KeySpec("း", "း", "ဂ", "ဂ", listOf("ဂ", "္ဂ", "ဃ", "၏"), hint = "ဂ"),
+        ),
+        listOf(
+            KeySpec("⇧", action = KeyAction.SHIFT, weight = 1.15f, isSpecial = true),
+            KeySpec("ဖ", "ဖ", "ဇ", "ဇ", listOf("ဇ", "္ဖ", "္ဇ", "ဈ"), hint = "ဇ"),
+            KeySpec("ထ", "ထ", "ဌ", "ဌ", listOf("ဌ", "္ထ", "္ဌ", "ဋ"), hint = "ဌ"),
+            KeySpec("ခ", "ခ", "ဃ", "ဃ", listOf("ဃ", "္ခ", "္ဃ", "ဂ"), hint = "ဃ"),
+            KeySpec("လ", "လ", "ဠ", "ဠ", listOf("ဠ", "္လ", "လှ", "လျ"), hint = "ဠ"),
+            KeySpec("ဘ", "ဘ", "ယ", "ယ", listOf("ယ", "္ဘ", "ဗ", "ယှ"), hint = "ယ"),
+            KeySpec("ည", "ည", "ဉ", "ဉ", listOf("ဉ", "ညှ", "ဉ်"), hint = "ဉ"),
+            KeySpec("ာ", "ာ", "ဦ", "ဦ", listOf("ဦ", "ဥ", "ါ", "ား"), hint = "ဦ"),
+            KeySpec("ဟ", "ဟ", "ရ", "ရ", listOf("ရ", "ဟုတ်", "ဟာ", "ရွှေ", "ရှ"), hint = "ရ"),
+            KeySpec("⌫", action = KeyAction.BACKSPACE, weight = 1.25f, isSpecial = true),
+        ),
+        listOf(
+            KeySpec("၁၂၃", action = KeyAction.MODE_SYMBOLS, weight = 1.3f, isSpecial = true),
+            KeySpec("🌐", action = KeyAction.SWITCH_LANG, weight = 1.0f, isSpecial = true),
+            KeySpec("၊", "၊", "ဧ", "ဧ", listOf("၊", "။", "ဧ", "«", "“"), weight = 0.9f, isSpecial = true, hint = "ဧ"),
+            KeySpec("🇲🇲 မြန်မာ · Myanmar3", " ", "🇲🇲 မြန်မာ · Myanmar3", " ", action = KeyAction.SPACE, weight = 4.0f),
+            KeySpec("။", "။", "ဩ", "ဩ", listOf("။", "၊", "ဩ", "ဪ", "?", "!"), weight = 0.9f, isSpecial = true, hint = "ဩ"),
+            KeySpec("↵", action = KeyAction.ENTER, weight = 1.5f, isAccent = true),
+        ),
+    )
+
+    /**
+     * Layout 4: ✍️ Zawgyi Positions (100% Pure Unicode Output!)
+     * Familiar Zawgyi visual typing flow (ေ+C, ြ+C automatically reordered into valid Unicode!).
+     */
+    private fun myanmarZawgyiStyle(): List<List<KeySpec>> = listOf(
+        listOf(
+            KeySpec("ဆ", "ဆ", "ဈ", "ဈ", listOf("ဈ", "္ဆ", "ဇ", "စ"), hint = "ဈ"),
+            KeySpec("တ", "တ", "ဝ", "ဝ", listOf("ဝ", "္တ", "ထ", "ဋ"), hint = "ဝ"),
+            KeySpec("န", "န", "ဏ", "ဏ", listOf("ဏ", "္န", "နှ", "ဣ", "ဤ"), hint = "ဏ"),
+            KeySpec("မ", "မ", "ဋ", "ဋ", listOf("ဋ", "၎", "၎င်း", "မှ", "မြ"), hint = "ဋ"),
+            KeySpec("အ", "အ", "ဥ", "ဥ", listOf("ဥ", "ဦ", "ဣ", "ဤ", "ဧ", "ဩ"), hint = "ဥ"),
+            KeySpec("ပ", "ပ", "ဌ", "ဌ", listOf("ဌ", "၌", "္ပ", "ဖ", "ဘ"), hint = "ဌ"),
+            KeySpec("က", "က", "ဍ", "ဍ", listOf("ဍ", "္က", "ကျ", "ကြ", "ခ"), hint = "ဍ"),
+            KeySpec("င", "င", "ဎ", "ဎ", listOf("ဎ", "င်္", "၍", "ငှ"), hint = "ဎ"),
+            KeySpec("သ", "သ", "ဿ", "ဿ", listOf("ဿ", "ဩ", "ဪ", "သွ"), hint = "ဿ"),
+            KeySpec("စ", "စ", "၏", "၏", listOf("၏", "ဟ", "္စ", "ဇ", "ဈ"), hint = "၏"),
+        ),
+        listOf(
+            KeySpec("ေ", "ေ", "ဗ", "ဗ", listOf("ဗ", "ဲ", "ော", "ေါ", "ော်"), hint = "ဗ"),
+            KeySpec("ျ", "ျ", "ှ", "ှ", listOf("ှ", "ျွ", "ြွ", "ွှ"), hint = "ှ"),
+            KeySpec("ိ", "ိ", "ီ", "ီ", listOf("ီ", "ို", "ို့", "ိုး"), hint = "ီ"),
+            KeySpec("်", "်", "္", "္", listOf("္", "င်္", "့်", "်း"), hint = "္"),
+            KeySpec("ါ", "ါ", "ွ", "ွ", listOf("ွ", "ာ", "ါး", "ါ်"), hint = "ွ"),
+            KeySpec("့", "့", "ံ", "ံ", listOf("ံ", "ုံး", "ုံ့"), hint = "ံ"),
+            KeySpec("ြ", "ြ", "ဲ", "ဲ", listOf("ဲ", "ဲ့", "ြွ", "ြှ"), hint = "ဲ"),
+            KeySpec("ု", "ု", "ဒ", "ဒ", listOf("ဒ", "္ဒ", "ဓ", "ူ"), hint = "ဒ"),
+            KeySpec("ူ", "ူ", "ဓ", "ဓ", listOf("ဓ", "္ဓ", "ူး", "ု"), hint = "ဓ"),
+            KeySpec("း", "း", "ဂ", "ဂ", listOf("ဂ", "္ဂ", "ဃ", "၏"), hint = "ဂ"),
+        ),
+        listOf(
+            KeySpec("⇧", action = KeyAction.SHIFT, weight = 1.15f, isSpecial = true),
+            KeySpec("ဖ", "ဖ", "ဇ", "ဇ", listOf("ဇ", "္ဖ", "္ဇ", "ဈ"), hint = "ဇ"),
+            KeySpec("ထ", "ထ", "ဦ", "ဦ", listOf("ဦ", "ဥ", "္ထ", "ဌ", "ဋ"), hint = "ဦ"),
+            KeySpec("ခ", "ခ", "ဃ", "ဃ", listOf("ဃ", "္ခ", "္ဃ", "ဂ"), hint = "ဃ"),
+            KeySpec("လ", "လ", "ဠ", "ဠ", listOf("ဠ", "္လ", "လှ", "လျ"), hint = "ဠ"),
+            KeySpec("ဘ", "ဘ", "ယ", "ယ", listOf("ယ", "္ဘ", "ဗ", "ယှ"), hint = "ယ"),
+            KeySpec("ည", "ည", "ဉ", "ဉ", listOf("ဉ", "ညှ", "ဉ်"), hint = "ဉ"),
+            KeySpec("ာ", "ာ", "ဤ", "ဤ", listOf("ဤ", "ဣ", "ါ", "ား"), hint = "ဤ"),
+            KeySpec("ဟ", "ဟ", "ရ", "ရ", listOf("ရ", "ဟုတ်", "ဟာ", "ရွှေ", "ရှ"), hint = "ရ"),
+            KeySpec("⌫", action = KeyAction.BACKSPACE, weight = 1.25f, isSpecial = true),
+        ),
+        listOf(
+            KeySpec("၁၂၃", action = KeyAction.MODE_SYMBOLS, weight = 1.3f, isSpecial = true),
+            KeySpec("🌐", action = KeyAction.SWITCH_LANG, weight = 1.0f, isSpecial = true),
+            KeySpec("၊", "၊", "ဧ", "ဧ", listOf("၊", "။", "ဧ", "«", "“"), weight = 0.9f, isSpecial = true, hint = "ဧ"),
+            KeySpec("✍️ မြန်မာ · Zawgyi→Uni", " ", "✍️ မြန်မာ · Zawgyi→Uni", " ", action = KeyAction.SPACE, weight = 4.0f),
+            KeySpec("။", "။", "ဩ", "ဩ", listOf("။", "၊", "ဩ", "ဪ", "?", "!"), weight = 0.9f, isSpecial = true, hint = "ဩ"),
+            KeySpec("↵", action = KeyAction.ENTER, weight = 1.5f, isAccent = true),
+        ),
+    )
+
+    /**
+     * Layout 5: 🔤 Phonetic ABC (By English QWERTY Sound!)
+     * w→ဝ/ွ, e→ေ/ဲ, r→ရ/ြ, t→တ/ထ, y→ယ/ျ, u→ု/ူ, i→ိ/ီ, o→အ/ဥ, p→ပ/ဖ
+     * a→ာ/ါ, s→သ/ဿ, d→ဒ/ဓ, f→်/္, g→ဂ/ဃ, h→ဟ/ှ, j→့/ံ, k→က/ခ, l→လ/ဠ, ;→း/၏
+     */
+    private fun myanmarPhoneticAbc(): List<List<KeySpec>> = listOf(
+        listOf(
+            KeySpec("ဆ", "ဆ", "ဈ", "ဈ", listOf("ဈ", "္ဆ", "စ", "ဇ"), hint = "ဈ"),
+            KeySpec("ဝ", "ဝ", "ွ", "ွ", listOf("ွ", "ွှ", "ဝယ်", "ဝင်"), hint = "ွ"),
+            KeySpec("ေ", "ေ", "ဲ", "ဲ", listOf("ဲ", "ော", "ေါ", "ော်", "ဧ"), hint = "ဲ"),
+            KeySpec("ရ", "ရ", "ြ", "ြ", listOf("ြ", "ြွ", "ရွှေ", "ရှ"), hint = "ြ"),
+            KeySpec("တ", "တ", "ထ", "ထ", listOf("ထ", "ဋ", "ဌ", "္တ"), hint = "ထ"),
+            KeySpec("ယ", "ယ", "ျ", "ျ", listOf("ျ", "ျွ", "ယူ", "ယှ"), hint = "ျ"),
+            KeySpec("ု", "ု", "ူ", "ူ", listOf("ူ", "ဥ", "ဦ", "ူး"), hint = "ူ"),
+            KeySpec("ိ", "ိ", "ီ", "ီ", listOf("ီ", "ဣ", "ဤ", "ို", "ို့"), hint = "ီ"),
+            KeySpec("အ", "အ", "ဥ", "ဥ", listOf("ဥ", "ဦ", "ဣ", "ဤ", "ဧ", "ဩ", "ဪ"), hint = "ဥ"),
+            KeySpec("ပ", "ပ", "ဖ", "ဖ", listOf("ဖ", "္ပ", "၌", "ဗ", "ဘ"), hint = "ဖ"),
+        ),
+        listOf(
+            KeySpec("ာ", "ာ", "ါ", "ါ", listOf("ါ", "ား", "ါး", "ါ်"), hint = "ါ"),
+            KeySpec("သ", "သ", "ဿ", "ဿ", listOf("ဿ", "ဩ", "ဪ", "သွ"), hint = "ဿ"),
+            KeySpec("ဒ", "ဒ", "ဓ", "ဓ", listOf("ဓ", "ဍ", "ဎ", "္ဒ", "္ဓ"), hint = "ဓ"),
+            KeySpec("်", "်", "္", "္", listOf("္", "င်္", "့်", "်း"), hint = "္"),
+            KeySpec("ဂ", "ဂ", "ဃ", "ဃ", listOf("ဃ", "္ဂ", "္ဃ"), hint = "ဃ"),
+            KeySpec("ဟ", "ဟ", "ှ", "ှ", listOf("ှ", "ွှ", "ဟုတ်", "ဟာ"), hint = "ှ"),
+            KeySpec("့", "့", "ံ", "ံ", listOf("ံ", "ုံး", "ုံ့"), hint = "ံ"),
+            KeySpec("က", "က", "ခ", "ခ", listOf("ခ", "္က", "ကျ", "ကြ"), hint = "ခ"),
+            KeySpec("လ", "လ", "ဠ", "ဠ", listOf("ဠ", "္လ", "လှ", "လျ"), hint = "ဠ"),
+            KeySpec("း", "း", "၏", "၏", listOf("၏", "၌", "၍", "၎", "၎င်း"), hint = "၏"),
+        ),
+        listOf(
+            KeySpec("⇧", action = KeyAction.SHIFT, weight = 1.15f, isSpecial = true),
+            KeySpec("ဇ", "ဇ", "ဋ", "ဋ", listOf("ဋ", "ဈ", "္ဇ"), hint = "ဋ"),
+            KeySpec("င", "င", "ဌ", "ဌ", listOf("ဌ", "င်္", "၍", "ငှ"), hint = "ဌ"),
+            KeySpec("စ", "စ", "ဍ", "ဍ", listOf("ဍ", "္စ", "ဆ", "ဇ"), hint = "ဍ"),
+            KeySpec("ဗ", "ဗ", "ဎ", "ဎ", listOf("ဎ", "္ဗ", "ဘ", "ပ"), hint = "ဎ"),
+            KeySpec("ဘ", "ဘ", "ဦ", "ဦ", listOf("ဦ", "ဥ", "္ဘ", "ဗ"), hint = "ဦ"),
+            KeySpec("န", "န", "ဏ", "ဏ", listOf("ဏ", "္န", "နှ"), hint = "ဏ"),
+            KeySpec("မ", "မ", "ည", "ည", listOf("ည", "ဉ", "၎", "၎င်း", "မှ"), hint = "ည"),
+            KeySpec("ဉ", "ဉ", "ဣ", "ဣ", listOf("ဣ", "ဤ", "ည", "၌", "၍", "၎"), hint = "ဣ"),
+            KeySpec("⌫", action = KeyAction.BACKSPACE, weight = 1.25f, isSpecial = true),
+        ),
+        listOf(
+            KeySpec("၁၂၃", action = KeyAction.MODE_SYMBOLS, weight = 1.3f, isSpecial = true),
+            KeySpec("🌐", action = KeyAction.SWITCH_LANG, weight = 1.0f, isSpecial = true),
+            KeySpec("၊", "၊", "ဧ", "ဧ", listOf("၊", "။", "ဧ", "«", "“"), weight = 0.9f, isSpecial = true, hint = "ဧ"),
+            KeySpec("🔤 မြန်မာ · Phonetic", " ", "🔤 မြန်မာ · Phonetic", " ", action = KeyAction.SPACE, weight = 4.0f),
+            KeySpec("။", "။", "ဩ", "ဩ", listOf("။", "၊", "ဩ", "ဪ", "?", "!"), weight = 0.9f, isSpecial = true, hint = "ဩ"),
+            KeySpec("↵", action = KeyAction.ENTER, weight = 1.5f, isAccent = true),
+        ),
+    )
+
+    /**
+     * Layout 6: 🧸 Big Cozy Keys (Chunky Marshmallow Keys — 9+9+7!)
+     * 11% wider keys per row for zero-typo relaxed thumb typing while STILL keeping
+     * all 33 consonants + 4 medials + 13 vowels/marks + ဉ ၏ ၊ ။ directly on Base/Shift!
+     */
+    private fun myanmarBigCozy(): List<List<KeySpec>> = listOf(
+        listOf(
+            KeySpec("ဆ", "ဆ", "ဈ", "ဈ", listOf("ဈ", "္ဆ", "ဇ", "စ"), hint = "ဈ"),
+            KeySpec("တ", "တ", "ထ", "ထ", listOf("ထ", "္တ", "ဋ", "ဌ"), hint = "ထ"),
+            KeySpec("န", "န", "ဏ", "ဏ", listOf("ဏ", "္န", "နှ", "ဣ", "ဤ"), hint = "ဏ"),
+            KeySpec("မ", "မ", "ဖ", "ဖ", listOf("ဖ", "၎", "၎င်း", "မှ", "မြ"), hint = "ဖ"),
+            KeySpec("အ", "အ", "ဗ", "ဗ", listOf("ဗ", "ဥ", "ဦ", "ဣ", "ဤ", "ဧ", "ဩ", "ဪ"), hint = "ဗ"),
+            KeySpec("ပ", "ပ", "ဘ", "ဘ", listOf("ဘ", "၌", "္ပ", "ဖ", "ဗ"), hint = "ဘ"),
+            KeySpec("က", "က", "ခ", "ခ", listOf("ခ", "္က", "ကျ", "ကြ"), hint = "ခ"),
+            KeySpec("င", "င", "ည", "ည", listOf("ည", "ဉ", "င်္", "၍"), hint = "ည"),
+            KeySpec("သ", "သ", "စ", "စ", listOf("စ", "ဿ", "ဩ", "ဪ", "သွ"), hint = "စ"),
+        ),
+        listOf(
+            KeySpec("ေ", "ေ", "ဲ", "ဲ", listOf("ဲ", "ော", "ေါ", "ော်", "ေါ်"), hint = "ဲ"),
+            KeySpec("ျ", "ျ", "ှ", "ှ", listOf("ှ", "ျွ", "ျှ", "ွှ"), hint = "ှ"),
+            KeySpec("ိ", "ိ", "ီ", "ီ", listOf("ီ", "ို", "ို့", "ိုး"), hint = "ီ"),
+            KeySpec("်", "်", "္", "္", listOf("္", "င်္", "့်", "်း"), hint = "္"),
+            KeySpec("ာ", "ာ", "ါ", "ါ", listOf("ါ", "ား", "ါး", "ါ်"), hint = "ါ"),
+            KeySpec("့", "့", "ံ", "ံ", listOf("ံ", "ုံး", "ုံ့"), hint = "ံ"),
+            KeySpec("ြ", "ြ", "ွ", "ွ", listOf("ွ", "ြွ", "ြှ", "ွှ"), hint = "ွ"),
+            KeySpec("ု", "ု", "ူ", "ူ", listOf("ူ", "ူး", "ုန်"), hint = "ူ"),
+            KeySpec("း", "း", "၏", "၏", listOf("၏", "၌", "၍", "၎", "ဿ"), hint = "၏"),
+        ),
+        listOf(
+            KeySpec("⇧", action = KeyAction.SHIFT, weight = 1.2f, isSpecial = true),
+            KeySpec("ဟ", "ဟ", "ဠ", "ဠ", listOf("ဠ", "ဟုတ်", "ဟာ", "ဟင်"), hint = "ဠ"),
+            KeySpec("ရ", "ရ", "ဋ", "ဋ", listOf("ဋ", "ရွှေ", "ရှ", "ရာ"), hint = "ဋ"),
+            KeySpec("ဝ", "ဝ", "ဌ", "ဌ", listOf("ဌ", "ဝယ်", "ဝင်"), hint = "ဌ"),
+            KeySpec("ယ", "ယ", "ဍ", "ဍ", listOf("ဍ", "ယူ", "ယှ"), hint = "ဍ"),
+            KeySpec("လ", "လ", "ဎ", "ဎ", listOf("ဎ", "ဠ", "လှ", "လျ"), hint = "ဎ"),
+            KeySpec("ဒ", "ဒ", "ဓ", "ဓ", listOf("ဓ", "္ဒ", "္ဓ"), hint = "ဓ"),
+            KeySpec("ဂ", "ဂ", "ဃ", "ဃ", listOf("ဃ", "္ဂ", "္ဃ"), hint = "ဃ"),
+            KeySpec("⌫", action = KeyAction.BACKSPACE, weight = 1.3f, isSpecial = true),
+        ),
+        listOf(
+            KeySpec("၁၂၃", action = KeyAction.MODE_SYMBOLS, weight = 1.3f, isSpecial = true),
+            KeySpec("🌐", action = KeyAction.SWITCH_LANG, weight = 1.0f, isSpecial = true),
+            KeySpec("၊", "၊", "ဇ", "ဇ", listOf("ဇ", "ဧ", "၌", "၍", "«"), weight = 0.9f, isSpecial = true, hint = "ဇ"),
+            KeySpec("🧸 မြန်မာ · Big Cozy", " ", "🧸 မြန်မာ · Big Cozy", " ", action = KeyAction.SPACE, weight = 3.95f),
+            KeySpec("။", "။", "ဉ", "ဉ", listOf("ဉ", "ဩ", "ဪ", "ဧ", "ဿ", "ဣ", "ဤ", "ဥ", "ဦ"), weight = 0.9f, isSpecial = true, hint = "ဉ"),
+            KeySpec("↵", action = KeyAction.ENTER, weight = 1.45f, isAccent = true),
+        ),
+    )
 
     fun symbolRows(isMyanmar: Boolean): List<List<KeySpec>> = listOf(
         if (isMyanmar) NUMBER_ROW_MY else NUMBER_ROW_EN,
@@ -229,6 +499,7 @@ object KeyboardLayouts {
                 "🌷", "🌺", "🌹", "🌼", "💐", "🦋", "🐱", "🐾", "🐰", "🧸",
                 "🍓", "🍒", "🍑", "🧁", "🍰", "🍡", "🧋", "🍵", "✨", "🌟",
                 "💫", "🌙", "☁️", "🌈", "👑", "💎", "🩰", "🪞", "💌", "🕊️",
+                "🫧", "🦢", "🪷", "🪻", "🐚", "🫧", "💒", "🎠",
             ),
         ),
         CuteEmojiTab(
@@ -241,6 +512,7 @@ object KeyboardLayouts {
                 "(=^･ω･^=)", "(=①ω①=)", "ฅ^•ﻌ•^ฅ", "( ˘ ³˘)♥",
                 "꒰ঌ(ˊ˘ˋ )໒꒱", "(人 •͈ᴗ•͈)", "(´,,•ω•,,)♡", "(*≧ω≦*)",
                 "(╥﹏╥)", "(っ´▽`)っ", "☆*:.｡.o(≧▽≦)o.｡.:*☆", "( ˶ˆᗜˆ˵ )",
+                "(˶ᵔ ᵕ ᵔ˶)", "( ⸝⸝•ᴗ•⸝⸝ )੭⁾⁾", "૮ ˶ᵔ ᵕ ᵔ˶ ა", "˚₊‧꒰ა ☆ ໒꒱ ‧₊˚",
             ),
         ),
         CuteEmojiTab(
@@ -251,7 +523,21 @@ object KeyboardLayouts {
                 "♡₊˚ 🦢・₊✧", "˚ ༘♡ ⋆｡˚", "୨୧ ‧₊˚ ⋅", "⋆｡°✩",
                 "✿ ₊˚⊹", "✧.*ೃ༄", "⋆ ˚｡⋆୨୧˚", "♡˗ˏ✎*ೃ˚",
                 "•°. *࿐", "·˚ ༘₊· ͟͟͞͞꒰➳", "── ♡ ──", "｡ﾟ•┈୨♡୧┈•ﾟ｡",
+                "⋆˙⟡♡⟡˙⋆", "︵‿︵୨˚̣̣̣͙୧‿︵‿", "꒰ 🎀 ꒱", "₊˚⊹♡ ⊹˚₊",
                 "♡", "♥", "✿", "❀", "✦", "✧", "✩", "⋆",
+            ),
+        ),
+        CuteEmojiTab(
+            icon = "💌",
+            titleEn = "Sweet Chat",
+            titleMy = "ချစ်စရာစာတို",
+            items = listOf(
+                "မင်္ဂလာပါ 🌸", "ဟုတ်ကဲ့ရှင့် 🎀",
+                "ကျေးဇူးပါနော် 💖", "အရမ်းချစ်တယ် 🩷",
+                "ကောင်းသောညပါ 🌙✨", "အိပ်မက်လှလှမက်ပါ 🧸",
+                "ဂရုစိုက်နော် 🌷", "ခဏလေးနော် 🐾",
+                "ရပါတယ်ရှင့် 🫧", "ပျော်ရွှင်ပါစေ 🦋",
+                "Miss you so much ♡", "Good night sweetie 🌙",
             ),
         ),
         CuteEmojiTab(
@@ -262,6 +548,7 @@ object KeyboardLayouts {
                 "😊", "🥰", "😍", "😘", "🥺", "🥹", "🤭", "😌", "😇", "🥳",
                 "🤩", "😋", "🫶", "🤗", "🫣", "😳", "😭", "😂", "🤣", "😆",
                 "😉", "😎", "😴", "🤧", "😷", "🤯", "🙏", "👏", "👍", "🤍",
+                "🩷", "🩵",
             ),
         ),
         CuteEmojiTab(
@@ -272,6 +559,7 @@ object KeyboardLayouts {
                 "🍰", "🧁", "🎂", "🍮", "🍩", "🍪", "🍫", "🍬", "🍭", "🍡",
                 "🍦", "🍧", "🍨", "🍓", "🍒", "🍑", "🍇", "🍉", "🥐", "🥞",
                 "🧋", "🍵", "☕", "🫖", "🥛", "🧃", "🥂", "🎀", "🕯️", "📖",
+                "🍨", "🍓",
             ),
         ),
     )

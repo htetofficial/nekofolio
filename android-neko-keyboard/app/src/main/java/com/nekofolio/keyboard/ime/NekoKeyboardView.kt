@@ -9,11 +9,12 @@ import android.graphics.Shader
 import android.graphics.Typeface
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.view.MotionEvent
 import android.view.View
 import com.nekofolio.keyboard.model.KeyAction
-import com.nekofolio.keyboard.model.KeySpec
 import com.nekofolio.keyboard.model.KeyShape
+import com.nekofolio.keyboard.model.KeySpec
 import com.nekofolio.keyboard.model.KeyboardTheme
 import com.nekofolio.keyboard.model.NekoThemes
 import com.nekofolio.keyboard.model.OneHandedMode
@@ -35,10 +36,14 @@ class NekoKeyboardView(context: Context) : View(context) {
 
     private var theme: KeyboardTheme = NekoThemes.ALL.first()
     private var keyShape: KeyShape = KeyShape.SQUIRCLE
-    private var heightLevel: Int = 1
+    private var heightPercent: Int = 100
+    private var fontScalePercent: Int = 100
+    private var bottomPaddingDp: Int = 6
     private var oneHandedMode: OneHandedMode = OneHandedMode.OFF
     private var popupPreviewEnabled: Boolean = true
     private var showSparkles: Boolean = true
+    private var swipeUpForShift: Boolean = true
+    private var cuteKeyBurst: Boolean = true
     private var rows: List<List<KeySpec>> = emptyList()
     private var shiftState: ShiftState = ShiftState.OFF
     private var enterLabel: String = "↵"
@@ -53,6 +58,7 @@ class NekoKeyboardView(context: Context) : View(context) {
     }
 
     private val bgPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val lacePaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val keyShadowPaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val keyFillPaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val keyBorderPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
@@ -68,6 +74,9 @@ class NekoKeyboardView(context: Context) : View(context) {
     private val sparklePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         textAlign = Paint.Align.CENTER
     }
+    private val burstPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        textAlign = Paint.Align.CENTER
+    }
     private val popupPaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val popupTextPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         textAlign = Paint.Align.CENTER
@@ -75,11 +84,25 @@ class NekoKeyboardView(context: Context) : View(context) {
     }
 
     private data class KeyBox(val spec: KeySpec, val rect: RectF)
+    private data class BurstParticle(
+        val startX: Float,
+        val startY: Float,
+        val driftX: Float,
+        val riseY: Float,
+        val glyph: String,
+        val startMs: Long,
+        val sizeSp: Float,
+    )
+
     private val keyBoxes = ArrayList<KeyBox>(64)
     private val flipRailRect = RectF()
     private val expandRailRect = RectF()
+    private val burstParticles = ArrayList<BurstParticle>(16)
+    private var burstSeq = 0
 
+    private var activePointerId: Int = MotionEvent.INVALID_POINTER_ID
     private var pressedKey: KeyBox? = null
+    private var swipeUpShiftTriggered: Boolean = false
     private var activeAltsKey: KeyBox? = null
     private var activeAltIndex: Int = 0
     private val altCellRects = ArrayList<RectF>()
@@ -97,7 +120,7 @@ class NekoKeyboardView(context: Context) : View(context) {
         if (k.spec.action == KeyAction.BACKSPACE) {
             backspaceRepeatCount = 0
             handler.post(backspaceRepeatRunnable)
-        } else if (k.spec.alts.isNotEmpty() && !spaceGlideActive) {
+        } else if (k.spec.alts.isNotEmpty() && !spaceGlideActive && !swipeUpShiftTriggered) {
             activeAltsKey = k
             activeAltIndex = 0
             computeAltPopupRects(k)
@@ -111,7 +134,7 @@ class NekoKeyboardView(context: Context) : View(context) {
             if (k == null || k.spec.action != KeyAction.BACKSPACE) return
             backspaceRepeatCount++
             listener?.onBackspaceTick(fastBurst = backspaceRepeatCount >= 14)
-            val delay = if (backspaceRepeatCount >= 14) 42L else 62L
+            val delay = if (backspaceRepeatCount >= 14) 40L else 60L
             handler.postDelayed(this, delay)
         }
     }
@@ -119,20 +142,28 @@ class NekoKeyboardView(context: Context) : View(context) {
     fun applyConfig(
         newTheme: KeyboardTheme,
         newShape: KeyShape,
-        newHeightLevel: Int,
+        newHeightPercent: Int,
+        newFontScalePercent: Int,
+        newBottomPaddingDp: Int,
         newOneHanded: OneHandedMode,
         newPopupPreview: Boolean,
         newShowSparkles: Boolean,
+        newSwipeUpForShift: Boolean,
+        newCuteKeyBurst: Boolean,
     ) {
-        val heightChanged = heightLevel != newHeightLevel
+        val sizeChanged = heightPercent != newHeightPercent || bottomPaddingDp != newBottomPaddingDp
         theme = newTheme
         keyShape = newShape
-        heightLevel = newHeightLevel
+        heightPercent = newHeightPercent.coerceIn(75, 140)
+        fontScalePercent = newFontScalePercent.coerceIn(80, 135)
+        bottomPaddingDp = newBottomPaddingDp.coerceIn(0, 24)
         oneHandedMode = newOneHanded
         popupPreviewEnabled = newPopupPreview
         showSparkles = newShowSparkles
+        swipeUpForShift = newSwipeUpForShift
+        cuteKeyBurst = newCuteKeyBurst
         updateBackgroundShader()
-        if (heightChanged) requestLayout()
+        if (sizeChanged) requestLayout()
         layoutKeys(width, height)
         invalidate()
     }
@@ -155,12 +186,9 @@ class NekoKeyboardView(context: Context) : View(context) {
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
         val w = MeasureSpec.getSize(widthMeasureSpec)
         val rowCount = maxOf(rows.size, 4)
-        val rowDp = when (heightLevel) {
-            0 -> if (rowCount >= 5) 42f else 48f
-            2 -> if (rowCount >= 5) 51f else 59f
-            else -> if (rowCount >= 5) 46.5f else 53.5f
-        }
-        val totalH = (dp(rowDp) * rowCount + dp(14f)).toInt()
+        val baseRowDp = if (rowCount >= 5) 46.5f else 53.5f
+        val scaledRowDp = baseRowDp * (heightPercent / 100f)
+        val totalH = (dp(scaledRowDp) * rowCount + dp(10f + bottomPaddingDp)).toInt()
         setMeasuredDimension(w, totalH)
     }
 
@@ -187,9 +215,9 @@ class NekoKeyboardView(context: Context) : View(context) {
 
         val padH = dp(4f)
         val padTop = dp(5f)
-        val padBottom = dp(7f)
-        val hGap = dp(4.5f)
-        val vGap = dp(6f)
+        val padBottom = dp(5f + bottomPaddingDp)
+        val hGap = dp(4.2f)
+        val vGap = dp(5.8f)
 
         var areaLeft = padH
         var areaRight = w - padH
@@ -197,7 +225,7 @@ class NekoKeyboardView(context: Context) : View(context) {
         if (oneHandedMode != OneHandedMode.OFF) {
             val railW = (w * 0.15f).coerceAtLeast(dp(44f))
             val btnSize = dp(38f)
-            val centerY = h * 0.5f
+            val centerY = (h - padBottom) * 0.5f
             if (oneHandedMode == OneHandedMode.LEFT) {
                 areaRight = w - railW - padH
                 val railCx = w - railW * 0.5f
@@ -220,8 +248,11 @@ class NekoKeyboardView(context: Context) : View(context) {
             val row = rows[rIdx]
             if (row.isEmpty()) continue
             val totalWeight = row.sumOf { it.weight.toDouble() }.toFloat()
-            val isNineLetterCenterRow = row.size == 9 && row.all { it.weight == 1f }
-            val inset = if (isNineLetterCenterRow) usableW * 0.045f else 0f
+            // Only stagger English QWERTY middle row (9 keys directly below a 10-key row);
+            // keep Big Cozy's 9-key rows full width!
+            val prevRowIsTen = rIdx > 0 && rows[rIdx - 1].size == 10
+            val isQwertyMiddleRow = row.size == 9 && row.all { it.weight == 1f } && prevRowIsTen
+            val inset = if (isQwertyMiddleRow) usableW * 0.045f else 0f
             val rowLeft = areaLeft + inset
             val rowW = usableW - inset * 2f
             val totalGap = hGap * (row.size - 1)
@@ -254,21 +285,48 @@ class NekoKeyboardView(context: Context) : View(context) {
         }
     }
 
+    private fun spawnCuteBurst(box: KeyBox) {
+        if (!cuteKeyBurst) return
+        val now = SystemClock.uptimeMillis()
+        val glyphs = BURST_GLYPHS
+        val g1 = glyphs[burstSeq % glyphs.size]
+        val g2 = glyphs[(burstSeq + 2) % glyphs.size]
+        burstSeq++
+        val cx = box.rect.centerX()
+        val cy = box.rect.top + dp(4f)
+        burstParticles.add(BurstParticle(cx - dp(4f), cy, -dp(12f), dp(34f), g1, now, 11.5f))
+        burstParticles.add(BurstParticle(cx + dp(5f), cy, dp(13f), dp(28f), g2, now, 9.5f))
+        if (burstParticles.size > 16) {
+            burstParticles.removeAt(0)
+        }
+        postInvalidateOnAnimation()
+    }
+
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
         canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), bgPaint)
 
-        // Subtle kawaii pastel sparkles in background
+        // Delicate girly scalloped lace trim + pastel background sparkles
         if (showSparkles) {
+            lacePaint.color = theme.sparkleColor
+            lacePaint.alpha = if (theme.isDark) 42 else 54
+            val scallopStep = dp(18f)
+            val scallopR = dp(6.5f)
+            var sx = scallopStep * 0.5f
+            while (sx < width + scallopR) {
+                canvas.drawCircle(sx, dp(0.5f), scallopR, lacePaint)
+                sx += scallopStep
+            }
+
             sparklePaint.color = theme.sparkleColor
-            sparklePaint.alpha = if (theme.isDark) 72 else 82
-            sparklePaint.textSize = dp(10f)
+            sparklePaint.alpha = if (theme.isDark) 78 else 88
+            sparklePaint.textSize = dp(10.5f)
             val dots = arrayOf(
-                0.08f to 0.14f to "✦",
-                0.24f to 0.86f to "♡",
-                0.48f to 0.08f to "✧",
-                0.76f to 0.15f to "✿",
-                0.92f to 0.82f to "✦",
+                0.06f to 0.16f to "✦",
+                0.22f to 0.88f to "♡",
+                0.49f to 0.08f to "✧",
+                0.76f to 0.14f to "✿",
+                0.93f to 0.84f to "♡",
             )
             for ((pos, glyph) in dots) {
                 canvas.drawText(glyph, width * pos.first, height * pos.second, sparklePaint)
@@ -284,11 +342,12 @@ class NekoKeyboardView(context: Context) : View(context) {
         val radius = dp(keyShape.radiusDp)
         val shadowOffset = dp(2.4f)
         val shifted = shiftState != ShiftState.OFF
+        val fontMul = fontScalePercent / 100f
 
         keyBorderPaint.strokeWidth = dp(1f)
         keyBorderPaint.color = theme.keyBorder
         keyHighlightPaint.strokeWidth = dp(1f)
-        keyHighlightPaint.color = if (theme.isDark) 0x22FFFFFF else 0xAAFFFFFF.toInt()
+        keyHighlightPaint.color = if (theme.isDark) 0x24FFFFFF else 0xB8FFFFFF.toInt()
 
         for (box in keyBoxes) {
             val isPressed = box == pressedKey
@@ -303,6 +362,7 @@ class NekoKeyboardView(context: Context) : View(context) {
 
             // Key fill
             val fillColor = when {
+                isPressed && swipeUpShiftTriggered -> theme.accentBg
                 isPressed -> theme.keyPressedBg
                 spec.isAccent -> theme.accentBg
                 spec.action == KeyAction.SHIFT && shiftState != ShiftState.OFF -> theme.accentBg
@@ -310,17 +370,23 @@ class NekoKeyboardView(context: Context) : View(context) {
                 else -> theme.keyBg
             }
             keyFillPaint.color = fillColor
-            val drawRect = if (isPressed) RectF(r.left, r.top + dp(1.2f), r.right, r.bottom + dp(1.2f)) else r
+            val drawRect = if (isPressed) RectF(r.left, r.top + dp(1.3f), r.right, r.bottom + dp(1.3f)) else r
             canvas.drawRoundRect(drawRect, keyRadius, keyRadius, keyFillPaint)
             canvas.drawRoundRect(drawRect, keyRadius, keyRadius, keyBorderPaint)
 
-            // Subtle glossy marshmallow top sheen for Bubble/Squircle
+            // Glossy marshmallow highlight
             if (keyShape == KeyShape.BUBBLE || keyShape == KeyShape.SQUIRCLE) {
                 val insetRect = RectF(drawRect.left + dp(1.5f), drawRect.top + dp(1f), drawRect.right - dp(1.5f), drawRect.bottom - dp(2f))
-                canvas.drawRoundRect(insetRect, (keyRadius - dp(1f)).coerceAtLeast(2f), (keyRadius - dp(1f)).coerceAtLeast(2f), keyHighlightPaint)
+                canvas.drawRoundRect(
+                    insetRect,
+                    (keyRadius - dp(1f)).coerceAtLeast(2f),
+                    (keyRadius - dp(1f)).coerceAtLeast(2f),
+                    keyHighlightPaint,
+                )
             }
 
             // Label
+            val showShiftedGlyph = shifted || (isPressed && swipeUpShiftTriggered)
             val displayLabel = when (spec.action) {
                 KeyAction.ENTER -> enterLabel
                 KeyAction.SHIFT -> when (shiftState) {
@@ -328,57 +394,95 @@ class NekoKeyboardView(context: Context) : View(context) {
                     ShiftState.ON -> "⬆"
                     ShiftState.LOCKED -> "⇪"
                 }
-                else -> if (shifted) spec.shiftLabel else spec.label
+                else -> if (showShiftedGlyph) spec.shiftLabel else spec.label
             }
 
             labelPaint.color = when {
+                isPressed && swipeUpShiftTriggered -> theme.accentText
                 spec.isAccent -> theme.accentText
                 spec.action == KeyAction.SHIFT && shiftState != ShiftState.OFF -> theme.accentText
                 spec.isSpecial -> theme.specialKeyText
                 else -> theme.keyText
             }
-            labelPaint.textSize = when {
-                spec.action == KeyAction.SPACE -> dp(12.5f)
-                displayLabel.length >= 3 -> dp(12f)
-                spec.isSpecial -> dp(15.5f)
-                else -> dp(18.5f)
+            val baseSizeDp = when {
+                spec.action == KeyAction.SPACE -> 11.8f
+                displayLabel.length >= 3 -> 11.5f
+                spec.isSpecial -> 15.0f
+                else -> 18.2f
             }
-            labelPaint.isFakeBoldText = spec.isAccent || spec.action == KeyAction.SPACE
+            labelPaint.textSize = dp(baseSizeDp * fontMul)
+            labelPaint.isFakeBoldText = spec.isAccent || spec.action == KeyAction.SPACE || (isPressed && swipeUpShiftTriggered)
 
             val fm = labelPaint.fontMetrics
-            val textY = drawRect.centerY() - (fm.ascent + fm.descent) / 2f
+            val textY = drawRect.centerY() - (fm.ascent + fm.descent) / 2f + dp(1.2f)
             canvas.drawText(displayLabel, drawRect.centerX(), textY, labelPaint)
 
-            // Mini top-right shift/alt hint
-            if (spec.hint.isNotEmpty() && !spec.isSpecial && !shifted) {
+            // Clear mini top-right Shift / Swipe-Up hint
+            if (spec.hint.isNotEmpty() && !shifted && !(isPressed && swipeUpShiftTriggered)) {
                 hintPaint.color = theme.hintText
-                hintPaint.textSize = dp(8.5f)
-                canvas.drawText(spec.hint, drawRect.right - dp(4.5f), drawRect.top + dp(11f), hintPaint)
+                hintPaint.textSize = dp(8.8f * fontMul.coerceAtMost(1.18f))
+                canvas.drawText(spec.hint, drawRect.right - dp(3.8f), drawRect.top + dp(10.8f), hintPaint)
             }
         }
 
-        // Cute Pop-up Key Preview Bubble
+        // Cute floating heart / sparkle key-press burst particles
+        if (burstParticles.isNotEmpty()) {
+            val now = SystemClock.uptimeMillis()
+            val durationMs = 310f
+            val iter = burstParticles.iterator()
+            while (iter.hasNext()) {
+                val p = iter.next()
+                val elapsed = (now - p.startMs).toFloat()
+                if (elapsed >= durationMs) {
+                    iter.remove()
+                    continue
+                }
+                val t = elapsed / durationMs
+                val eased = 1f - (1f - t) * (1f - t)
+                val px = p.startX + p.driftX * eased
+                val py = p.startY - p.riseY * eased
+                burstPaint.color = theme.sparkleColor
+                burstPaint.alpha = ((1f - t) * 235f).toInt().coerceIn(0, 255)
+                burstPaint.textSize = dp(p.sizeSp * (0.9f + 0.3f * (1f - t)))
+                canvas.drawText(p.glyph, px, py, burstPaint)
+            }
+            if (burstParticles.isNotEmpty()) {
+                postInvalidateOnAnimation()
+            }
+        }
+
+        // Cute Pop-up Key Preview Bubble (shows Shift glyph + sparkle when swiped up!)
         val pk = pressedKey
         if (popupPreviewEnabled && pk != null && activeAltsKey == null &&
-            pk.spec.action == KeyAction.CHAR && !pk.spec.isSpecial
+            pk.spec.action == KeyAction.CHAR
         ) {
-            val bubbleW = maxOf(pk.rect.width() * 1.28f, dp(44f))
-            val bubbleH = dp(48f)
+            val bubbleW = maxOf(pk.rect.width() * 1.32f, dp(46f))
+            val bubbleH = dp(50f)
             val cx = pk.rect.centerX().coerceIn(bubbleW / 2f + dp(4f), width - bubbleW / 2f - dp(4f))
             val bBottom = (pk.rect.top - dp(5f)).coerceAtLeast(bubbleH + dp(2f))
             val bRect = RectF(cx - bubbleW / 2f, bBottom - bubbleH, cx + bubbleW / 2f, bBottom)
 
             popupPaint.color = theme.keyShadow
-            canvas.drawRoundRect(RectF(bRect.left, bRect.top + dp(2.5f), bRect.right, bRect.bottom + dp(2.5f)), dp(14f), dp(14f), popupPaint)
+            canvas.drawRoundRect(
+                RectF(bRect.left, bRect.top + dp(2.5f), bRect.right, bRect.bottom + dp(2.5f)),
+                dp(15f), dp(15f), popupPaint,
+            )
             popupPaint.color = theme.accentBg
-            canvas.drawRoundRect(bRect, dp(14f), dp(14f), popupPaint)
+            canvas.drawRoundRect(bRect, dp(15f), dp(15f), popupPaint)
 
             popupTextPaint.color = theme.accentText
-            popupTextPaint.textSize = dp(23f)
+            popupTextPaint.textSize = dp(23f * fontMul.coerceIn(0.9f, 1.2f))
             popupTextPaint.isFakeBoldText = true
             val pfm = popupTextPaint.fontMetrics
-            val txt = if (shifted) pk.spec.shiftLabel else pk.spec.label
+            val previewShift = shifted || swipeUpShiftTriggered
+            val txt = if (previewShift) pk.spec.shiftLabel else pk.spec.label
             canvas.drawText(txt, bRect.centerX(), bRect.centerY() - (pfm.ascent + pfm.descent) / 2f, popupTextPaint)
+
+            if (swipeUpShiftTriggered) {
+                hintPaint.color = theme.accentText
+                hintPaint.textSize = dp(8.5f)
+                canvas.drawText("⇧", bRect.right - dp(5f), bRect.top + dp(11f), hintPaint)
+            }
         }
 
         // Long-Press Alternate Character Picker Strip
@@ -391,7 +495,10 @@ class NekoKeyboardView(context: Context) : View(context) {
                 altCellRects.last().bottom + dp(4f),
             )
             popupPaint.color = theme.keyShadow
-            canvas.drawRoundRect(RectF(stripRect.left, stripRect.top + dp(3f), stripRect.right, stripRect.bottom + dp(3f)), dp(14f), dp(14f), popupPaint)
+            canvas.drawRoundRect(
+                RectF(stripRect.left, stripRect.top + dp(3f), stripRect.right, stripRect.bottom + dp(3f)),
+                dp(14f), dp(14f), popupPaint,
+            )
             popupPaint.color = theme.keyBg
             canvas.drawRoundRect(stripRect, dp(14f), dp(14f), popupPaint)
             canvas.drawRoundRect(stripRect, dp(14f), dp(14f), keyBorderPaint)
@@ -425,7 +532,6 @@ class NekoKeyboardView(context: Context) : View(context) {
         for (box in keyBoxes) {
             if (box.rect.contains(x, y)) return box
         }
-        // Forgiving nearest-key hit test inside keyboard bounds
         var best: KeyBox? = null
         var bestDist = dp(24f)
         for (box in keyBoxes) {
@@ -448,11 +554,50 @@ class NekoKeyboardView(context: Context) : View(context) {
         return best
     }
 
+    private fun commitPressedKey(pk: KeyBox, forceShift: Boolean) {
+        if (pk.spec.action == KeyAction.BACKSPACE) {
+            if (backspaceRepeatCount == 0) {
+                listener?.onBackspaceTick(fastBurst = false)
+            }
+            backspaceRepeatCount = 0
+        } else if (pk.spec.action == KeyAction.CHAR) {
+            val shifted = forceShift || shiftState != ShiftState.OFF
+            val text = if (shifted) pk.spec.shiftOutput else pk.spec.output
+            spawnCuteBurst(pk)
+            listener?.onKeyCommit(text, isSpecial = pk.spec.isSpecial)
+        } else {
+            if (pk.spec.action == KeyAction.ENTER) spawnCuteBurst(pk)
+            listener?.onActionKey(pk.spec.action)
+        }
+    }
+
+    private fun beginPressForPointer(pointerId: Int, x: Float, y: Float) {
+        activePointerId = pointerId
+        downX = x
+        downY = y
+        spaceLastX = x
+        spaceGlideActive = false
+        swipeUpShiftTriggered = false
+        activeAltsKey = null
+        altCellRects.clear()
+        pressedKey = findKeyAt(x, y)
+        val pk = pressedKey
+        if (pk != null) {
+            if (pk.spec.action == KeyAction.BACKSPACE) {
+                handler.postDelayed(longPressRunnable, 320L)
+            } else if (pk.spec.alts.isNotEmpty()) {
+                handler.postDelayed(longPressRunnable, 360L)
+            }
+        }
+        invalidate()
+    }
+
     override fun onTouchEvent(event: MotionEvent): Boolean {
-        val x = event.x
-        val y = event.y
+        val actionIndex = event.actionIndex
         when (event.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
+                val x = event.getX(0)
+                val y = event.getY(0)
                 if (oneHandedMode != OneHandedMode.OFF) {
                     if (expandRailRect.contains(x, y)) {
                         listener?.onOneHandedSideAction(flip = false, expand = true)
@@ -463,26 +608,31 @@ class NekoKeyboardView(context: Context) : View(context) {
                         return true
                     }
                 }
-                downX = x
-                downY = y
-                spaceLastX = x
-                spaceGlideActive = false
-                activeAltsKey = null
-                altCellRects.clear()
-                pressedKey = findKeyAt(x, y)
-                val pk = pressedKey
-                if (pk != null) {
-                    if (pk.spec.action == KeyAction.BACKSPACE) {
-                        handler.postDelayed(longPressRunnable, 340L)
-                    } else if (pk.spec.alts.isNotEmpty()) {
-                        handler.postDelayed(longPressRunnable, 360L)
-                    }
+                beginPressForPointer(event.getPointerId(0), x, y)
+                return true
+            }
+
+            // Fast 2-Thumb Multi-Touch Key Rollover!
+            // Immediately commits Thumb 1's key when Thumb 2 taps the next key.
+            MotionEvent.ACTION_POINTER_DOWN -> {
+                val prevKey = pressedKey
+                val prevForceShift = swipeUpShiftTriggered
+                if (prevKey != null && activeAltsKey == null && !spaceGlideActive) {
+                    handler.removeCallbacks(longPressRunnable)
+                    handler.removeCallbacks(backspaceRepeatRunnable)
+                    commitPressedKey(prevKey, prevForceShift)
                 }
-                invalidate()
+                val newPointerId = event.getPointerId(actionIndex)
+                beginPressForPointer(newPointerId, event.getX(actionIndex), event.getY(actionIndex))
                 return true
             }
 
             MotionEvent.ACTION_MOVE -> {
+                val pIdx = event.findPointerIndex(activePointerId)
+                if (pIdx < 0) return true
+                val x = event.getX(pIdx)
+                val y = event.getY(pIdx)
+
                 val ak = activeAltsKey
                 if (ak != null && altCellRects.isNotEmpty()) {
                     var bestIdx = activeAltIndex
@@ -522,12 +672,34 @@ class NekoKeyboardView(context: Context) : View(context) {
                     return true
                 }
 
-                // Allow smooth slide to adjacent key if user hasn't triggered long-press
-                if (pk != null && pk.spec.action != KeyAction.BACKSPACE && abs(x - downX) > dp(22f)) {
+                // Swipe-Up-for-Shift Gesture! Flicking upward on any char key types its Shift letter!
+                if (swipeUpForShift && pk != null && pk.spec.action == KeyAction.CHAR &&
+                    pk.spec.shiftOutput != pk.spec.output
+                ) {
+                    val dyUp = downY - y
+                    val dx = abs(x - downX)
+                    if (!swipeUpShiftTriggered && dyUp > dp(22f) && dyUp > dx * 1.15f) {
+                        swipeUpShiftTriggered = true
+                        handler.removeCallbacks(longPressRunnable)
+                        invalidate()
+                        return true
+                    } else if (swipeUpShiftTriggered && dyUp < dp(10f)) {
+                        swipeUpShiftTriggered = false
+                        invalidate()
+                        return true
+                    }
+                }
+
+                // Smooth slide to adjacent key horizontally if user corrects finger aim
+                if (!swipeUpShiftTriggered && pk != null && pk.spec.action != KeyAction.BACKSPACE &&
+                    abs(x - downX) > dp(24f)
+                ) {
                     val hovered = findKeyAt(x, y)
                     if (hovered != null && hovered != pk) {
                         handler.removeCallbacks(longPressRunnable)
                         pressedKey = hovered
+                        downX = x
+                        downY = y
                         if (hovered.spec.alts.isNotEmpty()) {
                             handler.postDelayed(longPressRunnable, 360L)
                         }
@@ -537,47 +709,28 @@ class NekoKeyboardView(context: Context) : View(context) {
                 return true
             }
 
+            MotionEvent.ACTION_POINTER_UP -> {
+                val liftedId = event.getPointerId(actionIndex)
+                if (liftedId == activePointerId) {
+                    finishActivePress()
+                }
+                return true
+            }
+
             MotionEvent.ACTION_UP -> {
-                handler.removeCallbacks(longPressRunnable)
-                handler.removeCallbacks(backspaceRepeatRunnable)
-
-                val ak = activeAltsKey
-                if (ak != null && activeAltIndex in ak.spec.alts.indices) {
-                    val altText = ak.spec.alts[activeAltIndex]
-                    activeAltsKey = null
-                    altCellRects.clear()
-                    pressedKey = null
-                    invalidate()
-                    listener?.onKeyCommit(altText, isSpecial = false)
-                    return true
+                val liftedId = event.getPointerId(actionIndex)
+                if (liftedId == activePointerId || pressedKey != null) {
+                    finishActivePress()
                 }
-
-                val pk = pressedKey
-                pressedKey = null
-                invalidate()
-
-                if (pk != null && !spaceGlideActive) {
-                    if (pk.spec.action == KeyAction.BACKSPACE) {
-                        if (backspaceRepeatCount == 0) {
-                            listener?.onBackspaceTick(fastBurst = false)
-                        }
-                        backspaceRepeatCount = 0
-                    } else if (pk.spec.action == KeyAction.CHAR) {
-                        val shifted = shiftState != ShiftState.OFF
-                        val text = if (shifted) pk.spec.shiftOutput else pk.spec.output
-                        listener?.onKeyCommit(text, isSpecial = pk.spec.isSpecial)
-                    } else {
-                        listener?.onActionKey(pk.spec.action)
-                    }
-                }
-                spaceGlideActive = false
                 return true
             }
 
             MotionEvent.ACTION_CANCEL -> {
                 handler.removeCallbacks(longPressRunnable)
                 handler.removeCallbacks(backspaceRepeatRunnable)
+                activePointerId = MotionEvent.INVALID_POINTER_ID
                 pressedKey = null
+                swipeUpShiftTriggered = false
                 activeAltsKey = null
                 altCellRects.clear()
                 spaceGlideActive = false
@@ -587,5 +740,40 @@ class NekoKeyboardView(context: Context) : View(context) {
             }
         }
         return super.onTouchEvent(event)
+    }
+
+    private fun finishActivePress() {
+        handler.removeCallbacks(longPressRunnable)
+        handler.removeCallbacks(backspaceRepeatRunnable)
+        activePointerId = MotionEvent.INVALID_POINTER_ID
+
+        val ak = activeAltsKey
+        if (ak != null && activeAltIndex in ak.spec.alts.indices) {
+            val altText = ak.spec.alts[activeAltIndex]
+            val burstBox = ak
+            activeAltsKey = null
+            altCellRects.clear()
+            pressedKey = null
+            swipeUpShiftTriggered = false
+            invalidate()
+            spawnCuteBurst(burstBox)
+            listener?.onKeyCommit(altText, isSpecial = false)
+            return
+        }
+
+        val pk = pressedKey
+        val forceShift = swipeUpShiftTriggered
+        pressedKey = null
+        swipeUpShiftTriggered = false
+        invalidate()
+
+        if (pk != null && !spaceGlideActive) {
+            commitPressedKey(pk, forceShift)
+        }
+        spaceGlideActive = false
+    }
+
+    companion object {
+        private val BURST_GLYPHS = arrayOf("♡", "✦", "✿", "⋆", "♥", "✧")
     }
 }

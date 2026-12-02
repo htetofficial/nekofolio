@@ -10,14 +10,28 @@ class KeyboardPrefs(context: Context) {
         get() = prefs.getString("theme_id", "sakura_milk") ?: "sakura_milk"
         set(v) = prefs.edit().putString("theme_id", v).apply()
 
+    var myanmarLayout: MyanmarLayoutType
+        get() = MyanmarLayoutType.fromId(prefs.getString("myanmar_layout", MyanmarLayoutType.BAGAN_SMART.id))
+        set(v) = prefs.edit().putString("myanmar_layout", v.id).apply()
+
     var keyShape: KeyShape
         get() = KeyShape.fromId(prefs.getString("key_shape", KeyShape.SQUIRCLE.id))
         set(v) = prefs.edit().putString("key_shape", v.id).apply()
 
-    /** 0 = Compact, 1 = Cozy (default), 2 = Tall */
-    var heightLevel: Int
-        get() = prefs.getInt("height_level", 1).coerceIn(0, 2)
-        set(v) = prefs.edit().putInt("height_level", v.coerceIn(0, 2)).apply()
+    /** Continuous keyboard height percentage: 75% to 140% (default 100%) */
+    var heightPercent: Int
+        get() = prefs.getInt("height_percent", 100).coerceIn(75, 140)
+        set(v) = prefs.edit().putInt("height_percent", v.coerceIn(75, 140)).apply()
+
+    /** Continuous key label font size percentage: 80% to 135% (default 100%) */
+    var fontScalePercent: Int
+        get() = prefs.getInt("font_scale_percent", 100).coerceIn(80, 135)
+        set(v) = prefs.edit().putInt("font_scale_percent", v.coerceIn(80, 135)).apply()
+
+    /** Bottom gesture-bar comfort cushion in dp: 0 to 24 (default 6) */
+    var bottomPaddingDp: Int
+        get() = prefs.getInt("bottom_padding_dp", 6).coerceIn(0, 24)
+        set(v) = prefs.edit().putInt("bottom_padding_dp", v.coerceIn(0, 24)).apply()
 
     var soundStyle: SoundStyle
         get() = SoundStyle.fromId(prefs.getString("sound_style", SoundStyle.SOFT_POP.id))
@@ -39,10 +53,20 @@ class KeyboardPrefs(context: Context) {
         get() = OneHandedMode.fromId(prefs.getString("one_handed_mode", OneHandedMode.OFF.id))
         set(v) = prefs.edit().putString("one_handed_mode", v.id).apply()
 
-    /** Enables smart visual-order reordering (ေ+အ+ာ+င+် -> အောင်, ြ+မ+င+် -> မြင်) while keeping logical Unicode working */
+    /** Enables smart visual-order reordering (ေ+အ+ာ+င+် -> အောင်, ြ+မ+င+် -> မြင်) */
     var myanmarSmartReorder: Boolean
         get() = prefs.getBoolean("myanmar_smart_reorder", true)
         set(v) = prefs.edit().putBoolean("myanmar_smart_reorder", v).apply()
+
+    /** Flicking any key slightly upward types its Shift character! */
+    var swipeUpForShift: Boolean
+        get() = prefs.getBoolean("swipe_up_for_shift", true)
+        set(v) = prefs.edit().putBoolean("swipe_up_for_shift", v).apply()
+
+    /** Cute floating heart/sparkle particle burst when tapping keys */
+    var cuteKeyBurst: Boolean
+        get() = prefs.getBoolean("cute_key_burst", true)
+        set(v) = prefs.edit().putBoolean("cute_key_burst", v).apply()
 
     var autoCap: Boolean
         get() = prefs.getBoolean("auto_cap", true)
@@ -56,6 +80,11 @@ class KeyboardPrefs(context: Context) {
     var activeLang: String
         get() = prefs.getString("active_lang", "my") ?: "my"
         set(v) = prefs.edit().putString("active_lang", v).apply()
+
+    /** Fancy English aesthetic font style id */
+    var fancyFontId: String
+        get() = prefs.getString("fancy_font_id", "normal") ?: "normal"
+        set(v) = prefs.edit().putString("fancy_font_id", v).apply()
 
     var clipboardEnabled: Boolean
         get() = prefs.getBoolean("clipboard_enabled", true)
@@ -73,7 +102,7 @@ class KeyboardPrefs(context: Context) {
         val list = getPersonalWords().toMutableList()
         list.remove(clean)
         list.add(0, clean)
-        writeStringList("personal_words", list.take(250))
+        writeStringList("personal_words", list.take(300))
     }
 
     fun removePersonalWord(word: String) {
@@ -91,7 +120,7 @@ class KeyboardPrefs(context: Context) {
         val list = getClipboardHistory().toMutableList()
         list.remove(clean)
         list.add(0, clean)
-        writeStringList("clipboard_history", list.take(15))
+        writeStringList("clipboard_history", list.take(20))
     }
 
     fun clearClipboardHistory() {
@@ -104,7 +133,8 @@ class KeyboardPrefs(context: Context) {
         return listOf(
             "မင်္ဂလာပါ 🌸",
             "ကျေးဇူးအများကြီးတင်ပါတယ် 💖",
-            "ခဏလေးနော် 🎀",
+            "ဟုတ်ကဲ့ရှင့် 🎀",
+            "ခဏလေးနော် 🐾",
             "Have a lovely day! ✨",
             "(｡•̀ᴗ-)✧",
             "♡₊˚ 🦢・₊✧",
@@ -117,7 +147,7 @@ class KeyboardPrefs(context: Context) {
         val list = getQuickSnippets().toMutableList()
         list.remove(clean)
         list.add(0, clean)
-        writeStringList("quick_snippets", list.take(24))
+        writeStringList("quick_snippets", list.take(28))
     }
 
     fun removeQuickSnippet(snippet: String) {
