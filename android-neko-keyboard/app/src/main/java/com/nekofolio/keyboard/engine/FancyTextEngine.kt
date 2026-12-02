@@ -117,16 +117,16 @@ object FancyTextEngine {
             .replace('\u1034', '\u1030') // ူ
             .replace('\u1094', '\u1037') // ့
             .replace('\u1095', '\u1037')
-            .replace('\u108A', "\u103D\u103E") // ွှ
+            .replace("\u108A", "\u103D\u103E") // ွှ
             .replace('\u1087', '\u103E') // ှ
-            .replace('\u1088', "\u103E\u102F")
-            .replace('\u1089', "\u103E\u1030")
-            .replace('\u108B', "\u1004\u103A\u1039\u102D")
-            .replace('\u108C', "\u1004\u103A\u1039\u102E")
-            .replace('\u108D', "\u1004\u103A\u1039\u1036")
-            .replace('\u1064', "\u1004\u103A\u1039")
-            .replace('\u108E', "\u102D\u1036")
-            .replace('\u105A', "\u102B\u103A") // ါ်
+            .replace("\u1088", "\u103E\u102F")
+            .replace("\u1089", "\u103E\u1030")
+            .replace("\u108B", "\u1004\u103A\u1039\u102D")
+            .replace("\u108C", "\u1004\u103A\u1039\u102E")
+            .replace("\u108D", "\u1004\u103A\u1039\u1036")
+            .replace("\u1064", "\u1004\u103A\u1039")
+            .replace("\u108E", "\u102D\u1036")
+            .replace("\u105A", "\u102B\u103A") // ါ်
             .replace('\u1086', '\u103F') // ဿ
             .replace('\u108F', '\u1014') // န
             .replace('\u1090', '\u101B') // ရ
@@ -135,7 +135,7 @@ object FancyTextEngine {
             .replace('\u1091', '\u100F') // ဏ
             .replace('\u1092', '\u100B') // ဋ
             .replace('\u1097', '\u100C') // ဌ
-            .replace('\u104E', "\u104E\u1004\u103A\u1038")
+            .replace("\u104E", "\u104E\u1004\u103A\u1038")
 
         // Reorder visual ေ + ြ + Consonant -> Consonant + ြ + ေ
         s = Regex("\u1031\u103C([\u1000-\u1021])").replace(s) { "${it.groupValues[1]}\u103C\u1031" }
