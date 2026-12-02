@@ -503,7 +503,7 @@ class MainActivity : AppCompatActivity() {
             setTextColor(t.keyText)
             setHintTextColor(t.hintText)
             typeface = myanmarTypeface
-            singleLine = true
+            isSingleLine = true
             setPadding(dp(12f), dp(8f), dp(12f), dp(8f))
             background = roundedBg(t.bgTop, 12f, t.keyBorder)
             layoutParams = LinearLayout.LayoutParams(0, dp(42f), 1f).apply { marginEnd = dp(8f) }
