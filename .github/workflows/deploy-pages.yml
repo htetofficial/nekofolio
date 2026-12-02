@@ -3,6 +3,9 @@ name: Deploy NekoFolio to GitHub Pages
 on:
   push:
     branches: ["main"]
+    paths-ignore:
+      - "**/*.md"
+      - "LICENSE"
   workflow_dispatch:
 
 permissions:
@@ -40,6 +43,22 @@ jobs:
           VITE_BASE_PATH: /nekofolio/
         run: pnpm build
 
+      - name: Install Chromium for Pages smoke test
+        run: pnpm exec playwright install --with-deps chromium
+
+      - name: Test built app under /nekofolio/
+        env:
+          VITE_BASE_PATH: /nekofolio/
+        run: |
+          pnpm exec vite preview --host 127.0.0.1 --port 4173 --strictPort > /tmp/neko-preview.log 2>&1 &
+          PREVIEW_PID=$!
+          trap 'kill "$PREVIEW_PID" 2>/dev/null || true' EXIT
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:4173/nekofolio/ >/dev/null; then break; fi
+            sleep 1
+          done
+          node scripts/pages-smoke.mjs
+
       - name: Setup GitHub Pages
         uses: actions/configure-pages@v5
 
@@ -58,3 +77,23 @@ jobs:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
+
+  verify-live:
+    name: Verify deployed GitHub Pages in Chromium
+    runs-on: ubuntu-latest
+    needs: deploy
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec playwright install --with-deps chromium
+      - name: Open deployed portal and Studio
+        env:
+          PAGES_SMOKE_URL: https://htetofficial.github.io/nekofolio/
+        run: node scripts/pages-smoke.mjs

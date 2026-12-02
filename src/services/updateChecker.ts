@@ -8,7 +8,7 @@
  *   manual "Check for .dmg Update" always bypasses cache.
  */
 
-import { isTrustedReleaseDownloadUrl } from "./securityGuard";
+import { isTrustedReleaseDownloadUrl } from "./runtime";
 
 export const CURRENT_APP_VERSION = "0.3.1";
 export const CURRENT_APP_IS_ALPHA = false;

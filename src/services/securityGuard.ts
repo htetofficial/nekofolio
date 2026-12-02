@@ -253,20 +253,5 @@ export async function sha256Hex(input: string | ArrayBuffer | Uint8Array): Promi
   return (h >>> 0).toString(16).padStart(8, "0");
 }
 
-export function isTrustedReleaseDownloadUrl(url: string, repoSlug = "htetofficial/nekofolio"): boolean {
-  if (!url) return false;
-  try {
-    const u = new URL(url);
-    if (u.protocol !== "https:") return false;
-    const host = u.hostname.toLowerCase();
-    if (host === "github.com") {
-      return u.pathname.toLowerCase().startsWith(`/${repoSlug.toLowerCase()}/releases/`);
-    }
-    if (host === "objects.githubusercontent.com" || host === "release-assets.githubusercontent.com") {
-      return true;
-    }
-    return false;
-  } catch {
-    return false;
-  }
-}
+// Re-export the lightweight URL policy for existing consumers.
+export { isTrustedReleaseDownloadUrl } from "./runtime";

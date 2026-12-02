@@ -386,11 +386,12 @@ export default defineConfig(({ mode }) => {
     rollupOptions: {
       output: {
         manualChunks(id) {
-          // Keep tiny shared boot utilities, Vite's preload-helper, and Rollup CJS helpers in boot-core
+          // Keep tiny shared boot utilities, and Vite's preload-helper in boot-core
           // so Rollup NEVER drags studio-services / Dexie / NLP / PDF / Tiptap bundles into the initial portal load!
+          // Isolate the dependency-free CommonJS helper from portal utilities.
+          if (id.includes("commonjsHelpers")) return "vendor-cjs-runtime";
           if (
             id.includes("vite/preload-helper") ||
-            id.includes("commonjsHelpers") ||
             id.includes("/src/services/offlineWebPack") ||
             id.includes("/src/services/browserCapabilities") ||
             id.includes("/src/services/runtime") ||

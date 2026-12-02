@@ -35,3 +35,22 @@ export function isFullDesktopTauri(): boolean {
 export function isWebAppRuntime(): boolean {
   return !isTauriRuntime() && !isLiteEdition();
 }
+
+/** Lightweight release-origin policy, shared with the updater and document security guard. */
+export function isTrustedReleaseDownloadUrl(url: string, repoSlug = "htetofficial/nekofolio"): boolean {
+  if (!url) return false;
+  try {
+    const u = new URL(url);
+    if (u.protocol !== "https:") return false;
+    const host = u.hostname.toLowerCase();
+    if (host === "github.com") {
+      return u.pathname.toLowerCase().startsWith(`/${repoSlug.toLowerCase()}/releases/`);
+    }
+    if (host === "objects.githubusercontent.com" || host === "release-assets.githubusercontent.com") {
+      return true;
+    }
+    return false;
+  } catch {
+    return false;
+  }
+}
