@@ -1,6 +1,6 @@
 # Privacy Policy — NekoFolio
 
-*Documentation updated: December 3, 2026 (Full/Web v0.3.1; Lite v0.3.2 source configuration).*
+*Documentation updated: December 3, 2026 (Full/Web v0.3.1; Lite v0.3.2-lite published release).*
 
 **Short Version (အကျဉ်းချုပ်):**
 **NekoFolio is local-first: core writing and office features do not require an account or automatic cloud manuscript storage. Optional online features may transmit data to their selected services.**
