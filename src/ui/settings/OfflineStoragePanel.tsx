@@ -20,17 +20,28 @@ import {
 } from "lucide-react";
 import { isTauriRuntime } from "../../services/bridge";
 import {
+  REQUIRED_OFFLINE_MODULES,
   applyPendingAppUpdate,
+  downloadAllOfflineModules,
+  downloadOfflineModuleGroup,
   formatBytes,
+  getEnabledOfflineModules,
   getLatestOfflineProgress,
   getStoredOfflineReady,
   purgeOfflineCaches,
+  removeOfflineModuleGroup,
   startSmartOfflineSync,
   subscribeOfflineProgress,
   type OfflineDownloadProgress,
+  type OfflineGroupKey,
 } from "../../services/offlineWebPack";
 import type { BookProject, SystemToolsStatus } from "../../types/studio";
-import { downloadEmergencyProjectBackup } from "../../persistence/incrementalStore";
+import {
+  downloadVerifiedProjectBackup,
+  runDatabaseIntegrityAudit,
+  type DatabaseIntegrityReport,
+} from "../../persistence/incrementalStore";
+import { sha256Hex } from "../../services/securityGuard";
 
 export interface OfflineStoragePanelProps {
   project?: BookProject | null;
@@ -51,16 +62,28 @@ export function OfflineStoragePanel({
     getLatestOfflineProgress()
   );
   const [repairBusy, setRepairBusy] = useState(false);
+  const [enabledModules, setEnabledModules] = useState<OfflineGroupKey[]>(() =>
+    getEnabledOfflineModules()
+  );
+  const [moduleBusyKey, setModuleBusyKey] = useState<OfflineGroupKey | null>(null);
+  const [dbAudit, setDbAudit] = useState<DatabaseIntegrityReport | null>(null);
+  const [auditBusy, setAuditBusy] = useState(false);
   const restoreInputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
     if (isDesktop) return;
-    return subscribeOfflineProgress((p) => {
+    const onMods = () => setEnabledModules(getEnabledOfflineModules());
+    window.addEventListener("inkwell:offline-modules-changed", onMods);
+    const unsub = subscribeOfflineProgress((p) => {
       setLiveSync(p);
       if (p.phase === "ready") {
         setCachedInfo(getStoredOfflineReady());
       }
     });
+    return () => {
+      unsub();
+      window.removeEventListener("inkwell:offline-modules-changed", onMods);
+    };
   }, [isDesktop]);
 
   const isOfflineReady =
@@ -100,13 +123,30 @@ export function OfflineStoragePanel({
     }
   };
 
-  const handleBackupAllDocs = () => {
+  const handleBackupAllDocs = async () => {
     if (!project) {
       onStatusMessage("No active manuscript project to back up.");
       return;
     }
-    downloadEmergencyProjectBackup(project);
-    onStatusMessage(`Backed up ${project.docs.length} document(s) to .nekofolio.json ✓`);
+    const sha = await downloadVerifiedProjectBackup(project);
+    onStatusMessage(
+      `SHA-256 Verified Backup saved (${project.docs.length} docs · ${sha.slice(0, 12)}…) ✓`
+    );
+  };
+
+  const handleRunDatabaseAudit = async () => {
+    setAuditBusy(true);
+    try {
+      const report = await runDatabaseIntegrityAudit();
+      setDbAudit(report);
+      onStatusMessage(
+        report.ok
+          ? `Database Integrity Verified (${report.docCount} docs, ${report.backupCount} backups) ✓`
+          : `Database Audit completed with ${report.issues.length} notice(s).`
+      );
+    } finally {
+      setAuditBusy(false);
+    }
   };
 
   const handleRestoreFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -114,7 +154,7 @@ export function OfflineStoragePanel({
     if (!file) return;
     try {
       const raw = JSON.parse(await file.text()) as
-        | { schema?: string; project?: BookProject }
+        | { schema?: string; sha256?: string; project?: BookProject }
         | BookProject;
       const restored =
         "project" in raw && raw.project && Array.isArray(raw.project.docs)
@@ -124,11 +164,25 @@ export function OfflineStoragePanel({
           : null;
       if (!restored || restored.docs.length === 0) {
         onStatusMessage("Invalid NekoFolio backup file (no documents found).");
-      } else if (onRestoreBackupJson) {
-        onRestoreBackupJson(restored);
-        onStatusMessage(`Restored ${restored.docs.length} document(s) from ${file.name} ✓`);
       } else {
-        onStatusMessage("Backup file validated — open Start Screen → Backups to restore.");
+        let verifiedBadge = "";
+        if ("sha256" in raw && typeof raw.sha256 === "string" && raw.sha256.length >= 32) {
+          const actual = await sha256Hex(JSON.stringify(restored));
+          if (actual !== raw.sha256) {
+            onStatusMessage(
+              "⚠️ Backup SHA-256 integrity mismatch — file may be modified or corrupted!"
+            );
+            e.target.value = "";
+            return;
+          }
+          verifiedBadge = " (SHA-256 Verified)";
+        }
+        if (onRestoreBackupJson) {
+          onRestoreBackupJson(restored);
+          onStatusMessage(`Restored ${restored.docs.length} document(s) from ${file.name}${verifiedBadge} ✓`);
+        } else {
+          onStatusMessage("Backup file validated — open Start Screen → Backups to restore.");
+        }
       }
     } catch {
       onStatusMessage("Could not parse backup JSON file.");
@@ -136,41 +190,74 @@ export function OfflineStoragePanel({
     e.target.value = "";
   };
 
-  const groupReady = (key: keyof OfflineDownloadProgress["groups"]) =>
-    isDesktop || isOfflineReady || liveSync.groups[key]?.status === "done";
+  const groupReady = (key: OfflineGroupKey) =>
+    isDesktop || liveSync.groups[key]?.status === "done";
 
-  const resourceRows = [
+  const resourceRows: Array<{
+    groupKey: OfflineGroupKey;
+    label: string;
+    sub: string;
+    ready: boolean;
+    pct: number;
+    bytes: number;
+  }> = [
     {
-      label: "Writing & publishing tools (Tier 1)",
-      sub: "DOCX, PDF, EPUB, 28 Styles, KaTeX — unlocks writing immediately",
-      ready: groupReady("core"),
+      groupKey: "core",
+      label: "Core Studio & Word/Markdown Engine",
+      sub: "DOCX, PDF, EPUB, Paged.js, Foliate-js, 28 Styles — always kept ready",
+      ready: groupReady("core") || isOfflineReady,
       pct: liveSync.groups.core?.percent ?? 100,
+      bytes: liveSync.groups.core?.totalBytes ?? 0,
     },
     {
-      label: "Myanmar & publication fonts (Tier 1)",
-      sub: "17 local Unicode & book fonts (Pyidaungsu, Padauk, Lora, EB Garamond)",
-      ready: groupReady("fonts"),
+      groupKey: "fonts",
+      label: "Myanmar & Publication Fonts (17 Local Fonts)",
+      sub: "Pyidaungsu, Padauk, Noto Myanmar, Lora, EB Garamond, KaTeX",
+      ready: groupReady("fonts") || isOfflineReady,
       pct: liveSync.groups.fonts?.percent ?? 100,
+      bytes: liveSync.groups.fonts?.totalBytes ?? 0,
     },
     {
-      label: "Multilingual dictionaries (Tier 2)",
-      sub: "5 offline packs · 957,710 entries (EN↔MY, WordNet, TH, ZH, JA)",
+      groupKey: "dictionary",
+      label: "Multilingual Dictionaries (Optional · 957,710 Entries)",
+      sub: "5 offline packs: EN↔MY Ornagai, WordNet, Thai, Chinese & Japanese",
       ready: groupReady("dictionary"),
-      pct: liveSync.groups.dictionary?.percent ?? 100,
+      pct: liveSync.groups.dictionary?.percent ?? 0,
+      bytes: liveSync.groups.dictionary?.totalBytes ?? 0,
     },
     {
-      label: "Spelling & grammar (Tier 2)",
-      sub: "Harper WASM + Myanmar 68,506-word SymSpell (Off-main-thread Worker)",
+      groupKey: "nlp",
+      label: "Grammar, Proofing & Myanmar Lexicon (Optional)",
+      sub: "Harper WASM + Myanmar 68,506-word SymSpell + Keyman Lexical Model",
       ready: groupReady("nlp"),
-      pct: liveSync.groups.nlp?.percent ?? 100,
+      pct: liveSync.groups.nlp?.percent ?? 0,
+      bytes: liveSync.groups.nlp?.totalBytes ?? 0,
     },
     {
-      label: "Local AI, OCR & Neko companion (Tier 3)",
+      groupKey: "neko",
+      label: "Neko Companion Voices & Showcase Assets (Optional)",
+      sub: "14 live desk cat voice clips & local showcase visuals",
+      ready: groupReady("neko"),
+      pct: liveSync.groups.neko?.percent ?? 0,
+      bytes: liveSync.groups.neko?.totalBytes ?? 0,
+    },
+    {
+      groupKey: "ocr",
+      label: "Offline Myanmar + English OCR Engine (Optional)",
+      sub: "Tesseract v7 WASM + mya & eng traineddata for scanning images offline",
+      ready: groupReady("ocr"),
+      pct: liveSync.groups.ocr?.percent ?? 0,
+      bytes: liveSync.groups.ocr?.totalBytes ?? 0,
+    },
+    {
+      groupKey: "ai",
+      label: "Local Neural AI SmolLM2 GGUF (Optional)",
       sub: isDesktop
-        ? "Native SmolLM2-360M + Tesseract OCR + 14 Neko voices"
-        : "Browser SmolLM2-135M WASM + Myanmar/English OCR WASM + 14 Neko voices",
-      ready: tools.builtinAi || (groupReady("ocr") && groupReady("ai")),
-      pct: Math.round(((liveSync.groups.ocr?.percent ?? 0) + (liveSync.groups.ai?.percent ?? 0)) / 2),
+        ? "Native SmolLM2-360M local GGUF inference"
+        : "Browser SmolLM2-135M WASM (Install only if you need offline AI)",
+      ready: tools.builtinAi || groupReady("ai"),
+      pct: liveSync.groups.ai?.percent ?? 0,
+      bytes: liveSync.groups.ai?.totalBytes ?? 0,
     },
   ];
 
@@ -242,26 +329,88 @@ export function OfflineStoragePanel({
         </span>
       </div>
 
-      {/* Grouped Status Rows */}
+      {/* Modular On-Demand Workspace Capabilities */}
       <div className="nf-st-group-card">
         <div className="nf-st-group-head">
-          <span>Local Workspace Capabilities</span>
-          {!isDesktop && liveSync.totalBytes > 0 && (
-            <small>{formatBytes(liveSync.totalBytes)} total</small>
+          <span>Modular Offline Packs · လိုအပ်မှ ရွေးချယ်ထည့်/ဖျက်ရန်</span>
+          {!isDesktop && (
+            <button
+              type="button"
+              className="nf-st-btn"
+              disabled={repairBusy}
+              onClick={() => {
+                setRepairBusy(true);
+                void downloadAllOfflineModules().finally(() => {
+                  setEnabledModules(getEnabledOfflineModules());
+                  setRepairBusy(false);
+                });
+              }}
+            >
+              ⬇ Install All
+            </button>
           )}
         </div>
         <div className="nf-st-group-body">
-          {resourceRows.map((row) => (
-            <div key={row.label} className="nf-st-status-row">
-              <div>
-                <strong>{row.label}</strong>
-                <small>{row.sub}</small>
+          {resourceRows.map((row) => {
+            const isReq = REQUIRED_OFFLINE_MODULES.includes(row.groupKey);
+            const isEnabled = isReq || enabledModules.includes(row.groupKey);
+            const isBusy = moduleBusyKey === row.groupKey;
+            return (
+              <div key={row.groupKey} className="nf-st-status-row">
+                <div>
+                  <strong>
+                    {row.label}{" "}
+                    {row.bytes > 0 && !isDesktop ? (
+                      <small style={{ fontWeight: 500, opacity: 0.72 }}>
+                        ({formatBytes(row.bytes)})
+                      </small>
+                    ) : null}
+                  </strong>
+                  <small>{row.sub}</small>
+                </div>
+                <div style={{ display: "flex", alignItems: "center", gap: 6, flexShrink: 0 }}>
+                  <span className={`nf-st-status-tag ${row.ready ? "ok" : ""}`}>
+                    {row.ready ? "Ready" : isEnabled && isSyncingNow ? `${row.pct}%` : isReq ? "Core" : "Not Installed"}
+                  </span>
+                  {!isDesktop && !isReq && (
+                    row.ready || isEnabled ? (
+                      <button
+                        type="button"
+                        className="nf-st-btn"
+                        disabled={isBusy}
+                        onClick={() => {
+                          setModuleBusyKey(row.groupKey);
+                          void removeOfflineModuleGroup(row.groupKey).then((r) => {
+                            setEnabledModules(getEnabledOfflineModules());
+                            onStatusMessage(
+                              `Removed optional module (${formatBytes(r.freedBytes)} freed) ✓`
+                            );
+                          }).finally(() => setModuleBusyKey(null));
+                        }}
+                      >
+                        Remove
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        className="nf-st-btn primary-soft"
+                        disabled={isBusy}
+                        onClick={() => {
+                          setModuleBusyKey(row.groupKey);
+                          void downloadOfflineModuleGroup(row.groupKey).then(() => {
+                            setEnabledModules(getEnabledOfflineModules());
+                            onStatusMessage(`Installed ${row.groupKey} offline pack ✓`);
+                          }).finally(() => setModuleBusyKey(null));
+                        }}
+                      >
+                        {isBusy ? "…" : "Install"}
+                      </button>
+                    )
+                  )}
+                </div>
               </div>
-              <span className={`nf-st-status-tag ${row.ready ? "ok" : ""}`}>
-                {row.ready ? "Ready" : isSyncingNow ? `${row.pct}%` : "Queued"}
-              </span>
-            </div>
-          ))}
+            );
+          })}
         </div>
       </div>
 
@@ -331,16 +480,68 @@ export function OfflineStoragePanel({
             <button
               type="button"
               className="nf-st-action-row-btn"
-              onClick={handleBackupAllDocs}
+              disabled={auditBusy}
+              onClick={() => void handleRunDatabaseAudit()}
+            >
+              <span className="nf-st-action-left">
+                <ShieldCheck size={15} />
+                <span>
+                  <strong>
+                    {auditBusy
+                      ? "Auditing Local IndexedDB & Recovery Snapshots…"
+                      : "Run Local Database Integrity & Recovery Audit"}
+                  </strong>
+                  <small>
+                    Verify autosave health, IndexedDB document records, recovery snapshots &amp; storage quota
+                  </small>
+                </span>
+              </span>
+              <span className="nf-st-action-tag">{auditBusy ? "Checking…" : "Audit DB"}</span>
+            </button>
+
+            {dbAudit && (
+              <div className={`nf-st-audit-box ${dbAudit.ok ? "ok" : "warn"}`}>
+                <strong>
+                  {dbAudit.ok
+                    ? "✅ Local Database Healthy & Autosave Verified"
+                    : `⚠️ Database Audit Found ${dbAudit.issues.length} Notice(s)`}
+                </strong>
+                <div className="nf-st-audit-stats">
+                  <span>Docs: {dbAudit.docCount}</span>
+                  <span>Backups: {dbAudit.backupCount}</span>
+                  <span>Recovery Snapshot: {dbAudit.hasRecoverySnapshot ? "Yes ✓" : "None yet"}</span>
+                  {dbAudit.estimatedQuotaBytes > 0 && (
+                    <span>
+                      Quota: {formatBytes(dbAudit.estimatedUsageBytes)} /{" "}
+                      {formatBytes(dbAudit.estimatedQuotaBytes)}
+                    </span>
+                  )}
+                </div>
+                {dbAudit.issues.length > 0 && (
+                  <ul>
+                    {dbAudit.issues.map((iss, idx) => (
+                      <li key={idx}>{iss}</li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            )}
+
+            <button
+              type="button"
+              className="nf-st-action-row-btn"
+              onClick={() => void handleBackupAllDocs()}
             >
               <span className="nf-st-action-left">
                 <Download size={15} />
                 <span>
-                  <strong>Back up all documents</strong>
-                  <small>Export entire workspace as a portable .nekofolio.json archive</small>
+                  <strong>Export SHA-256 Verified Project Backup</strong>
+                  <small>
+                    Export entire workspace as a tamper-detectable .nekofolio.backup.json archive
+                  </small>
                 </span>
               </span>
-              <span className="nf-st-action-tag">Export JSON</span>
+              <span className="nf-st-action-tag">Verified JSON</span>
             </button>
 
             <button

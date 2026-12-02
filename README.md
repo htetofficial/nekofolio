@@ -2,35 +2,58 @@
 
 **100% Offline-First Bilingual Myanmar (မြန်မာ) & English Word Processor, Book Publishing Studio, Academic Research Workspace & Live Neko Companion**
 
-[![Status: Alpha](https://img.shields.io/badge/Status-Alpha%20v0.2.9--alpha%20(Work%20in%20Progress)-f59e0b)](#)
+[![Version: v0.3.0](https://img.shields.io/badge/Release-v0.3.0%20(Security%20Hardened)-10b981)](#)
 [![License: Apache-2.0](https://img.shields.io/badge/License-Apache%202.0-7162D9)](./LICENSE)
 [![Vercel Web App (Myanmar No-VPN)](https://img.shields.io/badge/Vercel%20Web%20App%20(🇲🇲%20No--VPN)-inkwell--studio--ten.vercel.app-000000?logo=vercel&logoColor=white)](https://inkwell-studio-ten.vercel.app)
 [![Cloudflare Web App](https://img.shields.io/badge/Cloudflare%20Web%20App%20(Mirror)-nekofolio.pages.dev-F38020?logo=cloudflarepages&logoColor=white)](https://nekofolio.pages.dev)
 [![GitHub Pages](https://img.shields.io/badge/GitHub%20Website%20(Mirror)-htetofficial.github.io%2Fnekofolio-24292F?logo=github&logoColor=white)](https://htetofficial.github.io/nekofolio/)
-[![macOS Release](https://img.shields.io/badge/macOS%20Desktop-v0.2.0--alpha%20.dmg-000000?logo=apple&logoColor=white)](https://github.com/htetofficial/nekofolio/releases)
+[![macOS Release](https://img.shields.io/badge/macOS%20Desktop-v0.3.0%20.dmg-000000?logo=apple&logoColor=white)](https://github.com/htetofficial/nekofolio/releases/tag/v0.3.0)
 
 > [!NOTE]
-> **🧪 Alpha Preview (`v0.2.9-alpha`) — Work in Progress / စမ်းသပ်အဆင့်**
+> **✨ NekoFolio `v0.3.0` — Publishing Suite, Security Hardening & Modular Offline Architecture**
 >
-> **English:** NekoFolio is actively being developed and is still in **Alpha**. Minor bugs or unfinished edges may occur — please keep exported backups (`.docx` / `.nekofolio.json`) of important manuscripts and share feedback on [GitHub Issues](https://github.com/htetofficial/nekofolio/issues).
+> **English:** NekoFolio `v0.3.0` introduces **Paged.js** print-proof pagination, **foliate-js** EPUB/e-book reading, **NekoGrid Pro** (Charts, 35+ Formulas, Lossless `.xlsx` formatting), **NekoFrame Pro** (Transitions, Animations, Slide Master, Layers, Grouping, Rotation, Gradient Backgrounds, Presenter View & Lossless `.pptx`), **7-Point Enterprise Security & Trust Hardening**, **Modular On-Demand Offline Packs**, and a native **macOS Apple Silicon `.dmg`** verified with `SHA256SUMS.txt`.
 >
-> **မြန်မာ:** NekoFolio သည် လက်ရှိတွင် **Alpha စမ်းသပ်ဗားရှင်း (`v0.2.9-alpha`)** အဆင့်သာဖြစ်ပြီး တည်ဆောက်တိုးချဲ့နေဆဲဖြစ်ပါသည်။ အရေးကြီးစာဖိုင်များကို `.docx` သို့မဟုတ် `.nekofolio.json` Backup ပုံမှန်သိမ်းထားပေးပြီး အကြံပြုချက်များ ပေးပို့နိုင်ပါသည်။
+> **မြန်မာ:** NekoFolio `v0.3.0` တွင် **Paged.js** စာအုပ်ပုံနှိပ်စနစ်၊ **foliate-js** E-Book Reader၊ **NekoGrid Pro** (Charts, 35+ Formulas, XLSX Formatting)၊ **NekoFrame Pro** (Slide Transitions, Animations, Slide Master, Layers, Grouping, Rotation, Presenter View & Lossless `.pptx`)၊ **လုံခြုံရေးမြှင့်တင်မှု ၇ ချက်**၊ **လိုအပ်မှ Download လုပ်နိုင်သည့် Modular Offline Packs** နှင့် **macOS `.dmg` + SHA256SUMS.txt** တို့ အပြည့်အစုံ ပါဝင်လာပါသည်။
 
 ---
 
 ## 🌐 Live 100% Offline Web App & Desktop Downloads
 
-- **🇲🇲 Primary Web App — Myanmar No-VPN (Vercel):** **[https://inkwell-studio-ten.vercel.app](https://inkwell-studio-ten.vercel.app)** — *မြန်မာနိုင်ငံမှ VPN မပါဘဲ တိုက်ရိုက်ဝင်သုံးနိုင်သည် (Smart Delta Offline PWA v2 · Safari & iPadOS 15–18 Ready)*
+- **🇲🇲 Primary Web App — Myanmar No-VPN (Vercel):** **[https://inkwell-studio-ten.vercel.app](https://inkwell-studio-ten.vercel.app)** — *မြန်မာနိုင်ငံမှ VPN မပါဘဲ တိုက်ရိုက်ဝင်သုံးနိုင်သည် (Modular Smart Delta Offline PWA v2 · Safari & iPadOS 15–18 Ready)*
 - **☁️ Global Mirror (Cloudflare Pages):** **[https://nekofolio.pages.dev](https://nekofolio.pages.dev)** *(VPN may be required in Myanmar)*
 - **🐙 Global Mirror (GitHub Pages):** **[https://htetofficial.github.io/nekofolio/](https://htetofficial.github.io/nekofolio/)** *(VPN may be required in Myanmar)*
-- **📦 Releases & macOS Desktop Installers (Apple Silicon `.dmg`):**
-  - Latest Release (OS-Class Multilingual Keyboard, NekoGrid, NekoFrame, Calculator, Double DOCX, Research Browser Pro, 41+ Fonts & 20 Formats): **[`v0.2.9-alpha` Release Notes](https://github.com/htetofficial/nekofolio/releases/tag/v0.2.9)**
-  - Latest macOS Desktop `.dmg`: **[Download `NekoFolio_0.2.0_aarch64.dmg` (`v0.2.0-alpha`)](https://github.com/htetofficial/nekofolio/releases/tag/v0.2.0)**
-  - Previous Releases Archive (Preserved): **[All Releases (`v0.1.0`, `v0.2.0`, `v0.2.1`, `v0.2.2`, `v0.2.9`)](https://github.com/htetofficial/nekofolio/releases)**
+- **📦 Releases & macOS Desktop Installers (Apple Silicon `.dmg` + `SHA256SUMS.txt`):**
+  - Latest Release (`v0.3.0` — Paged.js, Foliate-js, NekoGrid/NekoFrame Pro, Lossless PPTX/XLSX, 7-Point Security Hardening, Modular Offline Packs & macOS `.dmg`): **[Download `NekoFolio_0.3.0_aarch64.dmg` (`v0.3.0`)](https://github.com/htetofficial/nekofolio/releases/tag/v0.3.0)**
+  - Previous Releases Archive (Preserved): **[All Releases (`v0.1.0`, `v0.2.0`, `v0.2.1`, `v0.2.2`, `v0.2.9`, `v0.3.0`)](https://github.com/htetofficial/nekofolio/releases)**
 
 ---
 
-## 🚀 What's New in `v0.2.9-alpha` (Myanmar-First Office Suite & OS-Class Multilingual Keyboard)
+## 🚀 What's New in `v0.3.0` (Publishing Engines, Pro Office Suite, Security & Modular Offline)
+
+- **📖 Book Print Proof (`Paged.js`) & E-Book Reader (`foliate-js`)**:
+  - **Paged.js CSS Paged Media Studio**: Preview your manuscript paginated across 5 print trim sizes (`A4`, `US Letter`, `6×9 Trade`, `5.5×8.5 Novel`, `A5`) with running headers, automatic page counters, zoom, and print-ready PDF output.
+  - **Foliate-js Native E-Book Reader**: Open local `.epub`, `.cbz`, `.fb2`, `.mobi`, `.azw3` files (ZIP-safety verified) OR 1-click compile & read your active manuscript as EPUB 3.3 with TOC sidebar, Paper/Sepia/Night themes, and font size slider.
+- **📊 NekoGrid Pro (Charts, 35+ Formulas & Lossless `.xlsx` Formatting)**:
+  - **Offline Charts & Graphs Studio**: Create Bar, Line, Area, Pie & Donut charts directly from spreadsheet rows with 4 palettes, PNG export, and 1-click **Insert to Word**.
+  - **35+ Excel + Myanmar Formula Functions**: Added `IFERROR`, `AND`, `OR`, `NOT`, `SUMIF`, `COUNTIF`, `AVERAGEIF`, `VLOOKUP`, `XLOOKUP`, `INDEX`, `MATCH`, `MEDIAN`, `STDEV`, `VAR`, `PMT`, `FV`, `POWER`, `SQRT`, `MOD`, `INT`, `FLOOR`, `CEILING`, `LEFT`, `RIGHT`, `MID`, `TRIM`, `SUBSTITUTE`, `TODAY`, `YEAR`, `MONTH`, `DAY` alongside all 7 Myanmar functions.
+  - **OOXML `.xlsx` Formatting & Dimension Preservation**: Preserves bold, italic, background fills, text colors, alignment, wrap text, borders, column widths & row heights across `.xlsx` export and import.
+- **🎞️ NekoFrame Pro + Lossless `.pptx`**:
+  - **Pro Slide Features**: Slide Transitions (`Fade`, `Slide`, `Push`, `Zoom`), Object Entrance Animations, **Slide Master** (footer, slide numbers, global font, accent), **Layers Panel** (Z-order, hide/show, lock/unlock), **Object Grouping/Ungrouping**, **Rotation**, **Live Editable Charts & 24 Icons**, **Custom Gradient Backgrounds**, and **Split Presenter View** (Current Slide + Next Slide + Editable Speaker Notes + Live Timer).
+  - **Lossless `.pptx` Export & Import**: Preserves embedded images (`ppt/media/*`), rasterized charts, text/formatting, rotation, transitions, Slide Master footer/numbers, Speaker Notes (`ppt/notesSlides/*`), and original coordinates.
+- **🛡️ 7-Point Enterprise Security & Trust Hardening**:
+  - **AES-256-GCM Encrypted Password Vault**: Web Crypto PBKDF2-SHA256 (120k iterations) encryption with RAM-only passphrase (zero plaintext passwords stored in IndexedDB) + Wipe Passwords control.
+  - **Opt-In External Clipboard Detection**: Off by default (`allowExternalClipboard: false`); only reads external clipboard when explicitly enabled by the user.
+  - **Sensitive Input Shield**: Automatically disables keyboard learning, prediction tracking, and clipboard capture inside password/OTP/card inputs (`🔒 Private Input · Learning Paused`).
+  - **Strict Tauri v2 CSP**: Enforced explicit Content Security Policy in `src-tauri/tauri.conf.json`.
+  - **Imported Document Safety**: **DOMPurify** HTML sanitization + **ZIP-Bomb & Zip-Slip** path-traversal protection across `.docx`, `.xlsx`, `.pptx`, and `.epub` imports.
+  - **Local Database Integrity & Verified Backups**: One-click **IndexedDB Integrity & Recovery Audit** + **SHA-256 Verified Project Backups** (`.nekofolio.backup.json` verified automatically on restore).
+  - **Trusted Release & Checksum Verification**: GitHub HTTPS origin allowlist + `SHA256SUMS.txt` checksum display in the Desktop Updater.
+- **🧩 Modular On-Demand Offline Architecture**: Keep the Core Editor & essential Myanmar/Publication fonts lightweight (~17 MB) by default, and install or remove optional packs (**Dictionaries**, **Grammar/NLP**, **Neko Voices**, **Tesseract OCR**, **Local Neural AI SmolLM2**) individually anytime.
+
+---
+
+## ⚡ Previous Highlights (`v0.2.9-alpha`)
 
 - **⌨️ OS-Class Neko Multilingual Keyboard Engine v3 (100% Local & Offline)**:
   - **6 Languages + Hide/Show Unused Layouts**: English (QWERTY), Myanmar (Visual & Logical Myanmar3), Shan (`လိၵ်ႈတႆး`), Sgaw Karen (`စှီၤကညီ`), Geba Karen (`ဂေဘား`), and Mon (`ဘာသာမန်`).

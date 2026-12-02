@@ -95,8 +95,65 @@ interface StoredAssetMeta {
 
 const OFFLINE_READY_STORAGE_KEY = "inkwell_web_offline_ready_v1";
 const SMART_INDEX_STORAGE_KEY = "nekofolio_smart_asset_index_v2";
+const ENABLED_MODULES_STORAGE_KEY = "nekofolio_enabled_offline_modules_v1";
 const LEGACY_CACHE_PREFIX = "nekofolio-offline-";
 export const SMART_CACHE_NAME = "nekofolio-smart-assets-v2";
+
+export const REQUIRED_OFFLINE_MODULES: OfflineGroupKey[] = ["core", "fonts"];
+export const OPTIONAL_OFFLINE_MODULES: OfflineGroupKey[] = ["dictionary", "nlp", "neko", "ocr", "ai"];
+export const ALL_OFFLINE_MODULES: OfflineGroupKey[] = [
+  ...REQUIRED_OFFLINE_MODULES,
+  ...OPTIONAL_OFFLINE_MODULES,
+];
+
+/**
+ * Modular On-Demand Offline Architecture:
+ * Fresh web sessions start lightweight with Core Editor + Fonts only (~17 MB) so writers
+ * who just want to write save storage & RAM. Dictionaries, Grammar/NLP, Neko Voices,
+ * OCR & Local AI can be installed or removed individually on demand anytime.
+ */
+export function getEnabledOfflineModules(): OfflineGroupKey[] {
+  try {
+    const raw = localStorage.getItem(ENABLED_MODULES_STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw) as unknown;
+      if (Array.isArray(parsed)) {
+        const valid = new Set<OfflineGroupKey>(REQUIRED_OFFLINE_MODULES);
+        for (const k of parsed) {
+          if (typeof k === "string" && (ALL_OFFLINE_MODULES as string[]).includes(k)) {
+            valid.add(k as OfflineGroupKey);
+          }
+        }
+        return Array.from(valid);
+      }
+    }
+    // Preserve full bundle for existing users who already completed full sync in prior versions
+    if (localStorage.getItem(OFFLINE_READY_STORAGE_KEY)) {
+      return [...ALL_OFFLINE_MODULES];
+    }
+  } catch {
+    // ignore storage failures
+  }
+  return [...REQUIRED_OFFLINE_MODULES];
+}
+
+export function setEnabledOfflineModules(modules: OfflineGroupKey[]): OfflineGroupKey[] {
+  const merged = Array.from(
+    new Set<OfflineGroupKey>([
+      ...REQUIRED_OFFLINE_MODULES,
+      ...modules.filter((m) => (ALL_OFFLINE_MODULES as string[]).includes(m)),
+    ])
+  );
+  try {
+    localStorage.setItem(ENABLED_MODULES_STORAGE_KEY, JSON.stringify(merged));
+    if (typeof window !== "undefined") {
+      window.dispatchEvent(new CustomEvent("inkwell:offline-modules-changed", { detail: merged }));
+    }
+  } catch {
+    // ignore
+  }
+  return merged;
+}
 
 const LARGE_FILE_THRESHOLD_BYTES = 2 * 1024 * 1024; // 2 MB
 const TIER3_MIN_HEADROOM_BYTES = 260 * 1024 * 1024; // 260 MB safety headroom for 156 MB OCR+AI
@@ -834,6 +891,16 @@ export async function downloadAndCacheOfflineBundle(
     return readyState;
   }
 
+  // Modular On-Demand Filtering:
+  // Only download Core + Fonts + explicitly enabled optional modules so writers who only want
+  // to write aren't forced to download 156 MB of OCR & Local AI!
+  const enabledModules = new Set(
+    options?.includeHeavyOnSaveData
+      ? [...getEnabledOfflineModules(), "ocr", "ai"]
+      : getEnabledOfflineModules()
+  );
+  const modularQueue = toDownload.filter((a) => enabledModules.has(a.group));
+
   // Memory- & Storage-Aware Tier 3 Guard:
   // On Save-Data, constrained-memory touch/Safari devices (e.g. 3 GB iPad 7th Gen),
   // or low storage headroom (<260 MB), automatically complete Tier 1 (Core+Fonts) & Tier 2 (Dicts+NLP)
@@ -842,7 +909,7 @@ export async function downloadAndCacheOfflineBundle(
   const lowStorageHeadroom =
     storageEst.availableBytes !== null && storageEst.availableBytes < TIER3_MIN_HEADROOM_BYTES;
 
-  const hasTier3ToDownload = toDownload.some((a) => assetTier(a) === 3);
+  const hasTier3ToDownload = modularQueue.some((a) => assetTier(a) === 3);
   const pauseReason: "save-data" | "memory-quota" | null =
     !options?.includeHeavyOnSaveData && !options?.forceRedownload && hasTier3ToDownload
       ? caps.saveData
@@ -853,8 +920,8 @@ export async function downloadAndCacheOfflineBundle(
       : null;
 
   const activeQueue = pauseReason
-    ? toDownload.filter((a) => assetTier(a) < 3)
-    : toDownload;
+    ? modularQueue.filter((a) => assetTier(a) < 3)
+    : modularQueue;
 
   let streamedSinceStart = 0;
   const startedAt = performance.now();
@@ -1263,7 +1330,7 @@ export async function downloadAndCacheOfflineBundle(
       .catch(() => undefined);
 
     // If Save-Data or constrained memory/storage paused Tier 3 heavy packs, report Tier 1+2 Ready cleanly!
-    if (pauseReason && activeQueue.length < toDownload.length) {
+    if (pauseReason && activeQueue.length < modularQueue.length) {
       const completedAt = Date.now();
       try {
         localStorage.setItem(
@@ -1364,32 +1431,49 @@ export async function downloadAndCacheOfflineBundle(
     }
 
     for (const k of Object.keys(groups) as OfflineGroupKey[]) {
-      groups[k].downloadedBytes = groups[k].totalBytes;
-      groups[k].completedFiles = groups[k].totalFiles;
-      groups[k].percent = 100;
-      groups[k].status = "done";
+      if (enabledModules.has(k)) {
+        groups[k].downloadedBytes = groups[k].totalBytes;
+        groups[k].completedFiles = groups[k].totalFiles;
+        groups[k].percent = 100;
+        groups[k].status = "done";
+      } else {
+        groups[k].percent =
+          groups[k].totalBytes > 0
+            ? Math.min(100, Math.round((groups[k].downloadedBytes / groups[k].totalBytes) * 100))
+            : 0;
+        groups[k].status =
+          groups[k].totalFiles > 0 && groups[k].completedFiles >= groups[k].totalFiles
+            ? "done"
+            : "queued";
+      }
     }
+
+    const allGroupsCached = (Object.keys(groups) as OfflineGroupKey[]).every(
+      (k) => groups[k].totalFiles === 0 || groups[k].status === "done"
+    );
 
     const doneState: OfflineDownloadProgress = {
       phase: "ready",
       percent: 100,
       tier1Percent: 100,
       editorReady: true,
-      downloadedBytes: totalBytes,
+      downloadedBytes: allGroupsCached ? totalBytes : downloadedBytes,
       totalBytes,
       reusedBytes,
       reusedFiles,
-      deltaBytesTotal,
-      deltaBytesDownloaded: deltaBytesTotal,
+      deltaBytesTotal: activeQueue.reduce((s, a) => s + Math.max(1, a.bytes), 0),
+      deltaBytesDownloaded: activeQueue.reduce((s, a) => s + Math.max(1, a.bytes), 0),
       isDeltaUpdate,
-      completedFiles: totalFiles,
+      completedFiles,
       totalFiles,
       speedBytesPerSec: 0,
       currentFileLabel: versionMismatchWithRunning
         ? `Update ready (${formatBytes(deltaBytesTotal)} delta downloaded · saved ${formatBytes(reusedBytes)})`
-        : reusedBytes > 0
-        ? `100% Offline Ready · Smart Delta saved ${formatBytes(reusedBytes)} bandwidth!`
-        : "100% Cached Offline — Ready to launch without internet!",
+        : allGroupsCached
+        ? reusedBytes > 0
+          ? `100% Offline Ready · Smart Delta saved ${formatBytes(reusedBytes)} bandwidth!`
+          : "100% Cached Offline — All modules ready without internet!"
+        : "Core Editor & Selected Modules Ready Offline — install Dictionaries, OCR or Local AI anytime!",
       currentGroup: null,
       groups,
       version: manifest.version,
@@ -1577,4 +1661,86 @@ export function startSmartOfflineSync(options?: {
     });
   singletonRunningPromise = p;
   return p;
+}
+
+/**
+ * Enable & download a single optional offline module on demand (e.g., "dictionary", "nlp", "neko", "ocr", "ai").
+ */
+export async function downloadOfflineModuleGroup(
+  groupKey: OfflineGroupKey
+): Promise<OfflineDownloadProgress> {
+  const current = getEnabledOfflineModules();
+  setEnabledOfflineModules([...current, groupKey]);
+  pauseSmartOfflineSync();
+  return await startSmartOfflineSync({
+    includeHeavyOnSaveData: groupKey === "ocr" || groupKey === "ai",
+    background: false,
+  });
+}
+
+/**
+ * Enable & download ALL offline modules (Core + Fonts + Dictionaries + NLP + Neko + OCR + Local AI).
+ */
+export async function downloadAllOfflineModules(): Promise<OfflineDownloadProgress> {
+  setEnabledOfflineModules([...ALL_OFFLINE_MODULES]);
+  pauseSmartOfflineSync();
+  return await startSmartOfflineSync({
+    includeHeavyOnSaveData: true,
+    background: false,
+  });
+}
+
+/**
+ * Remove an optional offline module from browser Cache Storage to free disk space & RAM.
+ * Core Editor ("core") and essential Fonts ("fonts") cannot be removed.
+ */
+export async function removeOfflineModuleGroup(
+  groupKey: OfflineGroupKey
+): Promise<{ removedFiles: number; freedBytes: number }> {
+  if (REQUIRED_OFFLINE_MODULES.includes(groupKey)) {
+    return { removedFiles: 0, freedBytes: 0 };
+  }
+  pauseSmartOfflineSync();
+  const nextModules = getEnabledOfflineModules().filter((m) => m !== groupKey);
+  setEnabledOfflineModules(nextModules);
+
+  let removedFiles = 0;
+  let freedBytes = 0;
+  try {
+    const manifest = await fetchOfflineManifest();
+    const smartIndex = loadSmartAssetIndex();
+    if (manifest && typeof caches !== "undefined") {
+      const cache = await caches.open(SMART_CACHE_NAME);
+      const targets = manifest.assets.filter((a) => a.group === groupKey);
+      for (const asset of targets) {
+        const deleted = await cache.delete(asset.url, { ignoreVary: true }).catch(() => false);
+        if (deleted) {
+          removedFiles += 1;
+          freedBytes += asset.bytes;
+        }
+        delete smartIndex[asset.url];
+      }
+      saveSmartAssetIndex(smartIndex);
+    }
+  } catch {
+    // ignore cache deletion failures
+  }
+
+  const nextGroups = { ...singletonProgress.groups };
+  if (nextGroups[groupKey]) {
+    nextGroups[groupKey] = {
+      ...nextGroups[groupKey],
+      downloadedBytes: 0,
+      completedFiles: 0,
+      percent: 0,
+      status: "queued",
+    };
+  }
+  broadcastProgress({
+    ...singletonProgress,
+    groups: nextGroups,
+    downloadedBytes: Math.max(0, singletonProgress.downloadedBytes - freedBytes),
+    completedFiles: Math.max(0, singletonProgress.completedFiles - removedFiles),
+  });
+  return { removedFiles, freedBytes };
 }

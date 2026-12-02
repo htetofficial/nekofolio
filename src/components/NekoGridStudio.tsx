@@ -6,6 +6,7 @@ import {
   Sparkles,
   Upload,
   Bold,
+  Italic,
   AlignLeft,
   AlignCenter,
   AlignRight,
@@ -25,7 +26,16 @@ import {
   Printer,
   Copy,
   Maximize2,
+  BarChart3,
+  FilePlus2,
 } from "lucide-react";
+import {
+  CHART_PALETTES,
+  NekoChartPreview,
+  buildNekoChartSvgString,
+  svgStringToPngDataUrl,
+  type NekoChartKind,
+} from "./NekoChartSvg";
 import {
   colIndexToLetter,
   evaluateCellValue,
@@ -209,6 +219,15 @@ const MYANMAR_FUNCTION_HELP = [
   { fn: "=MMWORDCOUNT(B6)", desc: "မြန်မာစကားလုံး ရေတွက်ရန်" },
   { fn: "=SUM(B2:B6)", desc: "Excel Sum" },
   { fn: "=AVERAGE(B2:B6)", desc: "Excel Average" },
+  { fn: '=SUMIF(B2:B6,">100")', desc: "Conditional Sum (SUMIF)" },
+  { fn: '=COUNTIF(B2:B6,">50")', desc: "Conditional Count (COUNTIF)" },
+  { fn: '=VLOOKUP(A2,A2:D6,2)', desc: "Table Lookup (VLOOKUP)" },
+  { fn: '=XLOOKUP(A2,A2:A6,B2:B6,"—")', desc: "Modern XLOOKUP" },
+  { fn: "=MEDIAN(B2:B6)", desc: "Median · အလယ်တန်ဖိုး" },
+  { fn: "=STDEV(B2:B6)", desc: "Std Deviation" },
+  { fn: "=PMT(0.01,12,1000000)", desc: "Loan Payment (PMT)" },
+  { fn: '=IFERROR(B2/C2,0)', desc: "Error Guard (IFERROR)" },
+  { fn: "=TODAY()", desc: "Today ISO Date" },
 ];
 
 const CELL_FILL_SWATCHES = ["", "#eef2ff", "#ecfdf5", "#fef3c7", "#fdf2f8", "#fee2e2", "#e0f2fe"];
@@ -229,6 +248,12 @@ export function NekoGridStudio({ onExit }: NekoGridStudioProps) {
   const [renamingSheetId, setRenamingSheetId] = useState<string | null>(null);
   const [wrapText, setWrapText] = useState(true);
   const [previewMode, setPreviewMode] = useState(false);
+  const [showChartsStudio, setShowChartsStudio] = useState(false);
+  const [chartKind, setChartKind] = useState<NekoChartKind>("bar");
+  const [chartLabelCol, setChartLabelCol] = useState<string>("A");
+  const [chartValueCol, setChartValueCol] = useState<string>("B");
+  const [chartPaletteKey, setChartPaletteKey] = useState<string>("myanmarGold");
+  const [chartTitle, setChartTitle] = useState<string>("");
 
   const undoStackRef = useRef<NekoGridWorkbook[]>([]);
   const redoStackRef = useRef<NekoGridWorkbook[]>([]);
@@ -682,6 +707,31 @@ export function NekoGridStudio({ onExit }: NekoGridStudioProps) {
     [selectedRef, activeSheet.cells]
   );
 
+  // Live reactive dataset for Charts & Graphs Studio
+  const chartData = useMemo(() => {
+    const out: Array<{ label: string; value: number }> = [];
+    for (let r = 2; r <= rowsCount; r++) {
+      const lblRaw = String(evaluateCellValue(`${chartLabelCol}${r}`, activeSheet.cells) || "").trim();
+      const valEval = evaluateCellValue(`${chartValueCol}${r}`, activeSheet.cells);
+      const num = Number(String(valEval).replace(/,/g, ""));
+      if (lblRaw && Number.isFinite(num) && String(valEval).trim() !== "") {
+        out.push({ label: lblRaw, value: num });
+      }
+    }
+    return out;
+  }, [activeSheet.cells, chartLabelCol, chartValueCol, rowsCount]);
+
+  const activeChartConfig = useMemo(
+    () => ({
+      kind: chartKind,
+      title: chartTitle.trim() || `${activeSheet.name} (${chartLabelCol} vs ${chartValueCol})`,
+      data: chartData,
+      palette: (CHART_PALETTES[chartPaletteKey] || CHART_PALETTES.myanmarGold).colors,
+      darkText: true,
+    }),
+    [activeSheet.name, chartData, chartKind, chartLabelCol, chartPaletteKey, chartTitle, chartValueCol]
+  );
+
   const handlePrintPreview = useCallback(() => {
     const w = window.open("", "_blank");
     if (!w) {
@@ -778,6 +828,14 @@ export function NekoGridStudio({ onExit }: NekoGridStudioProps) {
           </button>
           <button
             type="button"
+            className={`nf-dd-btn ${selectedCell.italic ? "active" : ""}`}
+            onClick={() => updateCell(selectedRef, { italic: !selectedCell.italic })}
+            title="Italic Cell"
+          >
+            <Italic size={13} />
+          </button>
+          <button
+            type="button"
             className={`nf-dd-btn ${selectedCell.align === "left" ? "active" : ""}`}
             onClick={() => updateCell(selectedRef, { align: "left" })}
             title="Align Left"
@@ -843,6 +901,14 @@ export function NekoGridStudio({ onExit }: NekoGridStudioProps) {
             title="Toggle full-width formatted Preview mode"
           >
             <Eye size={13} /> {previewMode ? "Edit" : "Preview"}
+          </button>
+          <button
+            type="button"
+            className={`nf-dd-btn ${showChartsStudio ? "active" : ""}`}
+            onClick={() => setShowChartsStudio((v) => !v)}
+            title="Charts & Graphs Studio (Bar, Line, Area, Pie, Donut + PNG/Word Export)"
+          >
+            <BarChart3 size={13} /> Charts
           </button>
           <button
             type="button"
@@ -997,6 +1063,87 @@ export function NekoGridStudio({ onExit }: NekoGridStudioProps) {
         )}
       </div>
 
+      {showChartsStudio && (
+        <div className="nf-grid-charts-drawer">
+          <div className="nf-grid-charts-controls">
+            <strong><BarChart3 size={14} /> Charts &amp; Graphs Studio</strong>
+            <select value={chartKind} onChange={(e) => setChartKind(e.target.value as NekoChartKind)} title="Chart Type">
+              <option value="bar">Bar Chart</option>
+              <option value="line">Line Chart</option>
+              <option value="area">Area Chart</option>
+              <option value="pie">Pie Chart</option>
+              <option value="donut">Donut Chart</option>
+            </select>
+            <label>
+              Labels
+              <select value={chartLabelCol} onChange={(e) => setChartLabelCol(e.target.value)}>
+                {colLetters.map((c) => (
+                  <option key={c} value={c}>Col {c}</option>
+                ))}
+              </select>
+            </label>
+            <label>
+              Values
+              <select value={chartValueCol} onChange={(e) => setChartValueCol(e.target.value)}>
+                {colLetters.map((c) => (
+                  <option key={c} value={c}>Col {c}</option>
+                ))}
+              </select>
+            </label>
+            <select value={chartPaletteKey} onChange={(e) => setChartPaletteKey(e.target.value)} title="Palette">
+              {Object.entries(CHART_PALETTES).map(([k, p]) => (
+                <option key={k} value={k}>{p.name}</option>
+              ))}
+            </select>
+            <input
+              value={chartTitle}
+              onChange={(e) => setChartTitle(e.target.value)}
+              placeholder="Chart title…"
+              style={{ minWidth: 135 }}
+            />
+            <button
+              type="button"
+              className="nf-dd-btn"
+              onClick={async () => {
+                const svg = buildNekoChartSvgString(activeChartConfig, 840, 450);
+                const png = await svgStringToPngDataUrl(svg, 840, 450);
+                const a = document.createElement("a");
+                a.href = png;
+                a.download = `${(activeChartConfig.title || "chart").replace(/\s+/g, "-")}.png`;
+                a.click();
+                emitCuteToast("success", "Downloaded high-res Chart PNG ✓");
+              }}
+            >
+              <Download size={12} /> PNG
+            </button>
+            <button
+              type="button"
+              className="nf-dd-btn primary"
+              onClick={async () => {
+                const svg = buildNekoChartSvgString(activeChartConfig, 780, 420);
+                const png = await svgStringToPngDataUrl(svg, 780, 420);
+                window.dispatchEvent(
+                  new CustomEvent("inkwell:insert-html", {
+                    detail: {
+                      html: `<figure><img src="${png}" alt="${activeChartConfig.title}" style="max-width:100%;border-radius:10px;" /><figcaption>${activeChartConfig.title}</figcaption></figure>`,
+                    },
+                  })
+                );
+                emitCuteToast("success", "Inserted Chart into NekoFolio Word Document ✓");
+              }}
+            >
+              <FilePlus2 size={12} /> Insert to Word
+            </button>
+            <button type="button" className="icon-btn" onClick={() => setShowChartsStudio(false)}>
+              <X size={13} />
+            </button>
+          </div>
+          <div className="nf-grid-charts-canvas">
+            <NekoChartPreview config={activeChartConfig} width={640} height={270} />
+          </div>
+        </div>
+      )}
+
       {showFnMenu && (
         <div className="nf-grid-fn-drawer">
           <div style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 12.5, fontWeight: 700, marginBottom: 6 }}>
@@ -1124,6 +1271,8 @@ export function NekoGridStudio({ onExit }: NekoGridStudioProps) {
                           className={`nf-grid-cell ${isSelected ? "selected" : ""}`}
                           style={{
                             fontWeight: cell?.bold ? 700 : 400,
+                            fontStyle: cell?.italic ? "italic" : "normal",
+                            color: cell?.color || undefined,
                             textAlign: cell?.align || (typeof evaluated === "number" ? "right" : "left"),
                             background: cell?.bg || undefined,
                             height: customRowH || undefined,

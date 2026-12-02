@@ -693,6 +693,26 @@ export function MenuBar({
               role="menuitem"
               onClick={() => {
                 setOpenMenu(null);
+                window.dispatchEvent(new CustomEvent("inkwell:open-book-studio", { detail: { tab: "paged" } }));
+              }}
+            >
+              <span className="m-left"><FileText size={14} /> 📖 Paged.js Book Print Proof Preview</span>
+            </button>
+            <button
+              type="button"
+              role="menuitem"
+              onClick={() => {
+                setOpenMenu(null);
+                window.dispatchEvent(new CustomEvent("inkwell:open-book-studio", { detail: { tab: "foliate" } }));
+              }}
+            >
+              <span className="m-left"><BookMarked size={14} /> 📚 Foliate-js E-Book Reader (.epub / .cbz / .fb2)</span>
+            </button>
+            <button
+              type="button"
+              role="menuitem"
+              onClick={() => {
+                setOpenMenu(null);
                 window.dispatchEvent(new CustomEvent("inkwell:toggle-calculator"));
               }}
             >
@@ -780,7 +800,7 @@ export function MenuBar({
               <span className="m-left"><Heart size={14} /> About NekoFolio (Htet · 🏳️‍🌈)</span>
             </button>
             <div className="menu-info">
-              NekoFolio v0.2.9-alpha (Preview) · Myanmar 🎀
+              NekoFolio v0.3.0 · Myanmar 🎀
               <br />
               Early Alpha · Work in Progress · Htet (She/Her)
             </div>

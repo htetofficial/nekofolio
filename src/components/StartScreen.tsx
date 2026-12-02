@@ -940,11 +940,11 @@ export const StartScreen = memo(function StartScreen({
                 {project.title} · {docStats.totalCount} documents · {docStats.totalWords.toLocaleString()} words · ✨ Cozy Offline Studio
                 <span
                   className="nf-dash-alpha-pill"
-                  title="Alpha Preview v0.2.9-alpha — Work in Progress (Not yet complete)"
+                  title="NekoFolio v0.3.0 — Security Hardened Bilingual Office & Publishing Suite"
                   onClick={onOpenAbout}
                   style={{ cursor: "pointer" }}
                 >
-                  🧪 {uiLanguage === "my" ? "Alpha v0.2.9 · စမ်းသပ်အဆင့်" : "Alpha v0.2.9 · Work in Progress"}
+                  ✨ {uiLanguage === "my" ? "v0.3.0 · လုံခြုံရေးမြှင့်တင်ပြီး" : "v0.3.0 · Security Hardened"}
                 </span>
                 <span
                   className="dash-pride-mini-badge"

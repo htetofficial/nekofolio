@@ -1,7 +1,7 @@
 {
   "name": "nekofolio",
   "private": true,
-  "version": "0.2.9",
+  "version": "0.3.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -46,6 +46,8 @@
     "diff-match-patch": "^1.0.5",
     "docx": "^9.16.1",
     "docx-preview": "^0.4.1",
+    "dompurify": "^3.5.0",
+    "foliate-js": "^1.0.1",
     "harper.js": "^3.2.0",
     "jszip": "^3.10.2",
     "katex": "^0.19.1",
@@ -53,6 +55,7 @@
     "mammoth": "^1.13.0",
     "minisearch": "^7.1.0",
     "nspell": "^2.1.5",
+    "pagedjs": "^0.4.3",
     "pdfjs-dist": "^6.5.438",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
@@ -63,6 +66,7 @@
     "@playwright/test": "^1.65.1",
     "@tauri-apps/cli": "^2.1.1",
     "@types/diff-match-patch": "^1.0.36",
+    "@types/dompurify": "^3.2.0",
     "@types/katex": "^0.16.8",
     "@types/nspell": "^2.1.6",
     "@types/react": "^18.3.12",

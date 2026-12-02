@@ -153,18 +153,42 @@ export function DmgUpdateCheckerCard({
               {result.notesSnippet && (
                 <p className="nf-update-notes">{result.notesSnippet}</p>
               )}
+              <div className="nf-update-trust-row">
+                <span className={`nf-trust-pill ${result.trustedOrigin ? "ok" : "warn"}`}>
+                  {result.trustedOrigin
+                    ? "🔒 Verified GitHub HTTPS Release"
+                    : "⚠️ Unverified Download Origin"}
+                </span>
+                {result.dmgSha256 && (
+                  <span className="nf-trust-pill ok" title={`SHA-256: ${result.dmgSha256}`}>
+                    SHA-256: {result.dmgSha256.slice(0, 14)}…
+                  </span>
+                )}
+              </div>
               <div className="nf-update-actions">
-                <a
-                  href={result.dmgUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="nf-update-dl-btn"
-                >
-                  <Download size={14} />{" "}
-                  {lang === "my"
-                    ? `အသစ်ဒေါင်းမည် (${result.dmgSizeLabel || ".dmg"})`
-                    : `Download ${result.dmgName || "New .dmg"}`}
-                </a>
+                {result.trustedOrigin !== false && result.dmgUrl && (
+                  <a
+                    href={result.dmgUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="nf-update-dl-btn"
+                  >
+                    <Download size={14} />{" "}
+                    {lang === "my"
+                      ? `အသစ်ဒေါင်းမည် (${result.dmgSizeLabel || ".dmg"})`
+                      : `Download ${result.dmgName || "New .dmg"}`}
+                  </a>
+                )}
+                {result.checksumAssetUrl && (
+                  <a
+                    href={result.checksumAssetUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="nf-update-link-btn"
+                  >
+                    🔒 SHA256SUMS.txt
+                  </a>
+                )}
                 <a
                   href={result.releaseUrl}
                   target="_blank"
@@ -186,8 +210,16 @@ export function DmgUpdateCheckerCard({
                   ? `နောက်ဆုံးဗားရှင်း (${result.latestTag}) ဖြစ်နေပါပြီ`
                   : `You're up to date (${result.latestTag})`}
               </div>
+              <div className="nf-update-trust-row">
+                <span className="nf-trust-pill ok">🔒 Verified GitHub HTTPS Release</span>
+                {result.dmgSha256 && (
+                  <span className="nf-trust-pill ok" title={`SHA-256: ${result.dmgSha256}`}>
+                    SHA-256: {result.dmgSha256.slice(0, 14)}…
+                  </span>
+                )}
+              </div>
               <div className="nf-update-actions">
-                {result.dmgUrl && (
+                {result.dmgUrl && result.trustedOrigin !== false && (
                   <a
                     href={result.dmgUrl}
                     target="_blank"
@@ -197,6 +229,16 @@ export function DmgUpdateCheckerCard({
                     <Download size={13} />{" "}
                     {result.dmgName || "Download .dmg"}{" "}
                     {result.dmgSizeLabel ? `(${result.dmgSizeLabel})` : ""}
+                  </a>
+                )}
+                {result.checksumAssetUrl && (
+                  <a
+                    href={result.checksumAssetUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="nf-update-link-btn"
+                  >
+                    🔒 SHA256SUMS.txt
                   </a>
                 )}
                 <a

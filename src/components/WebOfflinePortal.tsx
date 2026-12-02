@@ -1,9 +1,14 @@
 import { useEffect, useRef, useState } from "react";
 import {
+  REQUIRED_OFFLINE_MODULES,
   applyPendingAppUpdate,
   createInitialOfflineProgress,
+  downloadAllOfflineModules,
+  downloadOfflineModuleGroup,
   formatBytes,
+  getEnabledOfflineModules,
   getStoredOfflineReady,
+  removeOfflineModuleGroup,
   startSmartOfflineSync,
   subscribeOfflineProgress,
   withBase,
@@ -524,6 +529,10 @@ export function WebOfflinePortal({
   const [progress, setProgress] = useState<OfflineDownloadProgress>(() =>
     createInitialOfflineProgress()
   );
+  const [enabledModules, setEnabledModules] = useState<OfflineGroupKey[]>(() =>
+    getEnabledOfflineModules()
+  );
+  const [moduleBusyKey, setModuleBusyKey] = useState<OfflineGroupKey | null>(null);
   const [isOnline, setIsOnline] = useState<boolean>(() =>
     typeof navigator !== "undefined" ? navigator.onLine : true
   );
@@ -574,11 +583,14 @@ export function WebOfflinePortal({
   useEffect(() => {
     const onOnline = () => setIsOnline(true);
     const onOffline = () => setIsOnline(false);
+    const onModulesChanged = () => setEnabledModules(getEnabledOfflineModules());
     window.addEventListener("online", onOnline);
     window.addEventListener("offline", onOffline);
+    window.addEventListener("inkwell:offline-modules-changed", onModulesChanged);
     return () => {
       window.removeEventListener("online", onOnline);
       window.removeEventListener("offline", onOffline);
+      window.removeEventListener("inkwell:offline-modules-changed", onModulesChanged);
     };
   }, []);
 
@@ -941,7 +953,7 @@ export function WebOfflinePortal({
       <main className="wop-main">
         {/* TRANSPARENT ALPHA VERSION NOTICE */}
         <aside className="wop-alpha-banner" role="note" aria-label="Alpha Version Notice">
-          <span className="wop-alpha-banner-pill">🧪 ALPHA v0.2.9-alpha</span>
+          <span className="wop-alpha-banner-pill">✨ v0.3.0 · SECURITY HARDENED</span>
           <div className="wop-alpha-banner-copy">
             {lang !== "my" && (
               <p>
@@ -969,7 +981,7 @@ export function WebOfflinePortal({
           <div className="wop-hero-copy">
             <div className="wop-badge-row">
               <span className="wop-pill-badge wop-pill-alpha">
-                🧪 {pick("Alpha စမ်းသပ်အဆင့် · v0.2.9-alpha", "Alpha Preview · Work in Progress")}
+                ✨ {pick("NekoFolio v0.3.0 · လုံခြုံရေးမြှင့်တင်ပြီး", "NekoFolio v0.3.0 · Security Hardened")}
               </span>
               <span className="wop-pill-badge">
                 🌍 {pick("အခမဲ့ · 100% Offline PWA", "Free Forever · 100% Offline Studio")}
@@ -1322,11 +1334,36 @@ export function WebOfflinePortal({
               {statusAnnouncement}
             </div>
 
+            {/* Modular On-Demand Architecture Header */}
+            <div className="wop-modular-bar">
+              <span>
+                🧩{" "}
+                {lang === "my"
+                  ? "Modular Offline Architecture — Core Editor (~17 MB) ကိုသာ အရင်ဒေါင်းပြီး Dictionaries, OCR & Local AI ကို လိုအပ်မှ ရွေးချယ်ထည့်/ဖျက်နိုင်ပါသည်။"
+                  : "Modular Offline Architecture — Core Editor & Fonts (~17 MB) download first; install or remove Dictionaries, NLP, OCR & Local AI on demand."}
+              </span>
+              <button
+                type="button"
+                className="wop-mod-all-btn"
+                onClick={() => {
+                  void downloadAllOfflineModules().then(() =>
+                    setEnabledModules(getEnabledOfflineModules())
+                  );
+                }}
+              >
+                ⬇ {lang === "my" ? "အားလုံးထည့်မည်" : "Install All Packs"}
+              </button>
+            </div>
+
             <ul className="wop-pack-list" aria-label="Offline package components">
               {GROUP_META.map((item) => {
                 const g = progress.groups[item.key];
-                const gPct = isReady ? 100 : g?.percent ?? 0;
-                const gStatus = isReady ? "done" : g?.status ?? "queued";
+                const isReq = REQUIRED_OFFLINE_MODULES.includes(item.key);
+                const isEnabled = isReq || enabledModules.includes(item.key);
+                const gPct = g?.percent ?? (isReq && isReady ? 100 : 0);
+                const gStatus = g?.status ?? (isReq && isReady ? "done" : "queued");
+                const isDone = gStatus === "done" || gPct >= 100;
+                const isBusy = moduleBusyKey === item.key || gStatus === "downloading";
                 return (
                   <li key={item.key} className={`wop-pack-row status-${gStatus}`}>
                     <span className="wop-pack-ico" aria-hidden="true">
@@ -1334,10 +1371,58 @@ export function WebOfflinePortal({
                     </span>
                     <div className="wop-pack-info">
                       <div className="wop-pack-top">
-                        <strong>{lang === "my" ? item.my : item.en}</strong>
+                        <strong>
+                          {lang === "my" ? item.my : item.en}{" "}
+                          <span className={`wop-mod-pill ${isReq ? "req" : isDone ? "done" : "opt"}`}>
+                            {isReq
+                              ? "Core"
+                              : isDone
+                              ? "Installed"
+                              : isEnabled
+                              ? `${gPct}%`
+                              : "Optional"}
+                          </span>
+                        </strong>
                         <span className="wop-pack-size">
-                          {g && g.totalBytes > 0 ? formatBytes(g.totalBytes) : "—"} ·{" "}
-                          {gStatus === "done" ? "✓ 100%" : `${gPct}%`}
+                          {g && g.totalBytes > 0 ? formatBytes(g.totalBytes) : "—"}
+                          {!isReq && (
+                            <>
+                              {" "}
+                              {isDone || isEnabled ? (
+                                <button
+                                  type="button"
+                                  className="wop-mod-action remove"
+                                  disabled={isBusy}
+                                  onClick={() => {
+                                    setModuleBusyKey(item.key);
+                                    void removeOfflineModuleGroup(item.key).finally(() => {
+                                      setEnabledModules(getEnabledOfflineModules());
+                                      setModuleBusyKey(null);
+                                    });
+                                  }}
+                                  title="Remove optional module from cache to free device storage"
+                                >
+                                  🗑 Remove
+                                </button>
+                              ) : (
+                                <button
+                                  type="button"
+                                  className="wop-mod-action install"
+                                  disabled={isBusy || !isOnline}
+                                  onClick={() => {
+                                    setModuleBusyKey(item.key);
+                                    void downloadOfflineModuleGroup(item.key).finally(() => {
+                                      setEnabledModules(getEnabledOfflineModules());
+                                      setModuleBusyKey(null);
+                                    });
+                                  }}
+                                  title="Download this module for offline use"
+                                >
+                                  ⬇ {isBusy ? "Installing…" : "Install"}
+                                </button>
+                              )}
+                            </>
+                          )}
                         </span>
                       </div>
                       <p className="wop-pack-desc">
@@ -2038,7 +2123,7 @@ export function WebOfflinePortal({
 
       <footer className="wop-footer">
         <div>
-          <strong>NekoFolio</strong> <span className="wop-alpha-tag">v0.2.9-alpha</span> ·{" "}
+          <strong>NekoFolio</strong> <span className="wop-alpha-tag">v0.3.0</span> ·{" "}
           {lang === "my"
             ? "Alpha စမ်းသပ်ဗားရှင်း (တည်ဆောက်နေဆဲ) · Htet (She/Her) မှ မြန်မာနှင့် နိုင်ငံတကာအတွက် ဖန်တီးထားပါသည် 🎀🐱🏳️‍⚧️"
             : "Early Alpha Preview (Work in Progress) · Crafted in Myanmar by Htet (She/Her) 🎀🐱🏳️‍⚧️"}

@@ -2071,6 +2071,16 @@ export function TiptapEditor({
       }
     };
 
+    const onKbdMoveCursorEvt = (ev: Event) => {
+      if (!editor || editor.isDestroyed) return;
+      const delta = Number((ev as CustomEvent<{ delta?: number }>).detail?.delta || 0);
+      if (!delta) return;
+      const docSize = editor.state.doc.content.size;
+      const curPos = editor.state.selection.from;
+      const nextPos = Math.max(1, Math.min(docSize, curPos + delta));
+      editor.chain().focus().setTextSelection(nextPos).run();
+    };
+
     window.addEventListener("inkwell:inspector", onInspector);
     window.addEventListener("inkwell:jump-pos", onJumpHeading);
     window.addEventListener("inkwell:find-next", onSidebarFind);
@@ -2081,6 +2091,7 @@ export function TiptapEditor({
     window.addEventListener("inkwell:insert-html", onInsertHtmlEvt);
     window.addEventListener("inkwell:kbd-backspace", onKbdBackspaceEvt);
     window.addEventListener("inkwell:kbd-replace-back", onKbdReplaceBackEvt);
+    window.addEventListener("inkwell:kbd-move-cursor", onKbdMoveCursorEvt);
     window.addEventListener("inkwell:dictate-undo", onDictateUndoEvt);
     window.addEventListener("inkwell:replace-selection", onReplaceSelectionEvt);
     window.addEventListener("inkwell:insert-page-break", onInsertPageBreakEvt);
@@ -2095,6 +2106,7 @@ export function TiptapEditor({
       window.removeEventListener("inkwell:insert-html", onInsertHtmlEvt);
       window.removeEventListener("inkwell:kbd-backspace", onKbdBackspaceEvt);
       window.removeEventListener("inkwell:kbd-replace-back", onKbdReplaceBackEvt);
+      window.removeEventListener("inkwell:kbd-move-cursor", onKbdMoveCursorEvt);
       window.removeEventListener("inkwell:dictate-undo", onDictateUndoEvt);
       window.removeEventListener("inkwell:replace-selection", onReplaceSelectionEvt);
       window.removeEventListener("inkwell:insert-page-break", onInsertPageBreakEvt);

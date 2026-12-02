@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import JSZip from "jszip";
 import {
   AlertTriangle,
   AlignCenter,
@@ -7,23 +6,38 @@ import {
   AlignRight,
   ArrowDown,
   ArrowUp,
+  BarChart3,
   Bold,
   ChevronLeft,
   ChevronRight,
   Copy,
   Download,
+  Eye,
+  EyeOff,
+  Group,
   Image as ImageIcon,
   Layers,
+  LayoutTemplate,
+  Lock,
+  MonitorPlay,
+  Palette,
+  Pause,
   Play,
   Plus,
   Presentation,
   Printer,
   Redo2,
+  RotateCcw,
+  RotateCw,
   Save,
+  Smile,
+  Sparkles,
   Square,
   Trash2,
   Type,
   Undo2,
+  Ungroup,
+  Unlock,
   Upload,
   X,
   Crosshair,
@@ -37,8 +51,26 @@ import {
   Magnet,
 } from "lucide-react";
 import { studioDb } from "../persistence/incrementalStore";
-import { detectMyanmarEncoding, zawgyiToUnicode } from "../services/myanmarEncoding";
 import { emitCuteToast } from "./CuteFeedback";
+import {
+  CHART_PALETTES,
+  NekoChartPreview,
+  buildNekoChartSvgString,
+  svgStringToDataUrl,
+  type NekoChartKind,
+} from "./NekoChartSvg";
+import {
+  exportNekoFrameDeckToPptx,
+  importPptxToNekoFrameSlides,
+  parseChartContentData,
+  type ElementAnimationType,
+  type FrameSlide,
+  type NekoFrameDeck,
+  type SlideElement,
+  type SlideMasterConfig,
+  type SlideThemeSpec,
+  type SlideTransitionType,
+} from "../services/nekoFramePptx";
 
 type SlideThemeId =
   | "lacquer-gold"
@@ -50,39 +82,7 @@ type SlideThemeId =
 
 type SlideLayoutPreset = "title" | "two-col" | "quote" | "kpi" | "blank";
 
-interface SlideElement {
-  id: string;
-  kind: "heading" | "text" | "shape" | "image";
-  x: number; // % 0-100
-  y: number; // % 0-100
-  w: number; // % 10-96
-  h: number; // % 8-90
-  content: string;
-  fontSize?: number;
-  bold?: boolean;
-  align?: "left" | "center" | "right";
-  color?: string;
-  bg?: string;
-}
-
-interface FrameSlide {
-  id: string;
-  title: string;
-  notes: string;
-  elements: SlideElement[];
-}
-
-interface NekoFrameDeck {
-  id: string;
-  title: string;
-  theme: SlideThemeId;
-  slides: FrameSlide[];
-}
-
-const SLIDE_THEMES: Record<
-  SlideThemeId,
-  { name: string; bg: string; fg: string; accent: string; cardBg: string; pptxBgHex: string; pptxFgHex: string }
-> = {
+const SLIDE_THEMES: Record<SlideThemeId, SlideThemeSpec> = {
   "lacquer-gold": {
     name: "Myanmar Lacquer & Gold",
     bg: "linear-gradient(135deg, #1c100b 0%, #3b1410 55%, #180c08 100%)",
@@ -139,6 +139,29 @@ const SLIDE_THEMES: Record<
   },
 };
 
+const GRADIENT_PRESETS: Array<{ name: string; hex1: string; hex2: string; css: string }> = [
+  { name: "Sunset Gold", hex1: "#451a03", hex2: "#b45309", css: "linear-gradient(135deg, #451a03 0%, #b45309 100%)" },
+  { name: "Royal Indigo", hex1: "#0f172a", hex2: "#4338ca", css: "linear-gradient(135deg, #0f172a 0%, #4338ca 100%)" },
+  { name: "Yangon Jade", hex1: "#064e3b", hex2: "#0d9488", css: "linear-gradient(135deg, #064e3b 0%, #0d9488 100%)" },
+  { name: "Sakura Sky", hex1: "#e0f2fe", hex2: "#fbcfe8", css: "linear-gradient(135deg, #e0f2fe 0%, #fbcfe8 100%)" },
+  { name: "Obsidian Rose", hex1: "#18181b", hex2: "#881337", css: "linear-gradient(135deg, #18181b 0%, #881337 100%)" },
+  { name: "Warm Ivory", hex1: "#ffffff", hex2: "#fef3c7", css: "linear-gradient(135deg, #ffffff 0%, #fef3c7 100%)" },
+];
+
+const QUICK_ICONS = [
+  "⭐", "🚀", "💡", "📊", "🎯", "🏆",
+  "📌", "🔒", "🌍", "📚", "🧠", "⚡",
+  "💎", "🔥", "✨", "📈", "💬", "✅",
+  "❤️", "🎓", "🏛️", "🌸", "🧭", "🎬",
+];
+
+const DEFAULT_MASTER: SlideMasterConfig = {
+  footerText: "",
+  showSlideNumbers: true,
+  fontFamily: "Pyidaungsu",
+  accentOverride: "",
+};
+
 function makeSlideFromPreset(preset: SlideLayoutPreset, index: number): FrameSlide {
   const uid = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 5)}`;
   if (preset === "title") {
@@ -146,6 +169,7 @@ function makeSlideFromPreset(preset: SlideLayoutPreset, index: number): FrameSli
       id: `slide-${uid}`,
       title: `Title Slide ${index}`,
       notes: "",
+      transition: "fade",
       elements: [
         {
           id: `el-${uid}-1`,
@@ -158,6 +182,7 @@ function makeSlideFromPreset(preset: SlideLayoutPreset, index: number): FrameSli
           fontSize: 36,
           bold: true,
           align: "center",
+          animation: "fade-in",
         },
         {
           id: `el-${uid}-2`,
@@ -169,6 +194,7 @@ function makeSlideFromPreset(preset: SlideLayoutPreset, index: number): FrameSli
           content: "Subtitle, Presenter Name & Date · တင်ဆက်သူအမည်နှင့် ရက်စွဲ",
           fontSize: 18,
           align: "center",
+          animation: "slide-up",
         },
       ],
     };
@@ -178,6 +204,7 @@ function makeSlideFromPreset(preset: SlideLayoutPreset, index: number): FrameSli
       id: `slide-${uid}`,
       title: `Quote Slide ${index}`,
       notes: "",
+      transition: "fade",
       elements: [
         {
           id: `el-${uid}-1`,
@@ -189,6 +216,7 @@ function makeSlideFromPreset(preset: SlideLayoutPreset, index: number): FrameSli
           content: "“ကောင်းမွန်သော ဒီဇိုင်းသည် ဘာသာစကားတိုင်းကို လှပရှင်းလင်းစွာ ဖော်ပြနိုင်စွမ်း ရှိပါသည်။”\n\n— Speaker Name",
           fontSize: 24,
           align: "center",
+          animation: "zoom-in",
         },
       ],
     };
@@ -198,6 +226,7 @@ function makeSlideFromPreset(preset: SlideLayoutPreset, index: number): FrameSli
       id: `slide-${uid}`,
       title: `KPI Metrics ${index}`,
       notes: "",
+      transition: "slide",
       elements: [
         {
           id: `el-${uid}-1`,
@@ -221,6 +250,7 @@ function makeSlideFromPreset(preset: SlideLayoutPreset, index: number): FrameSli
           fontSize: 22,
           bold: true,
           align: "center",
+          animation: "slide-up",
         },
         {
           id: `el-${uid}-3`,
@@ -233,6 +263,7 @@ function makeSlideFromPreset(preset: SlideLayoutPreset, index: number): FrameSli
           fontSize: 22,
           bold: true,
           align: "center",
+          animation: "slide-up",
         },
         {
           id: `el-${uid}-4`,
@@ -245,6 +276,7 @@ function makeSlideFromPreset(preset: SlideLayoutPreset, index: number): FrameSli
           fontSize: 22,
           bold: true,
           align: "center",
+          animation: "slide-up",
         },
       ],
     };
@@ -254,14 +286,15 @@ function makeSlideFromPreset(preset: SlideLayoutPreset, index: number): FrameSli
       id: `slide-${uid}`,
       title: `Blank Slide ${index}`,
       notes: "",
+      transition: "none",
       elements: [],
     };
   }
-  // two-col default
   return {
     id: `slide-${uid}`,
     title: `Slide ${index}`,
     notes: "",
+    transition: "slide",
     elements: [
       {
         id: `el-${uid}-1`,
@@ -302,11 +335,13 @@ const DEFAULT_DECK: NekoFrameDeck = {
   id: "nekoframe-main",
   title: "NekoFrame Presentation",
   theme: "lacquer-gold",
+  master: { ...DEFAULT_MASTER },
   slides: [
     {
       id: "slide-1",
       title: "Title Slide",
-      notes: "Welcome audience and introduce NekoFrame bilingual presentations.",
+      notes: "Welcome audience and introduce NekoFrame bilingual presentations with lossless PPTX export.",
+      transition: "fade",
       elements: [
         {
           id: "el-1",
@@ -318,6 +353,7 @@ const DEFAULT_DECK: NekoFrameDeck = {
           content: "NekoFrame · မြန်မာ-အင်္ဂလိပ် တင်ဆက်မှုစတူဒီယို",
           fontSize: 34,
           bold: true,
+          animation: "fade-in",
         },
         {
           id: "el-2",
@@ -326,8 +362,10 @@ const DEFAULT_DECK: NekoFrameDeck = {
           y: 48,
           w: 78,
           h: 24,
-          content: "Drag any box directly to reposition, pull its corner to resize, present full-screen, or save as .pptx / PDF / .nekoframe.json.",
+          content:
+            "Drag any box, group objects, rotate, embed live charts & icons, configure Slide Master & transitions, present with Presenter View, or save lossless .pptx!",
           fontSize: 18,
+          animation: "slide-up",
         },
       ],
     },
@@ -336,120 +374,17 @@ const DEFAULT_DECK: NekoFrameDeck = {
 };
 
 function escapeXml(s: string): string {
-  return s
+  return String(s || "")
     .replace(/&/g, "&amp;")
     .replace(/</g, "&lt;")
     .replace(/>/g, "&gt;")
     .replace(/"/g, "&quot;");
 }
 
-async function exportDeckToPptx(deck: NekoFrameDeck): Promise<Blob> {
-  const zip = new JSZip();
-  const theme = SLIDE_THEMES[deck.theme] || SLIDE_THEMES["editorial-ivory"];
-  const slides = deck.slides.length ? deck.slides : DEFAULT_DECK.slides;
-  const SLIDE_W_EMU = 9144000;
-  const SLIDE_H_EMU = 5143500;
-
-  zip.file(
-    "[Content_Types].xml",
-    `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
-  <Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>
-  <Default Extension="xml" ContentType="application/xml"/>
-  <Override PartName="/ppt/presentation.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.presentation.main+xml"/>
-  ${slides
-    .map(
-      (_, i) =>
-        `<Override PartName="/ppt/slides/slide${i + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.slide+xml"/>`
-    )
-    .join("\n  ")}
-</Types>`
-  );
-
-  zip.file(
-    "_rels/.rels",
-    `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
-  <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="ppt/presentation.xml"/>
-</Relationships>`
-  );
-
-  zip.file(
-    "ppt/presentation.xml",
-    `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<p:presentation xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main">
-  <p:sldIdLst>
-    ${slides.map((_, i) => `<p:sldId id="${256 + i}" r:id="rId${i + 1}"/>`).join("\n    ")}
-  </p:sldIdLst>
-  <p:sldSz cx="${SLIDE_W_EMU}" cy="${SLIDE_H_EMU}"/>
-  <p:notesSz cx="6858000" cy="9144000"/>
-</p:presentation>`
-  );
-
-  zip.file(
-    "ppt/_rels/presentation.xml.rels",
-    `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
-  ${slides
-    .map(
-      (_, i) =>
-        `<Relationship Id="rId${i + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/slide" Target="slides/slide${i + 1}.xml"/>`
-    )
-    .join("\n  ")}
-</Relationships>`
-  );
-
-  slides.forEach((slide, sIdx) => {
-    const shapesXml = slide.elements
-      .filter((el) => el.kind !== "image")
-      .map((el, eIdx) => {
-        const x = Math.round((el.x / 100) * SLIDE_W_EMU);
-        const y = Math.round((el.y / 100) * SLIDE_H_EMU);
-        const cx = Math.round((el.w / 100) * SLIDE_W_EMU);
-        const cy = Math.round((el.h / 100) * SLIDE_H_EMU);
-        const sz = Math.round((el.fontSize || (el.kind === "heading" ? 30 : 18)) * 100);
-        const boldAttr = el.bold || el.kind === "heading" ? ' b="1"' : "";
-        const algnAttr =
-          el.align === "center" ? ' algn="ctr"' : el.align === "right" ? ' algn="r"' : "";
-        const fillXml =
-          el.kind === "shape"
-            ? `<a:solidFill><a:srgbClr val="${theme.pptxFgHex}"><a:alpha val="14000"/></a:srgbClr></a:solidFill>`
-            : "<a:noFill/>";
-        const parasXml = (el.content || "")
-          .split("\n")
-          .map(
-            (line) => `<a:p><a:pPr${algnAttr}/><a:r><a:rPr lang="en-US" sz="${sz}"${boldAttr}><a:solidFill><a:srgbClr val="${theme.pptxFgHex}"/></a:solidFill><a:latin typeface="Pyidaungsu"/><a:cs typeface="Pyidaungsu"/></a:rPr><a:t>${escapeXml(line)}</a:t></a:r></a:p>`
-          )
-          .join("");
-        return `<p:sp>
-          <p:nvSpPr><p:cNvPr id="${eIdx + 2}" name="Box ${eIdx + 1}"/><p:cNvSpPr txBox="1"/><p:nvPr/></p:nvSpPr>
-          <p:spPr>
-            <a:xfrm><a:off x="${x}" y="${y}"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm>
-            <a:prstGeom prst="${el.kind === "shape" ? "roundRect" : "rect"}"><a:avLst/></a:prstGeom>
-            ${fillXml}
-          </p:spPr>
-          <p:txBody><a:bodyPr wrap="square"/><a:lstStyle/>${parasXml}</p:txBody>
-        </p:sp>`;
-      })
-      .join("\n");
-
-    zip.file(
-      `ppt/slides/slide${sIdx + 1}.xml`,
-      `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<p:sld xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main">
-  <p:cSld>
-    <p:bg><p:bgPr><a:solidFill><a:srgbClr val="${theme.pptxBgHex}"/></a:solidFill><a:effectLst/></p:bgPr></p:bg>
-    <p:spTree>
-      <p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr>
-      <p:grpSpPr/>
-      ${shapesXml}
-    </p:spTree>
-  </p:cSld>
-</p:sld>`
-    );
-  });
-
-  return await zip.generateAsync({ type: "blob" });
+function formatTimer(sec: number): string {
+  const m = Math.floor(sec / 60);
+  const s = sec % 60;
+  return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
 }
 
 interface NekoFrameStudioProps {
@@ -458,7 +393,7 @@ interface NekoFrameStudioProps {
 
 interface ActiveGuideLine {
   axis: "v" | "h";
-  pos: number; // % 0-100
+  pos: number;
   kind: "center" | "symmetry" | "sibling";
   label?: string;
 }
@@ -471,7 +406,7 @@ export function NekoFrameStudio({ onExit }: NekoFrameStudioProps) {
   const [activeSlideIdx, setActiveSlideIdx] = useState(0);
   const [selectedElIds, setSelectedElIds] = useState<string[]>([]);
   const [editingTextId, setEditingTextId] = useState<string | null>(null);
-  const [presenting, setPresenting] = useState(false);
+  const [presentMode, setPresentMode] = useState<"off" | "fullscreen" | "presenter">("off");
   const [showSaveMenu, setShowSaveMenu] = useState(false);
   const [warnDismissed, setWarnDismissed] = useState(false);
   const [showPresenterNotes, setShowPresenterNotes] = useState(false);
@@ -479,6 +414,17 @@ export function NekoFrameStudio({ onExit }: NekoFrameStudioProps) {
   const [snapEnabled, setSnapEnabled] = useState(true);
   const [activeGuides, setActiveGuides] = useState<ActiveGuideLine[]>([]);
 
+  // Pro Studio Drawers & Panels
+  const [showLayersPanel, setShowLayersPanel] = useState(false);
+  const [showMasterDrawer, setShowMasterDrawer] = useState(false);
+  const [showBgDrawer, setShowBgDrawer] = useState(false);
+  const [showIconPicker, setShowIconPicker] = useState(false);
+
+  // Presenter View Live Timer
+  const [presenterSeconds, setPresenterSeconds] = useState(0);
+  const [timerRunning, setTimerRunning] = useState(true);
+
+  const presenting = presentMode !== "off";
   const selectedElId = selectedElIds.length > 0 ? selectedElIds[selectedElIds.length - 1] : null;
   const setSelectedElId = useCallback((id: string | null) => {
     setSelectedElIds(id ? [id] : []);
@@ -495,7 +441,10 @@ export function NekoFrameStudio({ onExit }: NekoFrameStudioProps) {
       .then((rec) => {
         const data = rec?.data as NekoFrameDeck | undefined;
         if (data?.slides?.length) {
-          setDeck(data);
+          setDeck({
+            ...data,
+            master: { ...DEFAULT_MASTER, ...(data.master || {}) },
+          });
         }
       })
       .catch(() => undefined);
@@ -514,6 +463,13 @@ export function NekoFrameStudio({ onExit }: NekoFrameStudioProps) {
     }, 450);
     return () => window.clearTimeout(t);
   }, [deck]);
+
+  // Presenter view live timer
+  useEffect(() => {
+    if (presentMode !== "presenter" || !timerRunning) return;
+    const id = window.setInterval(() => setPresenterSeconds((s) => s + 1), 1000);
+    return () => window.clearInterval(id);
+  }, [presentMode, timerRunning]);
 
   const commitDeck = useCallback((updater: (prev: NekoFrameDeck) => NekoFrameDeck) => {
     setDeck((prev) => {
@@ -544,7 +500,12 @@ export function NekoFrameStudio({ onExit }: NekoFrameStudioProps) {
   useEffect(() => {
     if (!presenting) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setPresenting(false);
+      const target = e.target as HTMLElement | null;
+      if (target && (target.tagName === "TEXTAREA" || target.tagName === "INPUT")) {
+        if (e.key === "Escape") target.blur();
+        return;
+      }
+      if (e.key === "Escape") setPresentMode("off");
       else if (e.key === "ArrowRight" || e.key === " " || e.key === "PageDown") {
         e.preventDefault();
         setActiveSlideIdx((i) => Math.min(deck.slides.length - 1, i + 1));
@@ -558,7 +519,15 @@ export function NekoFrameStudio({ onExit }: NekoFrameStudioProps) {
   }, [presenting, deck.slides.length]);
 
   const currentSlide = deck.slides[activeSlideIdx] || deck.slides[0];
-  const theme = SLIDE_THEMES[deck.theme] || SLIDE_THEMES["lacquer-gold"];
+  const baseTheme = SLIDE_THEMES[deck.theme as SlideThemeId] || SLIDE_THEMES["lacquer-gold"];
+  const master: SlideMasterConfig = { ...DEFAULT_MASTER, ...(deck.master || {}) };
+  const theme: SlideThemeSpec = {
+    ...baseTheme,
+    accent: master.accentOverride?.trim() ? master.accentOverride.trim() : baseTheme.accent,
+  };
+  const slideBgStyle = currentSlide.customBg || theme.bg;
+  const masterFontStack = `"${master.fontFamily || "Pyidaungsu"}", "Noto Sans Myanmar", "Inter", system-ui, sans-serif`;
+
   const selectedEl = currentSlide?.elements.find((e) => e.id === selectedElId) || null;
   const selectedElements = currentSlide?.elements.filter((e) => selectedElIds.includes(e.id)) || [];
 
@@ -586,14 +555,71 @@ export function NekoFrameStudio({ onExit }: NekoFrameStudioProps) {
     [updateCurrentSlide]
   );
 
-  // Precision keyboard nudging (Arrow = 1%, Shift+Arrow = 5%, Alt+Arrow = 0.5%) & Delete/Esc
+  const updateMaster = useCallback(
+    (patch: Partial<SlideMasterConfig>) => {
+      commitDeck((d) => ({
+        ...d,
+        master: { ...DEFAULT_MASTER, ...(d.master || {}), ...patch },
+      }));
+    },
+    [commitDeck]
+  );
+
+  // Expand a clicked element ID to include all unlocked siblings sharing the same groupId
+  const expandWithGroup = useCallback(
+    (el: SlideElement): string[] => {
+      if (!el.groupId) return [el.id];
+      return currentSlide.elements
+        .filter((item) => item.groupId === el.groupId && !item.hidden)
+        .map((item) => item.id);
+    },
+    [currentSlide.elements]
+  );
+
+  // Group / Ungroup actions
+  const handleGroupSelected = () => {
+    if (selectedElIds.length < 2) return;
+    const gid = `grp-${Date.now().toString(36)}`;
+    const selSet = new Set(selectedElIds);
+    updateCurrentSlide((s) => ({
+      ...s,
+      elements: s.elements.map((el) => (selSet.has(el.id) ? { ...el, groupId: gid } : el)),
+    }));
+    emitCuteToast("success", `Grouped ${selectedElIds.length} objects ✓`);
+  };
+
+  const handleUngroupSelected = () => {
+    const groupIds = new Set(selectedElements.map((e) => e.groupId).filter(Boolean));
+    if (groupIds.size === 0) return;
+    updateCurrentSlide((s) => ({
+      ...s,
+      elements: s.elements.map((el) => (el.groupId && groupIds.has(el.groupId) ? { ...el, groupId: undefined } : el)),
+    }));
+    emitCuteToast("info", "Objects ungrouped ✓");
+  };
+
+  // Layer Z-order reorder
+  const moveLayerOrder = (elId: string, direction: "forward" | "backward") => {
+    updateCurrentSlide((s) => {
+      const idx = s.elements.findIndex((e) => e.id === elId);
+      if (idx < 0) return s;
+      const target = direction === "forward" ? idx + 1 : idx - 1;
+      if (target < 0 || target >= s.elements.length) return s;
+      const next = [...s.elements];
+      const [item] = next.splice(idx, 1);
+      next.splice(target, 0, item);
+      return { ...s, elements: next };
+    });
+  };
+
+  // Precision keyboard nudging & Delete/Esc (respects locked elements!)
   useEffect(() => {
     if (presenting) return;
     const onKey = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement | null;
       if (
         target &&
-        (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.isContentEditable)
+        (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.tagName === "SELECT" || target.isContentEditable)
       ) {
         if (e.key === "Escape") {
           target.blur();
@@ -613,7 +639,7 @@ export function NekoFrameStudio({ onExit }: NekoFrameStudioProps) {
         const delSet = new Set(selectedElIds);
         updateCurrentSlide((s) => ({
           ...s,
-          elements: s.elements.filter((x) => !delSet.has(x.id)),
+          elements: s.elements.filter((x) => !(delSet.has(x.id) && !x.locked)),
         }));
         setSelectedElIds([]);
         return;
@@ -633,7 +659,7 @@ export function NekoFrameStudio({ onExit }: NekoFrameStudioProps) {
         (s) => ({
           ...s,
           elements: s.elements.map((x) =>
-            selSet.has(x.id)
+            selSet.has(x.id) && !x.locked
               ? {
                   ...x,
                   x: roundHalf(Math.max(0, Math.min(100 - x.w, x.x + dx))),
@@ -664,21 +690,17 @@ export function NekoFrameStudio({ onExit }: NekoFrameStudioProps) {
       const guides: ActiveGuideLine[] = [];
       if (!snapEnabled) return { x, y, guides };
 
-      const others = siblings.filter((s) => !movingIds.has(s.id));
+      const others = siblings.filter((s) => !movingIds.has(s.id) && !s.hidden);
 
-      // --- X Axis Snapping ---
       const cx = x + w / 2;
       const right = x + w;
       let snappedX = false;
 
-      // 1. Canvas Center X (50% — Perfect Left/Right Symmetry!)
       if (Math.abs(cx - 50) <= SNAP_TOL) {
         x = roundHalf(50 - w / 2);
         guides.push({ axis: "v", pos: 50, kind: "center", label: "50% Center · ၂ ဖက်ညီ" });
         snappedX = true;
       }
-
-      // 2. Canvas Safe Margins (6% / 94%)
       if (!snappedX && Math.abs(x - 6) <= SNAP_TOL) {
         x = 6;
         guides.push({ axis: "v", pos: 6, kind: "symmetry", label: "L 6%" });
@@ -688,8 +710,6 @@ export function NekoFrameStudio({ onExit }: NekoFrameStudioProps) {
         guides.push({ axis: "v", pos: 94, kind: "symmetry", label: "R 6%" });
         snappedX = true;
       }
-
-      // 3. Mirror Symmetry against any sibling (Left margin === Sibling Right margin, or Right margin === Sibling Left margin)
       if (!snappedX) {
         for (const sib of others) {
           const sibLeft = sib.x;
@@ -711,8 +731,6 @@ export function NekoFrameStudio({ onExit }: NekoFrameStudioProps) {
           }
         }
       }
-
-      // 4. Sibling Edge/Center X alignment
       if (!snappedX) {
         for (const sib of others) {
           const sibCx = sib.x + sib.w / 2;
@@ -735,7 +753,6 @@ export function NekoFrameStudio({ onExit }: NekoFrameStudioProps) {
         }
       }
 
-      // --- Y Axis Snapping ---
       const cy = y + h / 2;
       const bottom = y + h;
       let snappedY = false;
@@ -745,7 +762,6 @@ export function NekoFrameStudio({ onExit }: NekoFrameStudioProps) {
         guides.push({ axis: "h", pos: 50, kind: "center", label: "50% Middle · အပေါ်အောက်ညီ" });
         snappedY = true;
       }
-
       if (!snappedY && Math.abs(y - 8) <= SNAP_TOL) {
         y = 8;
         guides.push({ axis: "h", pos: 8, kind: "symmetry", label: "T 8%" });
@@ -755,7 +771,6 @@ export function NekoFrameStudio({ onExit }: NekoFrameStudioProps) {
         guides.push({ axis: "h", pos: 92, kind: "symmetry", label: "B 8%" });
         snappedY = true;
       }
-
       if (!snappedY) {
         for (const sib of others) {
           const sibCy = sib.y + sib.h / 2;
@@ -787,32 +802,41 @@ export function NekoFrameStudio({ onExit }: NekoFrameStudioProps) {
     [snapEnabled]
   );
 
-  // Direct Drag-to-Move on the 16:9 Canvas (supports Multi-Select & Smart Snap Guides!)
+  // Direct Drag-to-Move on 16:9 Canvas (respects Lock, Groups, Multi-Select & Smart Snap!)
   const startDragElement = (e: React.PointerEvent<HTMLElement>, el: SlideElement) => {
     if ((e.target as HTMLElement).tagName === "TEXTAREA" && editingTextId === el.id) return;
     e.preventDefault();
     e.stopPropagation();
 
+    const groupMembers = expandWithGroup(el);
     const isMulti = e.shiftKey;
     let movingIds: string[];
     if (isMulti) {
-      movingIds = selectedElIds.includes(el.id)
-        ? selectedElIds.filter((id) => id !== el.id)
-        : [...selectedElIds, el.id];
+      const already = selectedElIds.includes(el.id);
+      movingIds = already
+        ? selectedElIds.filter((id) => !groupMembers.includes(id))
+        : Array.from(new Set([...selectedElIds, ...groupMembers]));
       setSelectedElIds(movingIds);
       return;
     } else if (selectedElIds.includes(el.id) && selectedElIds.length > 1) {
       movingIds = selectedElIds;
     } else {
-      movingIds = [el.id];
-      setSelectedElIds([el.id]);
+      movingIds = groupMembers;
+      setSelectedElIds(groupMembers);
     }
+
+    if (el.locked) return;
+
+    const unlockedMovingIds = movingIds.filter(
+      (id) => !currentSlide.elements.find((item) => item.id === id)?.locked
+    );
+    if (unlockedMovingIds.length === 0) return;
 
     const rect = canvasRef.current?.getBoundingClientRect();
     if (!rect || rect.width === 0 || rect.height === 0) return;
     const startX = e.clientX;
     const startY = e.clientY;
-    const movingSet = new Set(movingIds);
+    const movingSet = new Set(unlockedMovingIds);
     const snapshot = currentSlide.elements.map((item) => ({ ...item }));
     const origMap = new Map(snapshot.map((item) => [item.id, { x: item.x, y: item.y }]));
     let moved = false;
@@ -825,7 +849,7 @@ export function NekoFrameStudio({ onExit }: NekoFrameStudioProps) {
       const dxPct = (dxPx / rect.width) * 100;
       const dyPct = (dyPx / rect.height) * 100;
 
-      if (movingIds.length === 1) {
+      if (unlockedMovingIds.length === 1) {
         const snapped = computeSnappedPosition(
           el.x + dxPct,
           el.y + dyPct,
@@ -870,6 +894,7 @@ export function NekoFrameStudio({ onExit }: NekoFrameStudioProps) {
     el: SlideElement,
     mode: "se" | "e" | "s" = "se"
   ) => {
+    if (el.locked) return;
     e.preventDefault();
     e.stopPropagation();
     const rect = canvasRef.current?.getBoundingClientRect();
@@ -881,18 +906,16 @@ export function NekoFrameStudio({ onExit }: NekoFrameStudioProps) {
     const onMove = (ev: PointerEvent) => {
       const dwPct = mode === "s" ? 0 : ((ev.clientX - startX) / rect.width) * 100;
       const dhPct = mode === "e" ? 0 : ((ev.clientY - startY) / rect.height) * 100;
-      let nextW = roundHalf(Math.max(10, Math.min(100 - el.x, origW + dwPct)));
-      let nextH = roundHalf(Math.max(8, Math.min(100 - el.y, origH + dhPct)));
+      let nextW = roundHalf(Math.max(6, Math.min(100 - el.x, origW + dwPct)));
+      let nextH = roundHalf(Math.max(6, Math.min(100 - el.y, origH + dhPct)));
       const guides: ActiveGuideLine[] = [];
 
       if (snapEnabled) {
-        // Snap right margin equal to left margin (2-sided balance while resizing!)
         const targetBalancedW = 100 - el.x * 2;
         if (mode !== "s" && targetBalancedW >= 10 && Math.abs(nextW - targetBalancedW) <= SNAP_TOL) {
           nextW = roundHalf(targetBalancedW);
           guides.push({ axis: "v", pos: 50, kind: "center", label: `Balanced ${el.x}% | ${el.x}%` });
         }
-        // Snap bottom margin equal to top margin
         const targetBalancedH = 100 - el.y * 2;
         if (mode !== "e" && targetBalancedH >= 8 && Math.abs(nextH - targetBalancedH) <= SNAP_TOL) {
           nextH = roundHalf(targetBalancedH);
@@ -938,21 +961,23 @@ export function NekoFrameStudio({ onExit }: NekoFrameStudioProps) {
         });
         return {
           ...s,
-          elements: s.elements.map((item) => (posById.has(item.id) ? { ...item, ...posById.get(item.id) } : item)),
+          elements: s.elements.map((item) =>
+            !item.locked && posById.has(item.id) ? { ...item, ...posById.get(item.id) } : item
+          ),
         };
       }
       if (action === "same-size" && selectedEl) {
         return {
           ...s,
           elements: s.elements.map((item) =>
-            selSet.has(item.id) ? { ...item, w: selectedEl.w, h: selectedEl.h } : item
+            selSet.has(item.id) && !item.locked ? { ...item, w: selectedEl.w, h: selectedEl.h } : item
           ),
         };
       }
       return {
         ...s,
         elements: s.elements.map((item) => {
-          if (!selSet.has(item.id)) return item;
+          if (!selSet.has(item.id) || item.locked) return item;
           if (action === "left") return { ...item, x: 6 };
           if (action === "center-h") return { ...item, x: roundHalf((100 - item.w) / 2) };
           if (action === "right") return { ...item, x: roundHalf(94 - item.w) };
@@ -968,7 +993,7 @@ export function NekoFrameStudio({ onExit }: NekoFrameStudioProps) {
     else if (action === "mirror-pair") emitCuteToast("success", "Balanced columns symmetrically (L = R) ✓");
   };
 
-  // Compute live 2-sided symmetry metrics for selected box (or pair!)
+  // Compute live 2-sided symmetry metrics
   const symmetryInfo = (() => {
     if (selectedElements.length === 2) {
       const [a, b] = [...selectedElements].sort((p, q) => p.x - q.x);
@@ -1009,102 +1034,65 @@ export function NekoFrameStudio({ onExit }: NekoFrameStudioProps) {
     const el: SlideElement = {
       id: `el-${Date.now().toString(36)}`,
       kind,
-      x: 12,
-      y: kind === "heading" ? 12 : 34,
-      w: kind === "image" ? 42 : 76,
-      h: kind === "heading" ? 16 : 32,
+      x: kind === "icon" ? 44 : kind === "chart" ? 18 : 12,
+      y: kind === "heading" ? 12 : kind === "chart" ? 26 : 34,
+      w: kind === "icon" ? 12 : kind === "chart" ? 64 : kind === "image" ? 42 : 76,
+      h: kind === "icon" ? 18 : kind === "chart" ? 54 : kind === "heading" ? 16 : 32,
       content:
         content ??
         (kind === "heading"
           ? "Slide Heading · ခေါင်းစဉ်"
           : kind === "shape"
           ? "Highlight Card Content"
+          : kind === "chart"
+          ? "Q1:42, Q2:68, Q3:54, Q4:91"
+          : kind === "icon"
+          ? "⭐"
           : "Edit slide text here…"),
-      fontSize: kind === "heading" ? 28 : 17,
+      fontSize: kind === "icon" ? 54 : kind === "heading" ? 28 : 17,
       bold: kind === "heading",
+      align: kind === "icon" ? "center" : "left",
+      chartKind: kind === "chart" ? "bar" : undefined,
+      chartTitle: kind === "chart" ? "Quarterly Growth · တိုးတက်မှု" : undefined,
+      chartPalette: kind === "chart" ? "myanmarGold" : undefined,
     };
     updateCurrentSlide((s) => ({ ...s, elements: [...s.elements, el] }));
     setSelectedElId(el.id);
+    setShowIconPicker(false);
   };
 
+  // Lossless Import (.nekoframe.json OR Safe ZIP-guarded .pptx preserving images, notes, transitions & layout!)
   const handleImportFile = async (file: File) => {
     try {
       if (file.name.toLowerCase().endsWith(".json")) {
         const parsed = JSON.parse(await file.text()) as NekoFrameDeck;
         if (parsed?.slides?.length) {
-          commitDeck(() => ({ ...parsed, id: "nekoframe-main" }));
+          commitDeck(() => ({
+            ...parsed,
+            id: "nekoframe-main",
+            master: { ...DEFAULT_MASTER, ...(parsed.master || {}) },
+          }));
           setActiveSlideIdx(0);
           emitCuteToast("success", `Opened NekoFrame project "${parsed.title}" ✓`);
           return;
         }
       }
-      const zip = await JSZip.loadAsync(file);
-      const slidePaths = Object.keys(zip.files)
-        .filter((p) => /^ppt\/slides\/slide\d+\.xml$/i.test(p))
-        .sort((a, b) => Number(/\d+/.exec(a)?.[0] || 0) - Number(/\d+/.exec(b)?.[0] || 0));
-      if (slidePaths.length === 0) {
+      const res = await importPptxToNekoFrameSlides(file);
+      if (res.slides.length === 0) {
         emitCuteToast("info", "No slides found inside .pptx file");
         return;
       }
-      const importedSlides: FrameSlide[] = [];
-      let convertedZawgyi = false;
-      for (let i = 0; i < slidePaths.length; i++) {
-        const xml = await zip.files[slidePaths[i]].async("string");
-        const parser = new DOMParser();
-        const doc = parser.parseFromString(xml, "application/xml");
-        const texts = Array.from(doc.getElementsByTagName("a:t"))
-          .map((n) => n.textContent || "")
-          .filter(Boolean);
-        let fullText = texts.join("\n").trim();
-        if (detectMyanmarEncoding(fullText).encoding === "zawgyi") {
-          fullText = zawgyiToUnicode(fullText);
-          convertedZawgyi = true;
-        }
-        const lines = fullText.split("\n").filter(Boolean);
-        importedSlides.push({
-          id: `imp-${Date.now()}-${i}`,
-          title: lines[0]?.slice(0, 32) || `Slide ${i + 1}`,
-          notes: "",
-          elements: [
-            {
-              id: `imp-h-${i}`,
-              kind: "heading",
-              x: 8,
-              y: 12,
-              w: 84,
-              h: 18,
-              content: lines[0] || `Slide ${i + 1}`,
-              fontSize: 28,
-              bold: true,
-            },
-            ...(lines.length > 1
-              ? [
-                  {
-                    id: `imp-b-${i}`,
-                    kind: "text" as const,
-                    x: 8,
-                    y: 34,
-                    w: 84,
-                    h: 52,
-                    content: lines.slice(1).join("\n"),
-                    fontSize: 17,
-                  },
-                ]
-              : []),
-          ],
-        });
-      }
       commitDeck((prev) => ({
         ...prev,
-        title: file.name.replace(/\.pptx$/i, ""),
-        slides: importedSlides,
+        title: res.title,
+        slides: res.slides,
       }));
       setActiveSlideIdx(0);
       emitCuteToast(
         "success",
-        convertedZawgyi
-          ? `Imported ${importedSlides.length} slides + Zawgyi → Unicode ✓`
-          : `Imported ${importedSlides.length} slides from "${file.name}" ✓`
+        res.convertedZawgyi
+          ? `Imported ${res.slides.length} slides (images, notes & layout preserved + Zawgyi → Unicode) ✓`
+          : `Imported ${res.slides.length} slides from "${file.name}" (images, notes & layout preserved) ✓`
       );
     } catch (err) {
       emitCuteToast("error", err instanceof Error ? err.message : "Could not read presentation");
@@ -1124,13 +1112,16 @@ export function NekoFrameStudio({ onExit }: NekoFrameStudioProps) {
 
   const handleExportPptx = useCallback(async () => {
     try {
-      const blob = await exportDeckToPptx(deck);
+      const blob = await exportNekoFrameDeckToPptx(deck, theme);
       triggerDownload(blob, `${(deck.title || "nekoframe").replace(/\s+/g, "-")}.pptx`);
-      emitCuteToast("success", "Saved PowerPoint (.pptx) presentation to Local ✓");
+      emitCuteToast(
+        "success",
+        "Saved Lossless PowerPoint (.pptx) with Images, Charts, Notes & Layout ✓"
+      );
     } catch (err) {
       emitCuteToast("error", err instanceof Error ? err.message : "PPTX export failed");
     }
-  }, [deck]);
+  }, [deck, theme]);
 
   const handleExportNekoFrameJson = useCallback(() => {
     const blob = new Blob([JSON.stringify(deck, null, 2)], {
@@ -1147,30 +1138,52 @@ export function NekoFrameStudio({ onExit }: NekoFrameStudioProps) {
       return;
     }
     const slidesHtml = deck.slides
-      .map(
-        (sl) => `<section class="print-slide" style="background:${theme.bg};color:${theme.fg}">
-          ${sl.elements
-            .map((el) => {
-              const style = `left:${el.x}%;top:${el.y}%;width:${el.w}%;height:${el.h}%;font-size:${el.fontSize || 18}px;font-weight:${el.bold || el.kind === "heading" ? 700 : 400};text-align:${el.align || "left"};background:${el.kind === "shape" ? theme.cardBg : "transparent"}`;
-              if (el.kind === "image") {
-                return `<div class="el" style="${style}"><img src="${el.content}" /></div>`;
-              }
-              return `<div class="el" style="${style}">${escapeXml(el.content).replace(/\n/g, "<br/>")}</div>`;
-            })
-            .join("")}
-        </section>`
-      )
+      .map((sl, sIdx) => {
+        const bg = sl.customBg || theme.bg;
+        const elsHtml = sl.elements
+          .filter((el) => !el.hidden)
+          .map((el) => {
+            const rot = el.rotation ? `transform:rotate(${el.rotation}deg);` : "";
+            const style = `left:${el.x}%;top:${el.y}%;width:${el.w}%;height:${el.h}%;font-size:${el.fontSize || 18}px;font-weight:${el.bold || el.kind === "heading" ? 700 : 400};text-align:${el.align || "left"};background:${el.kind === "shape" ? theme.cardBg : "transparent"};${rot}`;
+            if (el.kind === "image") {
+              return `<div class="el" style="${style}"><img src="${el.content}" /></div>`;
+            }
+            if (el.kind === "chart") {
+              const pal = (CHART_PALETTES[el.chartPalette || "myanmarGold"] || CHART_PALETTES.myanmarGold).colors;
+              const svg = buildNekoChartSvgString(
+                {
+                  kind: el.chartKind || "bar",
+                  title: el.chartTitle || "Chart",
+                  data: parseChartContentData(el.content),
+                  palette: pal,
+                  darkText: true,
+                },
+                720,
+                400
+              );
+              return `<div class="el" style="${style}"><img src="${svgStringToDataUrl(svg)}" /></div>`;
+            }
+            return `<div class="el" style="${style}">${escapeXml(el.content).replace(/\n/g, "<br/>")}</div>`;
+          })
+          .join("");
+        const footerHtml =
+          master.footerText || master.showSlideNumbers
+            ? `<div class="master-footer"><span>${escapeXml(master.footerText || "")}</span><span>${master.showSlideNumbers ? `${sIdx + 1} / ${deck.slides.length}` : ""}</span></div>`
+            : "";
+        return `<section class="print-slide" style="background:${bg};color:${theme.fg};font-family:${masterFontStack}">${elsHtml}${footerHtml}</section>`;
+      })
       .join("");
     w.document.write(`<!doctype html><html><head><title>${escapeXml(deck.title)}</title>
       <style>
         @page { size: landscape; margin: 0; }
-        body { margin: 0; font-family: "Pyidaungsu","Noto Sans Myanmar",system-ui,sans-serif; background:#111; }
+        body { margin: 0; font-family: ${masterFontStack}; background:#111; }
         .print-slide { position:relative; width:100vw; height:100vh; page-break-after:always; overflow:hidden; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
         .el { position:absolute; padding:12px; box-sizing:border-box; border-radius:10px; line-height:1.45; }
         .el img { width:100%; height:100%; object-fit:contain; }
+        .master-footer { position:absolute; left:4%; right:4%; bottom:2.5%; display:flex; justify-content:space-between; font-size:12px; opacity:0.7; }
       </style></head><body>${slidesHtml}<script>setTimeout(()=>window.print(),350);</script></body></html>`);
     w.document.close();
-  }, [deck, theme]);
+  }, [deck, theme, master, masterFontStack]);
 
   // Listen for Topbar Save / ⌘S / File → Save & Save As from App.tsx!
   useEffect(() => {
@@ -1196,16 +1209,96 @@ export function NekoFrameStudio({ onExit }: NekoFrameStudioProps) {
     setActiveSlideIdx(target);
   };
 
+  // Shared non-interactive slide renderer (used in Fullscreen Present, Presenter Current Slide, and Next Slide Preview)
+  const renderStaticSlide = (
+    slide: FrameSlide,
+    slideIndex: number,
+    scaleFontFactor: number,
+    animate: boolean
+  ) => {
+    const bg = slide.customBg || theme.bg;
+    return (
+      <div
+        key={animate ? `${slide.id}-${slideIndex}` : slide.id}
+        className={`nf-frame-present-slide ${animate ? `nf-slide-trans-${slide.transition || "none"}` : ""}`}
+        style={{ background: bg, color: theme.fg, fontFamily: masterFontStack }}
+      >
+        {slide.elements
+          .filter((el) => !el.hidden)
+          .map((el, eIdx) => {
+            const animClass = animate && el.animation && el.animation !== "none" ? `nf-el-anim-${el.animation}` : "";
+            const rot = el.rotation ? `rotate(${el.rotation}deg)` : undefined;
+            return (
+              <div
+                key={el.id}
+                className={`nf-frame-el kind-${el.kind} present-only ${animClass}`}
+                style={{
+                  left: `${el.x}%`,
+                  top: `${el.y}%`,
+                  width: `${el.w}%`,
+                  height: `${el.h}%`,
+                  fontSize: `${(el.fontSize || 18) * scaleFontFactor}px`,
+                  fontWeight: el.bold || el.kind === "heading" ? 700 : 400,
+                  textAlign: el.align || "left",
+                  background: el.kind === "shape" ? theme.cardBg : "transparent",
+                  transform: rot,
+                  animationDelay: animate && el.animation && el.animation !== "none" ? `${eIdx * 110}ms` : undefined,
+                }}
+              >
+                {el.kind === "image" ? (
+                  <img src={el.content} alt="Slide visual" className="nf-frame-el-img" />
+                ) : el.kind === "chart" ? (
+                  <NekoChartPreview
+                    config={{
+                      kind: el.chartKind || "bar",
+                      title: el.chartTitle || "Chart",
+                      data: parseChartContentData(el.content),
+                      palette: (CHART_PALETTES[el.chartPalette || "myanmarGold"] || CHART_PALETTES.myanmarGold).colors,
+                      darkText: true,
+                    }}
+                    width={640}
+                    height={360}
+                  />
+                ) : (
+                  <div
+                    style={{
+                      whiteSpace: "pre-wrap",
+                      lineHeight: el.kind === "icon" ? 1.1 : 1.45,
+                      width: "100%",
+                      display: el.kind === "icon" ? "grid" : "block",
+                      placeItems: el.kind === "icon" ? "center" : undefined,
+                      height: el.kind === "icon" ? "100%" : undefined,
+                    }}
+                  >
+                    {el.content}
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        {(master.footerText || master.showSlideNumbers) && (
+          <div className="nf-frame-master-footer">
+            <span>{master.footerText}</span>
+            <span>{master.showSlideNumbers ? `${slideIndex + 1} / ${deck.slides.length}` : ""}</span>
+          </div>
+        )}
+      </div>
+    );
+  };
+
+  const hasGroupedSelection = selectedElements.some((e) => Boolean(e.groupId));
+  const nextSlide = deck.slides[activeSlideIdx + 1] || null;
+
   return (
     <section className="nf-frame-studio" aria-label="NekoFrame Presentation Studio">
-      {/* Honest Early Experimental Preview Warning Banner */}
+      {/* Honest Experimental Preview Notice */}
       {!warnDismissed && (
         <div className="nf-exp-warning-bar" role="note">
           <AlertTriangle size={15} style={{ flexShrink: 0 }} />
           <span>
-            <strong>🧪 NekoFrame · စမ်းသပ်အဆင့် (Early Experimental Preview):</strong>{" "}
-            NekoFrame သည် ယခုမှ စတင်စမ်းသပ်တည်ဆောက်နေဆဲဖြစ်ပြီး NekoFolio (Word Studio) လောက်တောင် အပြည့်အစုံ အဆင်မပြေသေးပါ — အရေးကြီး Slide များကို{" "}
-            <strong>Save .PPTX / .nekoframe.json</strong> ဖြင့် စက်ထဲသို့ ပုံမှန်သိမ်းထားပေးပါ။
+            <strong>🧪 NekoFrame Pro · v0.3.0:</strong>{" "}
+            Lossless <strong>.PPTX</strong> (Images, Charts, Speaker Notes, Transitions, Rotation &amp; Layout), Slide Master, Layers, Grouping &amp; Presenter View ပါဝင်လာပါပြီ — အရေးကြီး Slide များကို{" "}
+            <strong>Save .PPTX / .nekoframe.json</strong> ဖြင့် ပုံမှန်သိမ်းထားပေးပါ။
           </span>
           <button type="button" className="icon-btn" onClick={() => setWarnDismissed(true)} aria-label="Dismiss notice">
             <X size={13} />
@@ -1223,7 +1316,7 @@ export function NekoFrameStudio({ onExit }: NekoFrameStudioProps) {
             onChange={(e) => setDeck((d) => ({ ...d, title: e.target.value }))}
             aria-label="Presentation Title"
           />
-          <span className="nf-suite-badge exp">Experimental</span>
+          <span className="nf-suite-badge exp">Pro Beta</span>
         </div>
 
         <div className="nf-dd-controls">
@@ -1240,28 +1333,76 @@ export function NekoFrameStudio({ onExit }: NekoFrameStudioProps) {
             onChange={(e) => commitDeck((d) => ({ ...d, theme: e.target.value as SlideThemeId }))}
             title="Slide Deck Theme"
           >
-            {(Object.entries(SLIDE_THEMES) as [SlideThemeId, typeof theme][]).map(([id, t]) => (
+            {(Object.entries(SLIDE_THEMES) as [SlideThemeId, SlideThemeSpec][]).map(([id, t]) => (
               <option key={id} value={id}>
                 Theme: {t.name}
               </option>
             ))}
           </select>
 
+          <select
+            className="ribbon-select"
+            value={currentSlide.transition || "none"}
+            onChange={(e) =>
+              updateCurrentSlide((s) => ({ ...s, transition: e.target.value as SlideTransitionType }))
+            }
+            title="Slide Transition Effect"
+          >
+            <option value="none">Trans: None</option>
+            <option value="fade">Trans: Fade</option>
+            <option value="slide">Trans: Slide</option>
+            <option value="push">Trans: Push</option>
+            <option value="zoom">Trans: Zoom</option>
+          </select>
+
+          <button
+            type="button"
+            className={`nf-dd-btn ${showBgDrawer ? "active" : ""}`}
+            onClick={() => {
+              setShowBgDrawer((v) => !v);
+              setShowMasterDrawer(false);
+              setShowIconPicker(false);
+            }}
+            title="Custom Gradient Background for this Slide"
+          >
+            <Palette size={13} /> Bg
+          </button>
+          <button
+            type="button"
+            className={`nf-dd-btn ${showMasterDrawer ? "active" : ""}`}
+            onClick={() => {
+              setShowMasterDrawer((v) => !v);
+              setShowBgDrawer(false);
+              setShowIconPicker(false);
+            }}
+            title="Slide Master (Footer, Slide Numbers, Font & Accent)"
+          >
+            <LayoutTemplate size={13} /> Master
+          </button>
+          <button
+            type="button"
+            className={`nf-dd-btn ${showLayersPanel ? "active" : ""}`}
+            onClick={() => setShowLayersPanel((v) => !v)}
+            title="Toggle Layers Panel (Z-Order, Hide, Lock)"
+          >
+            <Layers size={13} /> Layers
+          </button>
+
           <button
             type="button"
             className={`nf-dd-btn ${showGuidesOverlay ? "active" : ""}`}
             onClick={() => setShowGuidesOverlay((v) => !v)}
-            title="Toggle 2-Sided Symmetry Center Crosshair & Rule Grid"
+            title="Toggle 2-Sided Symmetry Crosshair"
           >
-            <Crosshair size={13} /> Guides
+            <Crosshair size={13} />
           </button>
           <button
             type="button"
             className={`nf-dd-btn ${snapEnabled ? "active" : ""}`}
             onClick={() => setSnapEnabled((v) => !v)}
-            title="Magnetic Smart Snap & Symmetry Guides"
+            title="Magnetic Smart Snap"
           >
-            <Magnet size={13} /> Snap
+            <Magnet size={13} />
           </button>
 
           <button type="button" className="nf-dd-btn" onClick={() => addElement("heading")}>
@@ -1272,6 +1413,20 @@ export function NekoFrameStudio({ onExit }: NekoFrameStudioProps) {
           </button>
           <button type="button" className="nf-dd-btn" onClick={() => addElement("shape")}>
             <Square size={12} /> +Card
+          </button>
+          <button type="button" className="nf-dd-btn" onClick={() => addElement("chart")}>
+            <BarChart3 size={13} /> +Chart
+          </button>
+          <button
+            type="button"
+            className={`nf-dd-btn ${showIconPicker ? "active" : ""}`}
+            onClick={() => {
+              setShowIconPicker((v) => !v);
+              setShowBgDrawer(false);
+              setShowMasterDrawer(false);
+            }}
+          >
+            <Smile size={13} /> +Icon
           </button>
           <label className="nf-dd-btn" style={{ cursor: "pointer" }}>
             <ImageIcon size={13} /> +Image
@@ -1312,10 +1467,26 @@ export function NekoFrameStudio({ onExit }: NekoFrameStudioProps) {
             onClick={() => setShowSaveMenu((v) => !v)}
             title="Save NekoFrame Presentation (.pptx, PDF, .nekoframe.json)"
           >
-            <Save size={13} /> Save As ▾
+            <Save size={13} /> Save ▾
           </button>
 
-          <button type="button" className="nf-dd-btn primary" onClick={() => setPresenting(true)}>
+          <button
+            type="button"
+            className="nf-dd-btn"
+            onClick={() => {
+              setPresenterSeconds(0);
+              setTimerRunning(true);
+              setPresentMode("presenter");
+            }}
+            title="Open Presenter View (Current + Next Slide + Speaker Notes + Timer)"
+          >
+            <MonitorPlay size={13} /> Presenter
+          </button>
+          <button
+            type="button"
+            className="nf-dd-btn primary"
+            onClick={() => setPresentMode("fullscreen")}
+          >
             <Play size={13} /> Present
           </button>
           <button type="button" className="nf-dd-btn" onClick={onExit}>
@@ -1324,7 +1495,168 @@ export function NekoFrameStudio({ onExit }: NekoFrameStudioProps) {
         </div>
       </header>
 
-      {/* Context-Aware NekoFrame Save Format Picker Bar */}
+      {/* Slide Master Drawer */}
+      {showMasterDrawer && (
+        <div className="nf-frame-pro-drawer">
+          <strong>
+            <LayoutTemplate size={13} /> Slide Master (Applies to All Slides &amp; PPTX):
+          </strong>
+          <label className="nf-frame-inline-field">
+            Footer:
+            <input
+              type="text"
+              value={master.footerText}
+              placeholder="e.g. NekoFolio · Yangon 2026"
+              onChange={(e) => updateMaster({ footerText: e.target.value })}
+            />
+          </label>
+          <label className="nf-frame-inline-field">
+            Font:
+            <select
+              className="ribbon-select"
+              value={master.fontFamily}
+              onChange={(e) => updateMaster({ fontFamily: e.target.value })}
+            >
+              <option value="Pyidaungsu">Pyidaungsu (Myanmar + EN)</option>
+              <option value="Noto Sans Myanmar">Noto Sans Myanmar</option>
+              <option value="Padauk">Padauk</option>
+              <option value="Inter">Inter</option>
+              <option value="Georgia">Georgia Serif</option>
+            </select>
+          </label>
+          <label className="nf-frame-inline-field">
+            <input
+              type="checkbox"
+              checked={master.showSlideNumbers}
+              onChange={(e) => updateMaster({ showSlideNumbers: e.target.checked })}
+            />
+            Slide Numbers
+          </label>
+          <label className="nf-frame-inline-field">
+            Accent:
+            <input
+              type="color"
+              value={master.accentOverride || baseTheme.accent}
+              onChange={(e) => updateMaster({ accentOverride: e.target.value })}
+            />
+          </label>
+          {master.accentOverride && (
+            <button type="button" className="nf-dd-btn" onClick={() => updateMaster({ accentOverride: "" })}>
+              Reset Accent
+            </button>
+          )}
+          <button type="button" className="icon-btn" onClick={() => setShowMasterDrawer(false)}>
+            <X size={13} />
+          </button>
+        </div>
+      )}
+
+      {/* Custom Gradient Background Drawer */}
+      {showBgDrawer && (
+        <div className="nf-frame-pro-drawer">
+          <strong>
+            <Palette size={13} /> Slide Gradient Background:
+          </strong>
+          {GRADIENT_PRESETS.map((gp) => (
+            <button
+              key={gp.name}
+              type="button"
+              className="nf-frame-grad-swatch"
+              style={{ background: gp.css }}
+              title={gp.name}
+              onClick={() =>
+                updateCurrentSlide((s) => ({
+                  ...s,
+                  customBg: gp.css,
+                  customBgHex: gp.hex1.replace("#", ""),
+                  customBgHex2: gp.hex2.replace("#", ""),
+                }))
+              }
+            >
+              {gp.name}
+            </button>
+          ))}
+          <label className="nf-frame-inline-field">
+            Stop 1:
+            <input
+              type="color"
+              value={`#${currentSlide.customBgHex || theme.pptxBgHex}`}
+              onChange={(e) => {
+                const c1 = e.target.value;
+                const c2 = `#${currentSlide.customBgHex2 || theme.pptxBgHex}`;
+                updateCurrentSlide((s) => ({
+                  ...s,
+                  customBg: `linear-gradient(135deg, ${c1} 0%, ${c2} 100%)`,
+                  customBgHex: c1.replace("#", ""),
+                  customBgHex2: c2.replace("#", ""),
+                }));
+              }}
+            />
+          </label>
+          <label className="nf-frame-inline-field">
+            Stop 2:
+            <input
+              type="color"
+              value={`#${currentSlide.customBgHex2 || theme.pptxBgHex}`}
+              onChange={(e) => {
+                const c1 = `#${currentSlide.customBgHex || theme.pptxBgHex}`;
+                const c2 = e.target.value;
+                updateCurrentSlide((s) => ({
+                  ...s,
+                  customBg: `linear-gradient(135deg, ${c1} 0%, ${c2} 100%)`,
+                  customBgHex: c1.replace("#", ""),
+                  customBgHex2: c2.replace("#", ""),
+                }));
+              }}
+            />
+          </label>
+          {currentSlide.customBg && (
+            <button
+              type="button"
+              className="nf-dd-btn"
+              onClick={() =>
+                updateCurrentSlide((s) => ({
+                  ...s,
+                  customBg: undefined,
+                  customBgHex: undefined,
+                  customBgHex2: undefined,
+                }))
+              }
+            >
+              Reset to Theme
+            </button>
+          )}
+          <button type="button" className="icon-btn" onClick={() => setShowBgDrawer(false)}>
+            <X size={13} />
+          </button>
+        </div>
+      )}
+
+      {/* Icon Picker Drawer */}
+      {showIconPicker && (
+        <div className="nf-frame-pro-drawer">
+          <strong>
+            <Smile size={13} /> Insert Slide Icon:
+          </strong>
+          <div className="nf-frame-icon-grid">
+            {QUICK_ICONS.map((ic) => (
+              <button
+                key={ic}
+                type="button"
+                className="nf-frame-icon-btn"
+                onClick={() => addElement("icon", ic)}
+              >
+                {ic}
+              </button>
+            ))}
+          </div>
+          <button type="button" className="icon-btn" onClick={() => setShowIconPicker(false)}>
+            <X size={13} />
+          </button>
+        </div>
+      )}
+
+      {/* Save Format Picker Bar */}
       {showSaveMenu && (
         <div className="nf-suite-save-drawer">
           <strong>Save NekoFrame Presentation to Local:</strong>
@@ -1336,7 +1668,7 @@ export function NekoFrameStudio({ onExit }: NekoFrameStudioProps) {
               setShowSaveMenu(false);
             }}
           >
-            <Download size={13} /> PowerPoint (.pptx)
+            <Download size={13} /> Lossless PowerPoint (.pptx) — Images, Charts, Notes &amp; Layout
           </button>
           <button
             type="button"
@@ -1402,9 +1734,17 @@ export function NekoFrameStudio({ onExit }: NekoFrameStudioProps) {
                   setSelectedElId(null);
                 }}
               >
-                <div className="nf-frame-thumb-num">Slide {idx + 1}</div>
-                <div className="nf-frame-thumb-preview" style={{ background: theme.bg, color: theme.fg }}>
-                  <strong>{sl.elements[0]?.content?.slice(0, 36) || sl.title}</strong>
+                <div className="nf-frame-thumb-num">
+                  Slide {idx + 1} {sl.transition && sl.transition !== "none" ? `· ✨${sl.transition}` : ""}
+                </div>
+                <div
+                  className="nf-frame-thumb-preview"
+                  style={{ background: sl.customBg || theme.bg, color: theme.fg }}
+                >
+                  <strong>
+                    {sl.elements.find((e) => e.kind === "heading" || e.kind === "text")?.content?.slice(0, 36) ||
+                      sl.title}
+                  </strong>
                 </div>
                 <div className="nf-frame-thumb-acts">
                   <button
@@ -1496,7 +1836,9 @@ export function NekoFrameStudio({ onExit }: NekoFrameStudioProps) {
                   <>
                     <span className={`nf-frame-sym-badge ${symmetryInfo.lrBalanced ? "balanced" : ""}`}>
                       L: {symmetryInfo.leftMargin}% ⇄ R: {symmetryInfo.rightMargin}%{" "}
-                      {symmetryInfo.lrBalanced ? "✓ ၂ ဖက်ညီ" : `(Diff ${roundHalf(Math.abs(symmetryInfo.leftMargin - symmetryInfo.rightMargin))}%)`}
+                      {symmetryInfo.lrBalanced
+                        ? "✓ ၂ ဖက်ညီ"
+                        : `(Diff ${roundHalf(Math.abs(symmetryInfo.leftMargin - symmetryInfo.rightMargin))}%)`}
                     </span>
                     <span className={`nf-frame-sym-badge ${symmetryInfo.tbBalanced ? "balanced" : ""}`}>
                       T: {symmetryInfo.topMargin}% ⇅ B: {symmetryInfo.bottomMargin}%{" "}
@@ -1506,18 +1848,29 @@ export function NekoFrameStudio({ onExit }: NekoFrameStudioProps) {
                 )
               ) : (
                 <span className="nf-frame-sym-hint">
-                  Click any box to select · <strong>Shift+Click</strong> multi-select · <strong>Double-click</strong> to edit text · Arrow keys nudge 1%
+                  Click to select · <strong>Shift+Click</strong> multi-select / Group ·{" "}
+                  <strong>Double-click</strong> to edit text · Arrow keys nudge 1%
                 </span>
               )}
             </div>
 
             {selectedElements.length > 0 && (
               <div className="nf-frame-sym-quick">
+                {selectedElements.length >= 2 && (
+                  <button type="button" className="nf-dd-btn" onClick={handleGroupSelected} title="Group Selected Objects">
+                    <Group size={12} /> Group
+                  </button>
+                )}
+                {hasGroupedSelection && (
+                  <button type="button" className="nf-dd-btn" onClick={handleUngroupSelected} title="Ungroup Objects">
+                    <Ungroup size={12} /> Ungroup
+                  </button>
+                )}
                 <button
                   type="button"
                   className="nf-dd-btn"
                   onClick={() => applyAlignment("center-h")}
-                  title="Balance Left & Right margins equally (၂ ဖက်ညီအောင်ချိန်)"
+                  title="Balance Left & Right margins equally"
                 >
                   ⚖️ ၂ ဖက်ညီ (L/R)
                 </button>
@@ -1525,7 +1878,7 @@ export function NekoFrameStudio({ onExit }: NekoFrameStudioProps) {
                   type="button"
                   className="nf-dd-btn"
                   onClick={() => applyAlignment("center-v")}
-                  title="Balance Top & Bottom margins equally (အပေါ်အောက်ညီအောင်ချိန်)"
+                  title="Balance Top & Bottom margins equally"
                 >
                   ⇅ အလယ် (T/B)
                 </button>
@@ -1534,7 +1887,7 @@ export function NekoFrameStudio({ onExit }: NekoFrameStudioProps) {
                     type="button"
                     className="nf-dd-btn primary"
                     onClick={() => applyAlignment("mirror-pair")}
-                    title="Auto-arrange selected boxes symmetrically across Left & Right"
+                    title="Auto-arrange selected boxes symmetrically"
                   >
                     ⚖️ Mirror Columns
                   </button>
@@ -1547,13 +1900,13 @@ export function NekoFrameStudio({ onExit }: NekoFrameStudioProps) {
             <div
               ref={canvasRef}
               className="nf-frame-canvas-16x9"
-              style={{ background: theme.bg, color: theme.fg }}
+              style={{ background: slideBgStyle, color: theme.fg, fontFamily: masterFontStack }}
               onClick={() => {
                 setSelectedElIds([]);
                 setEditingTextId(null);
               }}
             >
-              {/* Optional Subtle 2-Sided Symmetry Center Crosshair & Rule Grid */}
+              {/* Symmetry Center Crosshair & Safe Margins */}
               {showGuidesOverlay && (
                 <div className="nf-frame-grid-overlay" aria-hidden="true">
                   <div className="nf-frame-grid-safe" />
@@ -1564,7 +1917,7 @@ export function NekoFrameStudio({ onExit }: NekoFrameStudioProps) {
                 </div>
               )}
 
-              {/* Live Visual Left vs Right Margin Bridge on Canvas for Selected Element */}
+              {/* Live Visual Left vs Right Margin Bridge */}
               {selectedEl && selectedElements.length === 1 && (
                 <>
                   {selectedEl.x > 1 && (
@@ -1594,7 +1947,7 @@ export function NekoFrameStudio({ onExit }: NekoFrameStudioProps) {
                 </>
               )}
 
-              {/* Live Glowing Magnetic Snap Guide Lines */}
+              {/* Glowing Magnetic Snap Guide Lines */}
               {activeGuides.map((g, i) =>
                 g.axis === "v" ? (
                   <div
@@ -1615,157 +1968,293 @@ export function NekoFrameStudio({ onExit }: NekoFrameStudioProps) {
                 )
               )}
 
-              {currentSlide.elements.map((el) => {
-                const isSel = selectedElIds.includes(el.id);
-                const isPrimarySel = selectedElId === el.id;
-                const isEditingText = editingTextId === el.id;
-                return (
-                  <div
-                    key={el.id}
-                    className={`nf-frame-el kind-${el.kind} ${isSel ? "selected" : ""} ${
-                      isSel && selectedElIds.length > 1 ? "multi-selected" : ""
-                    }`}
-                    style={{
-                      left: `${el.x}%`,
-                      top: `${el.y}%`,
-                      width: `${el.w}%`,
-                      height: `${el.h}%`,
-                      fontSize: `${el.fontSize || 18}px`,
-                      background: el.kind === "shape" ? theme.cardBg : "transparent",
-                      borderColor: isSel
-                        ? symmetryInfo?.lrBalanced && isPrimarySel
-                          ? "#10b981"
-                          : theme.accent
-                        : el.kind === "shape"
-                        ? `${theme.accent}55`
-                        : "transparent",
-                    }}
-                    onPointerDown={(e) => {
-                      if (!isEditingText) startDragElement(e, el);
-                    }}
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      if (e.shiftKey) return; // handled in pointerDown
-                      if (isPrimarySel && el.kind !== "image" && !isEditingText) {
-                        setEditingTextId(el.id);
-                      } else if (!isSel) {
-                        setSelectedElIds([el.id]);
-                        setEditingTextId(null);
-                      }
-                    }}
-                    onDoubleClick={(e) => {
-                      e.stopPropagation();
-                      if (el.kind !== "image") {
-                        setSelectedElIds([el.id]);
-                        setEditingTextId(el.id);
-                      }
-                    }}
-                  >
-                    {isSel && (
-                      <div
-                        className="nf-frame-drag-grip"
-                        onPointerDown={(e) => {
+              {currentSlide.elements
+                .filter((el) => !el.hidden)
+                .map((el) => {
+                  const isSel = selectedElIds.includes(el.id);
+                  const isPrimarySel = selectedElId === el.id;
+                  const isEditingText = editingTextId === el.id;
+                  const isTextEditable = el.kind === "heading" || el.kind === "text" || el.kind === "shape";
+                  return (
+                    <div
+                      key={el.id}
+                      className={`nf-frame-el kind-${el.kind} ${isSel ? "selected" : ""} ${
+                        isSel && selectedElIds.length > 1 ? "multi-selected" : ""
+                      } ${el.locked ? "locked" : ""}`}
+                      style={{
+                        left: `${el.x}%`,
+                        top: `${el.y}%`,
+                        width: `${el.w}%`,
+                        height: `${el.h}%`,
+                        fontSize: `${el.fontSize || 18}px`,
+                        background: el.kind === "shape" ? theme.cardBg : "transparent",
+                        transform: el.rotation ? `rotate(${el.rotation}deg)` : undefined,
+                        borderColor: isSel
+                          ? symmetryInfo?.lrBalanced && isPrimarySel
+                            ? "#10b981"
+                            : theme.accent
+                          : el.kind === "shape"
+                          ? `${theme.accent}55`
+                          : "transparent",
+                      }}
+                      onPointerDown={(e) => {
+                        if (!isEditingText) startDragElement(e, el);
+                      }}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        if (e.shiftKey) return;
+                        if (isPrimarySel && isTextEditable && !el.locked && !isEditingText) {
+                          setEditingTextId(el.id);
+                        } else if (!isSel) {
+                          setSelectedElIds(expandWithGroup(el));
                           setEditingTextId(null);
-                          startDragElement(e, el);
-                        }}
-                        title="Drag to move box · Double-click box to type"
-                      >
-                        ⠿ Move {isEditingText ? "(Typing)" : ""}
-                      </div>
-                    )}
-                    {el.kind === "image" ? (
-                      <img
-                        src={el.content}
-                        alt="Slide visual"
-                        className="nf-frame-el-img"
-                        draggable={false}
-                      />
-                    ) : (
-                      <textarea
-                        className="nf-frame-el-textarea"
-                        value={el.content}
-                        autoFocus={isEditingText}
-                        style={{
-                          color: theme.fg,
-                          fontSize: `${el.fontSize || 18}px`,
-                          fontWeight: el.bold || el.kind === "heading" ? 700 : 400,
-                          textAlign: el.align || "left",
-                          pointerEvents: isEditingText ? "auto" : "none",
-                          userSelect: isEditingText ? "text" : "none",
-                        }}
-                        onBlur={() => {
-                          if (editingTextId === el.id) setEditingTextId(null);
-                        }}
-                        onChange={(e) => updateElement(el.id, { content: e.target.value }, false)}
-                      />
-                    )}
-                    {isPrimarySel && (
-                      <>
+                        }
+                      }}
+                      onDoubleClick={(e) => {
+                        e.stopPropagation();
+                        if (isTextEditable && !el.locked) {
+                          setSelectedElIds([el.id]);
+                          setEditingTextId(el.id);
+                        }
+                      }}
+                    >
+                      {isSel && (
                         <div
-                          className="nf-frame-resize-edge-e"
-                          onPointerDown={(e) => startResizeElement(e, el, "e")}
-                          title="Drag right edge to resize width"
+                          className="nf-frame-drag-grip"
+                          onPointerDown={(e) => {
+                            setEditingTextId(null);
+                            startDragElement(e, el);
+                          }}
+                          title={el.locked ? "Locked layer (unlock in Layers panel)" : "Drag to move"}
+                        >
+                          {el.locked ? "🔒 Locked" : "⠿ Move"}
+                          {el.groupId ? " · Grouped" : ""}
+                          {el.rotation ? ` · ${el.rotation}°` : ""}
+                        </div>
+                      )}
+
+                      {el.kind === "image" ? (
+                        <img
+                          src={el.content}
+                          alt="Slide visual"
+                          className="nf-frame-el-img"
+                          draggable={false}
                         />
+                      ) : el.kind === "chart" ? (
+                        <NekoChartPreview
+                          config={{
+                            kind: el.chartKind || "bar",
+                            title: el.chartTitle || "Chart",
+                            data: parseChartContentData(el.content),
+                            palette: (CHART_PALETTES[el.chartPalette || "myanmarGold"] || CHART_PALETTES.myanmarGold)
+                              .colors,
+                            darkText: true,
+                          }}
+                          width={580}
+                          height={330}
+                        />
+                      ) : el.kind === "icon" ? (
                         <div
-                          className="nf-frame-resize-edge-s"
-                          onPointerDown={(e) => startResizeElement(e, el, "s")}
-                          title="Drag bottom edge to resize height"
+                          style={{
+                            width: "100%",
+                            height: "100%",
+                            display: "grid",
+                            placeItems: "center",
+                            fontSize: `${el.fontSize || 54}px`,
+                            lineHeight: 1,
+                            userSelect: "none",
+                          }}
+                        >
+                          {el.content}
+                        </div>
+                      ) : (
+                        <textarea
+                          className="nf-frame-el-textarea"
+                          value={el.content}
+                          autoFocus={isEditingText}
+                          style={{
+                            color: theme.fg,
+                            fontSize: `${el.fontSize || 18}px`,
+                            fontWeight: el.bold || el.kind === "heading" ? 700 : 400,
+                            textAlign: el.align || "left",
+                            pointerEvents: isEditingText ? "auto" : "none",
+                            userSelect: isEditingText ? "text" : "none",
+                          }}
+                          onBlur={() => {
+                            if (editingTextId === el.id) setEditingTextId(null);
+                          }}
+                          onChange={(e) => updateElement(el.id, { content: e.target.value }, false)}
                         />
-                        <div
-                          className="nf-frame-resize-corner"
-                          onPointerDown={(e) => startResizeElement(e, el, "se")}
-                          title="Drag corner to resize box"
-                        />
-                      </>
-                    )}
-                  </div>
-                );
-              })}
+                      )}
+
+                      {isPrimarySel && !el.locked && (
+                        <>
+                          <div
+                            className="nf-frame-resize-edge-e"
+                            onPointerDown={(e) => startResizeElement(e, el, "e")}
+                            title="Drag right edge to resize width"
+                          />
+                          <div
+                            className="nf-frame-resize-edge-s"
+                            onPointerDown={(e) => startResizeElement(e, el, "s")}
+                            title="Drag bottom edge to resize height"
+                          />
+                          <div
+                            className="nf-frame-resize-corner"
+                            onPointerDown={(e) => startResizeElement(e, el, "se")}
+                            title="Drag corner to resize box"
+                          />
+                        </>
+                      )}
+                    </div>
+                  );
+                })}
+
+              {/* Slide Master Live Footer & Slide Number */}
+              {(master.footerText || master.showSlideNumbers) && (
+                <div className="nf-frame-master-footer">
+                  <span>{master.footerText}</span>
+                  <span>{master.showSlideNumbers ? `${activeSlideIdx + 1} / ${deck.slides.length}` : ""}</span>
+                </div>
+              )}
             </div>
           </div>
 
-          {/* Selected Element Styling, Alignment & 2-Sided Symmetry Bar */}
+          {/* Selected Element Styling, Rotation, Animation, Chart & Symmetry Bar */}
           <div className="nf-frame-bottom-bar">
             {selectedEl ? (
               <div className="nf-frame-el-controls">
                 <strong>
-                  {selectedElIds.length > 1 ? `${selectedElIds.length} Boxes:` : "Box:"}
+                  {selectedElIds.length > 1 ? `${selectedElIds.length} Boxes:` : `${selectedEl.kind.toUpperCase()}:`}
                 </strong>
 
-                {/* Precision Alignment Buttons */}
                 <div className="nf-frame-align-group" role="group" aria-label="Slide Alignment">
-                  <button type="button" className="nf-dd-btn" onClick={() => applyAlignment("left")} title="Align Left Margin (6%)">
+                  <button type="button" className="nf-dd-btn" onClick={() => applyAlignment("left")} title="Align Left">
                     <AlignHorizontalJustifyStart size={12} />
                   </button>
-                  <button type="button" className="nf-dd-btn" onClick={() => applyAlignment("center-h")} title="Center Horizontally (၂ ဖက်ညီ)">
+                  <button type="button" className="nf-dd-btn" onClick={() => applyAlignment("center-h")} title="Center H">
                     <AlignHorizontalJustifyCenter size={12} />
                   </button>
-                  <button type="button" className="nf-dd-btn" onClick={() => applyAlignment("right")} title="Align Right Margin (6%)">
+                  <button type="button" className="nf-dd-btn" onClick={() => applyAlignment("right")} title="Align Right">
                     <AlignHorizontalJustifyEnd size={12} />
                   </button>
-                  <button type="button" className="nf-dd-btn" onClick={() => applyAlignment("top")} title="Align Top Margin (8%)">
+                  <button type="button" className="nf-dd-btn" onClick={() => applyAlignment("top")} title="Align Top">
                     <AlignVerticalJustifyStart size={12} />
                   </button>
-                  <button type="button" className="nf-dd-btn" onClick={() => applyAlignment("center-v")} title="Center Vertically (အပေါ်အောက်ညီ)">
+                  <button type="button" className="nf-dd-btn" onClick={() => applyAlignment("center-v")} title="Center V">
                     <AlignVerticalJustifyCenter size={12} />
                   </button>
-                  <button type="button" className="nf-dd-btn" onClick={() => applyAlignment("bottom")} title="Align Bottom Margin (8%)">
+                  <button type="button" className="nf-dd-btn" onClick={() => applyAlignment("bottom")} title="Align Bottom">
                     <AlignVerticalJustifyEnd size={12} />
                   </button>
                   {selectedElIds.length >= 2 && (
-                    <button type="button" className="nf-dd-btn" onClick={() => applyAlignment("same-size")} title="Match Width & Height of Selected Boxes">
+                    <button type="button" className="nf-dd-btn" onClick={() => applyAlignment("same-size")}>
                       Same Size
                     </button>
                   )}
                 </div>
 
-                {selectedEl.kind !== "image" && (
+                {/* Rotation Controls */}
+                <button
+                  type="button"
+                  className="nf-dd-btn"
+                  title="Rotate -15°"
+                  onClick={() =>
+                    updateElement(selectedEl.id, { rotation: ((selectedEl.rotation || 0) - 15 + 360) % 360 })
+                  }
+                >
+                  <RotateCcw size={12} />
+                </button>
+                <label title="Rotation Angle (degrees)">
+                  °
+                  <input
+                    type="number"
+                    min={-180}
+                    max={360}
+                    step={5}
+                    value={selectedEl.rotation || 0}
+                    onChange={(e) => updateElement(selectedEl.id, { rotation: Number(e.target.value) })}
+                  />
+                </label>
+                <button
+                  type="button"
+                  className="nf-dd-btn"
+                  title="Rotate +15°"
+                  onClick={() =>
+                    updateElement(selectedEl.id, { rotation: ((selectedEl.rotation || 0) + 15) % 360 })
+                  }
+                >
+                  <RotateCw size={12} />
+                </button>
+
+                {/* Object Entrance Animation */}
+                <label title="Object Entrance Animation">
+                  <Sparkles size={11} />
+                  <select
+                    className="ribbon-select"
+                    value={selectedEl.animation || "none"}
+                    onChange={(e) =>
+                      updateElement(selectedEl.id, { animation: e.target.value as ElementAnimationType })
+                    }
+                  >
+                    <option value="none">Anim: None</option>
+                    <option value="fade-in">Fade In</option>
+                    <option value="slide-up">Slide Up</option>
+                    <option value="zoom-in">Zoom In</option>
+                    <option value="pop">Pop</option>
+                  </select>
+                </label>
+
+                {/* Chart-Specific Live Data & Type Editor */}
+                {selectedEl.kind === "chart" && (
+                  <>
+                    <select
+                      className="ribbon-select"
+                      value={selectedEl.chartKind || "bar"}
+                      onChange={(e) =>
+                        updateElement(selectedEl.id, { chartKind: e.target.value as NekoChartKind })
+                      }
+                    >
+                      <option value="bar">Bar Chart</option>
+                      <option value="line">Line Chart</option>
+                      <option value="area">Area Chart</option>
+                      <option value="pie">Pie Chart</option>
+                      <option value="donut">Donut Chart</option>
+                    </select>
+                    <select
+                      className="ribbon-select"
+                      value={selectedEl.chartPalette || "myanmarGold"}
+                      onChange={(e) => updateElement(selectedEl.id, { chartPalette: e.target.value })}
+                    >
+                      {Object.entries(CHART_PALETTES).map(([k, p]) => (
+                        <option key={k} value={k}>
+                          {p.name}
+                        </option>
+                      ))}
+                    </select>
+                    <input
+                      className="nf-frame-chart-data-input"
+                      value={selectedEl.chartTitle || ""}
+                      placeholder="Chart Title"
+                      onChange={(e) => updateElement(selectedEl.id, { chartTitle: e.target.value }, false)}
+                    />
+                    <input
+                      className="nf-frame-chart-data-input wide"
+                      value={selectedEl.content}
+                      placeholder="Label:Val, Label:Val"
+                      title="Edit chart data pairs (Label:Number, Label:Number)"
+                      onChange={(e) => updateElement(selectedEl.id, { content: e.target.value }, false)}
+                    />
+                  </>
+                )}
+
+                {/* Text & Icon Formatting */}
+                {(selectedEl.kind === "heading" || selectedEl.kind === "text" || selectedEl.kind === "shape") && (
                   <>
                     <button
                       type="button"
                       className={`nf-dd-btn ${editingTextId === selectedEl.id ? "active" : ""}`}
                       onClick={() => setEditingTextId(editingTextId === selectedEl.id ? null : selectedEl.id)}
-                      title="Edit text inside this box"
                     >
                       <Type size={12} /> Text
                     </button>
@@ -1773,7 +2262,6 @@ export function NekoFrameStudio({ onExit }: NekoFrameStudioProps) {
                       type="button"
                       className={`nf-dd-btn ${selectedEl.bold ? "active" : ""}`}
                       onClick={() => updateElement(selectedEl.id, { bold: !selectedEl.bold })}
-                      title="Bold"
                     >
                       <Bold size={12} />
                     </button>
@@ -1798,25 +2286,29 @@ export function NekoFrameStudio({ onExit }: NekoFrameStudioProps) {
                     >
                       <AlignRight size={12} />
                     </button>
-                    <label>
-                      Size
-                      <input
-                        type="number"
-                        min={12}
-                        max={72}
-                        value={selectedEl.fontSize || 18}
-                        onChange={(e) => updateElement(selectedEl.id, { fontSize: Number(e.target.value) })}
-                      />
-                    </label>
                   </>
                 )}
+
+                {selectedEl.kind !== "image" && selectedEl.kind !== "chart" && (
+                  <label>
+                    Size
+                    <input
+                      type="number"
+                      min={12}
+                      max={110}
+                      value={selectedEl.fontSize || 18}
+                      onChange={(e) => updateElement(selectedEl.id, { fontSize: Number(e.target.value) })}
+                    />
+                  </label>
+                )}
+
                 <label>
                   X%
                   <input
                     type="number"
                     step={0.5}
                     min={0}
-                    max={90}
+                    max={94}
                     value={selectedEl.x}
                     onChange={(e) => updateElement(selectedEl.id, { x: Number(e.target.value) })}
                   />
@@ -1827,7 +2319,7 @@ export function NekoFrameStudio({ onExit }: NekoFrameStudioProps) {
                     type="number"
                     step={0.5}
                     min={0}
-                    max={90}
+                    max={94}
                     value={selectedEl.y}
                     onChange={(e) => updateElement(selectedEl.id, { y: Number(e.target.value) })}
                   />
@@ -1837,7 +2329,7 @@ export function NekoFrameStudio({ onExit }: NekoFrameStudioProps) {
                   <input
                     type="number"
                     step={0.5}
-                    min={10}
+                    min={6}
                     max={96}
                     value={selectedEl.w}
                     onChange={(e) => updateElement(selectedEl.id, { w: Number(e.target.value) })}
@@ -1848,8 +2340,8 @@ export function NekoFrameStudio({ onExit }: NekoFrameStudioProps) {
                   <input
                     type="number"
                     step={0.5}
-                    min={8}
-                    max={90}
+                    min={6}
+                    max={92}
                     value={selectedEl.h}
                     onChange={(e) => updateElement(selectedEl.id, { h: Number(e.target.value) })}
                   />
@@ -1861,6 +2353,8 @@ export function NekoFrameStudio({ onExit }: NekoFrameStudioProps) {
                     const dup: SlideElement = {
                       ...selectedEl,
                       id: `el-${Date.now().toString(36)}`,
+                      groupId: undefined,
+                      locked: false,
                       x: Math.min(80, selectedEl.x + 4),
                       y: Math.min(80, selectedEl.y + 4),
                     };
@@ -1873,11 +2367,12 @@ export function NekoFrameStudio({ onExit }: NekoFrameStudioProps) {
                 <button
                   type="button"
                   className="nf-dd-btn"
+                  disabled={selectedEl.locked}
                   onClick={() => {
                     const delSet = new Set(selectedElIds);
                     updateCurrentSlide((s) => ({
                       ...s,
-                      elements: s.elements.filter((x) => !delSet.has(x.id)),
+                      elements: s.elements.filter((x) => !(delSet.has(x.id) && !x.locked)),
                     }));
                     setSelectedElId(null);
                   }}
@@ -1887,48 +2382,115 @@ export function NekoFrameStudio({ onExit }: NekoFrameStudioProps) {
               </div>
             ) : (
               <div className="nf-frame-notes-row">
-                <span>Speaker Notes:</span>
+                <span>Speaker Notes (exported to PPTX):</span>
                 <input
                   value={currentSlide.notes}
                   onChange={(e) => updateCurrentSlide((s) => ({ ...s, notes: e.target.value }), false)}
-                  placeholder="Add presenter notes for this slide… (Click any box to select & check 2-sided symmetry)"
+                  placeholder="Add presenter notes for this slide… (Visible in Presenter View & saved inside .pptx)"
                 />
               </div>
             )}
           </div>
         </div>
+
+        {/* Layers Sidebar Panel (Z-order, Visibility, Lock, Group Badges) */}
+        {showLayersPanel && (
+          <aside className="nf-frame-layers-panel" aria-label="Slide Layers">
+            <div className="nf-frame-strip-head">
+              <span>
+                <Layers size={13} /> Layers ({currentSlide.elements.length})
+              </span>
+              <button type="button" className="icon-btn" onClick={() => setShowLayersPanel(false)}>
+                <X size={12} />
+              </button>
+            </div>
+            <div className="nf-frame-layers-list">
+              {[...currentSlide.elements].reverse().map((el, revIdx) => {
+                const realIdx = currentSlide.elements.length - 1 - revIdx;
+                const isSel = selectedElIds.includes(el.id);
+                const label =
+                  el.kind === "image"
+                    ? "Image"
+                    : el.kind === "chart"
+                    ? `Chart · ${el.chartTitle || el.chartKind || "bar"}`
+                    : el.kind === "icon"
+                    ? `Icon ${el.content}`
+                    : (el.content || el.kind).slice(0, 22);
+                return (
+                  <div
+                    key={el.id}
+                    className={`nf-frame-layer-row ${isSel ? "active" : ""} ${el.hidden ? "is-hidden" : ""}`}
+                    onClick={(e) => {
+                      if (e.shiftKey) {
+                        setSelectedElIds((prev) =>
+                          prev.includes(el.id) ? prev.filter((id) => id !== el.id) : [...prev, el.id]
+                        );
+                      } else {
+                        setSelectedElIds(expandWithGroup(el));
+                      }
+                    }}
+                  >
+                    <div className="nf-frame-layer-name">
+                      <span className="nf-frame-layer-kind">{el.kind}</span>
+                      <span className="nf-frame-layer-title">{label}</span>
+                      {el.groupId && <span className="nf-frame-layer-grp">GRP</span>}
+                    </div>
+                    <div className="nf-frame-layer-acts" onClick={(e) => e.stopPropagation()}>
+                      <button
+                        type="button"
+                        className="icon-btn"
+                        title="Bring Forward"
+                        disabled={realIdx === currentSlide.elements.length - 1}
+                        onClick={() => moveLayerOrder(el.id, "forward")}
+                      >
+                        <ArrowUp size={11} />
+                      </button>
+                      <button
+                        type="button"
+                        className="icon-btn"
+                        title="Send Backward"
+                        disabled={realIdx === 0}
+                        onClick={() => moveLayerOrder(el.id, "backward")}
+                      >
+                        <ArrowDown size={11} />
+                      </button>
+                      <button
+                        type="button"
+                        className="icon-btn"
+                        title={el.hidden ? "Show Layer" : "Hide Layer"}
+                        onClick={() => updateElement(el.id, { hidden: !el.hidden })}
+                      >
+                        {el.hidden ? <EyeOff size={11} /> : <Eye size={11} />}
+                      </button>
+                      <button
+                        type="button"
+                        className="icon-btn"
+                        title={el.locked ? "Unlock Layer" : "Lock Layer"}
+                        onClick={() => updateElement(el.id, { locked: !el.locked })}
+                      >
+                        {el.locked ? <Lock size={11} /> : <Unlock size={11} />}
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+              {currentSlide.elements.length === 0 && (
+                <p className="muted" style={{ fontSize: 12, padding: 10 }}>
+                  No objects on this slide yet.
+                </p>
+              )}
+            </div>
+          </aside>
+        )}
       </div>
 
-      {/* Full-Screen Live Presentation Overlay */}
-      {presenting && (
+      {/* Full-Screen Live Audience Presentation Overlay */}
+      {presentMode === "fullscreen" && (
         <div
           className="nf-frame-present-overlay"
           onClick={() => setActiveSlideIdx((i) => Math.min(deck.slides.length - 1, i + 1))}
         >
-          <div className="nf-frame-present-slide" style={{ background: theme.bg, color: theme.fg }}>
-            {currentSlide.elements.map((el) => (
-              <div
-                key={el.id}
-                className={`nf-frame-el kind-${el.kind} present-only`}
-                style={{
-                  left: `${el.x}%`,
-                  top: `${el.y}%`,
-                  width: `${el.w}%`,
-                  height: `${el.h}%`,
-                  fontSize: `${(el.fontSize || 18) * 1.2}px`,
-                  fontWeight: el.bold || el.kind === "heading" ? 700 : 400,
-                  textAlign: el.align || "left",
-                  background: el.kind === "shape" ? theme.cardBg : "transparent",
-                }}
-              >
-                {el.kind === "image" ? (
-                  <img src={el.content} alt="Slide visual" className="nf-frame-el-img" />
-                ) : (
-                  <div style={{ whiteSpace: "pre-wrap", lineHeight: 1.5 }}>{el.content}</div>
-                )}
-              </div>
-            ))}
-          </div>
+          {renderStaticSlide(currentSlide, activeSlideIdx, 1.2, true)}
 
           {showPresenterNotes && currentSlide.notes && (
             <div className="nf-frame-present-notes" onClick={(e) => e.stopPropagation()}>
@@ -1957,9 +2519,102 @@ export function NekoFrameStudio({ onExit }: NekoFrameStudioProps) {
             <button type="button" onClick={() => setShowPresenterNotes((v) => !v)}>
               Notes {showPresenterNotes ? "ON" : "OFF"}
             </button>
-            <button type="button" onClick={() => setPresenting(false)} title="Exit Presentation (Esc)">
+            <button
+              type="button"
+              onClick={() => {
+                setPresentMode("presenter");
+                setTimerRunning(true);
+              }}
+            >
+              <MonitorPlay size={14} /> Presenter View
+            </button>
+            <button type="button" onClick={() => setPresentMode("off")} title="Exit Presentation (Esc)">
               <X size={16} /> Exit
             </button>
+          </div>
+        </div>
+      )}
+
+      {/* Split Presenter View Overlay (Current Slide + Next Slide + Speaker Notes + Live Timer) */}
+      {presentMode === "presenter" && (
+        <div className="nf-presenter-overlay" role="dialog" aria-label="NekoFrame Presenter View">
+          <header className="nf-presenter-topbar">
+            <div className="nf-presenter-left">
+              <MonitorPlay size={16} />
+              <strong>Presenter View · {deck.title}</strong>
+              <span className="nf-presenter-pill">
+                Slide {activeSlideIdx + 1} / {deck.slides.length}
+              </span>
+            </div>
+
+            <div className="nf-presenter-timer">
+              <span className="nf-presenter-clock">{formatTimer(presenterSeconds)}</span>
+              <button type="button" className="nf-dd-btn" onClick={() => setTimerRunning((v) => !v)}>
+                {timerRunning ? <Pause size={13} /> : <Play size={13} />} {timerRunning ? "Pause" : "Resume"}
+              </button>
+              <button type="button" className="nf-dd-btn" onClick={() => setPresenterSeconds(0)}>
+                Reset
+              </button>
+            </div>
+
+            <div className="nf-presenter-right">
+              <button
+                type="button"
+                className="nf-dd-btn"
+                disabled={activeSlideIdx === 0}
+                onClick={() => setActiveSlideIdx((i) => Math.max(0, i - 1))}
+              >
+                <ChevronLeft size={14} /> Prev
+              </button>
+              <button
+                type="button"
+                className="nf-dd-btn primary"
+                disabled={activeSlideIdx >= deck.slides.length - 1}
+                onClick={() => setActiveSlideIdx((i) => Math.min(deck.slides.length - 1, i + 1))}
+              >
+                Next <ChevronRight size={14} />
+              </button>
+              <button type="button" className="nf-dd-btn" onClick={() => setPresentMode("fullscreen")}>
+                <Play size={13} /> Audience Fullscreen
+              </button>
+              <button type="button" className="nf-dd-btn" onClick={() => setPresentMode("off")}>
+                <X size={14} /> Exit
+              </button>
+            </div>
+          </header>
+
+          <div className="nf-presenter-grid">
+            <div className="nf-presenter-current">
+              <div className="nf-presenter-pane-label">Current Slide ({activeSlideIdx + 1})</div>
+              <div className="nf-presenter-slide-frame">
+                {renderStaticSlide(currentSlide, activeSlideIdx, 0.95, true)}
+              </div>
+            </div>
+
+            <div className="nf-presenter-side">
+              <div className="nf-presenter-next">
+                <div className="nf-presenter-pane-label">
+                  {nextSlide ? `Next Slide (${activeSlideIdx + 2})` : "End of Deck"}
+                </div>
+                <div className="nf-presenter-next-frame">
+                  {nextSlide ? (
+                    renderStaticSlide(nextSlide, activeSlideIdx + 1, 0.55, false)
+                  ) : (
+                    <div className="nf-presenter-end">🎉 End of Presentation</div>
+                  )}
+                </div>
+              </div>
+
+              <div className="nf-presenter-notes-card">
+                <div className="nf-presenter-pane-label">Speaker Notes · တင်ဆက်သူ မှတ်စု</div>
+                <textarea
+                  className="nf-presenter-notes-editor"
+                  value={currentSlide.notes}
+                  onChange={(e) => updateCurrentSlide((s) => ({ ...s, notes: e.target.value }), false)}
+                  placeholder="Write or read your speaker cues here… (Automatically saved to .pptx speaker notes)"
+                />
+              </div>
+            </div>
           </div>
         </div>
       )}

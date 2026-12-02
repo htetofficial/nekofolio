@@ -9,6 +9,7 @@
  * 4. Seamlessly migrates legacy v1-v3 `projects["current"]` / `localStorage` data without losing user work.
  */
 import Dexie, { type Table } from "dexie";
+import { sha256Hex } from "../services/securityGuard";
 import type {
   BackupEntry,
   BookProject,
@@ -580,4 +581,133 @@ export function downloadEmergencyProjectBackup(project: BookProject): void {
   a.click();
   a.remove();
   window.setTimeout(() => URL.revokeObjectURL(url), 4000);
+}
+
+
+// ============================================================================
+// Local Database Health Audit, Autosave Verification & SHA-256 Backup Integrity
+// ============================================================================
+export interface DatabaseIntegrityReport {
+  ok: boolean;
+  checkedAt: number;
+  indexedDbAvailable: boolean;
+  docCount: number;
+  backupCount: number;
+  hasRecoverySnapshot: boolean;
+  lastSavedAt: number | null;
+  orphanedDocsCount: number;
+  estimatedUsageBytes: number;
+  estimatedQuotaBytes: number;
+  issues: string[];
+}
+
+export async function runDatabaseIntegrityAudit(): Promise<DatabaseIntegrityReport> {
+  const issues: string[] = [];
+  const avail = isIndexedDbAvailable();
+  if (!avail) {
+    return {
+      ok: false,
+      checkedAt: Date.now(),
+      indexedDbAvailable: false,
+      docCount: 0,
+      backupCount: 0,
+      hasRecoverySnapshot: false,
+      lastSavedAt: lastSaveEvent?.timestamp ?? null,
+      orphanedDocsCount: 0,
+      estimatedUsageBytes: 0,
+      estimatedQuotaBytes: 0,
+      issues: ["IndexedDB is unavailable in this browser session — export a backup file before closing."],
+    };
+  }
+
+  let docCount = 0;
+  let backupCount = 0;
+  let hasRecoverySnapshot = false;
+  let orphanedDocsCount = 0;
+  let estimatedUsageBytes = 0;
+  let estimatedQuotaBytes = 0;
+
+  try {
+    const [meta, docs, backups, rec] = await Promise.all([
+      studioDb.projectMeta.get("current"),
+      studioDb.documents.toArray(),
+      studioDb.backups.count(),
+      studioDb.recovery.get("latest"),
+    ]);
+    docCount = docs.length;
+    backupCount = backups;
+    hasRecoverySnapshot = Boolean(rec?.data);
+
+    if (meta?.docOrder) {
+      const orderSet = new Set(meta.docOrder);
+      orphanedDocsCount = docs.filter((d) => !orderSet.has(d.id)).length;
+      if (orphanedDocsCount > 0) {
+        issues.push(`${orphanedDocsCount} unindexed document record(s) found in local storage.`);
+      }
+    }
+    if (docCount === 0 && !meta) {
+      issues.push("No saved project metadata yet (fresh session).");
+    }
+    if (lastSaveEvent && !lastSaveEvent.ok) {
+      issues.push(lastSaveEvent.error || "Last autosave reported an error.");
+    }
+  } catch (err) {
+    issues.push(err instanceof Error ? err.message : "Database read error during audit.");
+  }
+
+  try {
+    if (typeof navigator !== "undefined" && navigator.storage?.estimate) {
+      const est = await navigator.storage.estimate();
+      estimatedUsageBytes = est.usage ?? 0;
+      estimatedQuotaBytes = est.quota ?? 0;
+      if (estimatedQuotaBytes > 0 && estimatedUsageBytes / estimatedQuotaBytes > 0.88) {
+        issues.push("Browser storage is over 88% full — export a backup and free cache space.");
+      }
+    }
+  } catch {
+    // ignore
+  }
+
+  return {
+    ok: issues.length === 0,
+    checkedAt: Date.now(),
+    indexedDbAvailable: true,
+    docCount,
+    backupCount,
+    hasRecoverySnapshot,
+    lastSavedAt: lastSaveEvent?.timestamp ?? null,
+    orphanedDocsCount,
+    estimatedUsageBytes,
+    estimatedQuotaBytes,
+    issues,
+  };
+}
+
+/**
+ * Exports a cryptographically SHA-256 verified full project backup (.nekofolio.backup.json).
+ */
+export async function downloadVerifiedProjectBackup(project: BookProject): Promise<string> {
+  const projectJson = JSON.stringify(project);
+  const checksum = await sha256Hex(projectJson);
+  const payload = {
+    schema: "nekofolio-verified-backup-v3",
+    exportedAt: new Date().toISOString(),
+    sha256: checksum,
+    project,
+  };
+  const blob = new Blob([JSON.stringify(payload, null, 2)], {
+    type: "application/json;charset=utf-8",
+  });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  const safeName = (project.title || "nekofolio-manuscript")
+    .replace(/[^a-zA-Z0-9\u1000-\u109F_-]+/g, "-")
+    .slice(0, 48);
+  a.href = url;
+  a.download = `${safeName || "nekofolio"}-${new Date().toISOString().slice(0, 10)}.nekofolio.backup.json`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  window.setTimeout(() => URL.revokeObjectURL(url), 4000);
+  return checksum;
 }

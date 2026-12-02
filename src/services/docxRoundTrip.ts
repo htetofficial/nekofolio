@@ -1,4 +1,3 @@
-import JSZip from "jszip";
 import mammoth from "mammoth";
 import {
   AlignmentType,
@@ -25,6 +24,7 @@ import {
   convertInchesToTwip,
 } from "docx";
 import { htmlToMarkdown } from "./markdown";
+import { safeLoadZipArchive, sanitizeDocumentHtml } from "./securityGuard";
 import {
   getDxaDimensions,
   matchDxaToPaperSize,
@@ -286,7 +286,7 @@ export async function importDocxBytesToRichDoc(
   const layoutPatch: Partial<PageLayoutConfig> = {};
 
   try {
-    const zip = await JSZip.loadAsync(bytes);
+    const zip = await safeLoadZipArchive(bytes);
     const parser = new DOMParser();
 
     // 1. Parse relationships & extract all embedded images as inline data URLs
@@ -738,7 +738,7 @@ export async function importDocxBytesToRichDoc(
       }
     }
 
-    const richHtml = (htmlBlocks.join("") || "<p></p>").normalize("NFC");
+    const richHtml = sanitizeDocumentHtml((htmlBlocks.join("") || "<p></p>").normalize("NFC"));
     const markdown = htmlToMarkdown(richHtml).normalize("NFC");
 
     const cleanTitle = (fallbackTitle || "Untitled Document").replace(/\.(docx|md)$/i, "").trim();
@@ -749,11 +749,15 @@ export async function importDocxBytesToRichDoc(
       docxBase64,
       layoutPatch,
     };
-  } catch {
+  } catch (err) {
+    // Re-throw explicit security blocks (ZIP bomb / path traversal) instead of bypassing via mammoth
+    if (err instanceof Error && /unsafe ZIP|ZIP bomb|exceeds safe size|too many entries/i.test(err.message)) {
+      throw err;
+    }
     // Fallback to mammoth if XML structure is heavily customized
     const buf = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer;
     const { value } = await mammoth.convertToHtml({ arrayBuffer: buf });
-    const richHtml = (value || "<p></p>").normalize("NFC");
+    const richHtml = sanitizeDocumentHtml((value || "<p></p>").normalize("NFC"));
     const cleanTitle = (fallbackTitle || "Untitled Document").replace(/\.(docx|md)$/i, "").trim();
     return {
       title: cleanTitle,

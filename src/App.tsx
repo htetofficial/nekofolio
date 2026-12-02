@@ -144,6 +144,11 @@ const CalculatorWidget = lazy(() =>
     default: m.CalculatorWidget,
   }))
 );
+const BookReaderAndPagedModal = lazy(() =>
+  import("./components/BookReaderAndPagedModal").then((m) => ({
+    default: m.BookReaderAndPagedModal,
+  }))
+);
 import {
   SECRET_FLAG_PIN_KEY,
   SecretStarFlagSurprise,
@@ -556,11 +561,20 @@ export function App() {
   const [zenMode, setZenMode] = useState(false);
   const [showKeyboardDock, setShowKeyboardDock] = useState(false);
   const [showCalculator, setShowCalculator] = useState(false);
+  const [bookStudioTab, setBookStudioTab] = useState<"paged" | "foliate" | null>(null);
 
   useEffect(() => {
     const onToggleCalc = () => setShowCalculator((v) => !v);
+    const onOpenBookStudio = (ev: Event) => {
+      const tab = (ev as CustomEvent<{ tab?: "paged" | "foliate" }>).detail?.tab || "paged";
+      setBookStudioTab(tab);
+    };
     window.addEventListener("inkwell:toggle-calculator", onToggleCalc);
-    return () => window.removeEventListener("inkwell:toggle-calculator", onToggleCalc);
+    window.addEventListener("inkwell:open-book-studio", onOpenBookStudio);
+    return () => {
+      window.removeEventListener("inkwell:toggle-calculator", onToggleCalc);
+      window.removeEventListener("inkwell:open-book-studio", onOpenBookStudio);
+    };
   }, []);
   const [showMyanmarMigration, setShowMyanmarMigration] = useState(false);
   const [migrationUndoSnap, setMigrationUndoSnap] = useState<{
@@ -2740,7 +2754,20 @@ export function App() {
           lang={settings.uiLanguage}
           onClose={() => setUpdateSupportModal((m) => ({ ...m, open: false }))}
         />
-        {showShowcase && (
+        {bookStudioTab && (
+        <OptionalPanelBoundary name="Paged.js & Foliate-js Book Studio">
+          <BookReaderAndPagedModal
+            open={Boolean(bookStudioTab)}
+            initialTab={bookStudioTab}
+            docTitle={activeDoc.title || project.title || "Untitled Manuscript"}
+            author={project.author || "NekoFolio Author"}
+            docHtml={resolveDocHtml(activeDoc)}
+            onClose={() => setBookStudioTab(null)}
+          />
+        </OptionalPanelBoundary>
+      )}
+
+      {showShowcase && (
           <OptionalPanelBoundary name="App Guide & Showcase">
             <AppShowcaseScreen
               uiLanguage={settings.uiLanguage}
@@ -4539,6 +4566,19 @@ export function App() {
                 : "word"
             }
             onClose={() => setShowCalculator(false)}
+          />
+        </OptionalPanelBoundary>
+      )}
+
+      {bookStudioTab && (
+        <OptionalPanelBoundary name="Paged.js & Foliate-js Book Studio">
+          <BookReaderAndPagedModal
+            open={Boolean(bookStudioTab)}
+            initialTab={bookStudioTab}
+            docTitle={activeDoc.title || project.title || "Untitled Manuscript"}
+            author={project.author || "NekoFolio Author"}
+            docHtml={resolveDocHtml(activeDoc)}
+            onClose={() => setBookStudioTab(null)}
           />
         </OptionalPanelBoundary>
       )}

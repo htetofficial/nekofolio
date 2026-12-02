@@ -7,7 +7,7 @@
  *   5. Spine referential integrity (every spine idref exists in manifest)
  *   6. Navigation document (properties="nav" / epub:type="toc") + strict XHTML well-formedness
  */
-import JSZip from "jszip";
+import { safeLoadZipArchive } from "../services/securityGuard";
 
 export interface EpubValidationReport {
   valid: boolean;
@@ -35,7 +35,7 @@ export async function validateEpubPackage(bytes: Uint8Array): Promise<EpubValida
   const totalChecks = 6;
 
   try {
-    const zip = await JSZip.loadAsync(bytes);
+    const zip = await safeLoadZipArchive(bytes);
 
     // Check 1: mimetype file
     const mimeEntry = zip.file("mimetype");

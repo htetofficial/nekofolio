@@ -2406,3 +2406,83 @@ dialog.wop-lightbox-dialog::backdrop {
     transform: rotate(360deg);
   }
 }
+
+
+/* v0.3.0 Modular On-Demand Offline Packs */
+.wop-modular-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 10px 12px;
+  margin-bottom: 10px;
+  border-radius: 12px;
+  border: 1px solid var(--wop-border);
+  background: color-mix(in srgb, var(--wop-accent) 8%, var(--wop-surface));
+  font-size: 0.82rem;
+  line-height: 1.45;
+}
+
+.wop-mod-all-btn {
+  padding: 6px 12px;
+  border-radius: 9px;
+  border: 1px solid var(--wop-accent);
+  background: var(--wop-accent);
+  color: #ffffff;
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.wop-mod-pill {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-size: 0.68rem;
+  font-weight: 700;
+  vertical-align: middle;
+}
+
+.wop-mod-pill.req {
+  background: rgba(37, 99, 235, 0.14);
+  color: #2563eb;
+}
+
+.wop-mod-pill.done {
+  background: rgba(16, 185, 129, 0.16);
+  color: #059669;
+}
+
+.wop-mod-pill.opt {
+  background: rgba(100, 116, 139, 0.16);
+  color: var(--wop-muted);
+}
+
+.wop-mod-action {
+  margin-left: 6px;
+  padding: 2px 8px;
+  border-radius: 7px;
+  border: 1px solid var(--wop-border);
+  font-size: 0.72rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.wop-mod-action.install {
+  background: var(--wop-accent);
+  border-color: var(--wop-accent);
+  color: #ffffff;
+}
+
+.wop-mod-action.remove {
+  background: transparent;
+  color: var(--wop-muted);
+}
+
+.wop-mod-action:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}

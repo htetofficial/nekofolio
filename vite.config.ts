@@ -284,7 +284,7 @@ function offlineManifestPlugin(baseUrl: string): Plugin {
 
       const totalBytes = assets.reduce((sum, a) => sum + a.bytes, 0);
       const versionHash = hash.digest("hex").slice(0, 8);
-      const versionStr = `0.2.9-${versionHash}`;
+      const versionStr = `0.3.0-${versionHash}`;
 
       // Stamp the exact build version into dist/index.html (and 404.html) so stale cached clients
       // can detect newer live builds reliably and apply tiny delta updates cleanly.
@@ -318,9 +318,9 @@ function offlineManifestPlugin(baseUrl: string): Plugin {
         basePath: baseUrl,
         builtAt: new Date().toISOString(),
         whatsNewEn:
-          "v0.2.9 Suite Release: OS-Class Multilingual Keyboard (English/Myanmar/Shan/Karen/Mon, 87k real Keyman & myWord lexical models, Visual+Logical Unicode auto-fix, Floating/Split/1-Hand, sound, fast delete, Copy/Paste & Autofill Vault), NekoGrid resizable cells & Preview, NekoFrame 2-sided symmetry guides, Floating Calculator, Double DOCX, Research Browser Pro, 20 Formats & 41+ Offline Fonts.",
+          "v0.3.0 Release: Paged.js Book Print Proof & Foliate-js E-Book Reader, NekoGrid Charts + 35+ Formulas + Lossless XLSX Formatting, NekoFrame Pro (Transitions, Animations, Slide Master, Layers, Grouping, Rotation, Charts/Icons, Gradient Backgrounds, Presenter View & Lossless PPTX), Enterprise Security Hardening (AES-256-GCM Encrypted Vault, Opt-In Clipboard, Password Learning Shield, Strict Tauri CSP, DOMPurify + ZIP Safety, DB Integrity Audit & SHA-256 Verified Backups/Releases), Modular On-Demand Offline Packs & Native macOS .dmg!",
         whatsNewMy:
-          "v0.2.9 ဗားရှင်းအသစ် — OS အဆင့် Multilingual Keyboard (87k Keyman/myWord Suggestions, ေအာင်/မြင် Auto-Fix, Floating/Split/1-Hand, အသံ, Fast Delete, Copy/Paste & Autofill Vault), NekoGrid, NekoFrame ၂ ဖက်ညီစနစ်, ဂဏန်းပေါင်းစက်, Double DOCX, Research Browser နှင့် Fonts/Formats အသစ်များ ပါဝင်ပါသည်။",
+          "v0.3.0 ဗားရှင်းအသစ် — Paged.js စာအုပ်ပုံနှိပ်စနစ်နှင့် Foliate-js E-Book Reader၊ NekoGrid Charts + 35+ Formulas + XLSX Format ထိန်းသိမ်းမှု၊ NekoFrame Pro (Transitions, Animations, Slide Master, Layers, Grouping, Rotation, Gradient, Presenter View & Lossless PPTX)၊ AES-256-GCM Password Vault နှင့် ၇ ချက်လုံခြုံရေးမြှင့်တင်မှု၊ Modular On-Demand Offline Packs နှင့် macOS .dmg!",
         totalBytes: finalTotalBytes,
         tier1Bytes,
         totalFiles: assets.length,

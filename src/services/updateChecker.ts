@@ -8,9 +8,11 @@
  *   manual "Check for .dmg Update" always bypasses cache.
  */
 
-export const CURRENT_APP_VERSION = "0.2.9";
-export const CURRENT_APP_IS_ALPHA = true;
-export const CURRENT_APP_LABEL = "v0.2.9-alpha";
+import { isTrustedReleaseDownloadUrl } from "./securityGuard";
+
+export const CURRENT_APP_VERSION = "0.3.0";
+export const CURRENT_APP_IS_ALPHA = false;
+export const CURRENT_APP_LABEL = "v0.3.0";
 
 export const GITHUB_REPO_SLUG = "htetofficial/nekofolio";
 export const GITHUB_RELEASES_API = `https://api.github.com/repos/${GITHUB_REPO_SLUG}/releases?per_page=10`;
@@ -48,6 +50,9 @@ export interface DmgUpdateCheckResult {
   dmgUrl: string;
   dmgSizeBytes: number;
   dmgSizeLabel: string;
+  dmgSha256?: string;
+  checksumAssetUrl?: string;
+  trustedOrigin?: boolean;
   checkedAt: number;
   errorMessage?: string;
 }
@@ -245,8 +250,16 @@ export async function checkForDmgUpdate(options?: {
     const dmgAsset = (chosen.assets || []).find((a) =>
       (a.name || "").toLowerCase().endsWith(".dmg")
     );
+    const checksumAsset = (chosen.assets || []).find((a) =>
+      /sha256|checksum/i.test(a.name || "")
+    );
+    // Extract SHA-256 digest from release notes body if published (64 hex chars)
+    const bodyShaMatch = /\b([a-fA-F0-9]{64})\b/.exec(chosen.body || "");
+    const rawDmgUrl = dmgAsset?.browser_download_url || chosen.html_url || GITHUB_RELEASES_PAGE;
+    const trustedOrigin = isTrustedReleaseDownloadUrl(rawDmgUrl, GITHUB_REPO_SLUG);
+    const safeDmgUrl = trustedOrigin ? rawDmgUrl : GITHUB_RELEASES_PAGE;
 
-    const tag = chosen.tag_name || "v0.2.9";
+    const tag = chosen.tag_name || "v0.3.0";
     const isPre = Boolean(chosen.prerelease);
     const cmp = compareReleaseToCurrent(tag, isPre);
     const sizeBytes = dmgAsset?.size || 0;
@@ -263,9 +276,16 @@ export async function checkForDmgUpdate(options?: {
       isPrerelease: isPre,
       notesSnippet: summarizeReleaseBody(chosen.body),
       dmgName: dmgAsset?.name || "",
-      dmgUrl: dmgAsset?.browser_download_url || chosen.html_url || GITHUB_RELEASES_PAGE,
+      dmgUrl: safeDmgUrl,
       dmgSizeBytes: sizeBytes,
       dmgSizeLabel: formatFileSize(sizeBytes),
+      dmgSha256: bodyShaMatch ? bodyShaMatch[1].toLowerCase() : undefined,
+      checksumAssetUrl:
+        checksumAsset?.browser_download_url &&
+        isTrustedReleaseDownloadUrl(checksumAsset.browser_download_url, GITHUB_REPO_SLUG)
+          ? checksumAsset.browser_download_url
+          : undefined,
+      trustedOrigin,
       checkedAt: Date.now(),
     };
 

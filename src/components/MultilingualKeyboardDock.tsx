@@ -56,6 +56,13 @@ import {
   type PersonalDictRecord,
 } from "../persistence/incrementalStore";
 import type { ModelMetaInfo, PredictionCandidate } from "../workers/keyboardPrediction.worker";
+import {
+  decryptVaultSecret,
+  encryptVaultSecret,
+  isEncryptedSecretString,
+  parseEncryptedSecret,
+  serializeEncryptedSecret,
+} from "../services/securityGuard";
 import { emitCuteToast } from "./CuteFeedback";
 
 export type EthnicKeyboardId =
@@ -107,6 +114,7 @@ interface KeyboardPrefs {
   soundProfile: KeyboardSoundProfile;
   soundVolume: number; // 0.1 .. 1.0
   learnPersonalWords: boolean; // Privacy-first: OFF by default until user opts in!
+  allowExternalClipboard: boolean; // Security-first: OFF by default until user grants opt-in!
   suppressOsKeyboard: boolean;
   capturePhysical: boolean;
   customOverrides: Partial<Record<EthnicKeyboardId, Record<string, CustomKeyOverride>>>;
@@ -122,6 +130,7 @@ const DEFAULT_PREFS: KeyboardPrefs = {
   soundProfile: "soft",
   soundVolume: 0.78,
   learnPersonalWords: false, // Opt-in ONLY!
+  allowExternalClipboard: false, // Opt-in ONLY! Never reads external OS clipboard silently without consent.
   suppressOsKeyboard: true,
   capturePhysical: true,
   customOverrides: {},
@@ -583,14 +592,17 @@ export function MultilingualKeyboardDock({
   const [externalClipBanner, setExternalClipBanner] = useState<string | null>(null);
   const lastSeenClipTextRef = useRef<string>("");
 
-  // Local Autofill Vault (Name, Email, Password, Address — 100% Local IndexedDB)
+  // Local Autofill Vault (Name, Email, Address + AES-256-GCM Encrypted Passwords — RAM-only passphrase!)
   const [vaultItems, setVaultItems] = useState<AutofillVaultRecord[]>([]);
   const [vaultFilter, setVaultFilter] = useState<"all" | AutofillCategory>("all");
   const [vaultNewCat, setVaultNewCat] = useState<AutofillCategory>("email");
   const [vaultNewLabel, setVaultNewLabel] = useState("");
   const [vaultNewValue, setVaultNewValue] = useState("");
-  const [revealedPassIds, setRevealedPassIds] = useState<Record<string, boolean>>({});
+  const [vaultPassphrase, setVaultPassphrase] = useState("");
+  const [vaultUnlocked, setVaultUnlocked] = useState(false);
+  const [revealedPassValues, setRevealedPassValues] = useState<Record<string, string>>({});
   const [focusedFieldHint, setFocusedFieldHint] = useState<AutofillCategory | null>(null);
+  const [isSensitiveInput, setIsSensitiveInput] = useState(false);
 
   // Fast accelerating Delete (Backspace) repeat refs
   const deleteHoldTimeoutRef = useRef<number | null>(null);
@@ -749,10 +761,10 @@ export function MultilingualKeyboardDock({
     });
   }, [open, layoutId, currentWord, prevWord, personalEntries.length]);
 
-  // Opt-In Local Personal Word Learning (ONLY runs when user explicitly turns it ON!)
+  // Opt-In Local Personal Word Learning (ONLY runs when enabled AND NEVER inside password/sensitive inputs!)
   const maybeLearnWordLocally = useCallback(
     async (word: string, lang: EthnicKeyboardId) => {
-      if (!prefs.learnPersonalWords) return;
+      if (!prefs.learnPersonalWords || isSensitiveInput) return;
       const clean = word.trim();
       if (clean.length < 2 || clean.length > 40) return;
       const id = `${lang}::${clean}`;
@@ -771,11 +783,11 @@ export function MultilingualKeyboardDock({
         // ignore
       }
     },
-    [prefs.learnPersonalWords, reloadPersonalDict]
+    [prefs.learnPersonalWords, isSensitiveInput, reloadPersonalDict]
   );
 
-  // Track last focused text input + detect field hint (email / password / name / address)
-  // AND reset stale Myanmar composition trail whenever user taps a new cursor position in the document!
+  // Track last focused text input + detect field hint AND sensitive password/payment fields!
+  // Automatically pauses keyboard learning, prediction tracking & clipboard capture in sensitive inputs.
   useEffect(() => {
     if (!open) return;
     const onFocusIn = (e: FocusEvent) => {
@@ -786,7 +798,21 @@ export function MultilingualKeyboardDock({
         const type = ((inp as HTMLInputElement).type || "text").toLowerCase();
         if (!["checkbox", "radio", "range", "file", "color", "button", "submit"].includes(type)) {
           lastFocusedInputRef.current = inp;
-          const sig = `${type} ${inp.name || ""} ${inp.id || ""} ${inp.placeholder || ""} ${inp.getAttribute("autocomplete") || ""}`.toLowerCase();
+          const auto = (inp.getAttribute("autocomplete") || "").toLowerCase();
+          const sig = `${type} ${inp.name || ""} ${inp.id || ""} ${inp.placeholder || ""} ${auto}`.toLowerCase();
+          const sensitive =
+            type === "password" ||
+            auto.includes("password") ||
+            auto.includes("one-time-code") ||
+            auto.startsWith("cc-") ||
+            sig.includes("passphrase") ||
+            sig.includes("secret") ||
+            sig.includes("cvv");
+          setIsSensitiveInput(sensitive);
+          if (sensitive) {
+            setCurrentWord("");
+            setPrevWord("");
+          }
           if (type === "password" || sig.includes("pass")) setFocusedFieldHint("password");
           else if (type === "email" || sig.includes("email") || sig.includes("mail")) setFocusedFieldHint("email");
           else if (sig.includes("address") || sig.includes("street") || sig.includes("city") || sig.includes("လိပ်စာ")) setFocusedFieldHint("address");
@@ -796,6 +822,7 @@ export function MultilingualKeyboardDock({
       } else if (target.closest(".ProseMirror")) {
         lastFocusedInputRef.current = null;
         setFocusedFieldHint(null);
+        setIsSensitiveInput(false);
       }
     };
     const onOutsidePointer = (e: PointerEvent) => {
@@ -891,10 +918,19 @@ export function MultilingualKeyboardDock({
     [recordClip]
   );
 
-  // Hydrate Autofill Vault (Name, Email, Password, Address — 100% local IndexedDB)
+  // Hydrate Autofill Vault & scrub any legacy unencrypted plaintext password rows automatically!
   const reloadVault = useCallback(async () => {
     try {
       const all = await studioDb.autofillVault.orderBy("updatedAt").reverse().toArray();
+      const legacyPlainPasswords = all.filter(
+        (item) => item.category === "password" && !isEncryptedSecretString(item.value)
+      );
+      if (legacyPlainPasswords.length > 0) {
+        await Promise.all(legacyPlainPasswords.map((p) => studioDb.autofillVault.delete(p.id)));
+        const clean = all.filter((item) => !(item.category === "password" && !isEncryptedSecretString(item.value)));
+        setVaultItems(clean);
+        return;
+      }
       setVaultItems(all);
     } catch {
       // ignore
@@ -905,15 +941,21 @@ export function MultilingualKeyboardDock({
     if (!open) return;
     void reloadClipboard();
     void reloadVault();
-    void checkExternalClipboard(false);
+    // Privacy-first: ONLY probe external OS clipboard automatically if user explicitly opted in!
+    if (prefs.allowExternalClipboard) {
+      void checkExternalClipboard(false);
+    }
 
     const onWindowFocus = () => {
-      void checkExternalClipboard(false);
+      if (prefs.allowExternalClipboard) void checkExternalClipboard(false);
     };
     const onVisChange = () => {
-      if (document.visibilityState === "visible") void checkExternalClipboard(false);
+      if (document.visibilityState === "visible" && prefs.allowExternalClipboard) {
+        void checkExternalClipboard(false);
+      }
     };
     const onDomCopyOrCut = () => {
+      if (isSensitiveInput) return;
       window.setTimeout(() => {
         const sel = window.getSelection()?.toString() || "";
         if (sel.trim()) {
@@ -923,6 +965,7 @@ export function MultilingualKeyboardDock({
       }, 40);
     };
     const onDomPaste = (ev: ClipboardEvent) => {
+      if (isSensitiveInput) return;
       const txt = ev.clipboardData?.getData("text/plain") || "";
       if (txt.trim() && txt !== lastSeenClipTextRef.current) {
         void recordClip(txt, "external");
@@ -941,7 +984,7 @@ export function MultilingualKeyboardDock({
       document.removeEventListener("cut", onDomCopyOrCut, true);
       document.removeEventListener("paste", onDomPaste, true);
     };
-  }, [open, reloadClipboard, reloadVault, checkExternalClipboard, recordClip]);
+  }, [open, prefs.allowExternalClipboard, isSensitiveInput, reloadClipboard, reloadVault, checkExternalClipboard, recordClip]);
 
   // Suppress Tablet / iPad Built-In OS Touch Keyboard (`inputMode="none"`) while Neko Keyboard is open
   useEffect(() => {
@@ -1144,6 +1187,7 @@ export function MultilingualKeyboardDock({
           return (cut + composed.emit).slice(-24);
         });
         setCurrentWord((prev) => {
+          if (isSensitiveInput) return "";
           const cut = composed.replacePrevChars > 0 ? prev.slice(0, -composed.replacePrevChars) : prev;
           return (cut + composed.emit).slice(-32);
         });
@@ -1153,6 +1197,7 @@ export function MultilingualKeyboardDock({
       compState,
       currentWord,
       getActualTextBeforeCaret,
+      isSensitiveInput,
       layoutId,
       maybeLearnWordLocally,
       prefs.myanmarMethod,
@@ -1209,6 +1254,27 @@ export function MultilingualKeyboardDock({
     triggerSmartBackspaceRef.current = triggerSmartBackspace;
   }, [triggerSmartBackspace]);
 
+  // Precision cursor step left/right (ideal for editing Burmese clusters on tablets!)
+  const moveCursorBy = useCallback(
+    (delta: -1 | 1) => {
+      playKeyboardSound("modifier", prefs.soundProfile, prefs.soundVolume);
+      const inp = lastFocusedInputRef.current;
+      if (inp && document.contains(inp) && document.activeElement === inp) {
+        const cur = inp.selectionStart ?? inp.value.length;
+        const next = Math.max(0, Math.min(inp.value.length, cur + delta));
+        try {
+          inp.setSelectionRange(next, next);
+        } catch {
+          // ignore
+        }
+      } else {
+        window.dispatchEvent(new CustomEvent("inkwell:kbd-move-cursor", { detail: { delta } }));
+      }
+      setCompState({ preBase: "" });
+    },
+    [prefs.soundProfile, prefs.soundVolume]
+  );
+
   // Flash key highlight for tactile feedback
   const flashKey = useCallback((code: string) => {
     setPressedCode(code);
@@ -1260,18 +1326,36 @@ export function MultilingualKeyboardDock({
     };
   }, [stopFastDelete]);
 
-  // Autofill Vault Save / Delete / Insert
+  // Autofill Vault Save / Delete / AES-256-GCM Encrypted Password Insert
   const handleSaveVaultEntry = async () => {
     const val = vaultNewValue.trim();
     if (!val) {
       emitCuteToast("info", "Please enter a value to save");
       return;
     }
+    let storedValue = val;
+    if (vaultNewCat === "password") {
+      if (vaultPassphrase.trim().length < 4) {
+        emitCuteToast(
+          "info",
+          "Set a Vault Master Passphrase (4+ chars) to AES-256 encrypt passwords"
+        );
+        return;
+      }
+      try {
+        const enc = await encryptVaultSecret(val, vaultPassphrase.trim());
+        storedValue = serializeEncryptedSecret(enc);
+        setVaultUnlocked(true);
+      } catch (err) {
+        emitCuteToast("error", err instanceof Error ? err.message : "Encryption unavailable");
+        return;
+      }
+    }
     const defaultLbl =
       vaultNewCat === "email"
         ? "Email"
         : vaultNewCat === "password"
-        ? "Password"
+        ? "Encrypted Password"
         : vaultNewCat === "address"
         ? "Address"
         : "Name";
@@ -1280,25 +1364,71 @@ export function MultilingualKeyboardDock({
         id: `vault-${Date.now().toString(36)}`,
         category: vaultNewCat,
         label: vaultNewLabel.trim() || defaultLbl,
-        value: val,
+        value: storedValue,
         updatedAt: Date.now(),
       });
       setVaultNewLabel("");
       setVaultNewValue("");
       await reloadVault();
-      emitCuteToast("success", `Saved ${vaultNewCat} locally ✓`);
+      emitCuteToast(
+        "success",
+        vaultNewCat === "password"
+          ? "Encrypted & saved password with AES-256-GCM ✓"
+          : `Saved ${vaultNewCat} locally ✓`
+      );
     } catch {
       emitCuteToast("error", "Could not save Autofill item");
     }
   };
 
-  const handleInsertVaultValue = (item: AutofillVaultRecord) => {
+  const handleInsertVaultValue = async (item: AutofillVaultRecord) => {
+    let textToInsert = item.value;
+    if (item.category === "password") {
+      const blob = parseEncryptedSecret(item.value);
+      if (!blob) {
+        emitCuteToast("error", "Corrupted or legacy unencrypted password blocked");
+        return;
+      }
+      if (!vaultUnlocked || !vaultPassphrase.trim()) {
+        setActiveTray("vault");
+        emitCuteToast("info", "Enter your Vault Passphrase to unlock & autofill encrypted passwords");
+        return;
+      }
+      try {
+        textToInsert = await decryptVaultSecret(blob, vaultPassphrase.trim());
+      } catch {
+        emitCuteToast("error", "Wrong Vault Passphrase — decryption failed");
+        return;
+      }
+    }
     playKeyboardSound("space", prefs.soundProfile, prefs.soundVolume);
     setCompState({ preBase: "" });
-    replaceInTarget(0, item.value);
+    replaceInTarget(0, textToInsert);
     setCurrentWord("");
     setRecentTrail("");
     emitCuteToast("success", `Inserted ${item.label} ✓`);
+  };
+
+  const handleToggleRevealPassword = async (item: AutofillVaultRecord) => {
+    if (revealedPassValues[item.id]) {
+      setRevealedPassValues((p) => {
+        const next = { ...p };
+        delete next[item.id];
+        return next;
+      });
+      return;
+    }
+    const blob = parseEncryptedSecret(item.value);
+    if (!blob || !vaultUnlocked || !vaultPassphrase.trim()) {
+      emitCuteToast("info", "Unlock Vault with your Master Passphrase first");
+      return;
+    }
+    try {
+      const plain = await decryptVaultSecret(blob, vaultPassphrase.trim());
+      setRevealedPassValues((p) => ({ ...p, [item.id]: plain }));
+    } catch {
+      emitCuteToast("error", "Wrong Vault Passphrase — cannot decrypt");
+    }
   };
 
   // Apply 1-tap Prediction / Spelling Correction / Next-Word Suggestion
@@ -2134,6 +2264,17 @@ export function MultilingualKeyboardDock({
           <div className="nf-kbd-tray-head">
             <strong><ClipboardList size={13} /> Clipboard · ကူးယူမှတ်တမ်း</strong>
             <div className="nf-kbd-tray-acts">
+              <label className="nf-kbd-chk" style={{ fontSize: 11 }} title="Auto-detect text copied from other apps when returning to NekoFolio (Opt-In)">
+                <input
+                  type="checkbox"
+                  checked={prefs.allowExternalClipboard}
+                  onChange={(e) => {
+                    updatePref("allowExternalClipboard", e.target.checked);
+                    if (e.target.checked) void checkExternalClipboard(true);
+                  }}
+                />
+                <span>Auto-Detect External</span>
+              </label>
               <button
                 type="button"
                 className="nf-dd-btn"
@@ -2144,7 +2285,7 @@ export function MultilingualKeyboardDock({
                 }}
                 title="Read latest text copied from other apps (Safari, Notes, Telegram…)"
               >
-                <RefreshCw size={11} /> Check External
+                <RefreshCw size={11} /> Check Now
               </button>
               <button type="button" className="nf-dd-btn" onClick={() => void handleKeyboardCopy()}>
                 <Copy size={11} /> Copy
@@ -2223,9 +2364,9 @@ export function MultilingualKeyboardDock({
       {activeTray === "vault" && !minimized && (
         <div className="nf-kbd-tray-panel" onPointerDown={(e) => e.stopPropagation()}>
           <div className="nf-kbd-tray-head">
-            <strong><KeyRound size={13} /> Autofill Vault · Name, Email, Password &amp; Address</strong>
+            <strong><KeyRound size={13} /> Encrypted Autofill Vault · Name, Email, Password &amp; Address</strong>
             <span className="nf-kbd-vault-priv">
-              <ShieldCheck size={11} /> Local IndexedDB Only
+              <ShieldCheck size={11} /> AES-256-GCM · Local Only
             </span>
             <button
               type="button"
@@ -2235,6 +2376,52 @@ export function MultilingualKeyboardDock({
             >
               <X size={13} />
             </button>
+          </div>
+
+          {/* Passphrase Unlock / Lock Bar for AES-256-GCM Encrypted Passwords */}
+          <div className="nf-kbd-vault-form" style={{ background: "var(--bg-surface)", padding: "6px 8px", borderRadius: 8, border: "1px solid var(--border)" }}>
+            <input
+              type="password"
+              value={vaultPassphrase}
+              onChange={(e) => setVaultPassphrase(e.target.value)}
+              placeholder="Master Passphrase (encrypts/unlocks passwords in RAM only)…"
+              style={{ flex: 1, minWidth: 160 }}
+            />
+            <button
+              type="button"
+              className={`nf-dd-btn ${vaultUnlocked ? "active" : "primary"}`}
+              onClick={() => {
+                if (vaultUnlocked) {
+                  setVaultUnlocked(false);
+                  setVaultPassphrase("");
+                  setRevealedPassValues({});
+                  emitCuteToast("info", "Vault locked — passphrase wiped from memory 🔒");
+                } else if (vaultPassphrase.trim().length < 4) {
+                  emitCuteToast("info", "Enter a passphrase (4+ chars) to unlock password encryption");
+                } else {
+                  setVaultUnlocked(true);
+                  emitCuteToast("success", "AES-256-GCM Password Vault Unlocked ✓");
+                }
+              }}
+            >
+              {vaultUnlocked ? "🔒 Lock" : "🔓 Unlock"}
+            </button>
+            {vaultItems.some((v) => v.category === "password") && (
+              <button
+                type="button"
+                className="nf-dd-btn"
+                onClick={async () => {
+                  const pws = vaultItems.filter((v) => v.category === "password");
+                  await Promise.all(pws.map((p) => studioDb.autofillVault.delete(p.id)));
+                  setRevealedPassValues({});
+                  void reloadVault();
+                  emitCuteToast("info", "Removed all saved passwords from Vault ✓");
+                }}
+                title="Wipe all saved passwords from local IndexedDB"
+              >
+                <Trash2 size={11} /> Wipe Passwords
+              </button>
+            )}
           </div>
 
           <div className="nf-kbd-vault-filters">
@@ -2305,7 +2492,7 @@ export function MultilingualKeyboardDock({
               .filter((v) => vaultFilter === "all" || v.category === vaultFilter)
               .map((item) => {
                 const isPass = item.category === "password";
-                const revealed = Boolean(revealedPassIds[item.id]);
+                const decrypted = revealedPassValues[item.id];
                 const CatIcon =
                   item.category === "email"
                     ? Mail
@@ -2320,23 +2507,29 @@ export function MultilingualKeyboardDock({
                       type="button"
                       className="nf-kbd-vault-fill"
                       onPointerDown={(e) => e.preventDefault()}
-                      onClick={() => handleInsertVaultValue(item)}
-                      title={`Tap to insert ${item.label}`}
+                      onClick={() => void handleInsertVaultValue(item)}
+                      title={
+                        isPass
+                          ? "Tap to decrypt & autofill password (AES-256-GCM)"
+                          : `Tap to insert ${item.label}`
+                      }
                     >
                       <CatIcon size={12} />
                       <strong>{item.label}:</strong>
-                      <span>{isPass && !revealed ? "••••••••" : item.value}</span>
+                      <span>
+                        {isPass
+                          ? decrypted || (vaultUnlocked ? "•••••••• (AES-256)" : "🔒 Locked")
+                          : item.value}
+                      </span>
                     </button>
                     {isPass && (
                       <button
                         type="button"
                         className="nf-kbd-vault-ico"
-                        onClick={() =>
-                          setRevealedPassIds((p) => ({ ...p, [item.id]: !p[item.id] }))
-                        }
-                        title={revealed ? "Hide password" : "Reveal password"}
+                        onClick={() => void handleToggleRevealPassword(item)}
+                        title={decrypted ? "Hide password" : "Decrypt & reveal password"}
                       >
-                        {revealed ? <EyeOff size={11} /> : <Eye size={11} />}
+                        {decrypted ? <EyeOff size={11} /> : <Eye size={11} />}
                       </button>
                     )}
                     <button
@@ -2364,8 +2557,16 @@ export function MultilingualKeyboardDock({
 
       {!minimized && (
         <>
-          {/* Predictive Text, External Clipboard Banner, Smart Autofill & Myanmar Spelling Bar */}
+          {/* Predictive Text, Sensitive Input Shield, External Clipboard Banner & Smart Autofill */}
           <div className="nf-kbd-predict-bar" role="region" aria-label="Word Suggestions">
+            {isSensitiveInput && (
+              <span
+                className="nf-kbd-vault-priv"
+                title="Sensitive password/payment field detected: personal dictionary learning & prediction history paused automatically"
+              >
+                <ShieldCheck size={11} /> 🔒 Private Input · Learning Paused
+              </span>
+            )}
             {compState.preBase && (
               <span
                 className="nf-kbd-comp-pill"
@@ -2408,7 +2609,7 @@ export function MultilingualKeyboardDock({
                     type="button"
                     className="nf-kbd-pred-chip kind-vault"
                     onPointerDown={(e) => e.preventDefault()}
-                    onClick={() => handleInsertVaultValue(v)}
+                    onClick={() => void handleInsertVaultValue(v)}
                     title={`Autofill saved ${v.label}`}
                   >
                     <KeyRound size={11} />
@@ -2621,6 +2822,26 @@ export function MultilingualKeyboardDock({
                         ? `${activeLayout.nativeLabel} · ${prefs.myanmarMethod === "visual" ? "လက်ရေး" : "စံ Unicode"}`
                         : activeLayout.nativeLabel}
                     </span>
+                  </button>
+                  <button
+                    type="button"
+                    className="nf-kbd-key fn-key cursor-arrow-key"
+                    onPointerDown={(e) => e.preventDefault()}
+                    onClick={() => moveCursorBy(-1)}
+                    title="Move Cursor Left"
+                    aria-label="Move Cursor Left"
+                  >
+                    ◀
+                  </button>
+                  <button
+                    type="button"
+                    className="nf-kbd-key fn-key cursor-arrow-key"
+                    onPointerDown={(e) => e.preventDefault()}
+                    onClick={() => moveCursorBy(1)}
+                    title="Move Cursor Right"
+                    aria-label="Move Cursor Right"
+                  >
+                    ▶
                   </button>
                   <button
                     type="button"

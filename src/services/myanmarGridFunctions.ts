@@ -15,6 +15,7 @@
  */
 import JSZip from "jszip";
 import { detectMyanmarEncoding, zawgyiToUnicode } from "./myanmarEncoding";
+import { safeLoadZipArchive } from "./securityGuard";
 
 const MY_DIGITS = ["၀", "၁", "၂", "၃", "၄", "၅", "၆", "၇", "၈", "၉"];
 
@@ -197,6 +198,7 @@ export function parseCellRef(ref: string): { row: number; col: number } | null {
 export interface GridCellData {
   raw: string;
   bold?: boolean;
+  italic?: boolean;
   align?: "left" | "center" | "right";
   bg?: string;
   color?: string;
@@ -389,24 +391,184 @@ export function evaluateFormulaExpr(
         return args.map((a) => String(evaluateFormulaExpr(a, cells, visited))).join("");
       case "IF": {
         const cond = args[0] || "";
-        const cmp = /^([\s\S]+?)(>=|<=|!=|<>|=|>|<)([\s\S]+)$/.exec(cond);
-        let ok = false;
-        if (cmp) {
-          const lhs = evaluateFormulaExpr(cmp[1], cells, visited);
-          const rhs = evaluateFormulaExpr(cmp[3], cells, visited);
-          const ln = Number(lhs);
-          const rn = Number(rhs);
-          const bothNum = Number.isFinite(ln) && Number.isFinite(rn);
-          if (cmp[2] === "=") ok = String(lhs) === String(rhs);
-          else if (cmp[2] === "!=" || cmp[2] === "<>") ok = String(lhs) !== String(rhs);
-          else if (cmp[2] === ">") ok = bothNum ? ln > rn : String(lhs) > String(rhs);
-          else if (cmp[2] === "<") ok = bothNum ? ln < rn : String(lhs) < String(rhs);
-          else if (cmp[2] === ">=") ok = bothNum ? ln >= rn : String(lhs) >= String(rhs);
-          else if (cmp[2] === "<=") ok = bothNum ? ln <= rn : String(lhs) <= String(rhs);
-        } else {
-          ok = Boolean(evaluateFormulaExpr(cond, cells, visited));
-        }
+        const ok = evalConditionExpr(cond, cells, visited);
         return evaluateFormulaExpr(ok ? args[1] || "" : args[2] || "", cells, visited);
+      }
+      case "IFERROR": {
+        const res = evaluateFormulaExpr(args[0] || "", cells, visited);
+        const s = String(res);
+        if (s.startsWith("#") || (typeof res === "number" && !Number.isFinite(res))) {
+          return evaluateFormulaExpr(args[1] || '""', cells, visited);
+        }
+        return res;
+      }
+      case "AND":
+        return args.every((a) => evalConditionExpr(a, cells, visited)) ? "TRUE" : "FALSE";
+      case "OR":
+        return args.some((a) => evalConditionExpr(a, cells, visited)) ? "TRUE" : "FALSE";
+      case "NOT":
+        return evalConditionExpr(args[0] || "", cells, visited) ? "FALSE" : "TRUE";
+      case "SUMIF":
+      case "COUNTIF":
+      case "AVERAGEIF": {
+        const rangeVals = args[0] ? expandRangeValues(args[0], cells, visited) : [];
+        const crit = String(evaluateFormulaExpr(args[1] || '""', cells, visited));
+        const sumVals = args[2] ? expandRangeValues(args[2], cells, visited) : rangeVals;
+        let matchedSum = 0;
+        let matchedCount = 0;
+        for (let i = 0; i < rangeVals.length; i++) {
+          if (matchesCriteria(rangeVals[i], crit)) {
+            matchedCount++;
+            const n = Number(String(sumVals[i] ?? 0).replace(/,/g, ""));
+            if (Number.isFinite(n)) matchedSum += n;
+          }
+        }
+        if (fn === "COUNTIF") return matchedCount;
+        if (fn === "AVERAGEIF") return matchedCount ? Number((matchedSum / matchedCount).toFixed(4)) : 0;
+        return Number(matchedSum.toFixed(6));
+      }
+      case "VLOOKUP": {
+        const needle = String(evaluateFormulaExpr(args[0] || "", cells, visited)).toLowerCase();
+        const rangeMatch = /^([A-Z]+\d+):([A-Z]+\d+)$/i.exec((args[1] || "").trim());
+        const colIdx = Number(evaluateFormulaExpr(args[2] || "1", cells, visited));
+        if (!rangeMatch || !Number.isFinite(colIdx) || colIdx < 1) return "#REF!";
+        const a = parseCellRef(rangeMatch[1]);
+        const b = parseCellRef(rangeMatch[2]);
+        if (!a || !b) return "#REF!";
+        const r0 = Math.min(a.row, b.row);
+        const r1 = Math.max(a.row, b.row);
+        const c0 = Math.min(a.col, b.col);
+        for (let r = r0; r <= r1; r++) {
+          const keyVal = String(evaluateCellValue(`${colIndexToLetter(c0)}${r + 1}`, cells, visited)).toLowerCase();
+          if (keyVal === needle) {
+            return evaluateCellValue(`${colIndexToLetter(c0 + colIdx - 1)}${r + 1}`, cells, visited);
+          }
+        }
+        return "#N/A";
+      }
+      case "XLOOKUP": {
+        const needle = String(evaluateFormulaExpr(args[0] || "", cells, visited)).toLowerCase();
+        const lookupVals = args[1] ? expandRangeValues(args[1], cells, visited) : [];
+        const returnVals = args[2] ? expandRangeValues(args[2], cells, visited) : [];
+        const fallback = args[3] ? evaluateFormulaExpr(args[3], cells, visited) : "#N/A";
+        for (let i = 0; i < lookupVals.length; i++) {
+          if (String(lookupVals[i]).toLowerCase() === needle) {
+            return returnVals[i] ?? fallback;
+          }
+        }
+        return fallback;
+      }
+      case "INDEX": {
+        const rangeMatch = /^([A-Z]+\d+):([A-Z]+\d+)$/i.exec((args[0] || "").trim());
+        const rowOffset = Number(evaluateFormulaExpr(args[1] || "1", cells, visited));
+        const colOffset = Number(evaluateFormulaExpr(args[2] || "1", cells, visited));
+        if (!rangeMatch) return "#REF!";
+        const a = parseCellRef(rangeMatch[1]);
+        const b = parseCellRef(rangeMatch[2]);
+        if (!a || !b) return "#REF!";
+        const targetR = Math.min(a.row, b.row) + Math.max(1, rowOffset) - 1;
+        const targetC = Math.min(a.col, b.col) + Math.max(1, colOffset) - 1;
+        return evaluateCellValue(`${colIndexToLetter(targetC)}${targetR + 1}`, cells, visited);
+      }
+      case "MATCH": {
+        const needle = String(evaluateFormulaExpr(args[0] || "", cells, visited)).toLowerCase();
+        const rangeVals = args[1] ? expandRangeValues(args[1], cells, visited) : [];
+        const idxFound = rangeVals.findIndex((v) => String(v).toLowerCase() === needle);
+        return idxFound >= 0 ? idxFound + 1 : "#N/A";
+      }
+      case "MEDIAN": {
+        if (!nums.length) return 0;
+        const s = [...nums].sort((a, b) => a - b);
+        const mid = Math.floor(s.length / 2);
+        return s.length % 2 === 1 ? s[mid] : Number(((s[mid - 1] + s[mid]) / 2).toFixed(4));
+      }
+      case "STDEV":
+      case "VAR": {
+        if (nums.length < 2) return 0;
+        const mean = nums.reduce((a, b) => a + b, 0) / nums.length;
+        const variance = nums.reduce((acc, n) => acc + (n - mean) ** 2, 0) / (nums.length - 1);
+        return Number((fn === "VAR" ? variance : Math.sqrt(variance)).toFixed(4));
+      }
+      case "PMT": {
+        // PMT(rate, nper, pv)
+        const rate = Number(evaluateFormulaExpr(args[0] || "0", cells, visited));
+        const nper = Number(evaluateFormulaExpr(args[1] || "1", cells, visited));
+        const pv = Number(evaluateFormulaExpr(args[2] || "0", cells, visited));
+        if (!Number.isFinite(rate) || !Number.isFinite(nper) || nper === 0) return "#NUM!";
+        if (rate === 0) return Number((-pv / nper).toFixed(2));
+        const pmt = (rate * pv) / (1 - Math.pow(1 + rate, -nper));
+        return Number((-pmt).toFixed(2));
+      }
+      case "FV": {
+        // FV(rate, nper, pmt, pv)
+        const rate = Number(evaluateFormulaExpr(args[0] || "0", cells, visited));
+        const nper = Number(evaluateFormulaExpr(args[1] || "0", cells, visited));
+        const pmt = Number(evaluateFormulaExpr(args[2] || "0", cells, visited));
+        const pv = Number(evaluateFormulaExpr(args[3] || "0", cells, visited));
+        if (rate === 0) return Number((-(pv + pmt * nper)).toFixed(2));
+        const factor = Math.pow(1 + rate, nper);
+        return Number((-(pv * factor + pmt * ((factor - 1) / rate))).toFixed(2));
+      }
+      case "POWER": {
+        const a = Number(evaluateFormulaExpr(args[0] || "0", cells, visited));
+        const b = Number(evaluateFormulaExpr(args[1] || "1", cells, visited));
+        return Number(Math.pow(a, b).toFixed(6));
+      }
+      case "SQRT": {
+        const a = Number(evaluateFormulaExpr(args[0] || "0", cells, visited));
+        return a < 0 ? "#NUM!" : Number(Math.sqrt(a).toFixed(6));
+      }
+      case "MOD": {
+        const a = Number(evaluateFormulaExpr(args[0] || "0", cells, visited));
+        const b = Number(evaluateFormulaExpr(args[1] || "1", cells, visited));
+        return b === 0 ? "#DIV/0!" : Number((a % b).toFixed(6));
+      }
+      case "INT":
+      case "FLOOR": {
+        const a = Number(evaluateFormulaExpr(args[0] || "0", cells, visited));
+        return Math.floor(a);
+      }
+      case "CEILING": {
+        const a = Number(evaluateFormulaExpr(args[0] || "0", cells, visited));
+        return Math.ceil(a);
+      }
+      case "LEFT": {
+        const s = String(evaluateFormulaExpr(args[0] || "", cells, visited));
+        const n = Number(evaluateFormulaExpr(args[1] || "1", cells, visited)) || 1;
+        return s.slice(0, Math.max(0, n));
+      }
+      case "RIGHT": {
+        const s = String(evaluateFormulaExpr(args[0] || "", cells, visited));
+        const n = Number(evaluateFormulaExpr(args[1] || "1", cells, visited)) || 1;
+        return n <= 0 ? "" : s.slice(-n);
+      }
+      case "MID": {
+        const s = String(evaluateFormulaExpr(args[0] || "", cells, visited));
+        const start = Math.max(1, Number(evaluateFormulaExpr(args[1] || "1", cells, visited)) || 1);
+        const len = Math.max(0, Number(evaluateFormulaExpr(args[2] || "1", cells, visited)) || 0);
+        return s.slice(start - 1, start - 1 + len);
+      }
+      case "TRIM":
+        return String(evaluateFormulaExpr(args[0] || "", cells, visited)).trim().replace(/\s+/g, " ");
+      case "SUBSTITUTE": {
+        const s = String(evaluateFormulaExpr(args[0] || "", cells, visited));
+        const from = String(evaluateFormulaExpr(args[1] || "", cells, visited));
+        const to = String(evaluateFormulaExpr(args[2] || "", cells, visited));
+        return from ? s.split(from).join(to) : s;
+      }
+      case "TODAY":
+        return new Date().toISOString().slice(0, 10);
+      case "YEAR": {
+        const dt = new Date(String(evaluateFormulaExpr(args[0] || "", cells, visited)));
+        return Number.isNaN(dt.getTime()) ? "#VALUE!" : dt.getFullYear();
+      }
+      case "MONTH": {
+        const dt = new Date(String(evaluateFormulaExpr(args[0] || "", cells, visited)));
+        return Number.isNaN(dt.getTime()) ? "#VALUE!" : dt.getMonth() + 1;
+      }
+      case "DAY": {
+        const dt = new Date(String(evaluateFormulaExpr(args[0] || "", cells, visited)));
+        return Number.isNaN(dt.getTime()) ? "#VALUE!" : dt.getDate();
       }
       default:
         return `#NAME? (${fn})`;
@@ -445,6 +607,44 @@ export function evaluateCellValue(
   return evaluateFormulaExpr(raw.slice(1), cells, nextVisited);
 }
 
+function evalConditionExpr(cond: string, cells: GridCellsMap, visited: Set<string>): boolean {
+  const cmp = /^([\s\S]+?)(>=|<=|!=|<>|=|>|<)([\s\S]+)$/.exec(cond);
+  if (cmp) {
+    const lhs = evaluateFormulaExpr(cmp[1], cells, visited);
+    const rhs = evaluateFormulaExpr(cmp[3], cells, visited);
+    const ln = Number(String(lhs).replace(/,/g, ""));
+    const rn = Number(String(rhs).replace(/,/g, ""));
+    const bothNum = Number.isFinite(ln) && Number.isFinite(rn) && String(lhs) !== "" && String(rhs) !== "";
+    if (cmp[2] === "=") return String(lhs).toLowerCase() === String(rhs).toLowerCase();
+    if (cmp[2] === "!=" || cmp[2] === "<>") return String(lhs).toLowerCase() !== String(rhs).toLowerCase();
+    if (cmp[2] === ">") return bothNum ? ln > rn : String(lhs) > String(rhs);
+    if (cmp[2] === "<") return bothNum ? ln < rn : String(lhs) < String(rhs);
+    if (cmp[2] === ">=") return bothNum ? ln >= rn : String(lhs) >= String(rhs);
+    if (cmp[2] === "<=") return bothNum ? ln <= rn : String(lhs) <= String(rhs);
+  }
+  const v = evaluateFormulaExpr(cond, cells, visited);
+  return Boolean(v) && String(v).toUpperCase() !== "FALSE" && v !== 0;
+}
+
+function matchesCriteria(val: string | number, criteria: string): boolean {
+  const c = criteria.trim();
+  const opMatch = /^(>=|<=|<>|!=|>|<|=)(.+)$/.exec(c);
+  if (opMatch) {
+    const op = opMatch[1];
+    const target = opMatch[2].trim();
+    const vn = Number(String(val).replace(/,/g, ""));
+    const tn = Number(target.replace(/,/g, ""));
+    const bothNum = Number.isFinite(vn) && Number.isFinite(tn) && String(val) !== "";
+    if (op === ">=") return bothNum ? vn >= tn : String(val) >= target;
+    if (op === "<=") return bothNum ? vn <= tn : String(val) <= target;
+    if (op === ">") return bothNum ? vn > tn : String(val) > target;
+    if (op === "<") return bothNum ? vn < tn : String(val) < target;
+    if (op === "<>" || op === "!=") return String(val).toLowerCase() !== target.toLowerCase();
+    return String(val).toLowerCase() === target.toLowerCase();
+  }
+  return String(val).toLowerCase() === c.toLowerCase();
+}
+
 function escapeXml(s: string): string {
   return s
     .replace(/&/g, "&amp;")
@@ -453,20 +653,181 @@ function escapeXml(s: string): string {
     .replace(/"/g, "&quot;");
 }
 
+function hexToArgb(hex?: string): string | null {
+  if (!hex) return null;
+  const clean = hex.replace(/^#/, "").trim();
+  if (/^[0-9a-fA-F]{6}$/.test(clean)) return `FF${clean.toUpperCase()}`;
+  if (/^[0-9a-fA-F]{8}$/.test(clean)) return clean.toUpperCase();
+  return null;
+}
+
+function argbToHex(argb?: string | null): string | undefined {
+  if (!argb) return undefined;
+  const clean = argb.trim();
+  if (/^[0-9a-fA-F]{8}$/.test(clean)) return `#${clean.slice(2).toLowerCase()}`;
+  if (/^[0-9a-fA-F]{6}$/.test(clean)) return `#${clean.toLowerCase()}`;
+  return undefined;
+}
+
 /**
- * Exports NekoGrid sheets to a real Microsoft Excel .xlsx workbook using JSZip.
- * Automatically translates Myanmar custom formulas for 100% Excel Compatibility:
- *  - =VISS2KG(A1) -> Excel native =ROUND(A1*1.63293,4)
- *  - =KG2VISS(A1) -> Excel native =ROUND(A1/1.63293,4)
- *  - =MMDATE / =MMWORDS / =MMKFORMAT / =ZAWGYI2UNICODE / =MMWORDCOUNT -> writes clean evaluated text value
- *    so Excel NEVER displays #NAME? errors!
+ * Exports NekoGrid sheets to a real Microsoft Excel .xlsx workbook with FULL Style & Dimension Preservation:
+ * - Writes real xl/styles.xml (<fonts>, <fills>, <borders>, <cellXfs>) preserving Bold, Italic, Colors, Fill Bg, Alignment & Wrap Text!
+ * - Writes <cols> column widths & <row customHeight="1" ht="..."> row heights!
+ * - Translates Myanmar formulas for 100% Excel Compatibility (never shows #NAME? in Excel!).
  */
 export async function exportNekoGridToXlsx(
   workbookTitle: string,
-  sheets: Array<{ name: string; cells: GridCellsMap }>
+  sheets: Array<{
+    name: string;
+    cells: GridCellsMap;
+    colWidths?: Record<string, number>;
+    rowHeights?: Record<number, number>;
+  }>
 ): Promise<Blob> {
   const zip = new JSZip();
   const safeSheets = sheets.length ? sheets : [{ name: "Sheet1", cells: {} }];
+
+  // Dynamic OOXML Style Registry (fonts, fills, borders, cellXfs)
+  const fontKeys = new Map<string, number>();
+  const fontsXml: string[] = [];
+  const registerFont = (bold: boolean, italic: boolean, colorHex?: string): number => {
+    const argb = hexToArgb(colorHex) || "FF0F172A";
+    const key = `${bold ? 1 : 0}|${italic ? 1 : 0}|${argb}`;
+    const existing = fontKeys.get(key);
+    if (existing !== undefined) return existing;
+    const id = fontsXml.length;
+    fontKeys.set(key, id);
+    fontsXml.push(
+      `<font>${bold ? "<b/>" : ""}${italic ? "<i/>" : ""}<sz val="11"/><color rgb="${argb}"/><name val="Pyidaungsu"/></font>`
+    );
+    return id;
+  };
+  registerFont(false, false); // id 0 default
+
+  const fillKeys = new Map<string, number>();
+  // Excel reserves fillId 0 = none, fillId 1 = gray125!
+  const fillsXml: string[] = [
+    '<fill><patternFill patternType="none"/></fill>',
+    '<fill><patternFill patternType="gray125"/></fill>',
+  ];
+  const registerFill = (bgHex?: string): number => {
+    const argb = hexToArgb(bgHex);
+    if (!argb) return 0;
+    const existing = fillKeys.get(argb);
+    if (existing !== undefined) return existing;
+    const id = fillsXml.length;
+    fillKeys.set(argb, id);
+    fillsXml.push(
+      `<fill><patternFill patternType="solid"><fgColor rgb="${argb}"/><bgColor indexed="64"/></patternFill></fill>`
+    );
+    return id;
+  };
+
+  const xfKeys = new Map<string, number>();
+  const xfsXml: string[] = [
+    '<xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment vertical="center" wrapText="1"/></xf>',
+  ];
+  const registerCellStyle = (cell?: GridCellData): number => {
+    if (!cell) return 0;
+    const fontId = registerFont(Boolean(cell.bold), Boolean(cell.italic), cell.color);
+    const fillId = registerFill(cell.bg);
+    const align = cell.align || "general";
+    const key = `${fontId}|${fillId}|${align}`;
+    const existing = xfKeys.get(key);
+    if (existing !== undefined) return existing;
+    const id = xfsXml.length;
+    xfKeys.set(key, id);
+    const horizAttr = align !== "general" ? ` horizontal="${align}"` : "";
+    xfsXml.push(
+      `<xf numFmtId="0" fontId="${fontId}" fillId="${fillId}" borderId="1" xfId="0" applyFont="1" applyFill="${
+        fillId > 0 ? 1 : 0
+      }" applyBorder="1" applyAlignment="1"><alignment${horizAttr} vertical="center" wrapText="1"/></xf>`
+    );
+    return id;
+  };
+
+  // Pre-build worksheets so style table captures all unique styles across every sheet
+  const sheetXmlBuffers: string[] = safeSheets.map((sh) => {
+    const rows = new Map<
+      number,
+      Array<{ ref: string; col: number; raw: string; val: string | number; styleId: number }>
+    >();
+    let maxColIdx = 0;
+    for (const [ref, cell] of Object.entries(sh.cells)) {
+      if (!cell?.raw && !cell?.bg && !cell?.bold) continue;
+      const parsed = parseCellRef(ref);
+      if (!parsed) continue;
+      maxColIdx = Math.max(maxColIdx, parsed.col);
+      const rNum = parsed.row + 1;
+      const val = evaluateCellValue(ref, sh.cells);
+      const styleId = registerCellStyle(cell);
+      if (!rows.has(rNum)) rows.set(rNum, []);
+      rows.get(rNum)!.push({ ref, col: parsed.col, raw: (cell.raw || "").trim(), val, styleId });
+    }
+
+    // Build <cols> preserving custom column widths (px -> Excel character width approx px / 7.5)
+    const colEntries: string[] = [];
+    for (let c = 0; c <= Math.max(maxColIdx, 8); c++) {
+      const letter = colIndexToLetter(c);
+      const px = sh.colWidths?.[letter];
+      if (px && px > 0) {
+        const xlWidth = Math.max(8, Math.min(85, Number((px / 7.5).toFixed(2))));
+        colEntries.push(`<col min="${c + 1}" max="${c + 1}" width="${xlWidth}" customWidth="1"/>`);
+      }
+    }
+    const colsXml = colEntries.length ? `<cols>${colEntries.join("")}</cols>` : "";
+
+    const sortedRowNums = Array.from(rows.keys()).sort((a, b) => a - b);
+    const rowsXml = sortedRowNums
+      .map((rNum) => {
+        const items = rows.get(rNum)!.sort((a, b) => a.col - b.col);
+        const customHt = sh.rowHeights?.[rNum];
+        const htAttr = customHt ? ` ht="${Math.round(customHt * 0.75)}" customHeight="1"` : "";
+        const cellsXml = items
+          .map((item) => {
+            const sAttr = item.styleId > 0 ? ` s="${item.styleId}"` : ' s="0"';
+            if (item.raw.startsWith("=")) {
+              const upper = item.raw.toUpperCase();
+              const vissMatch = /^=VISS2KG\(([A-Z]+\d+)\)$/i.exec(item.raw);
+              const kgMatch = /^=KG2VISS\(([A-Z]+\d+)\)$/i.exec(item.raw);
+              const isCustomMyanmarFn =
+                /^=(MMDATE|MMWORDS|MMKFORMAT|ZAWGYI2UNICODE|MMWORDCOUNT)\(/.test(upper);
+
+              if (vissMatch) {
+                return `<c r="${item.ref}"${sAttr}><f>ROUND(${vissMatch[1].toUpperCase()}*1.63293,4)</f><v>${Number(item.val) || 0}</v></c>`;
+              }
+              if (kgMatch) {
+                return `<c r="${item.ref}"${sAttr}><f>ROUND(${kgMatch[1].toUpperCase()}/1.63293,4)</f><v>${Number(item.val) || 0}</v></c>`;
+              }
+              if (isCustomMyanmarFn) {
+                if (typeof item.val === "number") {
+                  return `<c r="${item.ref}"${sAttr}><v>${item.val}</v></c>`;
+                }
+                return `<c r="${item.ref}"${sAttr} t="inlineStr"><is><t>${escapeXml(String(item.val))}</t></is></c>`;
+              }
+              if (typeof item.val === "number") {
+                return `<c r="${item.ref}"${sAttr}><f>${escapeXml(item.raw.slice(1))}</f><v>${item.val}</v></c>`;
+              }
+              return `<c r="${item.ref}"${sAttr} t="str"><f>${escapeXml(item.raw.slice(1))}</f><v>${escapeXml(String(item.val))}</v></c>`;
+            }
+            if (typeof item.val === "number") {
+              return `<c r="${item.ref}"${sAttr}><v>${item.val}</v></c>`;
+            }
+            return `<c r="${item.ref}"${sAttr} t="inlineStr"><is><t>${escapeXml(String(item.val))}</t></is></c>`;
+          })
+          .join("");
+        return `<row r="${rNum}"${htAttr}>${cellsXml}</row>`;
+      })
+      .join("\n    ");
+
+    return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
+  ${colsXml}
+  <sheetData>
+    ${rowsXml}
+  </sheetData>
+</worksheet>`;
+  });
 
   zip.file(
     "[Content_Types].xml",
@@ -475,6 +836,7 @@ export async function exportNekoGridToXlsx(
   <Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>
   <Default Extension="xml" ContentType="application/xml"/>
   <Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>
+  <Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>
   ${safeSheets
     .map(
       (_, i) =>
@@ -517,73 +879,33 @@ export async function exportNekoGridToXlsx(
         `<Relationship Id="rId${i + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i + 1}.xml"/>`
     )
     .join("\n  ")}
+  <Relationship Id="rIdStyles" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>
 </Relationships>`
   );
 
-  safeSheets.forEach((sh, idx) => {
-    // Group cells by row number
-    const rows = new Map<number, Array<{ ref: string; col: number; raw: string; val: string | number }>>();
-    for (const [ref, cell] of Object.entries(sh.cells)) {
-      if (!cell?.raw) continue;
-      const parsed = parseCellRef(ref);
-      if (!parsed) continue;
-      const rNum = parsed.row + 1;
-      const val = evaluateCellValue(ref, sh.cells);
-      if (!rows.has(rNum)) rows.set(rNum, []);
-      rows.get(rNum)!.push({ ref, col: parsed.col, raw: cell.raw.trim(), val });
-    }
+  zip.file(
+    "xl/styles.xml",
+    `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
+  <fonts count="${fontsXml.length}">${fontsXml.join("")}</fonts>
+  <fills count="${fillsXml.length}">${fillsXml.join("")}</fills>
+  <borders count="2">
+    <border><left/><right/><top/><bottom/><diagonal/></border>
+    <border>
+      <left style="thin"><color rgb="FFE2E8F0"/></left>
+      <right style="thin"><color rgb="FFE2E8F0"/></right>
+      <top style="thin"><color rgb="FFE2E8F0"/></top>
+      <bottom style="thin"><color rgb="FFE2E8F0"/></bottom>
+      <diagonal/>
+    </border>
+  </borders>
+  <cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>
+  <cellXfs count="${xfsXml.length}">${xfsXml.join("")}</cellXfs>
+</styleSheet>`
+  );
 
-    const sortedRowNums = Array.from(rows.keys()).sort((a, b) => a - b);
-    const rowsXml = sortedRowNums
-      .map((rNum) => {
-        const items = rows.get(rNum)!.sort((a, b) => a.col - b.col);
-        const cellsXml = items
-          .map((item) => {
-            if (item.raw.startsWith("=")) {
-              const upper = item.raw.toUpperCase();
-              const vissMatch = /^=VISS2KG\(([A-Z]+\d+)\)$/i.exec(item.raw);
-              const kgMatch = /^=KG2VISS\(([A-Z]+\d+)\)$/i.exec(item.raw);
-              const isCustomMyanmarFn =
-                /^=(MMDATE|MMWORDS|MMKFORMAT|ZAWGYI2UNICODE|MMWORDCOUNT)\(/.test(upper);
-
-              if (vissMatch) {
-                return `<c r="${item.ref}"><f>ROUND(${vissMatch[1].toUpperCase()}*1.63293,4)</f><v>${Number(item.val) || 0}</v></c>`;
-              }
-              if (kgMatch) {
-                return `<c r="${item.ref}"><f>ROUND(${kgMatch[1].toUpperCase()}/1.63293,4)</f><v>${Number(item.val) || 0}</v></c>`;
-              }
-              if (isCustomMyanmarFn) {
-                // Excel compatibility: write evaluated cached value cleanly so Excel never shows #NAME?
-                if (typeof item.val === "number") {
-                  return `<c r="${item.ref}"><v>${item.val}</v></c>`;
-                }
-                return `<c r="${item.ref}" t="inlineStr"><is><t>${escapeXml(String(item.val))}</t></is></c>`;
-              }
-              // Standard Excel formula + cached value
-              if (typeof item.val === "number") {
-                return `<c r="${item.ref}"><f>${escapeXml(item.raw.slice(1))}</f><v>${item.val}</v></c>`;
-              }
-              return `<c r="${item.ref}" t="str"><f>${escapeXml(item.raw.slice(1))}</f><v>${escapeXml(String(item.val))}</v></c>`;
-            }
-            if (typeof item.val === "number") {
-              return `<c r="${item.ref}"><v>${item.val}</v></c>`;
-            }
-            return `<c r="${item.ref}" t="inlineStr"><is><t>${escapeXml(String(item.val))}</t></is></c>`;
-          })
-          .join("");
-        return `<row r="${rNum}">${cellsXml}</row>`;
-      })
-      .join("\n    ");
-
-    zip.file(
-      `xl/worksheets/sheet${idx + 1}.xml`,
-      `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
-  <sheetData>
-    ${rowsXml}
-  </sheetData>
-</worksheet>`
-    );
+  sheetXmlBuffers.forEach((xmlStr, idx) => {
+    zip.file(`xl/worksheets/sheet${idx + 1}.xml`, xmlStr);
   });
 
   void workbookTitle;
@@ -591,16 +913,21 @@ export async function exportNekoGridToXlsx(
 }
 
 /**
- * Imports a real Microsoft Excel .xlsx workbook using JSZip.
- * Reads sheet names, sharedStrings.xml, inline strings, numbers & formulas,
- * and auto-converts legacy Zawgyi text cells into Myanmar Unicode.
+ * Safely imports a real Microsoft Excel .xlsx workbook (ZIP-bomb & Zip-Slip protected)
+ * preserving cell styles (bold, italic, fill bg, text color, alignment) AND column widths / row heights!
  */
 export async function importXlsxToNekoGrid(file: File): Promise<{
   title: string;
-  sheets: Array<{ id: string; name: string; cells: GridCellsMap }>;
+  sheets: Array<{
+    id: string;
+    name: string;
+    cells: GridCellsMap;
+    colWidths?: Record<string, number>;
+    rowHeights?: Record<number, number>;
+  }>;
   convertedZawgyi: boolean;
 }> {
-  const zip = await JSZip.loadAsync(file);
+  const zip = await safeLoadZipArchive(file);
   const parser = new DOMParser();
 
   // 1. Parse sharedStrings.xml if present
@@ -616,7 +943,61 @@ export async function importXlsxToNekoGrid(file: File): Promise<{
     }
   }
 
-  // 2. Parse sheet names from xl/workbook.xml
+  // 2. Parse xl/styles.xml to preserve Bold, Italic, Fill Bg, Text Color & Alignment!
+  const parsedFonts: Array<{ bold?: boolean; italic?: boolean; color?: string }> = [];
+  const parsedFills: Array<{ bg?: string }> = [];
+  const parsedCellXfs: Array<Partial<GridCellData>> = [];
+  const stylesFile = zip.file("xl/styles.xml");
+  if (stylesFile) {
+    try {
+      const stylesXml = await stylesFile.async("string");
+      const stDoc = parser.parseFromString(stylesXml, "application/xml");
+      const fontsParent = stDoc.getElementsByTagName("fonts")[0];
+      if (fontsParent) {
+        for (const fNode of Array.from(fontsParent.children)) {
+          const bold = fNode.getElementsByTagName("b").length > 0;
+          const italic = fNode.getElementsByTagName("i").length > 0;
+          const colEl = fNode.getElementsByTagName("color")[0];
+          const color = argbToHex(colEl?.getAttribute("rgb"));
+          parsedFonts.push({ bold, italic, color });
+        }
+      }
+      const fillsParent = stDoc.getElementsByTagName("fills")[0];
+      if (fillsParent) {
+        for (const flNode of Array.from(fillsParent.children)) {
+          const pat = flNode.getElementsByTagName("patternFill")[0];
+          const fg = pat?.getElementsByTagName("fgColor")[0];
+          const pt = pat?.getAttribute("patternType");
+          const bg = pt === "solid" ? argbToHex(fg?.getAttribute("rgb")) : undefined;
+          parsedFills.push({ bg });
+        }
+      }
+      const xfsParent = stDoc.getElementsByTagName("cellXfs")[0];
+      if (xfsParent) {
+        for (const xf of Array.from(xfsParent.children)) {
+          const fId = Number(xf.getAttribute("fontId") || 0);
+          const flId = Number(xf.getAttribute("fillId") || 0);
+          const alEl = xf.getElementsByTagName("alignment")[0];
+          const horiz = alEl?.getAttribute("horizontal");
+          const align =
+            horiz === "left" || horiz === "center" || horiz === "right" ? horiz : undefined;
+          const fStyle = parsedFonts[fId] || {};
+          const flStyle = parsedFills[flId] || {};
+          parsedCellXfs.push({
+            bold: fStyle.bold || undefined,
+            italic: fStyle.italic || undefined,
+            color: fStyle.color && fStyle.color !== "#000000" && fStyle.color !== "#0f172a" ? fStyle.color : undefined,
+            bg: flStyle.bg && flStyle.bg !== "#ffffff" ? flStyle.bg : undefined,
+            align,
+          });
+        }
+      }
+    } catch {
+      // keep unstyled fallback cleanly
+    }
+  }
+
+  // 3. Parse sheet names from xl/workbook.xml
   const sheetNames: string[] = [];
   const wbFile = zip.file("xl/workbook.xml");
   if (wbFile) {
@@ -628,7 +1009,7 @@ export async function importXlsxToNekoGrid(file: File): Promise<{
     }
   }
 
-  // 3. Parse xl/worksheets/sheet*.xml in order
+  // 4. Parse xl/worksheets/sheet*.xml in order (including styles, column widths & row heights)
   const sheetPaths = Object.keys(zip.files)
     .filter((p) => /^xl\/worksheets\/sheet\d+\.xml$/i.test(p))
     .sort((a, b) => {
@@ -638,17 +1019,50 @@ export async function importXlsxToNekoGrid(file: File): Promise<{
     });
 
   let convertedZawgyi = false;
-  const sheets: Array<{ id: string; name: string; cells: GridCellsMap }> = [];
+  const sheets: Array<{
+    id: string;
+    name: string;
+    cells: GridCellsMap;
+    colWidths?: Record<string, number>;
+    rowHeights?: Record<number, number>;
+  }> = [];
 
   for (let i = 0; i < sheetPaths.length; i++) {
     const xml = await zip.files[sheetPaths[i]].async("string");
     const doc = parser.parseFromString(xml, "application/xml");
     const cells: GridCellsMap = {};
+    const colWidths: Record<string, number> = {};
+    const rowHeights: Record<number, number> = {};
+
+    // Restore <cols> column widths
+    for (const colEl of Array.from(doc.getElementsByTagName("col"))) {
+      const minC = Number(colEl.getAttribute("min") || 0);
+      const maxC = Number(colEl.getAttribute("max") || minC);
+      const wAttr = Number(colEl.getAttribute("width") || 0);
+      if (minC >= 1 && wAttr > 0) {
+        const px = Math.max(64, Math.min(540, Math.round(wAttr * 7.5)));
+        for (let c = minC; c <= Math.min(maxC, 26); c++) {
+          colWidths[colIndexToLetter(c - 1)] = px;
+        }
+      }
+    }
+
+    // Restore <row ht="..."> row heights
+    for (const rEl of Array.from(doc.getElementsByTagName("row"))) {
+      const rNum = Number(rEl.getAttribute("r") || 0);
+      const ht = Number(rEl.getAttribute("ht") || 0);
+      if (rNum >= 1 && ht > 0) {
+        rowHeights[rNum] = Math.max(26, Math.min(260, Math.round(ht * 1.33)));
+      }
+    }
+
     const cNodes = Array.from(doc.getElementsByTagName("c"));
     for (const c of cNodes) {
       const ref = (c.getAttribute("r") || "").toUpperCase();
       if (!ref) continue;
       const tAttr = c.getAttribute("t") || "";
+      const sIdx = Number(c.getAttribute("s") || -1);
+      const styleInfo = sIdx >= 0 ? parsedCellXfs[sIdx] || {} : {};
       const fEl = c.getElementsByTagName("f")[0];
       const vEl = c.getElementsByTagName("v")[0];
       const isEl = c.getElementsByTagName("is")[0];
@@ -666,19 +1080,28 @@ export async function importXlsxToNekoGrid(file: File): Promise<{
         raw = vEl.textContent;
       }
 
-      if (raw) {
-        if (!raw.startsWith("=") && detectMyanmarEncoding(raw).encoding === "zawgyi") {
+      if (raw || styleInfo.bg) {
+        if (raw && !raw.startsWith("=") && detectMyanmarEncoding(raw).encoding === "zawgyi") {
           raw = zawgyiToUnicode(raw);
           convertedZawgyi = true;
         }
         const parsed = parseCellRef(ref);
-        cells[ref] = { raw, bold: parsed?.row === 0 };
+        cells[ref] = {
+          raw,
+          bold: styleInfo.bold !== undefined ? styleInfo.bold : parsed?.row === 0,
+          italic: styleInfo.italic,
+          align: styleInfo.align,
+          bg: styleInfo.bg,
+          color: styleInfo.color,
+        };
       }
     }
     sheets.push({
       id: `xlsx-${Date.now().toString(36)}-${i}`,
       name: sheetNames[i] || `Sheet ${i + 1}`,
       cells,
+      colWidths: Object.keys(colWidths).length ? colWidths : undefined,
+      rowHeights: Object.keys(rowHeights).length ? rowHeights : undefined,
     });
   }
 
