@@ -1,6 +1,6 @@
 # NekoFolio
 
-**100% Offline-First Bilingual Myanmar (မြန်မာ) & English Word Processor, Book Publishing Studio, Academic Research Workspace & Live Neko Companion**
+**Neko Ecosystem — an offline-first, open-source Myanmar (မြန်မာ) & English workspace for writing, spreadsheets, presentations, publishing, reading and notes.**
 
 [![Version: v0.3.1](https://img.shields.io/badge/Release-v0.3.1%20(Neko%20Ecosystem)-10b981)](#)
 [![License: Apache-2.0](https://img.shields.io/badge/License-Apache%202.0-7162D9)](./LICENSE)
@@ -18,9 +18,31 @@
 
 ---
 
-## 🌐 Live 100% Offline Web App & Desktop Downloads
+## 🆕 Current development — Neko Desktop Lite & Christmas Edition (December 2026)
 
-- **🇲🇲 Primary Web App — Myanmar No-VPN (Vercel):** **[https://inkwell-studio-ten.vercel.app](https://inkwell-studio-ten.vercel.app)** — *မြန်မာနိုင်ငံမှ VPN မပါဘဲ တိုက်ရိုက်ဝင်သုံးနိုင်သည် (Modular Smart Delta Offline PWA v2 · Safari & iPadOS 15–18 Ready)*
+The full Web and macOS edition is versioned **v0.3.1**. The separate **Neko Desktop Lite** native configuration is **v0.3.2**. These are different editions, not a single version number. Check [GitHub Releases](https://github.com/htetofficial/nekofolio/releases) for actual published installers and [build status](https://github.com/htetofficial/nekofolio/actions/workflows/build-neko-lite.yml) for the Lite targets.
+
+| Edition | Core experience | Optional resources / availability |
+| --- | --- | --- |
+| Web / PWA | Six-app workspace in the browser; online first launch and offline use after caching | Smart Delta offline packs; browser/storage limitations apply |
+| Full macOS | Tauri + Rust, Apple Silicon, bundled desktop resources | See the official release assets |
+| Neko Desktop Lite | Six apps and essential fonts in a lighter native build | Dictionary, OCR and local AI modules downloaded on demand; macOS ARM64, Windows x64, Android ARM64 tablet and iPad build targets |
+
+**Lite module download estimates:** Myanmar–English + WordNet ~15 MB; Thai/Chinese/Japanese dictionaries ~23 MB; Myanmar/English OCR ~22 MB; SmolLM2-135M local AI ~128 MB (actual downloads may differ). Installed modules are stored locally in IndexedDB. Native installers and iPad signing/sideloading requirements vary; build targets do not imply store availability or successful installation on every device.
+
+**Web Christmas Edition:** The browser/PWA now has a Cozy Christmas palette, optional snowfall and fairy lights, Santa Neko, a bilingual holiday letter and winter journal template, and holiday controls. These are Web-only features, not part of the native Lite or Full macOS editions. The website also includes a searchable FAQ and Lite platform showcase.
+
+**မြန်မာ:** Neko Ecosystem တွင် စာရေး၊ ဇယားတွက်ချက်၊ Slide တင်ဆက်၊ စာအုပ်ထုတ်ဝေ၊ E-book ဖတ်ရှု၊ မှတ်စုရေးသားနိုင်သော App ၆ ခုပါဝင်ပါသည်။ Full/Web v0.3.1 နှင့် သီးခြား Lite v0.3.2 တို့ကို ခွဲခြားထားပါသည်။ Lite တွင် အဘိဓာန်၊ OCR နှင့် AI တို့ကို လိုအပ်မှသာ ဒေါင်းလုဒ်ရယူနိုင်ပါသည်။ Windows၊ macOS၊ Android Tablet နှင့် iPad အတွက် build စနစ်ရှိပြီး Installer များ အမှန်တကယ် ထုတ်ဝေထားမှုကို Releases တွင် စစ်ဆေးပါ။ Web/PWA တွင်သာ ခရစ္စမတ်အပြင်အဆင်နှင့် နှစ်ဘာသာ နှုတ်ခွန်းဆက်စာ Template ပါဝင်ပါသည်။
+
+> NekoGrid and NekoFrame are still experimental. Office-format round-trip support does not guarantee perfect compatibility with every Microsoft Office document. Keep original files and backups.
+
+Source milestones: [v0.3.1 ecosystem](https://github.com/htetofficial/nekofolio/commit/6b699cfd292514171ac4a849b29634309593299f) · [Lite configuration](https://github.com/htetofficial/nekofolio/commit/e2102718183a702fc9597d661df983b1c5739d04) · [Christmas Web update](https://github.com/htetofficial/nekofolio/commit/28d68c4ed610a4e19303d50b3e59b6d28f2d25d6).
+
+---
+
+## 🌐 Live Offline-First Web App & Desktop Downloads
+
+- **🇲🇲 Primary Web App — Myanmar No-VPN (Vercel):** **[https://inkwell-studio-ten.vercel.app](https://inkwell-studio-ten.vercel.app)** — *မြန်မာနိုင်ငံမှ တိုက်ရိုက်ဝင်သုံးနိုင်ရန် ရည်ရွယ်ထားသည် (ကွန်ရက်အခြေအနေအလိုက် ကွာခြားနိုင်ပါသည်) (Modular Smart Delta Offline PWA v2 · Safari & iPadOS 15–18 Ready)*
 - **☁️ Global Mirror (Cloudflare Pages):** **[https://nekofolio.pages.dev](https://nekofolio.pages.dev)** *(VPN may be required in Myanmar)*
 - **🐙 Global Mirror (GitHub Pages):** **[https://htetofficial.github.io/nekofolio/](https://htetofficial.github.io/nekofolio/)** *(VPN may be required in Myanmar)*
 - **📦 Releases & macOS Desktop Installers (Apple Silicon `.dmg` + `SHA256SUMS.txt`):**
