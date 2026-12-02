@@ -2,12 +2,12 @@
 
 ## Supported Versions
 
-NekoFolio is in active development. Prefer the latest published version of your edition and consult [Releases](https://github.com/htetofficial/nekofolio/releases). The following describes current source versions, not a guaranteed support period.
+NekoFolio is in active development. Prefer the latest published version of your edition and consult [Releases](https://github.com/htetofficial/nekofolio/releases). The following describes current editions and releases, not a guaranteed support period.
 
 | Edition | Version / status |
 | --- | --- |
 | Full macOS / Web | `v0.3.1` source version |
-| Neko Desktop Lite | `v0.3.2` native build configuration; check published assets |
+| Neko Desktop Lite | [`v0.3.2-lite`](https://github.com/htetofficial/nekofolio/releases/tag/v0.3.2-lite) — published macOS, Windows, Android tablet and iPad installers |
 | Older 0.2.x versions | Upgrade when a compatible newer release is available |
 
 ---
@@ -39,5 +39,5 @@ We aim to acknowledge private reports within **72 hours** and coordinate disclos
 5. **macOS Code Signing Notice (Alpha)**: Check the signing and notarization status of each installer; do not assume every build is signed. Always verify you download `.dmg` installers exclusively from the official repository: [github.com/htetofficial/nekofolio/releases](https://github.com/htetofficial/nekofolio/releases).
 
 6. **Import and vault safeguards**: DOMPurify HTML sanitization, ZIP archive limits/path checks, AES-256-GCM password encryption with PBKDF2-SHA256 (120,000 iterations), opt-in external clipboard detection and sensitive-input learning pause. These are defense-in-depth controls, not a guarantee against all attacks.
-7. **Backup and release integrity**: Verify published SHA-256 checksums where provided. Checksums alone are not publisher signatures. Maintain independent backups.
+7. **Backup and release integrity**: Verify published SHA-256 checksums where provided (see [Lite SHA256SUMS.txt](https://github.com/htetofficial/nekofolio/releases/download/v0.3.2-lite/SHA256SUMS.txt)). Checksums alone are not publisher signatures. Maintain independent backups.
 8. **Lite distribution**: Validate platform signatures and update compatibility before installing. iPad IPA availability does not guarantee installability or App Store approval.
