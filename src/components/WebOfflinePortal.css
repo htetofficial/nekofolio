@@ -27,6 +27,24 @@
   line-height: 1.65;
 }
 
+.wop-root.wop-palette-christmas {
+  --wop-bg: radial-gradient(circle at 12% 8%, rgba(254, 226, 226, 0.72) 0%, transparent 42%),
+    radial-gradient(circle at 88% 14%, rgba(209, 250, 229, 0.7) 0%, transparent 44%),
+    radial-gradient(circle at 50% 92%, rgba(254, 243, 199, 0.65) 0%, transparent 48%),
+    linear-gradient(155deg, #fffdf9 0%, #f6fbf8 48%, #fff6f7 100%);
+  --wop-surface: rgba(255, 253, 250, 0.9);
+  --wop-surface-strong: #ffffff;
+  --wop-border: rgba(185, 28, 28, 0.18);
+  --wop-text: #162620;
+  --wop-muted: #475e55;
+  --wop-accent: #c81e3a;
+  --wop-accent-2: #0f766e;
+  --wop-gold: #d97706;
+  --wop-success: #15803d;
+  --wop-track: #fee2e2;
+  --wop-shadow: 0 22px 54px -22px rgba(153, 27, 27, 0.2), 0 8px 24px -14px rgba(15, 118, 110, 0.16);
+}
+
 .wop-root.wop-palette-transgirl {
   --wop-bg: linear-gradient(155deg, #eff8ff 0%, #fff2f8 50%, #ffffff 100%);
   --wop-border: rgba(91, 206, 250, 0.35);
@@ -2485,4 +2503,776 @@ dialog.wop-lightbox-dialog::backdrop {
 .wop-mod-action:disabled {
   opacity: 0.5;
   cursor: not-allowed;
+}
+
+/* ============================================================================
+   ACCESSIBILITY UTILITIES, FOCUS RINGS & CHRISTMAS HOLIDAY EDITION (WEBSITE ONLY)
+   ============================================================================ */
+.wop-skip-link {
+  position: fixed;
+  top: 10px;
+  left: 12px;
+  z-index: 1000;
+  padding: 10px 16px;
+  border-radius: 999px;
+  background: var(--wop-accent);
+  color: #ffffff;
+  font-size: 0.84rem;
+  font-weight: 800;
+  text-decoration: none;
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.25);
+}
+
+.wop-skip-link:not(:focus-visible):not(:active),
+.wop-sr-only:where(:not(:focus-within, :active)) {
+  position: absolute !important;
+  clip-path: inset(50%) !important;
+  overflow: hidden !important;
+  width: 1px !important;
+  height: 1px !important;
+  margin: -1px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  white-space: nowrap !important;
+}
+
+.wop-root :where(a:any-link, button, summary, input):focus-visible {
+  outline: 3px solid var(--wop-accent);
+  outline-offset: 3px;
+}
+
+/* Brand Santa Mini Badge */
+.wop-brand-icon-wrap {
+  position: relative;
+  display: inline-flex;
+  flex-shrink: 0;
+}
+
+.wop-brand-santa-badge {
+  position: absolute;
+  top: -7px;
+  right: -7px;
+  font-size: 0.92rem;
+  line-height: 1;
+  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.2));
+  pointer-events: none;
+}
+
+.wop-snow-btn-on {
+  border-color: color-mix(in srgb, var(--wop-accent-2) 45%, var(--wop-border));
+  background: color-mix(in srgb, var(--wop-accent-2) 10%, var(--wop-surface-strong));
+}
+
+/* Compositor-Only Holiday Snowfall Layer (Opt-in Motion, Pauseable) */
+.wop-snow-layer {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 15;
+}
+
+.wop-snowflake {
+  position: absolute;
+  top: -28px;
+  left: var(--sf-left, 50%);
+  font-size: var(--sf-size, 12px);
+  line-height: 1;
+  color: color-mix(in srgb, var(--wop-accent-2) 38%, #93c5fd);
+  opacity: 0;
+  user-select: none;
+  will-change: transform, opacity;
+  text-shadow: 0 1px 6px rgba(255, 255, 255, 0.85);
+}
+
+.wop-palette-midnight .wop-snowflake {
+  color: rgba(224, 242, 254, 0.78);
+  text-shadow: 0 0 8px rgba(186, 230, 253, 0.65);
+}
+
+.wop-palette-christmas .wop-snowflake {
+  color: rgba(14, 116, 144, 0.42);
+  text-shadow: 0 1px 8px rgba(255, 255, 255, 0.95);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .wop-root:not(.wop-motion-paused) .wop-snowflake {
+    animation: wopSnowfall var(--sf-dur, 12s) linear var(--sf-delay, 0s) infinite;
+  }
+}
+
+@keyframes wopSnowfall {
+  0% {
+    transform: translate3d(0, -10px, 0) rotate(0deg);
+    opacity: 0;
+  }
+  10% {
+    opacity: 0.78;
+  }
+  50% {
+    transform: translate3d(var(--sf-drift, 18px), 52vh, 0) rotate(140deg);
+    opacity: 0.62;
+  }
+  90% {
+    opacity: 0.48;
+  }
+  100% {
+    transform: translate3d(calc(var(--sf-drift, 18px) * -0.45), 104vh, 0) rotate(280deg);
+    opacity: 0;
+  }
+}
+
+/* Delicate Holiday Fairy Lights Garland under Sticky Header */
+.wop-header {
+  position: sticky;
+  padding-bottom: 18px;
+}
+
+.wop-garland-wrap {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -14px;
+  height: 24px;
+  pointer-events: none;
+  overflow: hidden;
+  color: var(--wop-muted);
+}
+
+.wop-garland-svg {
+  width: 100%;
+  height: 24px;
+  display: block;
+}
+
+.wop-fairy-bulb {
+  opacity: 0.9;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .wop-root:not(.wop-motion-paused) .wop-fairy-bulb {
+    animation: wopFairyBreath 4.4s ease-in-out infinite alternate;
+  }
+}
+
+@keyframes wopFairyBreath {
+  0% {
+    opacity: 0.56;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+/* Festive Christmas Holiday Greeting Banner + Countdown + Gift Card */
+.wop-xmas-banner {
+  position: relative;
+  margin-bottom: 20px;
+  padding: clamp(18px, 2.6vw, 26px);
+  border-radius: 24px;
+  border: 1.5px solid color-mix(in srgb, var(--wop-accent) 32%, var(--wop-border));
+  background:
+    radial-gradient(circle at 0% 0%, rgba(220, 38, 38, 0.12), transparent 44%),
+    radial-gradient(circle at 100% 100%, rgba(16, 185, 129, 0.13), transparent 46%),
+    linear-gradient(135deg, rgba(255, 252, 245, 0.96), rgba(240, 253, 244, 0.92));
+  box-shadow:
+    0 18px 46px -22px rgba(185, 28, 28, 0.28),
+    inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  overflow: hidden;
+}
+
+.wop-xmas-banner::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 4px;
+  background: linear-gradient(90deg, #dc2626, #f59e0b, #15803d, #dc2626);
+}
+
+.wop-palette-midnight .wop-xmas-banner {
+  background:
+    radial-gradient(circle at 0% 0%, rgba(239, 68, 68, 0.22), transparent 45%),
+    radial-gradient(circle at 100% 100%, rgba(16, 185, 129, 0.22), transparent 45%),
+    linear-gradient(135deg, rgba(22, 31, 56, 0.94), rgba(15, 36, 40, 0.94));
+  border-color: rgba(248, 113, 113, 0.34);
+  box-shadow: 0 22px 54px -20px rgba(0, 0, 0, 0.65);
+}
+
+.wop-xmas-banner-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  flex-wrap: wrap;
+}
+
+.wop-xmas-greeting {
+  flex: 1 1 440px;
+  min-width: 0;
+}
+
+.wop-xmas-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 900;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  background: linear-gradient(135deg, #c81e3a, #b91c1c);
+  color: #ffffff;
+  box-shadow: 0 6px 16px -6px rgba(185, 28, 28, 0.55);
+  margin-bottom: 8px;
+}
+
+.wop-xmas-greeting h2 {
+  margin: 0 0 6px;
+  font-size: clamp(1.12rem, 2.1vw, 1.48rem);
+  font-weight: 900;
+  line-height: 1.3;
+  letter-spacing: -0.02em;
+  color: var(--wop-text);
+}
+
+.wop-xmas-greeting p {
+  margin: 0;
+  font-size: 0.86rem;
+  color: var(--wop-muted);
+  line-height: 1.58;
+}
+
+.wop-xmas-right {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 10px;
+  flex: 0 0 auto;
+}
+
+@media (max-width: 820px) {
+  .wop-xmas-right {
+    align-items: stretch;
+    width: 100%;
+  }
+}
+
+.wop-xmas-countdown {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 10px 18px;
+  border-radius: 16px;
+  border: 1.5px solid rgba(217, 119, 6, 0.34);
+  background: color-mix(in srgb, #fef3c7 55%, var(--wop-surface-strong));
+  color: #78350f;
+  min-width: 185px;
+}
+
+.wop-palette-midnight .wop-xmas-countdown {
+  background: rgba(120, 53, 15, 0.32);
+  border-color: rgba(251, 191, 36, 0.42);
+  color: #fde68a;
+}
+
+.wop-xmas-cd-lbl {
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  opacity: 0.9;
+}
+
+.wop-xmas-cd-nums {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  font-size: 1.35rem;
+  font-weight: 900;
+  line-height: 1.2;
+  margin-top: 2px;
+}
+
+.wop-xmas-cd-nums small {
+  font-size: 0.8rem;
+  font-weight: 800;
+}
+
+.wop-xmas-today {
+  font-size: 0.95rem;
+  font-weight: 900;
+}
+
+.wop-xmas-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.wop-xmas-gift-btn,
+.wop-xmas-lite-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 800;
+  cursor: pointer;
+  transition: transform 0.16s ease, box-shadow 0.16s ease, filter 0.16s ease;
+}
+
+.wop-xmas-gift-btn {
+  border: 0;
+  background: linear-gradient(135deg, #c81e3a, #d97706);
+  color: #ffffff;
+  box-shadow: 0 8px 20px -6px rgba(200, 30, 58, 0.48);
+}
+
+.wop-xmas-lite-btn {
+  border: 1.5px solid color-mix(in srgb, var(--wop-accent-2) 45%, var(--wop-border));
+  background: var(--wop-surface-strong);
+  color: var(--wop-text);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .wop-xmas-gift-btn:hover,
+  .wop-xmas-lite-btn:hover {
+    transform: translateY(-2px);
+    filter: brightness(1.04);
+  }
+}
+
+.wop-xmas-wish-card {
+  margin-top: 14px;
+  padding: 14px 16px;
+  border-radius: 16px;
+  border: 1.5px dashed color-mix(in srgb, #d97706 55%, var(--wop-border));
+  background: color-mix(in srgb, #fffbeb 72%, var(--wop-surface-strong));
+  color: var(--wop-text);
+}
+
+.wop-palette-midnight .wop-xmas-wish-card {
+  background: rgba(30, 41, 59, 0.86);
+  border-color: rgba(251, 191, 36, 0.48);
+}
+
+.wop-xmas-wish-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 0.78rem;
+  font-weight: 900;
+  color: var(--wop-accent);
+  margin-bottom: 6px;
+}
+
+.wop-xmas-wish-close {
+  border: 1px solid var(--wop-border);
+  background: var(--wop-surface-strong);
+  color: var(--wop-muted);
+  border-radius: 999px;
+  width: 26px;
+  height: 26px;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  font-size: 0.78rem;
+  font-weight: 800;
+}
+
+.wop-xmas-wish-card p {
+  margin: 0;
+  font-size: 0.86rem;
+  line-height: 1.58;
+}
+
+.wop-xmas-wish-my {
+  margin-top: 6px !important;
+  color: var(--wop-muted);
+}
+
+.wop-link-pill-festive {
+  background: linear-gradient(135deg, #c81e3a, #0f766e) !important;
+  color: #ffffff !important;
+  border-color: transparent !important;
+  box-shadow: 0 8px 20px -8px rgba(200, 30, 58, 0.45);
+}
+
+/* ============================================================================
+   NEKO DESKTOP LITE (v0.3.2-lite) 4-PLATFORM DOWNLOAD SHOWCASE
+   ============================================================================ */
+.wop-lite-section {
+  padding: clamp(22px, 3vw, 34px);
+  border-radius: 26px;
+  border: 1.5px solid color-mix(in srgb, var(--wop-accent-2) 26%, var(--wop-border));
+  background: linear-gradient(
+    145deg,
+    color-mix(in srgb, var(--wop-accent-2) 7%, var(--wop-surface-strong)),
+    color-mix(in srgb, var(--wop-accent) 6%, var(--wop-surface-strong))
+  );
+  box-shadow: var(--wop-shadow);
+}
+
+.wop-lite-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+}
+
+@media (max-width: 1024px) {
+  .wop-lite-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 580px) {
+  .wop-lite-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.wop-lite-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 18px;
+  border-radius: 20px;
+  border: 1.5px solid var(--wop-border);
+  background: var(--wop-surface-strong);
+  box-shadow: 0 10px 26px -16px rgba(15, 23, 42, 0.16);
+  transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .wop-lite-card:hover,
+  .wop-feature-card:hover,
+  .wop-device-card:hover {
+    transform: translateY(-3px);
+    border-color: color-mix(in srgb, var(--wop-accent) 46%, var(--wop-border));
+    box-shadow: 0 18px 34px -18px rgba(15, 23, 42, 0.24);
+  }
+}
+
+.wop-lite-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.wop-lite-ico {
+  font-size: 1.65rem;
+  line-height: 1;
+}
+
+.wop-lite-size-badge {
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 800;
+  background: color-mix(in srgb, var(--wop-accent-2) 14%, var(--wop-surface));
+  color: var(--wop-accent-2);
+  border: 1px solid color-mix(in srgb, var(--wop-accent-2) 30%, transparent);
+}
+
+.wop-lite-card h3 {
+  margin: 2px 0 0;
+  font-size: 1.02rem;
+  font-weight: 900;
+  color: var(--wop-text);
+}
+
+.wop-lite-arch {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--wop-muted);
+}
+
+.wop-lite-pill {
+  align-self: flex-start;
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 0.7rem;
+  font-weight: 800;
+  background: color-mix(in srgb, var(--wop-accent) 12%, var(--wop-surface));
+  color: var(--wop-accent);
+}
+
+.wop-lite-card p {
+  margin: 2px 0 6px;
+  font-size: 0.8rem;
+  color: var(--wop-muted);
+  line-height: 1.5;
+  flex: 1;
+}
+
+.wop-lite-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: auto;
+}
+
+.wop-lite-dl-btn {
+  flex: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, var(--wop-accent), var(--wop-accent-2));
+  color: #ffffff;
+  font-size: 0.8rem;
+  font-weight: 800;
+  text-decoration: none;
+  box-shadow: 0 8px 18px -8px color-mix(in srgb, var(--wop-accent) 60%, transparent);
+  transition: filter 0.16s ease, transform 0.16s ease;
+}
+
+.wop-lite-dl-btn:hover {
+  filter: brightness(1.07);
+}
+
+.wop-lite-sub-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  padding: 8px 10px;
+  border-radius: 12px;
+  border: 1.5px solid var(--wop-border);
+  background: var(--wop-surface);
+  color: var(--wop-text);
+  font-size: 0.76rem;
+  font-weight: 800;
+  text-decoration: none;
+}
+
+.wop-lite-foot-bar {
+  margin-top: 16px;
+  padding: 12px 16px;
+  border-radius: 14px;
+  border: 1px solid var(--wop-border);
+  background: var(--wop-surface-strong);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  font-size: 0.82rem;
+  color: var(--wop-muted);
+}
+
+.wop-lite-release-link {
+  color: var(--wop-accent);
+  font-weight: 800;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.wop-lite-release-link:hover {
+  text-decoration: underline;
+}
+
+/* ============================================================================
+   UPGRADED SEARCHABLE & CATEGORIZED FAQ SECTION (18 Q&As)
+   ============================================================================ */
+.wop-faq-toolbar {
+  max-width: 900px;
+  margin: 0 auto 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.wop-faq-search-box {
+  position: relative;
+  flex: 1 1 320px;
+  display: flex;
+  align-items: center;
+}
+
+.wop-faq-search-ico {
+  position: absolute;
+  left: 14px;
+  font-size: 0.9rem;
+  pointer-events: none;
+  opacity: 0.7;
+}
+
+.wop-faq-search-input {
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 38px 10px 40px;
+  border-radius: 14px;
+  border: 1.5px solid var(--wop-border);
+  background: var(--wop-surface-strong);
+  color: var(--wop-text);
+  font-family: inherit;
+  font-size: 0.88rem;
+  box-shadow: 0 6px 18px -12px rgba(15, 23, 42, 0.16);
+  transition: border-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.wop-faq-search-input:focus {
+  border-color: var(--wop-accent);
+}
+
+.wop-faq-search-input::-webkit-search-cancel-button {
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.wop-faq-clear-btn {
+  position: absolute;
+  right: 8px;
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  border: 0;
+  background: color-mix(in srgb, var(--wop-accent) 14%, transparent);
+  color: var(--wop-accent);
+  font-weight: 800;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+}
+
+.wop-faq-toolbar-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.wop-faq-count-pill {
+  padding: 6px 11px;
+  border-radius: 999px;
+  font-size: 0.76rem;
+  font-weight: 800;
+  border: 1px solid var(--wop-border);
+  background: var(--wop-surface);
+  color: var(--wop-muted);
+}
+
+.wop-faq-toolbar-right .wop-faq-toggle-all {
+  margin-top: 0;
+  min-height: 36px;
+}
+
+.wop-faq-cats {
+  max-width: 900px;
+  margin: 0 auto 16px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+
+.wop-faq-cat-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 6px 13px;
+  border-radius: 999px;
+  border: 1.5px solid var(--wop-border);
+  background: var(--wop-surface-strong);
+  color: var(--wop-text);
+  font-size: 0.78rem;
+  font-weight: 800;
+  cursor: pointer;
+  transition: background-color 0.16s ease, color 0.16s ease, border-color 0.16s ease, transform 0.16s ease;
+}
+
+.wop-faq-cat-btn.active {
+  border-color: transparent;
+  background: linear-gradient(135deg, var(--wop-accent), var(--wop-accent-2));
+  color: #ffffff;
+  box-shadow: 0 8px 18px -8px color-mix(in srgb, var(--wop-accent) 55%, transparent);
+}
+
+.wop-faq-cat-num {
+  padding: 1px 6px;
+  border-radius: 999px;
+  font-size: 0.7rem;
+  background: rgba(15, 23, 42, 0.08);
+}
+
+.wop-faq-cat-btn.active .wop-faq-cat-num {
+  background: rgba(255, 255, 255, 0.24);
+  color: #ffffff;
+}
+
+.wop-faq-list {
+  max-width: 900px;
+}
+
+.wop-faq-item {
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.wop-faq-item[open] {
+  border-color: color-mix(in srgb, var(--wop-accent) 44%, var(--wop-border));
+  box-shadow: 0 14px 34px -18px color-mix(in srgb, var(--wop-accent) 40%, rgba(15, 23, 42, 0.22));
+}
+
+.wop-faq-q-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.wop-faq-tag {
+  flex: 0 0 auto;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 0.7rem;
+  font-weight: 800;
+  background: color-mix(in srgb, var(--wop-accent) 11%, var(--wop-surface));
+  color: var(--wop-accent);
+  border: 1px solid color-mix(in srgb, var(--wop-accent) 24%, transparent);
+}
+
+.wop-faq-empty {
+  text-align: center;
+  padding: 28px 18px;
+  border-radius: 18px;
+  border: 1.5px dashed var(--wop-border);
+  background: var(--wop-surface);
+  color: var(--wop-muted);
+}
+
+.wop-faq-empty p {
+  margin: 0 0 12px;
+  font-size: 0.9rem;
+}
+
+/* Festive CTA & Footer Accents */
+.wop-cta-holiday-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 14px;
+  border-radius: 999px;
+  font-size: 0.76rem;
+  font-weight: 900;
+  background: linear-gradient(135deg, #c81e3a, #d97706);
+  color: #ffffff;
+  margin-bottom: 12px;
+  box-shadow: 0 8px 20px -8px rgba(200, 30, 58, 0.5);
+}
+
+.wop-footer-holiday-line {
+  font-size: 0.86rem;
+  font-weight: 800;
+  color: var(--wop-accent);
+  margin-bottom: 6px;
 }
