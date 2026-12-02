@@ -4,6 +4,54 @@ All notable changes to **NekoFolio** are documented in this file. Format follows
 
 ---
 
+## [Unreleased] — Web and cross-platform Lite development
+
+### Added
+- Web/PWA-only Christmas Edition: Cozy Christmas palette, snowfall, fairy lights, Santa Neko, holiday controls, bilingual holiday letter and winter journal template.
+- Web portal: Christmas decorations, four-platform Lite showcase, searchable 18-question FAQ.
+
+### [Neko Desktop Lite 0.3.2] — 2026-12-02 (source/build configuration)
+- Separate Tauri Lite runtime and app identifier with six ecosystem apps and essential fonts; heavy dictionaries, OCR and SmolLM2-135M are optional downloads.
+- IndexedDB-backed module storage, Vercel/Cloudflare resource fallback and in-app module manager.
+- GitHub Actions build targets: Apple Silicon macOS DMG, Windows x64 NSIS/MSI, Android ARM64 APK and iPad IPA; release checksum generation.
+- CI adjustments to Tauri CLI versions and native Android/iOS build invocation. Actual binary availability and signing requirements must be checked in Releases/Actions.
+
+---
+
+## [0.3.1] — 2026-12-02
+
+### Added
+- Six-app Neko Ecosystem: NekoFolio, NekoGrid, NekoFrame, NekoPress, NekoReader and NekoNote.
+- Start screen hub and Bento app switcher; manuscript to EPUB reader, reading quote to notes, and notes to document workflows.
+- Dedicated book typesetting and e-book library, bilingual notes with checklists, tags and Markdown export.
+
+### Fixed
+- Paged.js WKWebView stylesheet/CSP compatibility, foliate-js loading and progress handling, and EPUB XHTML serialization.
+
+---
+
+## [0.3.0] — 2026-12-02
+
+### Added
+- Paged.js print proof and foliate-js e-book reader.
+- NekoGrid charts, 35+ formula functions and improved XLSX formatting preservation.
+- NekoFrame slide master, transitions, layers, object grouping, presenter notes and improved PPTX round trips.
+- Modular offline packs; AES-GCM password vault, opt-in external clipboard detection, sensitive-field learning pause, HTML sanitization, ZIP safety checks and backup checksum verification.
+
+---
+
+## [0.2.9-alpha] — 2026-12-02 (Myanmar local date)
+
+### Added
+- Experimental NekoGrid and NekoFrame, contextual saving and floating calculator.
+- Multilingual keyboard v3: English, Myanmar, Shan, Sgaw Karen, Geba Karen and Mon; visual/logical Unicode input, configurable layouts and opt-in local personal dictionary.
+- Extended document formats, fonts, research browser, Track Changes and Zawgyi migration.
+
+### Fixed
+- Smart Delta shell-cache handling, CDN-transformed HTML checks, touch layout and keyboard ergonomics.
+
+---
+
 ## [0.2.2-alpha] — 2026-12-01
 
 ### Added
