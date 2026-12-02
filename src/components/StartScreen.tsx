@@ -53,6 +53,8 @@ import { NewDocumentModal } from "./NewDocumentModal";
 import { BatchRenameModal, type RenameTargetItem } from "./BatchRenameModal";
 import { WelcomeTutorialModal } from "./WelcomeTutorialModal";
 import { LesbianSunsetFlagSvg, TransgirlFlagSvg, WelcomeHeroCat } from "./CuteLiveCats";
+import { WebAppChristmasStartBanner } from "./WebAppChristmasOverlay";
+import { isWebAppRuntime } from "../services/runtime";
 import { getUiStrings, type UiLang } from "../services/localization";
 import {
   checkForDmgUpdate,
@@ -1000,6 +1002,9 @@ export const StartScreen = memo(function StartScreen({
                   }
                   title="App Theme Palette"
                 >
+                  {isWebAppRuntime() && (
+                    <option value="christmas-hearth">Cozy Christmas 🎄❄️</option>
+                  )}
                   <option value="transgirl-blossom">Transgirl Blossom 🏳️‍⚧️</option>
                   <option value="lesbian-sunset">Lesbian Sunset 🧡🩷</option>
                   <option value="blue">Academic Blue</option>
@@ -1092,6 +1097,23 @@ export const StartScreen = memo(function StartScreen({
             </button>
           </div>
         </div>
+
+        {!cleanUi && isWebAppRuntime() && (
+          <WebAppChristmasStartBanner
+            uiLanguage={uiLanguage}
+            themeAccent={themeAccent}
+            onApplyChristmasTheme={
+              onChangeTheme
+                ? () =>
+                    onChangeTheme({
+                      themeAccent: "christmas-hearth",
+                      customAccentColor: "",
+                    })
+                : undefined
+            }
+            onCreateChristmasLetter={onCreateFromTemplate}
+          />
+        )}
 
         {(assocStatus || batchStatusMsg) && (
           <div className="dash-notice-bar">

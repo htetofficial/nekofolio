@@ -27493,3 +27493,388 @@ dialog.nf-device-guide-dialog[open]:not(:modal) {
     justify-content: flex-end;
   }
 }
+
+/* ============================================================================
+   WEB-APP-ONLY CHRISTMAS HOLIDAY EDITION (Excluded from Desktop & Mobile Apps)
+   ============================================================================ */
+[data-accent="christmas-hearth"] {
+  --accent: #c81e3a;
+  --accent-soft: rgba(200, 30, 58, 0.13);
+  --bg-ambient: #f5faf7;
+  --bg-app: #f9fbf9;
+  --bg-surface: #ffffff;
+  --bg-sidebar: #f6fbf8;
+  --bg-hover: rgba(200, 30, 58, 0.08);
+  --border: #e5d8d5;
+  --doc-heading: #991b1b;
+  --rail-bg: linear-gradient(180deg, #991b1b 0%, #115e59 58%, #0f3f3c 100%);
+  --topbar-bg: #fffaf7;
+  --ribbon-bg: #ffffff;
+  --card-bg: #ffffff;
+  --on-accent: #ffffff;
+}
+
+[data-theme="dark"][data-accent="christmas-hearth"] {
+  --accent: #f87171;
+  --accent-soft: rgba(248, 113, 113, 0.18);
+  --bg-ambient: #0c1714;
+  --bg-app: #101f1b;
+  --bg-surface: #162a25;
+  --bg-sidebar: #11221d;
+  --bg-hover: rgba(248, 113, 113, 0.15);
+  --border: #27453c;
+  --doc-heading: #fecaca;
+  --rail-bg: linear-gradient(180deg, #7f1d1d 0%, #0f3f3c 62%, #091d19 100%);
+  --topbar-bg: #12231e;
+  --ribbon-bg: #172b25;
+  --card-bg: #193029;
+  --on-accent: #2b090e;
+}
+
+/* Gentle Web-App Top-Edge Fairy Lights Garland */
+.nf-web-xmas-garland {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 20px;
+  pointer-events: none;
+  z-index: 900;
+  overflow: hidden;
+  color: var(--text-muted, #64748b);
+}
+
+.nf-web-xmas-garland-svg {
+  width: 100%;
+  height: 20px;
+  display: block;
+}
+
+.nf-web-xmas-bulb {
+  opacity: 0.86;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .nf-web-xmas-bulb {
+    animation: nfWebXmasGlow 4.6s ease-in-out infinite alternate;
+  }
+}
+
+@keyframes nfWebXmasGlow {
+  0% {
+    opacity: 0.52;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+/* Gentle Compositor-Only Web App Snowfall */
+.nf-web-xmas-snow {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 880;
+}
+
+.nf-web-xmas-flake {
+  position: absolute;
+  top: -22px;
+  left: var(--x-left, 50%);
+  font-size: var(--x-size, 11px);
+  line-height: 1;
+  color: rgba(14, 116, 144, 0.36);
+  opacity: 0;
+  user-select: none;
+  will-change: transform, opacity;
+  text-shadow: 0 1px 6px rgba(255, 255, 255, 0.85);
+}
+
+[data-theme="dark"] .nf-web-xmas-flake {
+  color: rgba(224, 242, 254, 0.56);
+  text-shadow: 0 0 8px rgba(186, 230, 253, 0.55);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .nf-web-xmas-flake {
+    animation: nfWebSnow var(--x-dur, 14s) linear var(--x-delay, 0s) infinite;
+  }
+}
+
+@keyframes nfWebSnow {
+  0% {
+    transform: translate3d(0, -10px, 0) rotate(0deg);
+    opacity: 0;
+  }
+  10% {
+    opacity: 0.68;
+  }
+  50% {
+    transform: translate3d(var(--x-drift, 14px), 50vh, 0) rotate(130deg);
+    opacity: 0.5;
+  }
+  90% {
+    opacity: 0.36;
+  }
+  100% {
+    transform: translate3d(calc(var(--x-drift, 14px) * -0.4), 103vh, 0) rotate(260deg);
+    opacity: 0;
+  }
+}
+
+/* Web App Topbar Christmas Button & Popover */
+.nf-web-xmas-ctrl {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+.nf-web-xmas-btn.active {
+  border-color: rgba(200, 30, 58, 0.38);
+  background: linear-gradient(135deg, rgba(254, 226, 226, 0.65), rgba(209, 250, 229, 0.6));
+  color: #991b1b;
+}
+
+[data-theme="dark"] .nf-web-xmas-btn.active {
+  background: linear-gradient(135deg, rgba(153, 27, 27, 0.38), rgba(15, 118, 110, 0.34));
+  border-color: rgba(248, 113, 113, 0.45);
+  color: #fecaca;
+}
+
+.nf-web-xmas-popover {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  width: min(300px, calc(100vw - 24px));
+  padding: 14px;
+  border-radius: 16px;
+  border: 1.5px solid rgba(200, 30, 58, 0.28);
+  background: var(--bg-surface, #ffffff);
+  color: var(--text-primary, #1e293b);
+  box-shadow: 0 20px 48px -16px rgba(15, 23, 42, 0.32);
+  z-index: 1200;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.nf-web-xmas-pop-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.nf-web-xmas-pop-head strong {
+  display: block;
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.nf-web-xmas-pop-head small {
+  display: block;
+  font-size: 11px;
+  opacity: 0.74;
+  margin-top: 2px;
+}
+
+.nf-web-xmas-pop-close {
+  border: 1px solid var(--border);
+  background: transparent;
+  color: inherit;
+  width: 24px;
+  height: 24px;
+  border-radius: 999px;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  font-size: 11px;
+}
+
+.nf-web-xmas-toggles {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.nf-web-xmas-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 10px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--bg-app);
+  color: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.nf-web-xmas-toggle.on {
+  border-color: rgba(15, 118, 110, 0.42);
+  background: rgba(16, 185, 129, 0.1);
+}
+
+.nf-web-xmas-toggle strong {
+  font-size: 10.5px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.08);
+}
+
+.nf-web-xmas-toggle.on strong {
+  background: #0f766e;
+  color: #ffffff;
+}
+
+.nf-web-xmas-pop-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-top: 4px;
+  border-top: 1px solid var(--border);
+}
+
+.nf-web-xmas-act {
+  width: 100%;
+  padding: 8px 11px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--bg-app);
+  color: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  text-align: left;
+}
+
+.nf-web-xmas-act.primary {
+  border: 0;
+  background: linear-gradient(135deg, #c81e3a, #0f766e);
+  color: #ffffff;
+  text-align: center;
+}
+
+/* Web App Start Screen Cozy Christmas Greeting Banner */
+.nf-web-xmas-start-banner {
+  position: relative;
+  margin: 0 0 14px;
+  padding: 13px 16px;
+  border-radius: 16px;
+  border: 1.5px solid rgba(200, 30, 58, 0.24);
+  background:
+    radial-gradient(circle at 0% 0%, rgba(220, 38, 38, 0.1), transparent 45%),
+    radial-gradient(circle at 100% 100%, rgba(16, 185, 129, 0.12), transparent 45%),
+    linear-gradient(135deg, rgba(255, 252, 246, 0.96), rgba(242, 252, 247, 0.94));
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+  overflow: hidden;
+  box-shadow: 0 10px 28px -18px rgba(185, 28, 28, 0.25);
+}
+
+.nf-web-xmas-start-banner::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 3px;
+  background: linear-gradient(90deg, #dc2626, #f59e0b, #15803d, #dc2626);
+}
+
+[data-theme="dark"] .nf-web-xmas-start-banner {
+  background:
+    radial-gradient(circle at 0% 0%, rgba(239, 68, 68, 0.2), transparent 45%),
+    radial-gradient(circle at 100% 100%, rgba(16, 185, 129, 0.18), transparent 45%),
+    linear-gradient(135deg, rgba(24, 34, 32, 0.94), rgba(20, 36, 33, 0.94));
+  border-color: rgba(248, 113, 113, 0.34);
+}
+
+.nf-web-xmas-start-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex: 1 1 360px;
+  min-width: 0;
+}
+
+.nf-web-xmas-start-badge {
+  flex: 0 0 auto;
+  padding: 5px 10px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  background: linear-gradient(135deg, #c81e3a, #b91c1c);
+  color: #ffffff;
+  white-space: nowrap;
+}
+
+.nf-web-xmas-start-left strong {
+  display: block;
+  font-size: 13px;
+  font-weight: 800;
+  line-height: 1.35;
+}
+
+.nf-web-xmas-start-left p {
+  margin: 2px 0 0;
+  font-size: 11.8px;
+  opacity: 0.78;
+  line-height: 1.45;
+}
+
+.nf-web-xmas-start-actions {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+
+.nf-web-xmas-start-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 32px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--bg-surface);
+  color: inherit;
+  font-size: 11.8px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.nf-web-xmas-start-btn.primary {
+  border: 0;
+  background: linear-gradient(135deg, #c81e3a, #d97706);
+  color: #ffffff;
+}
+
+.nf-web-xmas-start-btn.active {
+  border-color: #0f766e;
+  color: #0f766e;
+}
+
+.nf-web-xmas-start-close {
+  width: 26px;
+  height: 26px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: transparent;
+  color: inherit;
+  opacity: 0.7;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  font-size: 11px;
+}
+
+.nf-web-xmas-start-close:hover {
+  opacity: 1;
+}

@@ -338,7 +338,8 @@ export type ThemeAccent =
   | "pride"
   | "trans-pastel"
   | "transgirl-blossom"
-  | "lesbian-sunset";
+  | "lesbian-sunset"
+  | "christmas-hearth";
 
 export interface ClipboardHistoryItem {
   id: string;

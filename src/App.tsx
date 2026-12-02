@@ -160,6 +160,11 @@ const LiteModulesModal = lazy(() =>
   }))
 );
 import { NekoEcosystemSwitcher } from "./components/NekoEcosystemSwitcher";
+import {
+  WebAppChristmasControl,
+  WebAppChristmasOverlay,
+} from "./components/WebAppChristmasOverlay";
+import { isWebAppRuntime } from "./services/runtime";
 import { getNekoAppMeta, type NekoAppId } from "./services/nekoEcosystem";
 import {
   SECRET_FLAG_PIN_KEY,
@@ -1414,6 +1419,7 @@ export function App() {
       "trans-pastel": "#0ea5e9",
       "transgirl-blossom": "#ec4899",
       "lesbian-sunset": "#d52d00",
+      "christmas-hearth": "#c81e3a",
       "high-contrast": "#38bdf8",
     };
     const presetHex = PRESET_ACCENT_HEX[settings.themeAccent] || "#2563eb";
@@ -2827,6 +2833,7 @@ export function App() {
             <LiteModulesModal open={showLiteModules} onClose={() => setShowLiteModules(false)} />
           </OptionalPanelBoundary>
         )}
+        {isWebAppRuntime() && <WebAppChristmasOverlay cleanUi={cleanUi} />}
 
       {showShowcase && (
           <OptionalPanelBoundary name="App Guide & Showcase">
@@ -3482,6 +3489,37 @@ export function App() {
             <span className="top-lbl-lg">{cleanUi ? "Clean ✓" : "Clean"}</span>
           </button>
 
+          {isWebAppRuntime() && (
+            <WebAppChristmasControl
+              uiLanguage={settings.uiLanguage}
+              themeAccent={settings.themeAccent}
+              onApplyChristmasTheme={() => {
+                playNekoSound("cute");
+                setSettings((s) => ({
+                  ...s,
+                  themeAccent: "christmas-hearth",
+                  customAccentColor: "",
+                }));
+                emitCuteToast("success", "Cozy Christmas Theme applied 🎄✨");
+              }}
+              onInsertHolidayText={
+                editorMode === "rich" || editorMode === "markdown"
+                  ? (txt) => {
+                      if (editorMode === "rich") {
+                        window.dispatchEvent(new CustomEvent("inkwell:insert-text", { detail: txt }));
+                      } else {
+                        updateDoc(activeDoc.id, {
+                          markdown: `${activeDoc.markdown}\n\n${txt}`,
+                          richHtml: undefined,
+                        });
+                      }
+                      emitCuteToast("success", "Inserted holiday greeting into your page 🎁");
+                    }
+                  : undefined
+              }
+            />
+          )}
+
           <button
             type="button"
             className="icon-btn top-settings-btn"
@@ -3498,6 +3536,7 @@ export function App() {
               const nextAccent = e.target.value as StudioSettings["themeAccent"];
               if (
                 [
+                  "christmas-hearth",
                   "transgirl-blossom",
                   "lesbian-sunset",
                   "coquette-ribbon",
@@ -3517,8 +3556,11 @@ export function App() {
                 customAccentColor: "",
               }));
             }}
-            title={`Switch App Theme Palette (20 Themes · ${displayMetrics.label})`}
+            title={`Switch App Theme Palette (${isWebAppRuntime() ? "21 Themes · Holiday Edition" : "20 Themes"} · ${displayMetrics.label})`}
           >
+            {isWebAppRuntime() && (
+              <option value="christmas-hearth">Christmas 🎄</option>
+            )}
             <option value="transgirl-blossom">Transgirl 🏳️‍⚧️🎀</option>
             <option value="lesbian-sunset">Lesbian 🧡🩷</option>
             <option value="coquette-ribbon">Coquette 🎀</option>
@@ -4678,6 +4720,8 @@ export function App() {
           <LiteModulesModal open={showLiteModules} onClose={() => setShowLiteModules(false)} />
         </OptionalPanelBoundary>
       )}
+
+      {isWebAppRuntime() && <WebAppChristmasOverlay cleanUi={cleanUi} />}
 
       {showShowcase && (
         <OptionalPanelBoundary name="App Guide & Showcase">

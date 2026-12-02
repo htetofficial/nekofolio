@@ -1,6 +1,8 @@
 import { memo, useEffect, useRef, useState } from "react";
 import { Volume2, VolumeX, X } from "lucide-react";
 import { playNekoSound } from "../services/nekoSound";
+import { isWebAppRuntime } from "../services/runtime";
+import { useWebChristmasPrefs } from "./WebAppChristmasOverlay";
 import type { ThemeAccent } from "../types/studio";
 
 /* =========================================================================
@@ -54,6 +56,9 @@ function getCatBowColors(accent?: ThemeAccent): { main: string; stroke: string; 
   if (accent === "matcha-milk" || accent === "emerald") {
     return { main: "#84cc16", stroke: "#4d7c0f", cheek: "#fda4af" };
   }
+  if (accent === "christmas-hearth") {
+    return { main: "#dc2626", stroke: "#991b1b", cheek: "#fb7185" };
+  }
   if (accent === "lavender" || accent === "cotton-candy") {
     return { main: "#a855f7", stroke: "#7c3aed", cheek: "#f9a8d4" };
   }
@@ -66,6 +71,14 @@ const PURR_LINES = [
   "Nyaa~ ခဏနားပြီး ရေသောက်ဦးနော် 🍵",
   "Purr purr~ You’re doing amazing, darling! 🌸",
   "Meow~ 🏳️‍⚧️🧡🩷 Your voice belongs here ✨",
+];
+
+const WEB_XMAS_PURR_LINES = [
+  "Merry Christmas, Nyaa~ 🎄✨ စာရေးတာ အရမ်းတော်နေပါတယ် 🎁",
+  "Purr~ ❄️ ကော်ဖီပူပူလေးသောက်ပြီး ဆက်ရေးမယ်နော် ☕🎄",
+  "Nyaa~ 🎅 Your winter stories sparkle so brightly! ✨",
+  "Ho ho meow~ 🎁 ပျော်ရွှင်ဖွယ် ခရစ္စမတ်ဖြစ်ပါစေ 🐾🎄",
+  "Purr purr~ ❄️ Stay warm, cozy & creative this December! 💖",
 ];
 
 /* =========================================================================
@@ -95,6 +108,8 @@ export const DeskCompanionCat = memo(function DeskCompanionCat({
   const [isSleeping, setIsSleeping] = useState(false);
   const [speech, setSpeech] = useState<string | null>(null);
   const [earPerk, setEarPerk] = useState(false);
+  const [xmasPrefs] = useWebChristmasPrefs();
+  const showSantaHat = isWebAppRuntime() && xmasPrefs.santaCat;
   const prevWordsRef = useRef(words);
   const celebratedGoalRef = useRef(dailyGoal > 0 && words >= dailyGoal);
   const idleTimerRef = useRef<number | null>(null);
@@ -146,7 +161,8 @@ export const DeskCompanionCat = memo(function DeskCompanionCat({
     setIsHappy(true);
     const next = petCount + 1;
     setPetCount(next);
-    setSpeech(PURR_LINES[(next - 1) % PURR_LINES.length]);
+    const activeLines = showSantaHat ? WEB_XMAS_PURR_LINES : PURR_LINES;
+    setSpeech(activeLines[(next - 1) % activeLines.length]);
     playNekoSound(wasSleeping ? "wake" : "pet", { minGapMs: 140 });
     if (happyTimerRef.current !== null) window.clearTimeout(happyTimerRef.current);
     happyTimerRef.current = window.setTimeout(() => {
@@ -248,11 +264,22 @@ export const DeskCompanionCat = memo(function DeskCompanionCat({
             </g>
             {/* Head */}
             <rect x="20" y="25" width="52" height="40" rx="20" fill="#ffffff" stroke="#f472b6" strokeWidth="2.2" />
-            {/* Collar Ribbon Bow (adapts to Transgirl / Lesbian / Pastel Theme!) */}
+            {/* Web-App-Only Cute Santa Hat */}
+            {showSantaHat && (
+              <g className="cat-santa-hat">
+                <path d="M24 27 Q44 3 70 17 Q60 21 66 29 Z" fill="#dc2626" stroke="#991b1b" strokeWidth="1.6" strokeLinejoin="round" />
+                <rect x="22" y="23" width="46" height="8" rx="4" fill="#ffffff" stroke="#e2e8f0" strokeWidth="1.2" />
+                <circle cx="72" cy="18" r="5" fill="#ffffff" stroke="#e2e8f0" strokeWidth="1.2" />
+                <ellipse cx="32" cy="27" rx="3.6" ry="1.8" transform="rotate(-22 32 27)" fill="#15803d" />
+                <ellipse cx="37.5" cy="27" rx="3.6" ry="1.8" transform="rotate(22 37.5 27)" fill="#15803d" />
+                <circle cx="34.8" cy="27.8" r="1.7" fill="#dc2626" />
+              </g>
+            )}
+            {/* Collar Ribbon Bow (adapts to Transgirl / Lesbian / Pastel / Christmas Theme!) */}
             <g transform="translate(46, 61)">
-              <path d="M0 0 C-9 -6 -12 2 -9 5 C-6 7 0 2 0 0 Z" fill={bow.main} stroke={bow.stroke} strokeWidth="1.2" />
-              <path d="M0 0 C9 -6 12 2 9 5 C6 7 0 2 0 0 Z" fill={bow.main} stroke={bow.stroke} strokeWidth="1.2" />
-              <circle cx="0" cy="1" r="2.6" fill="#ffffff" stroke={bow.stroke} strokeWidth="1.2" />
+              <path d="M0 0 C-9 -6 -12 2 -9 5 C-6 7 0 2 0 0 Z" fill={showSantaHat ? "#dc2626" : bow.main} stroke={showSantaHat ? "#991b1b" : bow.stroke} strokeWidth="1.2" />
+              <path d="M0 0 C9 -6 12 2 9 5 C6 7 0 2 0 0 Z" fill={showSantaHat ? "#dc2626" : bow.main} stroke={showSantaHat ? "#991b1b" : bow.stroke} strokeWidth="1.2" />
+              <circle cx="0" cy="1" r="2.6" fill={showSantaHat ? "#fbbf24" : "#ffffff"} stroke={showSantaHat ? "#b45309" : bow.stroke} strokeWidth="1.2" />
             </g>
             {/* Eyes (Blinking / Happy Squint / Sleeping) */}
             {isHappy || goalHit ? (
@@ -301,8 +328,10 @@ export const WelcomeHeroCat = memo(function WelcomeHeroCat({
   onHide?: () => void;
 }) {
   const [purr, setPurr] = useState(false);
+  const [xmasPrefs] = useWebChristmasPrefs();
   if (!visible) return null;
   const bow = getCatBowColors(themeAccent);
+  const showSantaHat = isWebAppRuntime() && xmasPrefs.santaCat;
 
   return (
     <div
@@ -312,7 +341,7 @@ export const WelcomeHeroCat = memo(function WelcomeHeroCat({
         playNekoSound("greet", { minGapMs: 140 });
         window.setTimeout(() => setPurr(false), 1800);
       }}
-      title="Meow~ Click to say hi! 🐱✨"
+      title={showSantaHat ? "Merry Christmas! Click to say hi to Santa Neko 🎅🐱" : "Meow~ Click to say hi! 🐱✨"}
     >
       <svg viewBox="0 0 84 80" width="60" height="58" className="live-cat-svg" aria-hidden="true">
         <path className="cat-tail" d="M62 63 Q78 58 76 44" fill="none" stroke="#f472b6" strokeWidth="5.5" strokeLinecap="round" />
@@ -327,6 +356,16 @@ export const WelcomeHeroCat = memo(function WelcomeHeroCat({
           <path d="M23 30 L21 19 L31 26 Z" fill="#fbcfe8" />
           <path d="M57 30 L59 19 L49 26 Z" fill="#fbcfe8" />
           <rect x="19" y="23" width="42" height="33" rx="16" fill="#ffffff" stroke="#f472b6" strokeWidth="2" />
+          {showSantaHat && (
+            <g className="cat-santa-hat">
+              <path d="M21 25 Q38 4 61 16 Q52 19 57 26 Z" fill="#dc2626" stroke="#991b1b" strokeWidth="1.5" strokeLinejoin="round" />
+              <rect x="19" y="22" width="40" height="7" rx="3.5" fill="#ffffff" stroke="#e2e8f0" strokeWidth="1.1" />
+              <circle cx="63" cy="17" r="4.4" fill="#ffffff" stroke="#e2e8f0" strokeWidth="1.1" />
+              <circle cx="30" cy="25.5" r="1.6" fill="#dc2626" />
+              <ellipse cx="27.2" cy="25" rx="2.8" ry="1.4" transform="rotate(-20 27.2 25)" fill="#15803d" />
+              <ellipse cx="32.8" cy="25" rx="2.8" ry="1.4" transform="rotate(20 32.8 25)" fill="#15803d" />
+            </g>
+          )}
           {purr ? (
             <>
               <path d="M28 39 Q31.5 34.5 35 39" fill="none" stroke="#3b1d2e" strokeWidth="2.2" strokeLinecap="round" />
@@ -343,13 +382,15 @@ export const WelcomeHeroCat = memo(function WelcomeHeroCat({
           <ellipse cx="24" cy="43" rx="3.4" ry="2" fill={bow.cheek} opacity="0.7" />
           <ellipse cx="56" cy="43" rx="3.4" ry="2" fill={bow.cheek} opacity="0.7" />
           <path d="M37 44 Q38.5 46.5 40 44.5 Q41.5 46.5 43 44" fill="none" stroke="#3b1d2e" strokeWidth="1.6" strokeLinecap="round" />
-          <g transform="translate(52, 22)">
-            <path d="M0 0 C-6 -5 -8 1 -6 4 C-3 5 0 1 0 0 Z" fill={bow.main} stroke={bow.stroke} strokeWidth="1" />
-            <path d="M0 0 C6 -5 8 1 6 4 C3 5 0 1 0 0 Z" fill={bow.main} stroke={bow.stroke} strokeWidth="1" />
-          </g>
+          {!showSantaHat && (
+            <g transform="translate(52, 22)">
+              <path d="M0 0 C-6 -5 -8 1 -6 4 C-3 5 0 1 0 0 Z" fill={bow.main} stroke={bow.stroke} strokeWidth="1" />
+              <path d="M0 0 C6 -5 8 1 6 4 C3 5 0 1 0 0 Z" fill={bow.main} stroke={bow.stroke} strokeWidth="1" />
+            </g>
+          )}
         </g>
       </svg>
-      {purr && <span className="welcome-cat-purr">Purr~ 💖</span>}
+      {purr && <span className="welcome-cat-purr">{showSantaHat ? "Merry Xmas! 🎄" : "Purr~ 💖"}</span>}
       {onHide && (
         <button
           type="button"

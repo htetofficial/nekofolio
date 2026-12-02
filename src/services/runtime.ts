@@ -27,3 +27,11 @@ export function isLiteEdition(): boolean {
 export function isFullDesktopTauri(): boolean {
   return isTauriRuntime() && !isLiteEdition();
 }
+
+/**
+ * True ONLY when running inside the Web App (browser / PWA) —
+ * strictly FALSE on all Desktop (macOS, Windows) and Mobile (Android Tablet, iPad) native apps.
+ */
+export function isWebAppRuntime(): boolean {
+  return !isTauriRuntime() && !isLiteEdition();
+}
