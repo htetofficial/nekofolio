@@ -18,7 +18,7 @@ import {
   Upload,
   Wrench,
 } from "lucide-react";
-import { isTauriRuntime } from "../../services/bridge";
+import { isLiteEdition, isTauriRuntime } from "../../services/bridge";
 import {
   REQUIRED_OFFLINE_MODULES,
   applyPendingAppUpdate,
@@ -56,7 +56,8 @@ export function OfflineStoragePanel({
   onRestoreBackupJson,
   onStatusMessage,
 }: OfflineStoragePanelProps) {
-  const isDesktop = isTauriRuntime();
+  const isDesktop = isTauriRuntime() && !isLiteEdition();
+  const isLite = isLiteEdition();
   const [cachedInfo, setCachedInfo] = useState(() => getStoredOfflineReady());
   const [liveSync, setLiveSync] = useState<OfflineDownloadProgress>(() =>
     getLatestOfflineProgress()
@@ -270,6 +271,31 @@ export function OfflineStoragePanel({
         hidden
         onChange={handleRestoreFile}
       />
+
+      {/* Neko Desktop Lite On-Demand Module Manager Callout */}
+      {isLite && (
+        <div className="nf-st-offline-hero ready">
+          <div className="nf-st-offline-hero-left">
+            <span className="nf-st-offline-icon" aria-hidden="true">
+              <Download size={20} />
+            </span>
+            <div>
+              <h4>🧩 Neko Desktop Lite · On-Demand Modules</h4>
+              <p>
+                Core writing &amp; office apps + 17 fonts are built-in. Download Dictionaries, Offline
+                OCR &amp; Local Neural AI anytime on demand!
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            className="nf-st-btn primary"
+            onClick={() => window.dispatchEvent(new CustomEvent("inkwell:open-lite-modules"))}
+          >
+            🧩 Manage AI · Dict · OCR
+          </button>
+        </div>
+      )}
 
       {/* Live Update Ready Callout (ensures old 100% cached users never miss updates!) */}
       {!isDesktop && liveSync.updateReadyToReload && (

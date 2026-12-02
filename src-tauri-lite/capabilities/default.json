@@ -1,0 +1,8 @@
+{
+  "identifier": "default",
+  "description": "Default cross-platform capability for Neko Desktop Lite",
+  "windows": ["main"],
+  "permissions": [
+    "core:default"
+  ]
+}

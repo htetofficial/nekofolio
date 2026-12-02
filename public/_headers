@@ -39,12 +39,16 @@
 
 /offline-data/*
   Cache-Control: public, max-age=604800
+  Access-Control-Allow-Origin: *
 
 /offline-ocr/*
   Cache-Control: public, max-age=31536000, immutable
+  Access-Control-Allow-Origin: *
 
 /offline-ai/*
   Cache-Control: public, max-age=31536000, immutable
+  Access-Control-Allow-Origin: *
 
 /offline-export/*
   Cache-Control: public, max-age=604800
+  Access-Control-Allow-Origin: *

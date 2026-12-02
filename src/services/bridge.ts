@@ -1,5 +1,5 @@
 import { invoke } from "@tauri-apps/api/core";
-import { isTauriRuntime } from "./runtime";
+import { isFullDesktopTauri, isLiteEdition, isTauriRuntime } from "./runtime";
 import { htmlToMarkdown, markdownToHtml } from "./markdown";
 import {
   getWebDictionaryStatus,
@@ -48,7 +48,7 @@ interface WebFileHandleLike {
 }
 const webDocFileHandles = new Map<string, WebFileHandleLike>();
 
-export { isTauriRuntime };
+export { isTauriRuntime, isLiteEdition, isFullDesktopTauri };
 
 const DEFAULT_PROJECT: BookProject = {
   id: "book-1",
@@ -129,7 +129,7 @@ export async function loadProject(): Promise<BookProject> {
       }),
   });
 
-  if (isTauriRuntime()) {
+  if (isFullDesktopTauri()) {
     try {
       const raw = await invoke<string>("read_manuscript_file", {
         relativePath: "project.json",
@@ -163,7 +163,7 @@ export async function saveProject(
   const idbStatus = await saveProjectIncrementalToIndexedDb(project, options);
 
   // 2. Desktop Tauri persistence (incremental per-dirty-doc markdown export + project.json)
-  if (isTauriRuntime()) {
+  if (isFullDesktopTauri()) {
     const t0 = typeof performance !== "undefined" ? performance.now() : Date.now();
     try {
       const compact: BookProject = {
@@ -226,7 +226,7 @@ export async function saveProject(
 }
 
 export async function checkSystemTools(): Promise<SystemToolsStatus> {
-  if (isTauriRuntime()) {
+  if (isFullDesktopTauri()) {
     try {
       return await invoke<SystemToolsStatus>("check_system_tools");
     } catch {
@@ -272,7 +272,7 @@ export async function exportManuscriptWithPandoc(
   format: ExportFormat,
   options?: ExportPdfOptions
 ): Promise<string> {
-  if (isTauriRuntime()) {
+  if (isFullDesktopTauri()) {
     if (format === "pdf") {
       return await invoke<string>("export_pdf_with_typst", {
         markdownContent,
@@ -306,7 +306,7 @@ export async function saveDocumentAs(
   format: ExportFormat,
   options?: ExportPdfOptions
 ): Promise<string | null> {
-  if (isTauriRuntime()) {
+  if (isFullDesktopTauri()) {
     return await invoke<string | null>("save_document_as", {
       markdownContent,
       defaultFilename,
@@ -333,7 +333,7 @@ export async function exportWysiwygDocx(
   const { buildDocxBytesFromHtml } = await import("./docxRoundTrip");
   const bytes = await buildDocxBytesFromHtml(richHtml, opts);
   const base64Data = uint8ArrayToBase64(bytes);
-  if (isTauriRuntime()) {
+  if (isFullDesktopTauri()) {
     if (saveAsDialog) {
       return await invoke<string | null>("save_base64_as", {
         base64Data,
@@ -360,13 +360,13 @@ export async function exportWysiwygDocx(
 }
 
 export async function openFileNative(path: string): Promise<void> {
-  if (isTauriRuntime()) {
+  if (isFullDesktopTauri()) {
     await invoke("open_file_native", { path });
   }
 }
 
 export async function createGitSnapshot(message: string): Promise<string> {
-  if (isTauriRuntime()) {
+  if (isFullDesktopTauri()) {
     return await invoke<string>("git_snapshot", { message });
   }
   const now = Date.now();
@@ -382,7 +382,7 @@ export async function runTesseractOcr(
   imagePath: string,
   lang: string
 ): Promise<string> {
-  if (isTauriRuntime()) {
+  if (isFullDesktopTauri()) {
     return await invoke<string>("run_tesseract_ocr", { imagePath, lang });
   }
   throw new Error(
@@ -391,7 +391,7 @@ export async function runTesseractOcr(
 }
 
 export async function ensureOllamaRunning(): Promise<"running" | "started" | "browser"> {
-  if (isTauriRuntime()) {
+  if (isFullDesktopTauri()) {
     const res = await invoke<string>("ensure_ollama_running");
     return res === "started" ? "started" : "running";
   }
@@ -454,7 +454,7 @@ export async function listSystemFonts(): Promise<string[]> {
     "Thonburi",
   ];
   const { ONLINE_GOOGLE_FONT_NAMES } = await import("./fontSystem");
-  if (isTauriRuntime()) {
+  if (isFullDesktopTauri()) {
     try {
       const sys = await invoke<string[]>("list_system_fonts");
       return Array.from(new Set([...bundled, ...sys, ...ONLINE_GOOGLE_FONT_NAMES]));
@@ -466,7 +466,7 @@ export async function listSystemFonts(): Promise<string[]> {
 }
 
 export async function listOfflineVoices(): Promise<string[]> {
-  if (isTauriRuntime()) {
+  if (isFullDesktopTauri()) {
     try {
       const voices = await invoke<string[]>("list_offline_voices");
       return ["Default", ...voices];
@@ -488,7 +488,7 @@ export async function speakTextNative(
   rate: number,
   voice?: string
 ): Promise<boolean> {
-  if (isTauriRuntime()) {
+  if (isFullDesktopTauri()) {
     await invoke("speak_text", { text, rate, voice });
     return true;
   }
@@ -511,7 +511,7 @@ export async function speakTextNative(
 }
 
 export async function stopSpeakingNative(): Promise<void> {
-  if (isTauriRuntime()) {
+  if (isFullDesktopTauri()) {
     await invoke("stop_speaking");
     return;
   }
@@ -525,7 +525,7 @@ export async function stopSpeakingNative(): Promise<void> {
 }
 
 export async function listGitHistory(): Promise<string[]> {
-  if (isTauriRuntime()) {
+  if (isFullDesktopTauri()) {
     try {
       return await invoke<string[]>("list_git_history");
     } catch {
@@ -541,7 +541,7 @@ export async function listGitHistory(): Promise<string[]> {
 }
 
 export async function revealInFinder(path: string): Promise<void> {
-  if (isTauriRuntime()) {
+  if (isFullDesktopTauri()) {
     await invoke("reveal_in_finder", { path });
   }
 }
@@ -580,7 +580,7 @@ function extractHtmlBody(raw: string): string {
 }
 
 export async function pickAndImportDocument(): Promise<ImportedDocResult | null> {
-  if (isTauriRuntime()) {
+  if (isFullDesktopTauri()) {
     const res = await invoke<{
       title: string;
       content: string;
@@ -741,7 +741,7 @@ export async function saveNativeDocxDocument(
   });
   const docxBase64 = uint8ArrayToBase64(bytes);
 
-  if (isTauriRuntime()) {
+  if (isFullDesktopTauri()) {
     if (options?.promptSaveAs) {
       const chosen = await invoke<string | null>("pick_save_docx_path", {
         defaultName: doc.title || "Untitled Document",
@@ -824,7 +824,7 @@ export async function wordcraftGetDocInfo(
   docxBase64?: string,
   sourcePath?: string
 ): Promise<Record<string, unknown> | null> {
-  if (!isTauriRuntime()) return null;
+  if (!isFullDesktopTauri()) return null;
   try {
     const raw = await invoke<string>("wordcraft_doc_info", {
       docxBase64: docxBase64 ?? null,
@@ -841,7 +841,7 @@ export async function wordcraftRenderPage(
   docxBase64?: string,
   sourcePath?: string
 ): Promise<string> {
-  if (!isTauriRuntime()) {
+  if (!isFullDesktopTauri()) {
     throw new Error("wordcraft-cli native rendering runs in NekoFolio desktop app.");
   }
   return await invoke<string>("wordcraft_render_page_png", {
@@ -855,7 +855,7 @@ export async function registerDocxForOnlyOffice(
   docId: string,
   docxBase64: string
 ): Promise<string> {
-  if (!isTauriRuntime()) {
+  if (!isFullDesktopTauri()) {
     throw new Error("Localhost OOXML bridge requires Tauri runtime.");
   }
   return await invoke<string>("register_docx_for_onlyoffice", {
@@ -869,7 +869,7 @@ export async function createBackupSnapshot(
   label = "Manual Backup"
 ): Promise<BackupEntry> {
   const json = JSON.stringify(project, null, 2);
-  if (isTauriRuntime()) {
+  if (isFullDesktopTauri()) {
     const res = await invoke<{
       id: string;
       filename: string;
@@ -900,7 +900,7 @@ export async function createBackupSnapshot(
 }
 
 export async function listBackupSnapshots(): Promise<BackupEntry[]> {
-  if (isTauriRuntime()) {
+  if (isFullDesktopTauri()) {
     try {
       const list = await invoke<
         {
@@ -929,7 +929,7 @@ export async function listBackupSnapshots(): Promise<BackupEntry[]> {
 export async function restoreBackupSnapshot(
   filenameOrId: string
 ): Promise<BookProject | null> {
-  if (isTauriRuntime()) {
+  if (isFullDesktopTauri()) {
     const raw = await invoke<string>("restore_backup_snapshot", {
       filename: filenameOrId,
     });
@@ -943,7 +943,7 @@ export async function writeRecoverySnapshot(
   snapshot: RecoverySnapshot
 ): Promise<void> {
   await studioDb.recovery.put({ id: "latest", data: snapshot }).catch(() => undefined);
-  if (isTauriRuntime()) {
+  if (isFullDesktopTauri()) {
     await invoke("write_recovery_snapshot", {
       recoveryJson: JSON.stringify(snapshot),
     }).catch(() => undefined);
@@ -951,7 +951,7 @@ export async function writeRecoverySnapshot(
 }
 
 export async function readRecoverySnapshot(): Promise<RecoverySnapshot | null> {
-  if (isTauriRuntime()) {
+  if (isFullDesktopTauri()) {
     try {
       const raw = await invoke<string | null>("read_recovery_snapshot");
       if (raw) return JSON.parse(raw) as RecoverySnapshot;
@@ -965,7 +965,7 @@ export async function readRecoverySnapshot(): Promise<RecoverySnapshot | null> {
 
 export async function clearRecoverySnapshot(): Promise<void> {
   await studioDb.recovery.delete("latest").catch(() => undefined);
-  if (isTauriRuntime()) {
+  if (isFullDesktopTauri()) {
     await invoke("clear_recovery_snapshot").catch(() => undefined);
   }
 }
@@ -975,7 +975,7 @@ export async function runBuiltinLocalAi(
   userPrompt: string,
   maxTokens = 320
 ): Promise<string> {
-  if (!isTauriRuntime()) {
+  if (!isFullDesktopTauri()) {
     const { runWebOfflineEditorialAi } = await import("./webOfflineAi");
     return await runWebOfflineEditorialAi(systemPrompt, userPrompt, maxTokens);
   }
@@ -987,7 +987,7 @@ export async function runBuiltinLocalAi(
 }
 
 export async function getDictionaryStatus(): Promise<DictPackInfo[]> {
-  if (!isTauriRuntime()) {
+  if (!isFullDesktopTauri()) {
     return await getWebDictionaryStatus();
   }
   try {
@@ -1002,7 +1002,7 @@ export async function lookupDictionary(
   pack: string = "all",
   limit = 24
 ): Promise<DictEntryResult[]> {
-  if (!isTauriRuntime()) {
+  if (!isFullDesktopTauri()) {
     return await lookupWebDictionary(query, pack, limit);
   }
   try {
@@ -1017,7 +1017,7 @@ export async function lookupDictionary(
 }
 
 export async function lookupSynonyms(word: string): Promise<string[]> {
-  if (!isTauriRuntime()) {
+  if (!isFullDesktopTauri()) {
     return await lookupWebSynonyms(word);
   }
   try {
@@ -1028,14 +1028,14 @@ export async function lookupSynonyms(word: string): Promise<string[]> {
 }
 
 export async function pickMultipleFilesForBatch(): Promise<string[]> {
-  if (!isTauriRuntime()) {
+  if (!isFullDesktopTauri()) {
     throw new Error("Native batch file selection runs inside the macOS desktop app.");
   }
   return await invoke<string[]>("pick_multiple_files");
 }
 
 export async function pickBatchOutputFolder(): Promise<string | null> {
-  if (!isTauriRuntime()) return null;
+  if (!isFullDesktopTauri()) return null;
   return await invoke<string | null>("pick_output_folder");
 }
 
@@ -1044,7 +1044,7 @@ export async function runBatchConversion(
   outputFormat: string,
   outputDir: string
 ): Promise<string[]> {
-  if (!isTauriRuntime()) {
+  if (!isFullDesktopTauri()) {
     throw new Error("Batch conversion runs in NekoFolio macOS Desktop App.");
   }
   return await invoke<string[]>("batch_convert_files", {
@@ -1067,7 +1067,7 @@ export interface ImportedFileResult {
 export async function importDocumentFromPath(
   filePath: string
 ): Promise<ImportedFileResult> {
-  if (!isTauriRuntime()) {
+  if (!isFullDesktopTauri()) {
     throw new Error("Direct path import runs in NekoFolio macOS Desktop App.");
   }
   const res = await invoke<{
@@ -1125,7 +1125,7 @@ export async function importDocumentFromPath(
 }
 
 export async function drainPendingOpenedFiles(): Promise<string[]> {
-  if (!isTauriRuntime()) return [];
+  if (!isFullDesktopTauri()) return [];
   try {
     return await invoke<string[]>("drain_pending_opened_files");
   } catch {
@@ -1134,14 +1134,14 @@ export async function drainPendingOpenedFiles(): Promise<string[]> {
 }
 
 export async function registerMacosFileAssociations(): Promise<string> {
-  if (!isTauriRuntime()) {
+  if (!isFullDesktopTauri()) {
     return "macOS Finder Open With registration requires the desktop .app bundle.";
   }
   return await invoke<string>("register_macos_file_associations");
 }
 
 export async function getQuickAccessFolders(): Promise<QuickFolderInfo[]> {
-  if (!isTauriRuntime()) return [];
+  if (!isFullDesktopTauri()) return [];
   try {
     return await invoke<QuickFolderInfo[]>("get_quick_access_folders");
   } catch {
@@ -1150,12 +1150,12 @@ export async function getQuickAccessFolders(): Promise<QuickFolderInfo[]> {
 }
 
 export async function pickFolderToPin(): Promise<string | null> {
-  if (!isTauriRuntime()) return null;
+  if (!isFullDesktopTauri()) return null;
   return await invoke<string | null>("pick_folder_path");
 }
 
 export async function listFolderDocuments(dirPath: string): Promise<DiskDocEntry[]> {
-  if (!isTauriRuntime()) return [];
+  if (!isFullDesktopTauri()) return [];
   try {
     return await invoke<DiskDocEntry[]>("list_folder_documents", { dirPath });
   } catch {
@@ -1167,7 +1167,7 @@ export async function batchRenameDiskFiles(
   paths: string[],
   ops: BatchRenameOps
 ): Promise<RenameResultEntry[]> {
-  if (!isTauriRuntime()) {
+  if (!isFullDesktopTauri()) {
     throw new Error("Renaming files on disk runs inside NekoFolio desktop app.");
   }
   return await invoke<RenameResultEntry[]>("batch_rename_disk_files", { paths, ops });
@@ -1179,7 +1179,7 @@ export async function exportProjectDocToFile(
   outputDir: string
 ): Promise<string> {
   const html = doc.richHtml || markdownToHtml(doc.markdown || "");
-  if (isTauriRuntime()) {
+  if (isFullDesktopTauri()) {
     return await invoke<string>("export_project_doc_to_file", {
       docHtml: html,
       docMarkdown: doc.markdown || "",
@@ -1202,7 +1202,7 @@ export async function saveFormattedDocumentFile(
 ): Promise<string | null> {
   const html = doc.richHtml || markdownToHtml(doc.markdown || "");
   const name = options?.customName?.trim() || doc.title || "Untitled Document";
-  if (!isTauriRuntime()) {
+  if (!isFullDesktopTauri()) {
     const mapped: ExportFormat =
       format === "dotx" ? "docx" : format === "ott" ? "odt" : (format as ExportFormat);
     const { exportInBrowserAllFormats } = await import("./webExportEngine");
@@ -1220,7 +1220,7 @@ export async function saveFormattedDocumentFile(
 }
 
 export async function fetchUrlAsDocument(url: string): Promise<FetchedUrlDoc> {
-  if (isTauriRuntime()) {
+  if (isFullDesktopTauri()) {
     return await invoke<FetchedUrlDoc>("fetch_url_document", { url });
   }
   try {
@@ -1245,7 +1245,7 @@ export async function fetchUrlAsDocument(url: string): Promise<FetchedUrlDoc> {
 }
 
 export async function getStorageOverview(): Promise<StorageOverviewInfo | null> {
-  if (!isTauriRuntime()) {
+  if (!isFullDesktopTauri()) {
     try {
       const est = navigator.storage?.estimate
         ? await navigator.storage.estimate()
@@ -1278,7 +1278,7 @@ export async function getStorageOverview(): Promise<StorageOverviewInfo | null> 
 }
 
 export async function pruneOldBackups(keepLatest = 10): Promise<number> {
-  if (!isTauriRuntime()) {
+  if (!isFullDesktopTauri()) {
     const rows = await studioDb.backups.toArray().catch(() => []);
     const sorted = rows.sort((a, b) => b.meta.createdAt - a.meta.createdAt);
     const toDelete = sorted.slice(keepLatest);
@@ -1294,7 +1294,7 @@ export async function lookupWordnetSynonymsBatch(
   words: string[]
 ): Promise<Record<string, string[]>> {
   if (words.length === 0) return {};
-  if (!isTauriRuntime()) {
+  if (!isFullDesktopTauri()) {
     return await lookupWebWordnetSynonymsBatch(words);
   }
   try {
@@ -1312,7 +1312,7 @@ export async function runOfflineParaphraseNeural(
   mode: string,
   temperature = 0.62
 ): Promise<string> {
-  if (!isTauriRuntime()) {
+  if (!isFullDesktopTauri()) {
     const { runWebOfflineParaphrase } = await import("./webOfflineAi");
     return await runWebOfflineParaphrase(text, mode);
   }

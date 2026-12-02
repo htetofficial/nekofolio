@@ -100,18 +100,44 @@ function classifyOfflineAsset(relUrl: string): {
   };
 }
 
-function offlineManifestPlugin(baseUrl: string): Plugin {
+function offlineManifestPlugin(baseUrl: string, isLite: boolean): Plugin {
   return {
     name: "nekofolio-offline-manifest",
     apply: "build",
     closeBundle() {
-      const distDir = path.resolve(process.cwd(), "dist");
+      const distDir = path.resolve(process.cwd(), isLite ? "dist-lite" : "dist");
       if (!fs.existsSync(distDir)) return;
 
       // Desktop Tauri bundles already ship native llama-cli + SmolLM2-360M in src-tauri/resources/models,
       // so skip embedding the 128 MB browser WASM LLM shards into the native Rust binary.
-      if (process.env.TAURI_ENV_PLATFORM) {
+      if (process.env.TAURI_ENV_PLATFORM || isLite) {
         fs.rmSync(path.join(distDir, "offline-ai"), { recursive: true, force: true });
+      }
+
+      // Neko Desktop Lite strips heavy AI (128 MB), OCR (28 MB), Dictionaries (37.5 MB) & screenshots
+      // so the core installer stays ultra-light (~15-22 MB), while keeping all 6 apps, 17 fonts & 536 KB keyboard models!
+      if (isLite) {
+        fs.rmSync(path.join(distDir, "offline-ocr"), { recursive: true, force: true });
+        fs.rmSync(path.join(distDir, "screenshots"), { recursive: true, force: true });
+        fs.rmSync(path.join(distDir, "sw.js"), { force: true });
+        const offlineDataDir = path.join(distDir, "offline-data");
+        if (fs.existsSync(offlineDataDir)) {
+          for (const fname of fs.readdirSync(offlineDataDir)) {
+            if (fname.endsWith(".tsv.gz")) {
+              fs.rmSync(path.join(offlineDataDir, fname), { force: true });
+            }
+          }
+        }
+        // Update page title for Neko Desktop Lite
+        const idxPath = path.join(distDir, "index.html");
+        if (fs.existsSync(idxPath)) {
+          const raw = fs.readFileSync(idxPath, "utf-8");
+          fs.writeFileSync(
+            idxPath,
+            raw.replace(/<title>[^<]*<\/title>/, "<title>Neko Desktop Lite — Writing & Office Ecosystem</title>"),
+            "utf-8"
+          );
+        }
       }
 
       // Rewrite manifest.webmanifest to align id/start_url/scope/icons with deployment base path
@@ -341,14 +367,20 @@ function offlineManifestPlugin(baseUrl: string): Plugin {
   };
 }
 
-export default defineConfig({
+export default defineConfig(({ mode }) => {
+  const isLite = mode === "lite" || process.env.VITE_NEKO_EDITION === "lite";
+  return {
   base: normalizedBase,
-  plugins: [react(), offlineManifestPlugin(normalizedBase)],
+  define: {
+    "import.meta.env.VITE_NEKO_EDITION": JSON.stringify(isLite ? "lite" : "full"),
+  },
+  plugins: [react(), offlineManifestPlugin(normalizedBase, isLite)],
   worker: {
     format: "es",
   },
   clearScreen: false,
   build: {
+    outDir: isLite ? "dist-lite" : "dist",
     target: ["es2020", "safari15", "chrome89", "firefox89"],
     cssTarget: ["safari15", "chrome89", "firefox89"],
     rollupOptions: {
@@ -442,4 +474,5 @@ export default defineConfig({
         }
       : undefined,
   },
+  };
 });

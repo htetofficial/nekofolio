@@ -8,6 +8,8 @@ import type {
   DictSenseSynonymGroup,
 } from "../types/studio";
 import { withBase } from "./offlineWebPack";
+import { isLiteEdition } from "./runtime";
+import { getAllLiteModuleStatuses, getLiteModuleBlob } from "./liteModuleManager";
 import { decompressGzipToUtf8 } from "./gzipDecompress";
 import {
   getDictionaryStatusWorker,
@@ -167,16 +169,26 @@ async function ensurePackLoaded(id: WebDictPackId): Promise<WebDictRow[]> {
 
   const p = (async () => {
     try {
-      const url = withBase(meta.file);
-      let resp: Response | undefined;
-      if (typeof caches !== "undefined") {
-        resp = (await caches.match(url, { ignoreVary: true })) ?? undefined;
+      let buf: ArrayBuffer | null = null;
+      // 1. Check Neko Desktop Lite IndexedDB on-demand blob store first (works on all 4 OSes!)
+      const liteBlob = await getLiteModuleBlob(meta.file);
+      if (liteBlob) {
+        buf = await liteBlob.arrayBuffer();
+      } else if (isLiteEdition()) {
+        // In Lite Edition, dictionaries are strictly on-demand — never fail silently with 404
+        return [];
+      } else {
+        const url = withBase(meta.file);
+        let resp: Response | undefined;
+        if (typeof caches !== "undefined") {
+          resp = (await caches.match(url, { ignoreVary: true })) ?? undefined;
+        }
+        if (!resp) {
+          resp = await fetch(url);
+        }
+        if (!resp || !resp.ok) return [];
+        buf = await resp.arrayBuffer();
       }
-      if (!resp) {
-        resp = await fetch(url);
-      }
-      if (!resp || !resp.ok) return [];
-      const buf = await resp.arrayBuffer();
       const head = new Uint8Array(buf.slice(0, 2));
       const isGzip = head[0] === 0x1f && head[1] === 0x8b;
       const text = isGzip
@@ -220,6 +232,20 @@ async function ensurePackLoaded(id: WebDictPackId): Promise<WebDictRow[]> {
 }
 
 export async function getWebDictionaryStatus(): Promise<DictPackInfo[]> {
+  if (isLiteEdition()) {
+    const mods = await getAllLiteModuleStatuses();
+    return PACK_META.map((m) => {
+      const modId = m.id === "ornagai" || m.id === "oewn" ? "dict-my-en" : "dict-asia";
+      const installed = Boolean(mods[modId]?.installed);
+      return {
+        id: m.id,
+        title: m.title,
+        langPair: m.langPair,
+        license: installed ? "Installed On-Demand (Lite Offline)" : "Not Downloaded — Tap Lite Modules to Download",
+        count: installed ? loadedPacks.get(m.id)?.length ?? m.defaultCount : 0,
+      };
+    });
+  }
   const fromWorker = await getDictionaryStatusWorker();
   if (fromWorker && fromWorker.length > 0) return fromWorker;
   return PACK_META.map((m) => ({
@@ -295,8 +321,10 @@ export async function lookupWebDictionary(
   const clean = query.trim().toLowerCase();
   if (!clean) return [];
 
-  const fromWorker = await lookupDictionaryWorker(clean, pack, limit);
-  if (fromWorker !== null) return fromWorker.results;
+  if (!isLiteEdition()) {
+    const fromWorker = await lookupDictionaryWorker(clean, pack, limit);
+    if (fromWorker !== null) return fromWorker.results;
+  }
 
   const targetIds = chooseTargetPacks(clean, pack);
   const perPackLimit = Math.max(8, Math.ceil(limit / targetIds.length) + 4);
@@ -388,8 +416,10 @@ export async function lookupWebDictionary(
 export async function lookupWebSynonyms(word: string): Promise<string[]> {
   const clean = word.trim().toLowerCase();
   if (!clean) return [];
-  const fromWorker = await lookupSynonymsWorker(clean);
-  if (fromWorker !== null) return fromWorker;
+  if (!isLiteEdition()) {
+    const fromWorker = await lookupSynonymsWorker(clean);
+    if (fromWorker !== null) return fromWorker;
+  }
   await ensurePackLoaded("oewn");
   const groups = getSenseGroupsForWord(clean).filter((g) => g.register !== "archaic");
   const out = new Set<string>();
@@ -407,8 +437,10 @@ export async function lookupWebWordnetSynonymsBatch(
   words: string[]
 ): Promise<Record<string, string[]>> {
   if (!words.length) return {};
-  const fromWorker = await lookupSynonymsBatchWorker(words);
-  if (fromWorker !== null) return fromWorker;
+  if (!isLiteEdition()) {
+    const fromWorker = await lookupSynonymsBatchWorker(words);
+    if (fromWorker !== null) return fromWorker;
+  }
   await ensurePackLoaded("oewn");
   if (!wordToSynsets || !synsetMetaMap) return {};
   const result: Record<string, string[]> = {};

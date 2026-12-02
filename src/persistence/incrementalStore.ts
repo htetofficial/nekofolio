@@ -151,6 +151,15 @@ export interface ReaderBookRecord {
   lastOpenedAt: number;
 }
 
+export interface LiteModuleBlobRecord {
+  id: string; // relative path e.g. "offline-data/ornagai-en-my.tsv.gz"
+  moduleId: string; // "dict-my-en" | "dict-asia" | "ocr" | "ai"
+  mimeType: string;
+  bytes: number;
+  blob: Blob;
+  updatedAt: number;
+}
+
 class NekoFolioStudioDB extends Dexie {
   /** Legacy monolithic project table (v1-v3, read-only for one-time migration) */
   projects!: Table<{ id: string; data: BookProject }, string>;
@@ -179,6 +188,8 @@ class NekoFolioStudioDB extends Dexie {
   nekoNotes!: Table<NekoNoteRecord, string>;
   /** NekoReader Standalone App Offline E-Book Library (v8) */
   readerLibrary!: Table<ReaderBookRecord, string>;
+  /** Neko Desktop Lite On-Demand Downloaded Module Blobs (AI, Dictionaries, OCR) (v9) */
+  liteModuleBlobs!: Table<LiteModuleBlobRecord, string>;
 
   constructor() {
     super("InkwellStudioDB");
@@ -258,6 +269,24 @@ class NekoFolioStudioDB extends Dexie {
       clipboardClips: "id, pinned, createdAt",
       nekoNotes: "id, folder, pinned, updatedAt",
       readerLibrary: "id, format, lastOpenedAt",
+    });
+    this.version(9).stores({
+      projects: "id",
+      projectMeta: "id",
+      documents: "id, updatedAt, order",
+      recovery: "id",
+      backups: "id",
+      versions: "id, createdAt",
+      customFonts: "name, addedAt",
+      offlineImages: "id, url, savedAt",
+      slideDecks: "id, updatedAt",
+      spreadsheets: "id, updatedAt",
+      personalDictionary: "id, lang, word, freq, updatedAt",
+      autofillVault: "id, category, updatedAt",
+      clipboardClips: "id, pinned, createdAt",
+      nekoNotes: "id, folder, pinned, updatedAt",
+      readerLibrary: "id, format, lastOpenedAt",
+      liteModuleBlobs: "id, moduleId, updatedAt",
     });
   }
 }

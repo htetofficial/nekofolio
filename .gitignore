@@ -1,6 +1,7 @@
 # Dependencies & build output
 node_modules/
 dist/
+dist-lite/
 .vite/
 *.log
 *.tsbuildinfo
@@ -25,9 +26,14 @@ Thumbs.db
 
 # Rust / Tauri build outputs & packaged installers
 src-tauri/target/
+src-tauri-lite/target/
+src-tauri-lite/gen/
 *.dmg
 *.app
 *.msi
+*.exe
+*.apk
+*.ipa
 *.AppImage
 
 # Large desktop-only bundled binaries, GGUF models, and raw SQLite databases

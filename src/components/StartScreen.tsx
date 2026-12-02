@@ -72,6 +72,7 @@ import {
   exportProjectDocToFile,
   getQuickAccessFolders,
   getStorageOverview,
+  isLiteEdition,
   isTauriRuntime,
   listFolderDocuments,
   pickBatchOutputFolder,
@@ -950,8 +951,18 @@ export const StartScreen = memo(function StartScreen({
                   onClick={onOpenAbout}
                   style={{ cursor: "pointer" }}
                 >
-                  ✨ {uiLanguage === "my" ? "v0.3.1 · Neko Ecosystem" : "v0.3.1 · Neko Ecosystem"}
+                  ✨ {isLiteEdition() ? "Neko Desktop Lite · v0.3.1" : "v0.3.1 · Neko Ecosystem"}
                 </span>
+                {isLiteEdition() && (
+                  <button
+                    type="button"
+                    className="dash-inline-guide-pill"
+                    onClick={() => window.dispatchEvent(new CustomEvent("inkwell:open-lite-modules"))}
+                    title="Download Optional AI, Dictionaries & OCR Packs On-Demand"
+                  >
+                    🧩 {uiLanguage === "my" ? "AI · Dict · OCR ဒေါင်းမည်" : "Modules (AI · Dict · OCR)"}
+                  </button>
+                )}
                 <span
                   className="dash-pride-mini-badge"
                   title="Affirming Transgirl & Lesbian Creative Space"

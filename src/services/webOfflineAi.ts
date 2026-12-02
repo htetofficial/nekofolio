@@ -7,6 +7,8 @@ import { paraphraseEnglishOffline, type ParaphraseMode } from "./englishParaphra
 import { checkMyanmarTextOffline } from "./myanmarSpellEngine";
 import { lookupWebDictionary } from "./webDictionary";
 import { withBase } from "./offlineWebPack";
+import { isLiteEdition } from "./runtime";
+import { getLiteModuleBlob, getLiteModuleBlobUrl } from "./liteModuleManager";
 
 interface ChromeLanguageModelApi {
   availability?: () => Promise<string>;
@@ -49,6 +51,14 @@ function resolveAbs(path: string): string {
 }
 
 async function fetchCachedOrNetwork(relPath: string): Promise<Response | null> {
+  // Check Neko Desktop Lite IndexedDB on-demand blob store first (works across all 4 OSes!)
+  const liteBlob = await getLiteModuleBlob(relPath);
+  if (liteBlob) {
+    return new Response(liteBlob);
+  }
+  if (isLiteEdition()) {
+    return null;
+  }
   const url = withBase(relPath);
   try {
     if (typeof caches !== "undefined") {
@@ -76,8 +86,12 @@ async function ensureWebWllamaLoaded(): Promise<WllamaInstanceLike | null> {
       const manifest = (await manifestResp.json()) as ShardedModelManifest;
       if (!manifest?.parts?.length) return null;
 
-      // Dynamically import locally cached wllama v4 ESM bundle (zero CDN calls)
-      const moduleUrl = resolveAbs("offline-ai/wllama.mjs");
+      // Dynamically import locally cached wllama v4 ESM bundle (IndexedDB Blob URL in Lite, or local path in Web)
+      const moduleUrl = isLiteEdition()
+        ? await getLiteModuleBlobUrl("offline-ai/wllama.mjs", "application/javascript")
+        : resolveAbs("offline-ai/wllama.mjs");
+      if (!moduleUrl) return null;
+
       const wllamaMod = (await import(/* @vite-ignore */ moduleUrl)) as {
         Wllama?: new (
           paths: Record<string, string>,
@@ -86,8 +100,13 @@ async function ensureWebWllamaLoaded(): Promise<WllamaInstanceLike | null> {
       };
       if (!wllamaMod?.Wllama) return null;
 
-      const mainWasmUrl = resolveAbs("offline-ai/wllama.wasm");
-      const compatWasmUrl = resolveAbs("offline-ai/wllama-compat.wasm");
+      const mainWasmUrl = isLiteEdition()
+        ? await getLiteModuleBlobUrl("offline-ai/wllama.wasm", "application/wasm")
+        : resolveAbs("offline-ai/wllama.wasm");
+      const compatWasmUrl = isLiteEdition()
+        ? await getLiteModuleBlobUrl("offline-ai/wllama-compat.wasm", "application/wasm")
+        : resolveAbs("offline-ai/wllama-compat.wasm");
+      if (!mainWasmUrl || !compatWasmUrl) return null;
 
       const instance = new wllamaMod.Wllama(
         {

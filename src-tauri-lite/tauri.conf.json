@@ -1,0 +1,52 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Neko Desktop Lite",
+  "version": "0.3.2",
+  "identifier": "com.nekofolio.lite",
+  "build": {
+    "beforeDevCommand": "pnpm dev",
+    "devUrl": "http://localhost:1420",
+    "beforeBuildCommand": "pnpm run build:lite",
+    "frontendDist": "../dist-lite"
+  },
+  "app": {
+    "windows": [
+      {
+        "title": "Neko Desktop Lite — Writing & Office Ecosystem",
+        "width": 1340,
+        "height": 860,
+        "minWidth": 820,
+        "minHeight": 600
+      }
+    ],
+    "security": {
+      "csp": "default-src 'self' tauri: asset: http://asset.localhost https://asset.localhost http://tauri.localhost https://tauri.localhost; script-src 'self' 'wasm-unsafe-eval' blob:; style-src 'self' 'unsafe-inline' blob: https://fonts.googleapis.com; font-src 'self' data: blob: https://fonts.gstatic.com; img-src 'self' data: blob: https: http://asset.localhost https://asset.localhost; media-src 'self' data: blob:; worker-src 'self' blob:; frame-src 'self' blob: data: https:; connect-src 'self' ipc: http://ipc.localhost https://inkwell-studio-ten.vercel.app https://nekofolio.pages.dev https://api.github.com https://github.com https://en.wikipedia.org https://my.wikipedia.org https://commons.wikimedia.org https://upload.wikimedia.org https://api.openverse.org https://fonts.googleapis.com https://fonts.gstatic.com http://127.0.0.1:* http://localhost:* ws://localhost:* wss://*; object-src 'none'; base-uri 'self'; frame-ancestors 'none'",
+      "dangerousDisableAssetCspModification": ["style-src"]
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": "all",
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.icns",
+      "icons/icon.ico"
+    ],
+    "macOS": {
+      "minimumSystemVersion": "11.0"
+    },
+    "windows": {
+      "webviewInstallMode": {
+        "type": "downloadBootstrapper"
+      }
+    },
+    "iOS": {
+      "minimumSystemVersion": "15.0"
+    },
+    "android": {
+      "minSdkVersion": 24
+    }
+  }
+}

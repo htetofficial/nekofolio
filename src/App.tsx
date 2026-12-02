@@ -38,6 +38,7 @@ import {
   exportWysiwygDocx,
   fetchUrlAsDocument,
   importDocumentFromPath,
+  isLiteEdition,
   isTauriRuntime,
   listBackupSnapshots,
   listOfflineVoices,
@@ -151,6 +152,11 @@ const NekoReaderStudio = lazy(() =>
 const NekoNoteStudio = lazy(() =>
   import("./components/NekoNoteStudio").then((m) => ({
     default: m.NekoNoteStudio,
+  }))
+);
+const LiteModulesModal = lazy(() =>
+  import("./components/LiteModulesModal").then((m) => ({
+    default: m.LiteModulesModal,
   }))
 );
 import { NekoEcosystemSwitcher } from "./components/NekoEcosystemSwitcher";
@@ -567,6 +573,7 @@ export function App() {
   const [zenMode, setZenMode] = useState(false);
   const [showKeyboardDock, setShowKeyboardDock] = useState(false);
   const [showCalculator, setShowCalculator] = useState(false);
+  const [showLiteModules, setShowLiteModules] = useState(false);
   const [pendingReaderEpub, setPendingReaderEpub] = useState<File | null>(null);
 
   const openEcosystemApp = useCallback((app: NekoAppId) => {
@@ -589,13 +596,16 @@ export function App() {
       const app = (ev as CustomEvent<{ app?: NekoAppId }>).detail?.app;
       if (app) openEcosystemApp(app);
     };
+    const onOpenLiteMods = () => setShowLiteModules(true);
     window.addEventListener("inkwell:toggle-calculator", onToggleCalc);
     window.addEventListener("inkwell:open-book-studio", onOpenBookStudio);
     window.addEventListener("inkwell:open-ecosystem-app", onOpenEcoApp);
+    window.addEventListener("inkwell:open-lite-modules", onOpenLiteMods);
     return () => {
       window.removeEventListener("inkwell:toggle-calculator", onToggleCalc);
       window.removeEventListener("inkwell:open-book-studio", onOpenBookStudio);
       window.removeEventListener("inkwell:open-ecosystem-app", onOpenEcoApp);
+      window.removeEventListener("inkwell:open-lite-modules", onOpenLiteMods);
     };
   }, [openEcosystemApp]);
   const [showMyanmarMigration, setShowMyanmarMigration] = useState(false);
@@ -2812,6 +2822,11 @@ export function App() {
           lang={settings.uiLanguage}
           onClose={() => setUpdateSupportModal((m) => ({ ...m, open: false }))}
         />
+        {showLiteModules && (
+          <OptionalPanelBoundary name="Neko Desktop Lite Modules">
+            <LiteModulesModal open={showLiteModules} onClose={() => setShowLiteModules(false)} />
+          </OptionalPanelBoundary>
+        )}
 
       {showShowcase && (
           <OptionalPanelBoundary name="App Guide & Showcase">
@@ -3393,6 +3408,16 @@ export function App() {
               title="NekoFolio Offline Web Status & Cache Manager"
             >
               <Globe size={14} />
+            </button>
+          )}
+          {isLiteEdition() && (
+            <button
+              type="button"
+              className="top-btn"
+              onClick={() => setShowLiteModules(true)}
+              title="Neko Desktop Lite — Download Optional AI, Dictionaries & OCR On-Demand"
+            >
+              🧩 <span className="top-lbl-sm">Modules</span>
             </button>
           )}
 
@@ -4645,6 +4670,12 @@ export function App() {
             }
             onClose={() => setShowCalculator(false)}
           />
+        </OptionalPanelBoundary>
+      )}
+
+      {showLiteModules && (
+        <OptionalPanelBoundary name="Neko Desktop Lite Modules">
+          <LiteModulesModal open={showLiteModules} onClose={() => setShowLiteModules(false)} />
         </OptionalPanelBoundary>
       )}
 
