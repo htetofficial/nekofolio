@@ -2,7 +2,7 @@
 
 **Language / ဘာသာစကား:** [English](#nekofolio-roadmap) · [မြန်မာဘာသာ](#myanmar-roadmap)
 
-> NekoFolio is an actively evolving, open-source Neko Ecosystem for Myanmar and global users. Full/Web is versioned `v0.3.1`; Lite native build configuration is `v0.3.2`. See [Releases](https://github.com/htetofficial/nekofolio/releases) for published assets. Roadmap targets are provisional.
+> NekoFolio is an actively evolving, open-source Neko Ecosystem for Myanmar and global users. Full/Web is versioned `v0.3.1`; [Neko Desktop Lite `v0.3.2-lite`](https://github.com/htetofficial/nekofolio/releases/tag/v0.3.2-lite) was published on December 2, 2026 for macOS, Windows, Android tablets and iPad. Roadmap targets are provisional.
 
 ---
 
@@ -17,14 +17,14 @@
 
 ---
 
-## ✅ Implemented in source — Full/Web v0.3.1 and Lite v0.3.2
+## ✅ Shipped — Full/Web v0.3.1 and Lite v0.3.2-lite
 
 - Six dedicated workspace apps: NekoFolio, NekoGrid (experimental), NekoFrame (experimental), NekoPress, NekoReader and NekoNote.
 - Paged.js book print proof and foliate-js e-book reader; cross-app EPUB, quote and note workflows.
 - Spreadsheet formulas and charts, slide master, layers and presenter view; improved Office-format round trips (not universal fidelity).
 - Multilingual keyboard for English, Myanmar, Shan, Sgaw Karen, Geba Karen and Mon.
 - Safari/iPad PWA recovery, modular offline packs, local vault encryption, document import guards and backup verification.
-- Separate Lite v0.3.2 source/build configuration for macOS ARM64, Windows x64, Android ARM64 tablets and iPad; optional dictionary/OCR/AI downloads. Installer publication and device installation are separate milestones.
+- Published Lite v0.3.2-lite installers for macOS ARM64, Windows x64 (EXE/MSI), Android ARM64 tablets and iPad (IPA), plus checksums; optional dictionary/OCR/AI downloads. Device-level validation continues.
 - Web-only Christmas Edition and searchable website FAQ.
 
 ## 🔜 Near-Term — Ecosystem quality and distribution
@@ -83,13 +83,13 @@ These are planned research and development goals, not currently shipped features
 - **စာမျက်နှာမြင်ကွင်း ပြင်ဆင်မှု** — စာတည်းဖြတ်မျက်နှာပြင်တစ်ခုလုံးတွင် အပြာရောင် Focus ဘောင် မပေါ်စေဘဲ View → Show Margin Guides မှ လိုအပ်သလို အနားသတ်မျဉ်းများ ပြသနိုင်ခြင်း။
 - **ပွင့်လင်းမြင်သာသော စီမံခန့်ခွဲမှု** — Apache-2.0 လိုင်စင်၊ ပြင်ပနည်းပညာများ၏ လိုင်စင်နှင့် အသိအမှတ်ပြုချက်များ၊ ကိုယ်ရေးအချက်အလက်မူဝါဒ၊ လုံခြုံရေးနှင့် နည်းပညာဖွဲ့စည်းပုံ မှတ်တမ်းများ၊ ပံ့ပိုးလှူဒါန်းခြင်းနှင့် မျှဝေခြင်းစနစ်။
 
-## ✅ Source Code တွင် ထည့်သွင်းပြီး — Full/Web v0.3.1 နှင့် Lite v0.3.2
+## ✅ ထုတ်ဝေပြီး — Full/Web v0.3.1 နှင့် Lite v0.3.2-lite
 
 - NekoFolio (စာရေး)၊ NekoGrid (ဇယားတွက်ချက်၊ စမ်းသပ်အဆင့်)၊ NekoFrame (တင်ဆက်မှု၊ စမ်းသပ်အဆင့်)၊ NekoPress (စာအုပ်ထုတ်ဝေ)၊ NekoReader (စာဖတ်) နှင့် NekoNote (မှတ်စု) စုစုပေါင်း App ၆ ခု။
 - Paged.js ပုံနှိပ်အကြိုမြင်ကွင်း၊ foliate-js E-book ဖတ်ရှုစနစ်နှင့် App အချင်းချင်း စာမူ၊ မှတ်စု၊ ကိုးကားစာသားများ ပေးပို့နိုင်မှု။
 - အင်္ဂလိပ်၊ မြန်မာ၊ ရှမ်း၊ စကောကရင်၊ ဂေဘားကရင်နှင့် မွန် ဘာသာစကားသုံး Keyboard။
 - Offline ဖိုင်အစုများ၊ Safari/iPad ပြန်လည်ဖွင့်နိုင်ရေး၊ စကားဝှက်ကုဒ်ဝှက်ခြင်း၊ ဖိုင်အဝင် လုံခြုံရေးနှင့် Backup စစ်ဆေးခြင်း။
-- Lite v0.3.2 အတွက် macOS၊ Windows၊ Android Tablet နှင့် iPad build စနစ်။ အဘိဓာန်၊ OCR နှင့် AI ကို လိုအပ်မှသာ ဒေါင်းလုဒ်လုပ်ရန်။ Installer ထုတ်ဝေမှုနှင့် စက်တွင် အမှန်တကယ် ထည့်သွင်းအသုံးပြုနိုင်မှုကို သီးခြားစစ်ဆေးရမည်။
+- [Lite v0.3.2-lite](https://github.com/htetofficial/nekofolio/releases/tag/v0.3.2-lite) ကို ၂၀၂၆ ဒီဇင်ဘာ ၂ ရက်တွင် ထုတ်ဝေပြီးဖြစ်သည်။ macOS DMG၊ Windows EXE/MSI၊ Android Tablet APK နှင့် iPad IPA၊ checksum ဖိုင်တို့ ရယူနိုင်သည်။ အဘိဓာန်၊ OCR နှင့် AI ကို လိုအပ်မှသာ ဒေါင်းလုဒ်လုပ်နိုင်သည်။ စက်တစ်ခုချင်းစီတွင် ထည့်သွင်းအသုံးပြုနိုင်မှုကို ဆက်လက်စမ်းသပ်မည်။
 - Web သီးသန့် ခရစ္စမတ်အပြင်အဆင်နှင့် Website FAQ။
 
 ## 🔜 မကြာမီ ရည်မှန်းချက်များ — Ecosystem အရည်အသွေးနှင့် ဖြန့်ဝေမှု
