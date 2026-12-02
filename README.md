@@ -2,7 +2,8 @@
 
 **Neko Ecosystem — an offline-first, open-source Myanmar (မြန်မာ) & English workspace for writing, spreadsheets, presentations, publishing, reading and notes.**
 
-[![Version: v0.3.1](https://img.shields.io/badge/Release-v0.3.1%20(Neko%20Ecosystem)-10b981)](#)
+[![Latest Release: v0.3.2-lite](https://img.shields.io/badge/Latest-v0.3.2--lite-10b981)](https://github.com/htetofficial/nekofolio/releases/tag/v0.3.2-lite)
+[![Full Edition: v0.3.1](https://img.shields.io/badge/Release-v0.3.1%20(Neko%20Ecosystem)-10b981)](#)
 [![License: Apache-2.0](https://img.shields.io/badge/License-Apache%202.0-7162D9)](./LICENSE)
 [![Vercel Web App (Myanmar No-VPN)](https://img.shields.io/badge/Vercel%20Web%20App%20(🇲🇲%20No--VPN)-inkwell--studio--ten.vercel.app-000000?logo=vercel&logoColor=white)](https://inkwell-studio-ten.vercel.app)
 [![Cloudflare Web App](https://img.shields.io/badge/Cloudflare%20Web%20App%20(Mirror)-nekofolio.pages.dev-F38020?logo=cloudflarepages&logoColor=white)](https://nekofolio.pages.dev)
@@ -18,21 +19,42 @@
 
 ---
 
-## 🆕 Current development — Neko Desktop Lite & Christmas Edition (December 2026)
+## 🪶 Latest release — Neko Desktop Lite v0.3.2-lite (December 2, 2026)
 
-The full Web and macOS edition is versioned **v0.3.1**. The separate **Neko Desktop Lite** native configuration is **v0.3.2**. These are different editions, not a single version number. Check [GitHub Releases](https://github.com/htetofficial/nekofolio/releases) for actual published installers and [build status](https://github.com/htetofficial/nekofolio/actions/workflows/build-neko-lite.yml) for the Lite targets.
+The latest published release is **[Neko Desktop Lite v0.3.2-lite](https://github.com/htetofficial/nekofolio/releases/tag/v0.3.2-lite)**, released December 2, 2026 (16:44 UTC / 23:14 Myanmar time). It is a public, non-prerelease GitHub release with five native installer assets and a checksum file. The Full macOS edition and shared Web source remain versioned **v0.3.1**; Lite is a separate edition.
+
+### Download Neko Desktop Lite — v0.3.2-lite
+
+| Platform | Download | Size (MB) |
+| --- | --- | ---: |
+| macOS (Apple Silicon) | [DMG](https://github.com/htetofficial/nekofolio/releases/download/v0.3.2-lite/Neko-Desktop-Lite_0.3.2_macOS_aarch64.dmg) | 21.6 |
+| Windows (x64) | [EXE](https://github.com/htetofficial/nekofolio/releases/download/v0.3.2-lite/Neko-Desktop-Lite_0.3.2_Windows_x64-setup.exe) | 18.5 |
+| Windows (x64) | [MSI](https://github.com/htetofficial/nekofolio/releases/download/v0.3.2-lite/Neko-Desktop-Lite_0.3.2_Windows_x64.msi) | 19.0 |
+| Android tablet (ARM64) | [APK](https://github.com/htetofficial/nekofolio/releases/download/v0.3.2-lite/Neko-Desktop-Lite_0.3.2_Android-Tablet_arm64.apk) | 22.9 |
+| iPad | [IPA](https://github.com/htetofficial/nekofolio/releases/download/v0.3.2-lite/Neko-Desktop-Lite_0.3.2_iPad.ipa) | 18.9 |
+
+[Release notes and installation guide](https://github.com/htetofficial/nekofolio/releases/tag/v0.3.2-lite) · [SHA256SUMS.txt](https://github.com/htetofficial/nekofolio/releases/download/v0.3.2-lite/SHA256SUMS.txt)
+
+All six apps, 17 Myanmar/publication fonts, multilingual keyboard and calculator are included in the base Lite edition. Heavy dictionaries, OCR and AI are optional downloads. The installer files are approximately 18.5–22.9 MB (decimal MB).
+
+- macOS: open DMG and move the app to Applications.
+- Windows: choose EXE or MSI; WebView2 may require an initial download.
+- Android: install the ARM64 APK on a compatible tablet.
+- iPad: the IPA requires compatible signing/provisioning or a supported sideloading method; it is not an App Store listing. Check the release guide and device compatibility.
+
+**မြန်မာ:** ၂၀၂၆ ဒီဇင်ဘာ ၂ ရက်တွင် Lite v0.3.2 ကို တရားဝင် ထုတ်ဝေပြီးဖြစ်ပါသည်။ macOS၊ Windows၊ Android Tablet နှင့် iPad အတွက် အထက်ပါ Installer များကို တိုက်ရိုက်ရယူနိုင်ပါသည်။ iPad IPA အတွက် စက်နှင့်ကိုက်ညီသော လက်မှတ်ရေးထိုးခြင်း သို့မဟုတ် sideloading လိုအပ်နိုင်ပါသည်။
 
 | Edition | Core experience | Optional resources / availability |
 | --- | --- | --- |
 | Web / PWA | Six-app workspace in the browser; online first launch and offline use after caching | Smart Delta offline packs; browser/storage limitations apply |
 | Full macOS | Tauri + Rust, Apple Silicon, bundled desktop resources | See the official release assets |
-| Neko Desktop Lite | Six apps and essential fonts in a lighter native build | Dictionary, OCR and local AI modules downloaded on demand; macOS ARM64, Windows x64, Android ARM64 tablet and iPad build targets |
+| Neko Desktop Lite | Six apps and essential fonts in a lighter native build | Dictionary, OCR and local AI modules downloaded on demand; published installers for macOS ARM64, Windows x64, Android ARM64 tablet and iPad |
 
-**Lite module download estimates:** Myanmar–English + WordNet ~15 MB; Thai/Chinese/Japanese dictionaries ~23 MB; Myanmar/English OCR ~22 MB; SmolLM2-135M local AI ~128 MB (actual downloads may differ). Installed modules are stored locally in IndexedDB. Native installers and iPad signing/sideloading requirements vary; build targets do not imply store availability or successful installation on every device.
+**Lite module download estimates:** Myanmar–English + WordNet ~15 MB; Thai/Chinese/Japanese dictionaries ~23 MB; Myanmar/English OCR ~22 MB; SmolLM2-135M local AI ~128 MB (actual downloads may differ). Installed modules are stored locally in IndexedDB. Native installer signing and iPad sideloading requirements vary; publication does not imply store availability or successful installation on every device.
 
 **Web Christmas Edition:** The browser/PWA now has a Cozy Christmas palette, optional snowfall and fairy lights, Santa Neko, a bilingual holiday letter and winter journal template, and holiday controls. These are Web-only features, not part of the native Lite or Full macOS editions. The website also includes a searchable FAQ and Lite platform showcase.
 
-**မြန်မာ:** Neko Ecosystem တွင် စာရေး၊ ဇယားတွက်ချက်၊ Slide တင်ဆက်၊ စာအုပ်ထုတ်ဝေ၊ E-book ဖတ်ရှု၊ မှတ်စုရေးသားနိုင်သော App ၆ ခုပါဝင်ပါသည်။ Full/Web v0.3.1 နှင့် သီးခြား Lite v0.3.2 တို့ကို ခွဲခြားထားပါသည်။ Lite တွင် အဘိဓာန်၊ OCR နှင့် AI တို့ကို လိုအပ်မှသာ ဒေါင်းလုဒ်ရယူနိုင်ပါသည်။ Windows၊ macOS၊ Android Tablet နှင့် iPad အတွက် build စနစ်ရှိပြီး Installer များ အမှန်တကယ် ထုတ်ဝေထားမှုကို Releases တွင် စစ်ဆေးပါ။ Web/PWA တွင်သာ ခရစ္စမတ်အပြင်အဆင်နှင့် နှစ်ဘာသာ နှုတ်ခွန်းဆက်စာ Template ပါဝင်ပါသည်။
+**မြန်မာ:** Neko Ecosystem တွင် စာရေး၊ ဇယားတွက်ချက်၊ Slide တင်ဆက်၊ စာအုပ်ထုတ်ဝေ၊ E-book ဖတ်ရှု၊ မှတ်စုရေးသားနိုင်သော App ၆ ခုပါဝင်ပါသည်။ Full/Web v0.3.1 နှင့် သီးခြား Lite v0.3.2 တို့ကို ခွဲခြားထားပါသည်။ Lite တွင် အဘိဓာန်၊ OCR နှင့် AI တို့ကို လိုအပ်မှသာ ဒေါင်းလုဒ်ရယူနိုင်ပါသည်။ Windows၊ macOS၊ Android Tablet နှင့် iPad အတွက် Installer များ ထုတ်ဝေပြီးဖြစ်ပါသည်။ Web/PWA တွင်သာ ခရစ္စမတ်အပြင်အဆင်နှင့် နှစ်ဘာသာ နှုတ်ခွန်းဆက်စာ Template ပါဝင်ပါသည်။
 
 > NekoGrid and NekoFrame are still experimental. Office-format round-trip support does not guarantee perfect compatibility with every Microsoft Office document. Keep original files and backups.
 
@@ -46,8 +68,8 @@ Source milestones: [v0.3.1 ecosystem](https://github.com/htetofficial/nekofolio/
 - **☁️ Global Mirror (Cloudflare Pages):** **[https://nekofolio.pages.dev](https://nekofolio.pages.dev)** *(VPN may be required in Myanmar)*
 - **🐙 Global Mirror (GitHub Pages):** **[https://htetofficial.github.io/nekofolio/](https://htetofficial.github.io/nekofolio/)** *(VPN may be required in Myanmar)*
 - **📦 Releases & macOS Desktop Installers (Apple Silicon `.dmg` + `SHA256SUMS.txt`):**
-  - Latest Release (`v0.3.1` — 6-App Neko Ecosystem: NekoFolio, NekoGrid, NekoFrame, NekoPress, NekoReader & NekoNote + WKWebView Paged.js/Foliate-js fixes): **[Download `NekoFolio_0.3.1_aarch64.dmg` (`v0.3.1`)](https://github.com/htetofficial/nekofolio/releases/tag/v0.3.1)**
-  - Previous Releases Archive (Preserved): **[All Releases (`v0.1.0`, `v0.2.0`, `v0.2.1`, `v0.2.2`, `v0.2.9`, `v0.3.0`, `v0.3.1`)](https://github.com/htetofficial/nekofolio/releases)**
+  - Latest Full macOS Release (`v0.3.1` — 6-App Neko Ecosystem: NekoFolio, NekoGrid, NekoFrame, NekoPress, NekoReader & NekoNote + WKWebView Paged.js/Foliate-js fixes): **[Download `NekoFolio_0.3.1_aarch64.dmg` (`v0.3.1`)](https://github.com/htetofficial/nekofolio/releases/tag/v0.3.1)**
+  - Previous Releases Archive (Preserved): **[All Releases (`v0.1.0`, `v0.2.0`, `v0.2.1`, `v0.2.2`, `v0.2.9`, `v0.3.0`, `v0.3.1`, `v0.3.2-lite`)](https://github.com/htetofficial/nekofolio/releases)**
 
 ---
 
