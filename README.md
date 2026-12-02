@@ -1,21 +1,36 @@
 # NekoFolio
 
-**Neko Ecosystem — an offline-first, open-source Myanmar (မြန်မာ) & English workspace for writing, spreadsheets, presentations, publishing, reading and notes.**
+**Six apps. One ecosystem. Built for Myanmar, open to everyone.**
+
+NekoFolio is a free, open-source, offline-first bilingual Myanmar (မြန်မာ) and English productivity ecosystem for writing, spreadsheets, presentations, publishing, reading and notes — available on **macOS, Windows, Android tablets, iPad and the Web**.
+
+**မြန်မာဘာသာ:** မြန်မာစာနှင့် မြန်မာအသုံးပြုသူများကို ဦးစားပေး တည်ဆောက်ထားသော အခမဲ့၊ ပွင့်လင်းရင်းမြစ်၊ အင်တာနက်မရှိဘဲ အသုံးပြုနိုင်ရန် ရည်ရွယ်သည့် App ၆ ခုပါ Neko Ecosystem ဖြစ်ပါသည်။
 
 [![Latest Release: v0.3.2-lite](https://img.shields.io/badge/Latest-v0.3.2--lite-10b981)](https://github.com/htetofficial/nekofolio/releases/tag/v0.3.2-lite)
-[![Full Edition: v0.3.1](https://img.shields.io/badge/Release-v0.3.1%20(Neko%20Ecosystem)-10b981)](#)
+[![Full macOS Edition: v0.3.1](https://img.shields.io/badge/Full%20macOS-v0.3.1-64748b?logo=apple)](https://github.com/htetofficial/nekofolio/releases/tag/v0.3.1)
 [![License: Apache-2.0](https://img.shields.io/badge/License-Apache%202.0-7162D9)](./LICENSE)
-[![Vercel Web App (Myanmar No-VPN)](https://img.shields.io/badge/Vercel%20Web%20App%20(🇲🇲%20No--VPN)-inkwell--studio--ten.vercel.app-000000?logo=vercel&logoColor=white)](https://inkwell-studio-ten.vercel.app)
-[![Cloudflare Web App](https://img.shields.io/badge/Cloudflare%20Web%20App%20(Mirror)-nekofolio.pages.dev-F38020?logo=cloudflarepages&logoColor=white)](https://nekofolio.pages.dev)
-[![GitHub Pages](https://img.shields.io/badge/GitHub%20Website%20(Mirror)-htetofficial.github.io%2Fnekofolio-24292F?logo=github&logoColor=white)](https://htetofficial.github.io/nekofolio/)
-[![macOS Release](https://img.shields.io/badge/macOS%20Desktop-v0.3.1%20.dmg-000000?logo=apple&logoColor=white)](https://github.com/htetofficial/nekofolio/releases/tag/v0.3.1)
+
+[![macOS](https://img.shields.io/badge/macOS-Apple%20Silicon-000000?logo=apple&logoColor=white)](https://github.com/htetofficial/nekofolio/releases/download/v0.3.2-lite/Neko-Desktop-Lite_0.3.2_macOS_aarch64.dmg)
+[![Windows](https://img.shields.io/badge/Windows-x64-0078D4)](https://github.com/htetofficial/nekofolio/releases/download/v0.3.2-lite/Neko-Desktop-Lite_0.3.2_Windows_x64-setup.exe)
+[![Android Tablet](https://img.shields.io/badge/Android%20Tablet-ARM64-3DDC84?logo=android&logoColor=white)](https://github.com/htetofficial/nekofolio/releases/download/v0.3.2-lite/Neko-Desktop-Lite_0.3.2_Android-Tablet_arm64.apk)
+[![iPad](https://img.shields.io/badge/iPad-IPA-000000?logo=apple&logoColor=white)](https://github.com/htetofficial/nekofolio/releases/tag/v0.3.2-lite)
+
+[![Primary Web App](https://img.shields.io/badge/Web%20%2F%20PWA-Vercel-000000?logo=vercel&logoColor=white)](https://inkwell-studio-ten.vercel.app)
+[![Cloudflare Mirror](https://img.shields.io/badge/Web%20Mirror-Cloudflare-F38020?logo=cloudflarepages&logoColor=white)](https://nekofolio.pages.dev)
+[![GitHub Pages Mirror](https://img.shields.io/badge/Web%20Mirror-GitHub%20Pages-24292F?logo=github&logoColor=white)](https://htetofficial.github.io/nekofolio/)
+
+**[Download Neko Desktop Lite](https://github.com/htetofficial/nekofolio/releases/tag/v0.3.2-lite) · [Open Web App](https://inkwell-studio-ten.vercel.app) · [Download Full macOS Edition](https://github.com/htetofficial/nekofolio/releases/tag/v0.3.1)**
 
 > [!NOTE]
-> **🐾 Neko Ecosystem `v0.3.1` — 6 Standalone Apps Unified in One Local Offline Workspace**
+> **🐾 Neko Ecosystem — v0.3.2-lite is now available on four native platforms**
 >
-> **English:** `v0.3.1` transforms NekoFolio into the **Neko Ecosystem** with **6 dedicated standalone apps** — **NekoFolio** (Word & Book Writer), **NekoGrid** (Spreadsheets & Charts), **NekoFrame** (Presentations & Lossless PPTX), **NekoPress** (Book Typesetting & `Paged.js` Print Proof), **NekoReader** (Offline E-Book Library with `foliate-js` + Smooth Chapter Engine), and **NekoNote** (Bilingual Notes, Checklists & Reading Quotes) — launched cleanly from the redesigned Start Screen Hub and topbar Bento App Switcher.
+> **English:** Released on December 2, 2026, **Neko Desktop Lite v0.3.2-lite** brings the six-app Neko Ecosystem to macOS (Apple Silicon), Windows (x64), Android tablets (ARM64) and iPad. Its compact installers are approximately **18.5–22.9 MB**. All six apps, 17 essential fonts, a multilingual keyboard and calculator are included; dictionaries, OCR and local AI can be downloaded on demand. The separate Full macOS edition and shared Web source remain at v0.3.1; the Web/PWA also includes the Christmas Edition.
 >
-> **မြန်မာ:** `v0.3.1` တွင် **NekoFolio, NekoGrid, NekoFrame, NekoPress, NekoReader, NekoNote** သီးခြား App ၆ ခုဖြင့် **Neko Ecosystem** ကို တည်ဆောက်ပေးထားပြီး `Paged.js` / `foliate-js` ပြဿနာများနှင့် Topbar ရှုပ်ထွေးမှုများကို အပြည့်အစုံ ပြင်ဆင်ပြီးဖြစ်ပါသည်။
+> **မြန်မာ:** ၂၀၂၆ ဒီဇင်ဘာ ၂ ရက်တွင် **Neko Desktop Lite v0.3.2-lite** ကို macOS၊ Windows၊ Android Tablet နှင့် iPad တို့အတွက် ထုတ်ဝေပြီးဖြစ်ပါသည်။ Installer အရွယ်အစားမှာ 18.5–22.9 MB ခန့်သာရှိပြီး App ၆ ခု၊ အခြေခံဖောင့် ၁၇ မျိုး၊ ဘာသာစကားစုံ Keyboard နှင့် ဂဏန်းပေါင်းစက်တို့ ပါဝင်ပါသည်။ အဘိဓာန်၊ OCR နှင့် Local AI ကို လိုအပ်မှသာ ဒေါင်းလုဒ်ရယူနိုင်ပါသည်။ Full macOS နှင့် Web source သည် v0.3.1 ဖြစ်ပြီး Web/PWA တွင် ခရစ္စမတ်အထူးအစီအစဉ်လည်း ပါဝင်ပါသည်။
+>
+> **Six apps / App ခြောက်ခု:** NekoFolio — Word & Book Writer (စာရေး) · NekoGrid — Spreadsheets & Charts (ဇယားတွက်ချက်) · NekoFrame — Presentations (တင်ဆက်မှု) · NekoPress — Book Typesetting (စာအုပ်ထုတ်ဝေ) · NekoReader — E-book Library (စာဖတ်) · NekoNote — Notes & Checklists (မှတ်စု)။
+>
+> NekoGrid and NekoFrame remain experimental. iPad installation requires compatible signing/provisioning or sideloading; see the release guide. Core Web features require initial loading/caching before offline use.
 
 ---
 
