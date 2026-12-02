@@ -2,12 +2,13 @@
 
 ## Supported Versions
 
-NekoFolio is currently in active **Alpha** development. Security fixes are released on the latest `main` branch and published to both the Web PWA mirrors and the latest macOS `.dmg` release:
+NekoFolio is in active development. Prefer the latest published version of your edition and consult [Releases](https://github.com/htetofficial/nekofolio/releases). The following describes current source versions, not a guaranteed support period.
 
-| Version | Supported |
+| Edition | Version / status |
 | --- | --- |
-| `v0.2.0-alpha` (latest) | ✅ Yes |
-| `v0.1.0-alpha` | ⚠️ Upgrade to `v0.2.0-alpha` |
+| Full macOS / Web | `v0.3.1` source version |
+| Neko Desktop Lite | `v0.3.2` native build configuration; check published assets |
+| Older 0.2.x versions | Upgrade when a compatible newer release is available |
 
 ---
 
@@ -17,7 +18,7 @@ If you discover a security vulnerability (such as XSS in document import/export,
 
 - **Email**: [`htethtet2025ideahub@gmail.com`](mailto:htethtet2025ideahub@gmail.com?subject=Security%20Report%20-%20NekoFolio)
 - **Include**:
-  1. Affected version (`v0.2.0-alpha`, Web vs macOS Desktop) and OS/Browser
+  1. Affected version, edition (Web/PWA, Full macOS or Lite) and OS/Browser
   2. Clear reproduction steps or minimal proof-of-concept file
   3. Potential security impact
 
@@ -27,12 +28,16 @@ We aim to acknowledge private reports within **72 hours** and coordinate disclos
 
 ## Security Architecture & Boundaries
 
-1. **Zero Cloud Attack Surface**: NekoFolio operates 100% locally with no user accounts, no cloud database, and no server-side storage of your manuscripts.
+1. **Local-first trust boundary**: Core editing does not require an account or cloud manuscript storage. Optional network features, imports, WebView content and downloaded resources still create security risks.
 2. **Subprocess Argument Hygiene (Desktop)**: External CLI tools (`pandoc`, `typst`, `llama-cli`, `wordcraft-cli`) are invoked directly via Rust `std::process::Command` argument arrays — never through a shell (`sh -c`).
 3. **Read-Only Dictionary SQLite Connections**: Bundled SQLite dictionaries are opened strictly with `SQLITE_OPEN_READ_ONLY`.
-4. **Local Network Requests Only When User Opts In**:
+4. **Network features and resource downloads**:
    - Optional Crossref DOI lookup (`api.crossref.org`)
    - Optional local Zotero 7 read-only API (`127.0.0.1:23119`)
    - Optional local Ollama (`127.0.0.1:11434`) or user-configured API endpoint
    - Optional GitHub Releases API (`api.github.com/repos/htetofficial/nekofolio/releases`) for `.dmg` update checking
-5. **macOS Code Signing Notice (Alpha)**: Current Alpha `.dmg` builds are unsigned while Apple Developer Program funding is pending. Always verify you download `.dmg` installers exclusively from the official repository: [github.com/htetofficial/nekofolio/releases](https://github.com/htetofficial/nekofolio/releases).
+5. **macOS Code Signing Notice (Alpha)**: Check the signing and notarization status of each installer; do not assume every build is signed. Always verify you download `.dmg` installers exclusively from the official repository: [github.com/htetofficial/nekofolio/releases](https://github.com/htetofficial/nekofolio/releases).
+
+6. **Import and vault safeguards**: DOMPurify HTML sanitization, ZIP archive limits/path checks, AES-256-GCM password encryption with PBKDF2-SHA256 (120,000 iterations), opt-in external clipboard detection and sensitive-input learning pause. These are defense-in-depth controls, not a guarantee against all attacks.
+7. **Backup and release integrity**: Verify published SHA-256 checksums where provided. Checksums alone are not publisher signatures. Maintain independent backups.
+8. **Lite distribution**: Validate platform signatures and update compatibility before installing. iPad IPA availability does not guarantee installability or App Store approval.
