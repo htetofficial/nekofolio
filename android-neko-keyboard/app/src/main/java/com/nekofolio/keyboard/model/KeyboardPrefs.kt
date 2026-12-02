@@ -2,6 +2,7 @@ package com.nekofolio.keyboard.model
 
 import android.content.Context
 import org.json.JSONArray
+import org.json.JSONObject
 
 class KeyboardPrefs(context: Context) {
     private val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
@@ -11,7 +12,7 @@ class KeyboardPrefs(context: Context) {
         set(v) = prefs.edit().putString("theme_id", v).apply()
 
     var myanmarLayout: MyanmarLayoutType
-        get() = MyanmarLayoutType.fromId(prefs.getString("myanmar_layout", MyanmarLayoutType.BAGAN_SMART.id))
+        get() = MyanmarLayoutType.fromId(prefs.getString("myanmar_layout", MyanmarLayoutType.GBOARD_STANDARD.id))
         set(v) = prefs.edit().putString("myanmar_layout", v.id).apply()
 
     var keyShape: KeyShape
@@ -109,6 +110,51 @@ class KeyboardPrefs(context: Context) {
         val list = getPersonalWords().toMutableList()
         list.remove(word)
         writeStringList("personal_words", list)
+    }
+
+    /** Personal next-word bigram learning (strictly disabled in password fields!) */
+    fun getPersonalNextWords(prevWord: String): List<String> {
+        val key = prevWord.trim().lowercase()
+        if (key.isEmpty()) return emptyList()
+        val raw = prefs.getString("personal_bigrams", null) ?: return emptyList()
+        return try {
+            val obj = JSONObject(raw)
+            val arr = obj.optJSONArray(key) ?: return emptyList()
+            (0 until arr.length()).mapNotNull { arr.optString(it).takeIf(String::isNotEmpty) }
+        } catch (_: Exception) {
+            emptyList()
+        }
+    }
+
+    fun recordPersonalBigram(prevWord: String, nextWord: String) {
+        val p = prevWord.trim().lowercase()
+        val n = nextWord.trim()
+        if (p.length < 1 || n.length < 1 || p.length > 32 || n.length > 32) return
+        try {
+            val raw = prefs.getString("personal_bigrams", null)
+            val obj = if (raw != null) JSONObject(raw) else JSONObject()
+            val arr = obj.optJSONArray(p)
+            val list = ArrayList<String>()
+            if (arr != null) {
+                for (i in 0 until arr.length()) {
+                    val v = arr.optString(i)
+                    if (v.isNotEmpty()) list.add(v)
+                }
+            }
+            list.remove(n)
+            list.add(0, n)
+            val outArr = JSONArray()
+            list.take(6).forEach { outArr.put(it) }
+            obj.put(p, outArr)
+            // Keep store compact (~250 keys max)
+            if (obj.length() > 260) {
+                val firstKey = obj.keys().next()
+                obj.remove(firstKey)
+            }
+            prefs.edit().putString("personal_bigrams", obj.toString()).apply()
+        } catch (_: Exception) {
+            // ignore
+        }
     }
 
     fun getClipboardHistory(): List<String> = readStringList("clipboard_history")

@@ -30,6 +30,7 @@ import com.nekofolio.keyboard.engine.FancyFontStyle
 import com.nekofolio.keyboard.engine.FancyTextEngine
 import com.nekofolio.keyboard.engine.LexicalSuggestionEngine
 import com.nekofolio.keyboard.engine.MyanmarReorderEngine
+import com.nekofolio.keyboard.engine.SuggestionItem
 import com.nekofolio.keyboard.model.KeyAction
 import com.nekofolio.keyboard.model.KeyboardLayouts
 import com.nekofolio.keyboard.model.KeyboardPrefs
@@ -1248,23 +1249,34 @@ class NekoInputMethodService : InputMethodService(), NekoKeyboardView.Listener {
             return
         }
 
-        val before = currentInputConnection?.getTextBeforeCursor(44, 0)?.toString().orEmpty()
-        val suggestions = lexicalEngine.suggest(activeLang, before, maxResults = 7)
+        val before = currentInputConnection?.getTextBeforeCursor(56, 0)?.toString().orEmpty()
+        val suggestions = lexicalEngine.suggest(activeLang, before, maxResults = 8)
 
-        for ((idx, word) in suggestions.withIndex()) {
+        for ((idx, item) in suggestions.withIndex()) {
             val isTop = idx == 0
+            val isGrammar = item.isGrammarFix
             val chip = TextView(this).apply {
-                text = word
+                text = item.display
                 setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
-                setTextColor(if (isTop) t.accentBg else t.keyText)
+                setTextColor(
+                    when {
+                        isGrammar -> t.accentText
+                        isTop -> t.accentBg
+                        else -> t.keyText
+                    }
+                )
                 typeface = myanmarTypeface
-                paint.isFakeBoldText = isTop
+                paint.isFakeBoldText = isTop || isGrammar
                 gravity = Gravity.CENTER
                 setPadding(dp(12f), dp(4f), dp(12f), dp(4f))
                 background = pillDrawable(
-                    if (isTop) t.specialKeyBg else t.keyBg,
+                    when {
+                        isGrammar -> t.accentBg
+                        isTop -> t.specialKeyBg
+                        else -> t.keyBg
+                    },
                     dp(99f).toFloat(),
-                    t.keyBorder,
+                    if (isGrammar) null else t.keyBorder,
                 )
                 layoutParams = LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.WRAP_CONTENT,
@@ -1273,43 +1285,50 @@ class NekoInputMethodService : InputMethodService(), NekoKeyboardView.Listener {
                 setOnClickListener {
                     playFeedback(isSpecial = false)
                     mascotView?.pulseHappy()
-                    applySuggestion(word)
+                    applySuggestion(item)
                 }
             }
             suggestionContainer.addView(chip)
         }
     }
 
-    private fun applySuggestion(word: String) {
+    private fun applySuggestion(item: SuggestionItem) {
         val ic = currentInputConnection ?: return
-        val before = ic.getTextBeforeCursor(44, 0)?.toString().orEmpty()
+        val before = ic.getTextBeforeCursor(56, 0)?.toString().orEmpty()
         val isMy = activeLang == "my"
-        val currentToken = lexicalEngine.extractCurrentToken(before, isMy)
-        ic.beginBatchEdit()
-        if (currentToken.isNotEmpty() && !before.endsWith(" ")) {
-            val replaceFull = if (isMy) {
-                word.startsWith(currentToken)
+
+        // Learn personal bigram from preceding word (never in password fields!)
+        if (!isPasswordField) {
+            val prefixBeforeReplaced = if (item.replaceLength > 0 && before.length >= item.replaceLength) {
+                before.dropLast(item.replaceLength)
             } else {
-                word.lowercase().startsWith(currentToken.lowercase())
+                before
             }
-            if (replaceFull) {
-                ic.deleteSurroundingText(currentToken.length, 0)
-            } else if (isMy) {
-                val tail = lexicalEngine.extractLastMyanmarSyllable(currentToken)
-                if (tail.isNotEmpty() && word.startsWith(tail)) {
-                    ic.deleteSurroundingText(tail.length, 0)
-                }
+            val prevWord = if (isMy) {
+                lexicalEngine.extractPreviousWord(prefixBeforeReplaced)
+            } else {
+                lexicalEngine.extractLastTwoEnglishWords(prefixBeforeReplaced).second
+            }
+            if (prevWord.isNotEmpty() && !item.commitText.contains(' ')) {
+                prefs.recordPersonalBigram(prevWord, item.commitText)
+            }
+            if (!item.commitText.contains(' ')) {
+                prefs.addPersonalWord(item.commitText)
             }
         }
+
+        ic.beginBatchEdit()
+        if (item.replaceLength > 0) {
+            ic.deleteSurroundingText(item.replaceLength, 0)
+        }
         val fancy = if (!isMy && !isPasswordField) {
-            FancyTextEngine.stylize(word, FancyFontStyle.fromId(prefs.fancyFontId))
+            FancyTextEngine.stylize(item.commitText, FancyFontStyle.fromId(prefs.fancyFontId))
         } else {
-            word
+            item.commitText
         }
         val suffix = if (isMy) "" else " "
         ic.commitText(fancy + suffix, 1)
         ic.endBatchEdit()
-        if (!isPasswordField) prefs.addPersonalWord(word)
         updateAutoCap()
         refreshSuggestions()
     }
@@ -1420,13 +1439,29 @@ class NekoInputMethodService : InputMethodService(), NekoKeyboardView.Listener {
 
             KeyAction.SPACE -> {
                 if (ic != null) {
-                    val before = ic.getTextBeforeCursor(28, 0)?.toString().orEmpty()
-                    if (!isPasswordField) {
-                        val tok = lexicalEngine.extractCurrentToken(before, activeLang == "my")
-                        if (tok.length >= 2) prefs.addPersonalWord(tok)
+                    val before = ic.getTextBeforeCursor(40, 0)?.toString().orEmpty()
+                    val isMy = activeLang == "my"
+                    val tok = lexicalEngine.extractCurrentToken(before, isMy)
+                    if (!isPasswordField && tok.length >= 2) {
+                        prefs.addPersonalWord(tok)
+                        val prevBefore = before.dropLast(tok.length)
+                        val prevW = if (isMy) {
+                            lexicalEngine.extractPreviousWord(prevBefore)
+                        } else {
+                            lexicalEngine.extractLastTwoEnglishWords(prevBefore).second
+                        }
+                        if (prevW.isNotEmpty()) prefs.recordPersonalBigram(prevW, tok)
                     }
                     val now = System.currentTimeMillis()
-                    if (activeLang == "en" && prefs.doubleSpacePeriod &&
+                    if (!isMy && prefs.autoCap && !isPasswordField && tok == "i" &&
+                        (before.length == 1 || before[before.length - 2].isWhitespace())
+                    ) {
+                        // English grammar: standalone pronoun "i" -> "I "
+                        ic.beginBatchEdit()
+                        ic.deleteSurroundingText(1, 0)
+                        ic.commitText("I ", 1)
+                        ic.endBatchEdit()
+                    } else if (!isMy && prefs.doubleSpacePeriod &&
                         now - lastSpaceTapMs < 340L && before.endsWith(" ") && before.length >= 2 &&
                         before[before.length - 2].isLetterOrDigit()
                     ) {

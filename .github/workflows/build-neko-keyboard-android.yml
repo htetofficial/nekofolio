@@ -6,7 +6,7 @@ on:
       release_tag:
         description: "GitHub Release tag for Neko Keyboard Android APK"
         required: true
-        default: "v1.1.0-neko-keyboard"
+        default: "v1.2.0-neko-keyboard"
   push:
     tags:
       - "v*-neko-keyboard"
@@ -55,10 +55,10 @@ jobs:
           "$BT/zipalign" -f -p 4 "$RAW_APK" /tmp/neko-kb-aligned.apk
           "$BT/apksigner" sign --ks /tmp/neko-keyboard.jks --ks-key-alias nekokb \
             --ks-pass pass:nekokb2026 --key-pass pass:nekokb2026 \
-            --out "release-assets/Neko-Keyboard_1.1.0_Android.apk" /tmp/neko-kb-aligned.apk
-          "$BT/apksigner" verify --verbose "release-assets/Neko-Keyboard_1.1.0_Android.apk"
+            --out "release-assets/Neko-Keyboard_1.2.0_Android.apk" /tmp/neko-kb-aligned.apk
+          "$BT/apksigner" verify --verbose "release-assets/Neko-Keyboard_1.2.0_Android.apk"
           cd release-assets
-          sha256sum Neko-Keyboard_1.1.0_Android.apk > SHA256SUMS.txt
+          sha256sum Neko-Keyboard_1.2.0_Android.apk > SHA256SUMS.txt
           cat SHA256SUMS.txt
           ls -lh
 
@@ -76,30 +76,24 @@ jobs:
           const fs = require("fs");
           const sums = fs.readFileSync("release-assets/SHA256SUMS.txt", "utf8").trim();
           const notes = [
-            "## 🐱🎀 Neko Keyboard (`v1.1.0`) — Cute Pastel Myanmar + English Keyboard for Android Phones",
+            "## 🐱🎀 Neko Keyboard (`v1.2.0`) — Gboard Myanmar Default · Smart Grammar & Continuous Predictive Android Keyboard",
             "",
-            "Major upgrade with **6 Complete Myanmar Layouts (0 missing characters — `ဟ`, `ရ`, `ဝ`, `ယ` & all 33 consonants 100% present)**, **83,000+ offline predictive words**, **continuous height/font/cushion sliders**, **multi-touch 2-thumb typing**, **Swipe-Up-for-Shift**, **16 girly pastel themes**, **live animated Mini Neko mascot**, **Cursor Pad**, **Fancy English Fonts**, **Mini Calculator**, and **1-tap Zawgyi → Unicode paste**!",
-            "",
-            "### 🇲🇲 6 Complete Myanmar Layouts (Instant Switch via `🇲🇲` Toolbar)",
-            "1. **🎀 Neko Smart (Recommended):** High-frequency keys (`ဟ`, `ရ`, `ဝ`, `ယ`, `ဖ`, `ထ`, `ခ`, `လ`, `ဘ`, `ည`) right on the Base layer for fast zero-Shift Burmese texting!",
-            "2. **❄️ Frozen Phone Style:** Familiar Myanmar mobile phone layout with `ဟ` on Base and `ရ`, `ဝ`, `ယ` right on Shift/Swipe-Up.",
-            "3. **🇲🇲 Myanmar3 Standard (Complete):** Faithful SIL Myanmar3 layout with `ဟ`, `ရ`, `ဝ`, `ယ`, `ဋ`, `ဌ`, `ဍ`, `ဎ`, `၏`, `ဪ` 100% complete even when the number row is hidden.",
-            "4. **✍️ Zawgyi Positions (Pure Unicode Output):** Classic Zawgyi muscle-memory typing that automatically reorders `ေ+C` and `ြ+C` into clean Myanmar Unicode.",
-            "5. **🔤 Phonetic ABC (By Sound):** Sound-mapped QWERTY (`k→က, h→ဟ, r→ရ, w→ဝ, y→ယ, m→မ, n→န, t→တ`).",
-            "6. **🧸 Big Cozy Keys (Chunky):** Extra-wide 9-key rows for zero-typo relaxed thumb typing.",
-            "",
-            "### 🧠 83,000+ Offline Predictive Words & Smart Typing",
-            "- **65,000 Myanmar words + 4,500 bigrams + 18,000 English words** indexed for `< 0.5ms` instant offline predictions (learning paused automatically in password fields 🔒).",
-            "- **Fast 2-Thumb Multi-Touch Rollover** + **Swipe-Up-for-Shift** gesture + **Continuous Resize Sliders** (`75%–140%` height, `80%–135%` font size, `0–24dp` bottom cushion) live inside the keyboard (`📏`) and companion app!",
-            "",
-            "### 🎀 Extra Cute & Handy Built-In Tools",
-            "- **🐱 Animated Peeking Mini Neko Mascot** (winks & blushes as you type!) + **💖 Floating Heart/Sparkle Key Bursts** + **Scalloped Lace Trim**.",
-            "- **🎨 16 Girly Kawaii Themes** (+4 new: 🩰 Ballet Silk Rose, ☁️ Baby Sky Cloud, 🍒 Cherry Milkshake, 🦋 Butterfly Lilac).",
-            "- **✥ Cursor & Text Edit Pad**, **𝒜 7 Aesthetic English Fonts**, **🧮 Quick Mini Calculator with 1-Tap Insert**, **📋 Clipboard + 1-Tap Zawgyi → Unicode Fix**, and **💌 Sweet Burmese Chat Snippets**!",
+            "### ✅ Key Upgrades in `v1.2.0`",
+            "- **✍️ Fixed Visual-Order Myanmar Reordering (`ပ+ါ+ေ+စ = ပါစေ`):** Leading visual `ေ` and `ြ` are never pulled backward into a previous syllable (`ပ+ါ+ေ+စ → ပါစေ`, `လ+ာ+ြ+ပ+ီ → လာပြီ`, `ပ+ါ+ေ+ြ+ပ+ာ → ပါပြော`, `စ+ာ+ေ+ရ+း → စာရေး`, `န+ေ+ြ+ပ+ီ → နေပြီ`) while both logical `ပ+ေ+ါ → ပေါ` and visual `ေ+ပ+ါ → ပေါ` continue working seamlessly!",
+            "- **✨ Gboard Myanmar Standard as #1 Default Layout:** Exact Gboard Android Myanmar muscle-memory layout (`ဆ တ န မ အ ပ က င သ စ ဟ` + `ေ ျ ိ ် ါ ့ ြ ု ူ း` + `ဖ ထ ခ လ ဘ ည ာ ရ`, with `Shift+တ=ဝ`, `Shift+ဘ=ယ`, `Shift+စ=ဏ`, `Shift+ဟ=ဩ`) with **0 missing Myanmar characters**, plus 5 additional selectable layouts (`Neko Smart`, `Frozen Phone`, `Zawgyi→Unicode`, `Phonetic ABC`, `Big Cozy`)!",
+            "- **🧠 Supercharged Continuous Burmese Predictive Engine:** Multi-window suffix scanner across **65,000 Myanmar words + 4,500 bigrams + everyday Burmese chat phrases** predicts accurately *while typing continuously without spaces* (e.g., `မနက်ဖြန်သွားမ → သွားမယ်`) with exact character replacement and personal bigram learning!",
+            "- **📚 Real Offline English Grammar Engine (`EnglishGrammarEngine`):**",
+            "  - **Subject–Verb Agreement:** `He are → ✨ is`, `She don → ✨ doesn'\''t`, `I is → ✨ am`, `They was → ✨ were`",
+            "  - **Phonetic Article Rule (`a` vs `an`):** `a apple → ✨ an apple`, `an book → ✨ a book` (handles `hour`/`honest` vs `university`/`user`/`one`!)",
+            "  - **Progressive `-ing` & Perfect `V3`:** `I am work → working`, `I have go → gone`, `have went → ✨ gone`",
+            "  - **Modals & `didn'\''t` + Bare Infinitive:** `didn'\''t went → ✨ go`, `can/will/should + V1`",
+            "  - **Preposition + Gerund/Object Pronoun:** `for help → helping`, `for I → ✨ me`",
+            "  - **Plural Quantifiers, Contractions, Auto `i → I` & 1-Edit Fuzzy Typo Recovery** (`helo → hello`, `thnak → thank`, `dont → don'\''t`)!",
+            "- **🎀 All Kawaii Features Included:** 16 Girly Pastel Themes, Animated Mini Neko Mascot, Floating Heart Bursts, Continuous Height/Font/Cushion Sliders (`📏`), Multi-Touch 2-Thumb Rollover, Swipe-Up Shift, Cursor Pad (`✥`), Fancy English Fonts (`𝒜`), Mini Calculator (`🧮`), and 1-Tap Zawgyi → Unicode Paste (`📋`)!",
             "",
             "### 📲 How to Install / Update on Android Phone",
-            "1. Download `Neko-Keyboard_1.1.0_Android.apk` and tap to install.",
-            "2. Open **Neko Keyboard 🐱🎀** → Pick your favorite of the **6 Myanmar Layouts**, tune your **Height & Font Sliders**, and pick from **16 Girly Themes**!",
+            "1. If upgrading from an earlier Neko Keyboard APK, uninstall the old version first, then install `Neko-Keyboard_1.2.0_Android.apk`.",
+            "2. Open **Neko Keyboard 🐱🎀** → Enable & Switch → Enjoy Gboard Myanmar Default + Smart Grammar Predictions!",
             "",
             "### 🔒 SHA-256 Verification",
             "```",
@@ -113,6 +107,6 @@ jobs:
             gh release edit "$TAG" --notes-file /tmp/neko-kb-notes.md
           else
             gh release create "$TAG" release-assets/* \
-              --title "Neko Keyboard v1.1.0 — 6 Myanmar Layouts · 65K+ Words · 16 Cute Themes" \
+              --title "Neko Keyboard v1.2.0 — Gboard Myanmar Default · Continuous Predict & Eng Grammar" \
               --notes-file /tmp/neko-kb-notes.md
           fi

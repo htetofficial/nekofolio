@@ -43,37 +43,37 @@ enum class MyanmarLayoutType(
     val descMy: String,
     val previewKeys: String,
 ) {
+    GBOARD_STANDARD(
+        id = "gboard_standard",
+        emoji = "✨",
+        nameEn = "Gboard Myanmar (Default)",
+        nameMy = "Gboard မြန်မာစံ (အသုံးများ · Default)",
+        descMy = "Gboard Android မြန်မာလက်ကွက်အတိုင်း ဆ တ န မ အ ပ က င သ စ ဟ · Shift+တ=ဝ, Shift+ဘ=ယ, ရ အပြင်တန်းပါ",
+        previewKeys = "ဆ တ န မ အ ပ က င သ စ ဟ · ဖ ထ ခ လ ဘ ည ာ ရ",
+    ),
     BAGAN_SMART(
         id = "bagan_smart",
         emoji = "🎀",
-        nameEn = "Neko Smart (Recommended)",
-        nameMy = "Neko Smart (အသုံးများ ဦးစားပေး)",
-        descMy = "ဟ, ရ, ဝ, ယ, ဲ, ွ, ှ, ည အားလုံး အပြင်တန်းမှာတင် Shift မနှိပ်ဘဲ အမြန်ရိုက်နိုင်",
-        previewKeys = "က မ ပ တ န · ဟ ရ ဝ ယ ဲ ွ ှ",
+        nameEn = "Neko Smart (All Base)",
+        nameMy = "Neko Smart (ဟ ရ ဝ ယ အပြင်တန်း)",
+        descMy = "ဟ, ရ, ဝ, ယ, ဖ, ထ, ခ, လ, ဘ, ည အားလုံး အပြင်တန်းမှာတင် Shift မနှိပ်ဘဲ အမြန်ရိုက်နိုင်",
+        previewKeys = "က မ ပ တ န · ဟ ရ ဝ ယ ဖ ဘ",
     ),
     FROZEN_PHONE(
         id = "frozen_phone",
         emoji = "❄️",
         nameEn = "Frozen Phone Style",
         nameMy = "Frozen ဖုန်းစတိုင်",
-        descMy = "ဖုန်းအတွက် အကျွမ်းတဝင်ဖြစ်ပြီး ဟ, ရ, ဝ, ယ, ဖ, ဘ အလွယ်တကူ ရိုက်နိုင်",
-        previewKeys = "ဆ တ န မ အ · ဟ ရ ဝ ယ ဖ ဘ",
-    ),
-    MYANMAR3_FULL(
-        id = "myanmar3_full",
-        emoji = "🇲🇲",
-        nameEn = "Myanmar3 Standard (Complete)",
-        nameMy = "Myanmar3 စံ Unicode (အပြည့်)",
-        descMy = "စံ Myanmar3 နေရာအတိုင်း + ဟ, ရ, ဝ, ယ, ဋ, ဌ, ဍ, ဎ, ၏, ဪ တစ်လုံးမှ မပျောက်",
-        previewKeys = "ဆ တ န မ အ ပ က င သ စ",
+        descMy = "ဖုန်းအတွက် အကျွမ်းတဝင်ဖြစ်ပြီး ဟ အပြင်တန်း + ရ, ဝ, ယ အလွယ်တကူ ရိုက်နိုင်",
+        previewKeys = "ဆ တ န မ အ · ဟ/ရ ဖ/ဝ ထ/ယ",
     ),
     ZAWGYI_FEEL(
         id = "zawgyi_feel",
         emoji = "✍️",
         nameEn = "Zawgyi Positions (Unicode Output)",
         nameMy = "ဇော်ဂျီလက်ကွက်ပုံစံ (Unicode အစစ်ထွက်)",
-        descMy = "ဇော်ဂျီလက်ကွက် အကျင့်ပါသူများအတွက် ဟ/ရ/ေ/ြ နေရာအတိုင်း Unicode ထွက်ပေးသည်",
-        previewKeys = "ေ ျ ိ ် ါ ့ ြ ု ူ ဟ",
+        descMy = "ဇော်ဂျီလက်ကွက် အကျင့်ပါသူများအတွက် ပ+ါ+ေ+စ → ပါစေ Unicode အစစ်ထွက်ပေးသည်",
+        previewKeys = "ေ ျ ိ ် ါ ့ ြ ု ူ း · ဟ/ရ",
     ),
     PHONETIC_ABC(
         id = "phonetic_abc",
@@ -88,12 +88,15 @@ enum class MyanmarLayoutType(
         emoji = "🧸",
         nameEn = "Big Cozy Keys (Chunky)",
         nameMy = "ခလုတ်ကြီးကြီး · အမှားနည်း (Big Keys)",
-        descMy = "တစ်တန်း ၈–၉ လုံးသာပါ၍ ခလုတ်ကြီးကြီး လက်ချော်မရှိဘဲ သက်သောင့်သက်သာရိုက်နိုင်",
-        previewKeys = "က တ န မ ပ အ ဟ ရ (ခလုတ်ကြီး)",
+        descMy = "တစ်တန်း ၉ လုံးသာပါ၍ ခလုတ်ကြီးကြီး လက်ချော်မရှိဘဲ သက်သောင့်သက်သာရိုက်နိုင်",
+        previewKeys = "က တ န မ ပ အ ဟ ရ ဝ ယ (ခလုတ်ကြီး)",
     );
 
     companion object {
-        fun fromId(id: String?): MyanmarLayoutType = entries.firstOrNull { it.id == id } ?: BAGAN_SMART
+        fun fromId(id: String?): MyanmarLayoutType = when (id) {
+            "myanmar3_full" -> GBOARD_STANDARD
+            else -> entries.firstOrNull { it.id == id } ?: GBOARD_STANDARD
+        }
     }
 }
 

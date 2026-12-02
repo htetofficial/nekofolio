@@ -127,7 +127,7 @@ class MainActivity : AppCompatActivity() {
         // 9. FOOTER
         rootContainer.addView(
             TextView(this).apply {
-                text = "🎀 Neko Keyboard v1.1.0 · 83,000+ Offline Words · 6 Myanmar Layouts\n100% Offline & Private · Crafted with love in Myanmar 🐱✨"
+                text = "🎀 Neko Keyboard v1.2.0 · Gboard Default · 83,000+ Words · Eng Grammar AI\n100% Offline & Private · Crafted with love in Myanmar 🐱✨"
                 setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f)
                 setTextColor(t.hintText)
                 typeface = myanmarTypeface
@@ -172,7 +172,7 @@ class MainActivity : AppCompatActivity() {
         )
         col.addView(
             TextView(this).apply {
-                text = "v1.1.0 · မြန်မာ Layout ၆ မျိုး + Theme ၁၆ မျိုး"
+                text = "v1.2.0 · Gboard Default + Eng Grammar + Theme ၁၆ မျိုး"
                 setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
                 setTextColor(t.hintText)
                 typeface = myanmarTypeface
@@ -201,7 +201,7 @@ class MainActivity : AppCompatActivity() {
         // 83,000+ Offline Predictive Dictionary Banner
         card.addView(
             TextView(this).apply {
-                text = "🧠 Offline Predictive Text: မြန်မာစကားလုံး ၆၅,၀၀၀+ · Bigrams ၄,၅၀၀ · English ၁၈,၀၀၀ (အင်တာနက်မလို)"
+                text = "🧠 Smart Predict + Eng Grammar: မြန်မာစကားလုံး ၆၅,၀၀၀+ (ဆက်တိုက်ခန့်မှန်း) · English ၁၈,၀၀၀ + Grammar Rules (a/an, is/are, -ing, V3)"
                 setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f)
                 setTextColor(t.specialKeyText)
                 typeface = myanmarTypeface
@@ -266,7 +266,7 @@ class MainActivity : AppCompatActivity() {
         val card = makeCard(t)
         card.addView(makeCardTitle("💬 Try Your Cute Keyboard · စမ်းရိုက်ကြည့်ပါ", t))
         val edit = EditText(this).apply {
-            hint = "စမ်းရိုက်ပါ → ဟုတ်ကဲ့ရှင့်၊ ရပါတယ်၊ ဝယ်မယ်၊ ချစ်တယ် 🎀 (Toolbar 🇲🇲 📏 ✥ 𝒜 🧮 ကိုလည်း နှိပ်ကြည့်ပါ!)"
+            hint = "စမ်းရိုက်ပါ → ပ+ါ+ေ+စ=ပါစေ · I am work→working · He are→✨ is 🎀"
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
             setTextColor(t.keyText)
             setHintTextColor(t.hintText)
@@ -696,7 +696,7 @@ class MainActivity : AppCompatActivity() {
         card.addView(makeSwitchRow("💖 Cute Heart & Sparkle Burst", "ခလုတ်နှိပ်တိုင်း အသည်းလေးနှင့် ကြယ်ပွင့်လေးများ ချစ်စရာလွင့်တက်မည်", prefs.cuteKeyBurst, t) {
             prefs.cuteKeyBurst = it
         })
-        card.addView(makeSwitchRow("✍️ Myanmar Smart Reorder", "ေ+အ+ာ+င+် → အောင် · ြ+မ+င+် → မြင် အလိုအလျောက်ပြင်ပေးမည်", prefs.myanmarSmartReorder, t) {
+        card.addView(makeSwitchRow("✍️ Myanmar Smart Reorder", "ပ+ါ+ေ+စ → ပါစေ · လ+ာ+ြ+ပ+ီ → လာပြီ · ေ+အ+ာ+င+် → အောင် အလိုအလျောက်ပြင်ပေးမည်", prefs.myanmarSmartReorder, t) {
             prefs.myanmarSmartReorder = it
         })
         card.addView(makeSwitchRow("🔢 Number Row Always Visible", "အပေါ်ဆုံး ဂဏန်းတန်း အမြဲပြမည် (၁-၀ / 1-0)", prefs.showNumberRow, t) {
