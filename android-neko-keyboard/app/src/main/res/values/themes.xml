@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.NekoKeyboard" parent="Theme.MaterialComponents.Light.NoActionBar">
+        <item name="colorPrimary">@color/neko_sakura_primary</item>
+        <item name="colorPrimaryVariant">@color/neko_sakura_primary_dark</item>
+        <item name="colorSecondary">@color/neko_sakura_accent</item>
+        <item name="android:statusBarColor">@color/neko_sakura_bg</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:navigationBarColor">@color/neko_sakura_bg</item>
+    </style>
+</resources>

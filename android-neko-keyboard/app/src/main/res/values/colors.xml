@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="neko_sakura_bg">#FFF5F9</color>
+    <color name="neko_sakura_primary">#EC4899</color>
+    <color name="neko_sakura_primary_dark">#BE185D</color>
+    <color name="neko_sakura_accent">#F472B6</color>
+    <color name="neko_text_primary">#3B1D2E</color>
+    <color name="neko_launcher_bg">#FFDCEB</color>
+</resources>

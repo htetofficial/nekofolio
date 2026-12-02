@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Neko Keyboard</string>
+    <string name="ime_name">Neko Keyboard 🐱🎀</string>
+    <string name="subtype_myanmar">မြန်မာ (Unicode · Neko)</string>
+    <string name="subtype_english">English (US · Neko)</string>
+</resources>

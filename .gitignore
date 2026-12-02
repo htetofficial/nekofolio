@@ -28,6 +28,9 @@ Thumbs.db
 src-tauri/target/
 src-tauri-lite/target/
 src-tauri-lite/gen/
+android-neko-keyboard/.gradle/
+android-neko-keyboard/app/build/
+android-neko-keyboard/build/
 *.dmg
 *.app
 *.msi

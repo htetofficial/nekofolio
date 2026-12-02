@@ -1,0 +1,114 @@
+name: Build Neko Keyboard Android App (.apk)
+
+on:
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: "GitHub Release tag for Neko Keyboard Android APK"
+        required: true
+        default: "v1.0.0-neko-keyboard"
+  push:
+    tags:
+      - "v*-neko-keyboard"
+
+permissions:
+  contents: write
+
+jobs:
+  build-android-apk:
+    name: Build & Sign Neko Keyboard Android APK
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
+
+      - name: Configure Android SDK 35
+        run: |
+          SDK_DIR="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
+          echo "ANDROID_HOME=$SDK_DIR" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$SDK_DIR" >> "$GITHUB_ENV"
+          yes | "$SDK_DIR/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null 2>&1 || true
+          "$SDK_DIR/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0"
+
+      - name: Build Native Kotlin Release APK
+        working-directory: android-neko-keyboard
+        run: gradle assembleRelease --no-daemon --stacktrace
+
+      - name: Zipalign, Sign & Verify Universal Android APK
+        run: |
+          mkdir -p release-assets
+          RAW_APK=$(find android-neko-keyboard/app/build/outputs/apk/release -name "*.apk" | sort | head -n 1)
+          echo "Built raw APK: $RAW_APK"
+          test -n "$RAW_APK"
+          BT="$ANDROID_HOME/build-tools/35.0.0"
+          keytool -genkeypair -v -keystore /tmp/neko-keyboard.jks -storepass nekokb2026 -keypass nekokb2026 \
+            -alias nekokb -keyalg RSA -keysize 2048 -validity 10000 \
+            -dname "CN=Neko Keyboard, OU=NekoEcosystem, O=NekoFolio, L=Yangon, C=MM"
+          "$BT/zipalign" -f -p 4 "$RAW_APK" /tmp/neko-kb-aligned.apk
+          "$BT/apksigner" sign --ks /tmp/neko-keyboard.jks --ks-key-alias nekokb \
+            --ks-pass pass:nekokb2026 --key-pass pass:nekokb2026 \
+            --out "release-assets/Neko-Keyboard_1.0.0_Android.apk" /tmp/neko-kb-aligned.apk
+          "$BT/apksigner" verify --verbose "release-assets/Neko-Keyboard_1.0.0_Android.apk"
+          cd release-assets
+          sha256sum Neko-Keyboard_1.0.0_Android.apk > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+          ls -lh
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: neko-keyboard-android-apk
+          path: release-assets/*
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ inputs.release_tag || github.ref_name }}
+        run: |
+          node -e '
+          const fs = require("fs");
+          const sums = fs.readFileSync("release-assets/SHA256SUMS.txt", "utf8").trim();
+          const notes = [
+            "## 🐱🎀 Neko Keyboard (`v1.0.0`) — Cute Pastel Myanmar + English Keyboard for Android Phones",
+            "",
+            "A real system-wide Android keyboard (`InputMethodService`) crafted with girly kawaii pastel themes, smart Myanmar Unicode reordering, Keyman predictive text, cute kaomoji, and tactile sounds — works inside **Messenger, Telegram, Viber, Facebook, TikTok, Chrome, Notes & every Android app**!",
+            "",
+            "### 🌸 12 Gorgeous Girly & Kawaii Themes",
+            "- 🌸 **Sakura Milk** · 🎀 **Coquette Ribbon** · 🍓 **Strawberry Cream** · 🧁 **Cotton Candy**",
+            "- 🍑 **Peachy Kawaii** · 💜 **Lavender Dream** · 🍵 **Matcha Milk** · 🏳️‍⚧️ **Transgirl Blossom**",
+            "- 🧡 **Lesbian Sunset** · 🌙 **Starry Velvet Dark** · 🍯 **Honey Vanilla** · 🎄 **Pink Sugar Xmas**",
+            "",
+            "### ✨ Highlights & Features",
+            "- **✍️ Smart Myanmar Unicode + Visual Order:** Both `အ+ေ+ာ+င+်` and `ေ+အ+ာ+င+် → အောင်`, `မ+ြ+င+်` and `ြ+မ+င+် → မြင်`, plus bundled **Pyidaungsu** font so Myanmar never breaks.",
+            "- **🧠 Real Offline Predictive Text & Next-Word Suggestions:** Bundled Keyman `myanmar3` (22,000 words + 4,500 bigrams) & `english` (18,000 words) lexical models + personal dictionary (automatically paused in password fields 🔒).",
+            "- **🎀 Cute Emoji, Kaomoji & Aesthetic Symbols:** `(｡•̀ᴗ-)✧`, `(づ｡◕‿‿◕｡)づ`, `♡₊˚ 🦢・₊✧`, bows, hearts, flowers & cafe treats built right into the keyboard.",
+            "- **🫧 4 Key Shapes & 4 Cute Synthesized Sounds:** Marshmallow / Cute Pill / Kawaii Bubble / Soft Square + Soft Pop, Kawaii Bubble, Neko Chirp & Creamy Click.",
+            "- **✋ One-Handed Mode, Spacebar Cursor Glide, Fast Backspace, Long-Press Alts & Clipboard/Snippets Tray.**",
+            "",
+            "### 📲 How to Install on Android Phone",
+            "1. Download `Neko-Keyboard_1.0.0_Android.apk` and tap to install (allow *Install unknown apps*).",
+            "2. Open **Neko Keyboard 🐱🎀** → Tap **1. Enable Keyboard** → Turn on **Neko Keyboard**.",
+            "3. Tap **2. Switch to Neko** → Choose **Neko Keyboard** and pick your favorite pastel theme!",
+            "",
+            "### 🔒 SHA-256 Verification",
+            "```",
+            sums,
+            "```"
+          ].join("\n");
+          fs.writeFileSync("/tmp/neko-kb-notes.md", notes);
+          '
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" release-assets/* --clobber
+            gh release edit "$TAG" --notes-file /tmp/neko-kb-notes.md
+          else
+            gh release create "$TAG" release-assets/* \
+              --title "Neko Keyboard v1.0.0 — Cute Pastel Android Keyboard (Myanmar + English)" \
+              --notes-file /tmp/neko-kb-notes.md
+          fi
