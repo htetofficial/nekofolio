@@ -1172,6 +1172,20 @@ export function WebOfflinePortal({
 
         {/* Website Section Navigation Links */}
         <nav className="wop-nav-links" aria-label="Website Sections">
+          <a
+            href={withBase("hub/")}
+            style={{
+              textDecoration: "none",
+              fontWeight: 800,
+              color: "inherit",
+              padding: "6px 11px",
+              borderRadius: "999px",
+              background: "rgba(236, 72, 153, 0.14)",
+              border: "1px solid rgba(236, 72, 153, 0.32)",
+            }}
+          >
+            {lang === "my" ? "🐱 Neko Hub (Launcher)" : "🐱 Neko Hub"}
+          </a>
           <button type="button" onClick={() => scrollTo("wop-lite-downloads")}>
             {lang === "my" ? "🎁 Desktop Lite" : "🎁 Desktop Lite"}
           </button>

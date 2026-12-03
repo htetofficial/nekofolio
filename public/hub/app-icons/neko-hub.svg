@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="Neko Hub Logo">
+  <defs>
+    <linearGradient id="hubBg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#1E3A5F"/>
+      <stop offset="52%" stop-color="#0F766E"/>
+      <stop offset="100%" stop-color="#EC4899"/>
+    </linearGradient>
+    <linearGradient id="hubGloss" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.34"/>
+      <stop offset="55%" stop-color="#FFFFFF" stop-opacity="0"/>
+    </linearGradient>
+    <filter id="hubShadow" x="-15%" y="-15%" width="130%" height="130%">
+      <feDropShadow dx="0" dy="4" stdDeviation="4" flood-color="#0B132B" flood-opacity="0.28"/>
+    </filter>
+  </defs>
+  <rect x="4" y="4" width="120" height="120" rx="30" fill="url(#hubBg)"/>
+  <rect x="4" y="4" width="120" height="120" rx="30" fill="url(#hubGloss)"/>
+  <rect x="6" y="6" width="116" height="116" rx="28" fill="none" stroke="#FFFFFF" stroke-opacity="0.28" stroke-width="2"/>
+  <!-- Orbital 6-App Ecosystem Ring -->
+  <circle cx="64" cy="64" r="42" fill="none" stroke="#FFFFFF" stroke-opacity="0.38" stroke-width="2.2" stroke-dasharray="6 6"/>
+  <circle cx="64" cy="22" r="5" fill="#6EE7B7" stroke="#FFFFFF" stroke-width="1.5"/>
+  <circle cx="100.4" cy="43" r="5" fill="#38BDF8" stroke="#FFFFFF" stroke-width="1.5"/>
+  <circle cx="100.4" cy="85" r="5" fill="#FBBF24" stroke="#FFFFFF" stroke-width="1.5"/>
+  <circle cx="64" cy="106" r="5" fill="#F472B6" stroke="#FFFFFF" stroke-width="1.5"/>
+  <circle cx="27.6" cy="85" r="5" fill="#C4B5FD" stroke="#FFFFFF" stroke-width="1.5"/>
+  <circle cx="27.6" cy="43" r="5" fill="#FB7185" stroke="#FFFFFF" stroke-width="1.5"/>
+  <!-- Center Cute Neko Emblem -->
+  <g filter="url(#hubShadow)">
+    <path d="M40 58 L36 37 L53 47 C56.5 45.8 60.2 45.2 64 45.2 C67.8 45.2 71.5 45.8 75 47 L92 37 L88 58 C90.2 61.8 91.5 66 91.5 70.2 C91.5 84.5 79.2 94 64 94 C48.8 94 36.5 84.5 36.5 70.2 C36.5 66 37.8 61.8 40 58 Z" fill="#FFFFFF"/>
+    <path d="M42.5 52 L40.5 42.5 L49.5 48 Z" fill="#F9A8D4"/>
+    <path d="M85.5 52 L87.5 42.5 L78.5 48 Z" fill="#F9A8D4"/>
+    <!-- Eyes & Blush -->
+    <circle cx="53.5" cy="67" r="3.8" fill="#1E293B"/>
+    <circle cx="74.5" cy="67" r="3.8" fill="#1E293B"/>
+    <circle cx="52.2" cy="65.7" r="1.2" fill="#FFFFFF"/>
+    <circle cx="73.2" cy="65.7" r="1.2" fill="#FFFFFF"/>
+    <ellipse cx="45.5" cy="73.5" rx="4.5" ry="2.6" fill="#F472B6" fill-opacity="0.55"/>
+    <ellipse cx="82.5" cy="73.5" rx="4.5" ry="2.6" fill="#F472B6" fill-opacity="0.55"/>
+    <path d="M59 73.5 Q61.5 77 64 74 Q66.5 77 69 73.5" fill="none" stroke="#1E293B" stroke-width="2.2" stroke-linecap="round"/>
+    <!-- Cute Ribbon Bow -->
+    <circle cx="80" cy="46" r="4.2" fill="#EC4899"/>
+    <circle cx="88" cy="49" r="4.2" fill="#EC4899"/>
+    <circle cx="84" cy="47.5" r="2.2" fill="#FFF1F2"/>
+  </g>
+</svg>

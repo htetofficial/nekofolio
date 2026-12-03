@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="NekoFolio Logo">
+  <defs>
+    <linearGradient id="folioBg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#10B981"/>
+      <stop offset="100%" stop-color="#047857"/>
+    </linearGradient>
+    <linearGradient id="folioGloss" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.32"/>
+      <stop offset="55%" stop-color="#FFFFFF" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <rect x="4" y="4" width="120" height="120" rx="30" fill="url(#folioBg)"/>
+  <rect x="4" y="4" width="120" height="120" rx="30" fill="url(#folioGloss)"/>
+  <rect x="6" y="6" width="116" height="116" rx="28" fill="none" stroke="#FFFFFF" stroke-opacity="0.26" stroke-width="2"/>
+  <!-- Crisp Manuscript Page -->
+  <path d="M32 24 H76 L96 44 V100 C96 104.4 92.4 108 88 108 H32 C27.6 108 24 104.4 24 100 V32 C24 27.6 27.6 24 32 24 Z" fill="#FFFFFF" fill-opacity="0.96"/>
+  <path d="M76 24 V40 C76 42.2 77.8 44 80 44 H96 Z" fill="#A7F3D0"/>
+  <!-- Cat-Ear Bookmark Ribbon -->
+  <path d="M36 24 H50 V44 L43 38 L36 44 Z" fill="#F43F5E"/>
+  <!-- Document Lines -->
+  <rect x="36" y="54" width="44" height="5.5" rx="2.75" fill="#065F46" fill-opacity="0.8"/>
+  <rect x="36" y="66" width="48" height="4.5" rx="2.25" fill="#065F46" fill-opacity="0.35"/>
+  <rect x="36" y="76" width="38" height="4.5" rx="2.25" fill="#065F46" fill-opacity="0.35"/>
+  <rect x="36" y="86" width="28" height="4.5" rx="2.25" fill="#065F46" fill-opacity="0.35"/>
+  <!-- Golden Fountain Pen Nib -->
+  <g transform="translate(66, 62) rotate(-35)">
+    <path d="M18 0 L34 26 L18 42 L2 26 Z" fill="#F59E0B" stroke="#FFFFFF" stroke-width="2.2"/>
+    <line x1="18" y1="0" x2="18" y2="21" stroke="#78350F" stroke-width="2"/>
+    <circle cx="18" cy="22" r="3" fill="#78350F"/>
+  </g>
+</svg>

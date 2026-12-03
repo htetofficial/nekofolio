@@ -119,6 +119,7 @@ function offlineManifestPlugin(baseUrl: string, isLite: boolean): Plugin {
       if (isLite) {
         fs.rmSync(path.join(distDir, "offline-ocr"), { recursive: true, force: true });
         fs.rmSync(path.join(distDir, "screenshots"), { recursive: true, force: true });
+        fs.rmSync(path.join(distDir, "hub"), { recursive: true, force: true });
         fs.rmSync(path.join(distDir, "sw.js"), { force: true });
         const offlineDataDir = path.join(distDir, "offline-data");
         if (fs.existsSync(offlineDataDir)) {
@@ -238,6 +239,7 @@ function offlineManifestPlugin(baseUrl: string, isLite: boolean): Plugin {
             ent.name === ".DS_Store" ||
             ent.name === ".nojekyll" ||
             ent.name === "404.html" ||
+            ent.name === "hub" ||
             ent.name === "sw.js" ||
             ent.name === "offline-manifest.json" ||
             ent.name === "_headers" ||

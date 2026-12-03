@@ -1,0 +1,400 @@
+<!doctype html>
+<html lang="my">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Neko Hub &amp; Launcher — Neko Ecosystem (Windows · macOS · Linux · Android · Web)</title>
+  <meta name="description" content="Official Neko Hub & Launcher: install, auto-update, and switch Alpha Stable, Alpha Beta, and Alpha Nightly versions for NekoFolio, NekoGrid, NekoFrame, NekoPress, NekoReader, NekoNote, Neko Desktop Lite & Neko Keyboard." />
+  <meta name="color-scheme" content="light dark" />
+  <script>
+    try {
+      var savedScheme = localStorage.getItem("neko-hub-color-scheme");
+      document.querySelector('meta[name="color-scheme"]').content = savedScheme || "light dark";
+    } catch (_) {}
+  </script>
+  <link rel="icon" type="image/png" href="./icon-192.png" />
+  <link rel="apple-touch-icon" href="./icon-192.png" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="stylesheet" href="./hub.css" />
+</head>
+<body data-season="christmas" data-lang="bi">
+  <!-- Ambient Seasonal Canvas Layer (Snow / Padauk / Sakura / Lanterns / Fireworks) -->
+  <div id="seasonalAmbient" class="seasonal-ambient" aria-hidden="true"></div>
+  <div id="fairyLights" class="fairy-lights" aria-hidden="true"></div>
+
+  <!-- Top Navigation Header -->
+  <header class="hub-header">
+    <div class="hub-header-inner">
+      <div class="hub-brand">
+        <img src="./app-icons/neko-hub.png" alt="Neko Hub Logo" class="hub-brand-logo" width="44" height="44" />
+        <div class="hub-brand-text">
+          <div class="hub-brand-title-row">
+            <h1>Neko Hub</h1>
+            <span class="hub-ver-pill" id="hubRuntimeBadge">v1.0.0 · Launcher</span>
+          </div>
+          <p class="hub-brand-sub" data-i18n="brandSub">
+            Neko Ecosystem Installer · Auto-Updater · Version Manager
+          </p>
+        </div>
+      </div>
+
+      <div class="hub-header-actions">
+        <label class="hub-select-pill" aria-label="Seasonal theme">
+          <span aria-hidden="true" id="seasonSelectIcon">🎄</span>
+          <select id="seasonSelect" class="hub-select">
+            <option value="auto">Auto (Seasonal · အချိန်အလိုက်)</option>
+            <option value="christmas">Christmas · ခရစ္စမတ်</option>
+            <option value="newyear">New Year · နှစ်သစ်ကူး</option>
+            <option value="thingyan">Thingyan · သင်္ကြန်</option>
+            <option value="sakura">Sakura · နွေဦးပန်း</option>
+            <option value="thadingyut">Thadingyut · သီတင်းကျွတ်</option>
+            <option value="studio">Classic Studio</option>
+          </select>
+        </label>
+
+        <div class="hub-lang-toggle" role="group" aria-label="Language">
+          <button type="button" class="lang-btn" data-lang-choice="bi" aria-pressed="true">မြန်+EN</button>
+          <button type="button" class="lang-btn" data-lang-choice="my" aria-pressed="false">မြန်မာ</button>
+          <button type="button" class="lang-btn" data-lang-choice="en" aria-pressed="false">EN</button>
+        </div>
+
+        <button type="button" id="checkUpdatesBtn" class="hub-btn hub-btn-primary">
+          <span class="btn-spin-icon" aria-hidden="true">🔄</span>
+          <span data-i18n="checkUpdates">Update စစ်မယ်</span>
+        </button>
+
+        <button type="button" id="openSettingsBtn" class="hub-btn hub-btn-ghost" aria-label="Hub Settings &amp; Theme">
+          ⚙️
+        </button>
+
+        <a href="../" class="hub-btn hub-btn-ghost hub-portal-link" id="backToPortalLink">
+          <span data-i18n="openStudio">✨ Portal</span>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main class="hub-main">
+    <!-- Seasonal Greeting Banner -->
+    <section class="seasonal-banner" id="seasonalBanner" aria-live="polite">
+      <div class="seasonal-banner-left">
+        <span class="seasonal-banner-emoji" id="seasonalEmoji" aria-hidden="true">🎄</span>
+        <div>
+          <strong id="seasonalTitle">Merry Christmas · ခရစ္စမတ်အထူး Neko Hub 2026</strong>
+          <p id="seasonalDesc">
+            သက်ဆိုင်ရာ ရာသီအလိုက် အလိုအလျောက်ပြောင်းလဲပေးသော Neko Ecosystem Launcher — ခရစ္စမတ်နှင်းစက်လေးများနှင့်အတူ App အားလုံးကို တစ်နေရာတည်းမှ အလွယ်တကူ Install &amp; Update လုပ်နိုင်ပါပြီ။
+          </p>
+        </div>
+      </div>
+      <div class="seasonal-banner-meta">
+        <span class="sync-dot" id="liveSyncDot" aria-hidden="true"></span>
+        <span id="liveSyncLabel">Checking GitHub Releases…</span>
+      </div>
+    </section>
+
+    <!-- Hero & Auto-Update Status Bar -->
+    <section class="hub-hero">
+      <div class="hub-hero-copy">
+        <div class="hub-eyebrow" data-i18n="heroEyebrow">
+          🐱 ONE HUB · WINDOWS · MACOS · LINUX · ANDROID · WEB
+        </div>
+        <h2 class="hub-hero-title" data-i18n="heroTitle">
+          Neko Ecosystem အားလုံးကို တစ်နေရာတည်းမှ အလွယ်တကူ Install, Auto-Update နှင့် Version ပြောင်းလဲပါ
+        </h2>
+        <p class="hub-hero-lead" data-i18n="heroLead">
+          Alpha Stable, Alpha Beta, Alpha Nightly စနစ်ဖြင့် ကိုယ်နှစ်သက်ရာ ဗားရှင်းကို စိတ်ကြိုက်ရွေးချယ်ပြောင်းလဲနိုင်ပြီး SHA-256 လုံခြုံရေးစစ်ဆေးမှုဖြင့် စိတ်ချလက်ချ တပ်ဆင်နိုင်ပါသည်။
+        </p>
+
+        <div class="hub-status-strip">
+          <div class="status-chip">
+            <span class="status-k" data-i18n="statChannel">Active Channel</span>
+            <strong class="status-v" id="statActiveChannel">🟢 Alpha Stable</strong>
+          </div>
+          <div class="status-chip">
+            <span class="status-k" data-i18n="statInstalled">Tracked Apps</span>
+            <strong class="status-v" id="statInstalledCount">0 Installed</strong>
+          </div>
+          <div class="status-chip">
+            <span class="status-k" data-i18n="statUpdates">Updates</span>
+            <strong class="status-v" id="statUpdateCount">All Up to Date ✓</strong>
+          </div>
+          <button type="button" id="updateAllBtn" class="hub-btn hub-btn-accent" hidden>
+            ⬆ <span data-i18n="updateAll">Update All</span> (<span id="updateAllBadge">0</span>)
+          </button>
+        </div>
+      </div>
+
+      <!-- Download Native Neko Hub Launcher Card -->
+      <aside class="hub-native-card" id="hubNativeDownloadCard">
+        <div class="native-card-head">
+          <img src="./app-icons/neko-hub.png" alt="" width="48" height="48" class="native-card-icon" />
+          <div>
+            <h3 data-i18n="getHubTitle">Neko Hub App ကို ဖုန်း/ကွန်ပျူတာထဲသွင်းပါ</h3>
+            <p data-i18n="getHubSub">Windows · macOS · Linux · Android · Web PWA</p>
+          </div>
+        </div>
+        <div class="native-download-grid" id="nativeHubButtons"></div>
+        <div class="native-pwa-row">
+          <button type="button" id="installPwaBtn" class="hub-btn hub-btn-ghost hub-btn-sm" hidden>
+            📲 <span data-i18n="installPwa">Install Web Hub (PWA)</span>
+          </button>
+          <a href="https://github.com/htetofficial/nekofolio/releases/tag/v1.0.0-hub" target="_blank" rel="noopener noreferrer" class="hub-text-link">
+            <span data-i18n="hubReleasesLink">All Neko Hub Releases →</span>
+          </a>
+        </div>
+      </aside>
+    </section>
+
+    <!-- Release Channel Selector (Alpha Stable / Alpha Beta / Alpha Nightly) -->
+    <section class="hub-section" aria-labelledby="channelHeading">
+      <div class="section-head">
+        <div>
+          <h2 id="channelHeading" data-i18n="channelSectionTitle">
+            Release Channel ရွေးချယ်ရန် (Alpha Stable · Alpha Beta · Alpha Nightly)
+          </h2>
+          <p class="section-sub" data-i18n="channelSectionSub">
+            သာမန်အသုံးပြုသူတိုင်းအတွက် <strong>Alpha Stable</strong> ကို အကြံပြုပါသည် — အသစ်ထွက်တာစမ်းချင်ရင် Beta / Nightly သို့ တစ်ချက်နှိပ်ပြောင်းနိုင်ပါသည်။
+          </p>
+        </div>
+        <button type="button" id="openChannelGuideBtn" class="hub-btn hub-btn-ghost hub-btn-sm">
+          ❓ <span data-i18n="whichChannelBtn">ဘယ်ဟာရွေးသင့်သလဲ? (Beginner Guide)</span>
+        </button>
+      </div>
+
+      <div class="channel-grid" id="channelGrid" role="radiogroup" aria-label="Release Channel"></div>
+
+      <div class="nightly-warning" id="nightlyWarning" hidden role="alert">
+        <span aria-hidden="true">⚠️</span>
+        <div data-i18n="nightlyWarningText">
+          <strong>Alpha Nightly (Experimental) ကို ရွေးထားပါသည်:</strong> Developer စမ်းသပ်ဗားရှင်းဖြစ်သောကြောင့် Feature များပြောင်းလဲခြင်း သို့မဟုတ် Bug များရှိနိုင်ပါသည်။ နေ့စဉ်သုံးအတွက် <strong>Alpha Stable</strong> သို့ အချိန်မရွေးပြန်ပြောင်းနိုင်ပါသည်။
+        </div>
+        <button type="button" id="switchBackStableBtn" class="hub-btn hub-btn-sm hub-btn-primary">
+          🟢 Alpha Stable ပြန်ရွေးမယ်
+        </button>
+      </div>
+    </section>
+
+    <!-- Platform Switcher & Android 2-Mode (Phone vs Tablet) -->
+    <section class="hub-section" aria-labelledby="catalogHeading">
+      <div class="section-head">
+        <div>
+          <h2 id="catalogHeading" data-i18n="catalogTitle">
+            Neko Ecosystem Apps · စက်အမျိုးအစားအလိုက် ရွေးချယ်တပ်ဆင်ရန်
+          </h2>
+          <p class="section-sub" id="detectedPlatformHint">
+            Detecting your device…
+          </p>
+        </div>
+      </div>
+
+      <!-- Accessible Horizontal Tablist (Modern Web Guidance) -->
+      <div class="platform-tablist" id="platformTablist" role="tablist" aria-label="Target Platform">
+        <button type="button" role="tab" id="tab-windows" data-platform="windows" aria-selected="false">
+          <span aria-hidden="true">🪟</span> Windows
+        </button>
+        <button type="button" role="tab" id="tab-macos" data-platform="macos" aria-selected="false">
+          <span aria-hidden="true">🍎</span> macOS
+        </button>
+        <button type="button" role="tab" id="tab-linux" data-platform="linux" aria-selected="false">
+          <span aria-hidden="true">🐧</span> Linux
+        </button>
+        <button type="button" role="tab" id="tab-web" data-platform="web" aria-selected="false">
+          <span aria-hidden="true">🌐</span> Web
+        </button>
+        <button type="button" role="tab" id="tab-android" data-platform="android" aria-selected="false">
+          <span aria-hidden="true">🤖</span> Android <span class="tab-badge">Phone · Tablet</span>
+        </button>
+      </div>
+
+      <!-- Android Dual-Mode Bar (Visible when Android platform is active!) -->
+      <div class="android-mode-bar" id="androidModeBar" hidden>
+        <div class="android-mode-switcher" role="group" aria-label="Android Device Form Factor">
+          <button type="button" class="android-mode-btn" id="androidPhoneBtn" data-android-mode="phone" aria-pressed="true">
+            <span class="am-emoji" aria-hidden="true">📱</span>
+            <span class="am-copy">
+              <strong>Android Phone Mode</strong>
+              <small data-i18n="phoneModeSub">ဖုန်းအတွက် (လောလောဆယ် Neko Keyboard ၁ ခု)</small>
+            </span>
+          </button>
+          <button type="button" class="android-mode-btn" id="androidTabletBtn" data-android-mode="tablet" aria-pressed="false">
+            <span class="am-emoji" aria-hidden="true">📲</span>
+            <span class="am-copy">
+              <strong>Android Tablet Mode</strong>
+              <small data-i18n="tabletModeSub">တက်ဘလက်အတွက် (Office App ၆ ခု + Lite Suite)</small>
+            </span>
+          </button>
+        </div>
+        <p class="android-mode-note" id="androidModeNote"></p>
+      </div>
+
+      <!-- App Cards Grid -->
+      <div class="apps-grid" id="appsGrid" role="tabpanel" aria-labelledby="tab-windows"></div>
+    </section>
+
+    <!-- Bespoke App Logo Identity Showcase -->
+    <section class="hub-section logos-showcase" aria-labelledby="logosHeading">
+      <div class="section-head">
+        <div>
+          <h2 id="logosHeading" data-i18n="logosTitle">🎨 Neko Ecosystem App Logos (သီးခြား Logo တစ်ခုချင်းစီ)</h2>
+          <p class="section-sub" data-i18n="logosSub">
+            App တစ်ခုချင်းစီအတွက် သီးသန့်ဖန်တီးထားသော Neko Ecosystem အမှတ်တံဆိပ် Logo များ
+          </p>
+        </div>
+      </div>
+      <div class="logos-grid" id="logosGrid"></div>
+    </section>
+  </main>
+
+  <footer class="hub-footer">
+    <p>
+      🐱🎀 <strong>Neko Hub &amp; Launcher</strong> · Part of the <strong>Neko Ecosystem</strong> ·
+      <a href="https://github.com/htetofficial/nekofolio" target="_blank" rel="noopener noreferrer">GitHub</a> ·
+      <a href="https://github.com/htetofficial/nekofolio/releases" target="_blank" rel="noopener noreferrer">All Releases</a> ·
+      <a href="../">NekoFolio Web Studio</a>
+    </p>
+    <p class="hub-footer-sub">100% Free, Open, Offline-First &amp; SHA-256 Verified · Built with Modern Web Standards</p>
+  </footer>
+
+  <!-- Toast Feedback -->
+  <div id="hubToast" class="hub-toast" role="status" aria-live="polite" hidden></div>
+
+  <!-- MODAL 1: Version Manager & Rollback Dialog (Native light-dismiss closedby="any" + fallback) -->
+  <dialog id="versionDialog" class="hub-dialog" closedby="any" aria-labelledby="versionDialogTitle">
+    <div class="dialog-inner">
+      <header class="dialog-header">
+        <div class="dialog-title-wrap">
+          <img id="versionDialogLogo" src="./app-icons/neko-hub.png" alt="" width="40" height="40" class="dialog-logo" />
+          <div>
+            <h2 id="versionDialogTitle">Version Manager</h2>
+            <p id="versionDialogSub" class="dialog-sub"></p>
+          </div>
+        </div>
+        <form method="dialog">
+          <button type="submit" class="dialog-close" aria-label="Close">✕</button>
+        </form>
+      </header>
+      <div id="versionDialogBody" class="dialog-body"></div>
+      <footer class="dialog-footer">
+        <form method="dialog">
+          <button type="submit" class="hub-btn hub-btn-ghost" data-i18n="closeBtn">Close · ပိတ်မယ်</button>
+        </form>
+      </footer>
+    </div>
+  </dialog>
+
+  <!-- MODAL 2: Plain-Language Beginner Guide for Alpha Stable / Alpha Beta / Alpha Nightly -->
+  <dialog id="channelGuideDialog" class="hub-dialog" closedby="any" aria-labelledby="channelGuideTitle">
+    <div class="dialog-inner">
+      <header class="dialog-header">
+        <div>
+          <h2 id="channelGuideTitle" data-i18n="guideDialogTitle">🧭 ဘယ် Release Channel ကို ရွေးသင့်သလဲ?</h2>
+          <p class="dialog-sub" data-i18n="guideDialogSub">သာမန်အသုံးပြုသူတိုင်း နားလည်လွယ်စေမယ့် ရိုးရှင်းသော ရှင်းလင်းချက်</p>
+        </div>
+        <form method="dialog">
+          <button type="submit" class="dialog-close" aria-label="Close">✕</button>
+        </form>
+      </header>
+      <div class="dialog-body">
+        <div class="guide-table-wrap">
+          <table class="guide-table">
+            <thead>
+              <tr>
+                <th>Channel</th>
+                <th>ဘယ်သူတွေအတွက်လဲ? (Who is it for?)</th>
+                <th>တည်ငြိမ်မှု (Stability)</th>
+                <th>Update နှုန်း</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>🟢 Alpha Stable</strong><br /><span class="pill-mini pill-green">Recommended</span></td>
+                <td>သာမန် User တိုင်း၊ ကျောင်းသား၊ စာရေးဆရာ၊ ရုံးသုံးသူများ (အကောင်းဆုံးရွေးချယ်မှု)</td>
+                <td>★★★★★ (98%)</td>
+                <td>စစ်ဆေးပြီးမှ ထွက်သည်</td>
+              </tr>
+              <tr>
+                <td><strong>🟡 Alpha Beta</strong><br /><span class="pill-mini pill-amber">Early Preview</span></td>
+                <td>Feature အသစ်တွေကို သူများထက်အရင် စမ်းသုံးကြည့်ချင်သူများ</td>
+                <td>★★★★☆ (84%)</td>
+                <td>အပတ်စဉ် ကြိုတင်ထွက်သည်</td>
+              </tr>
+              <tr>
+                <td><strong>🟣 Alpha Nightly</strong><br /><span class="pill-mini pill-purple">Experimental</span></td>
+                <td>Developer များနှင့် နေ့စဉ်နောက်ဆုံးကုဒ် စမ်းသပ်ချင်သူများ (Backup ထားပါ)</td>
+                <td>★★★☆☆ (62%)</td>
+                <td>နေ့စဉ် / Commit တိုင်း</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="guide-tip-box">
+          <strong>💡 မှတ်ချက် (Pro Tip):</strong> Neko Hub ထဲမှာ Channel ကို ဘယ်အချိန်မဆို တစ်ချက်နှိပ် ပြောင်းလဲနိုင်သလို App တစ်ခုချင်းစီရဲ့ <strong>"Versions"</strong> ခလုတ်မှတစ်ဆင့် အရင်ဗားရှင်းဟောင်း (Rollback) သို့လည်း ပြန်ပြောင်းနိုင်ပါသည်။
+        </div>
+      </div>
+      <footer class="dialog-footer">
+        <button type="button" id="guidePickStableBtn" class="hub-btn hub-btn-primary">🟢 Alpha Stable ရွေးမယ်</button>
+        <form method="dialog">
+          <button type="submit" class="hub-btn hub-btn-ghost">Close</button>
+        </form>
+      </footer>
+    </div>
+  </dialog>
+
+  <!-- MODAL 3: Hub Settings (Auto-Update, Color Scheme System/Light/Dark, Reset) -->
+  <dialog id="settingsDialog" class="hub-dialog" closedby="any" aria-labelledby="settingsDialogTitle">
+    <div class="dialog-inner">
+      <header class="dialog-header">
+        <div>
+          <h2 id="settingsDialogTitle">⚙️ Neko Hub Settings &amp; Auto-Update</h2>
+          <p class="dialog-sub">Customize auto-update checks, appearance &amp; local version tracking</p>
+        </div>
+        <form method="dialog">
+          <button type="submit" class="dialog-close" aria-label="Close">✕</button>
+        </form>
+      </header>
+      <div class="dialog-body settings-stack">
+        <label class="setting-row">
+          <div>
+            <strong>🔄 Auto-Check Updates on Launch</strong>
+            <small>Hub ဖွင့်တိုင်း GitHub Releases မှ ဗားရှင်းအသစ်ရှိမရှိ အလိုအလျောက်စစ်ဆေးမည်</small>
+          </div>
+          <input type="checkbox" id="autoUpdateToggle" checked />
+        </label>
+
+        <div class="setting-group">
+          <strong>🌗 Color Scheme (အလင်း / အမှောင်)</strong>
+          <small>Follows your OS automatically unless overridden here.</small>
+          <div class="scheme-tri-toggle" role="group" aria-label="Color Scheme">
+            <button type="button" class="scheme-btn" data-scheme="light dark">💻 System</button>
+            <button type="button" class="scheme-btn" data-scheme="light">☀️ Light</button>
+            <button type="button" class="scheme-btn" data-scheme="dark">🌙 Dark</button>
+          </div>
+        </div>
+
+        <label class="setting-row">
+          <div>
+            <strong>❄️ Seasonal Animations (Snow / Petals / Lanterns)</strong>
+            <small>ရာသီအလိုက် နှင်းစက်၊ ပိတောက်ပန်း၊ ဆာကူရာပန်း Animation များပြမည်</small>
+          </div>
+          <input type="checkbox" id="seasonalAnimToggle" checked />
+        </label>
+
+        <div class="setting-row">
+          <div>
+            <strong>🧹 Reset Tracked Installed Versions</strong>
+            <small>Clear local installed version badges inside Neko Hub</small>
+          </div>
+          <button type="button" id="resetInstalledBtn" class="hub-btn hub-btn-ghost hub-btn-sm">Reset</button>
+        </div>
+      </div>
+      <footer class="dialog-footer">
+        <form method="dialog">
+          <button type="submit" class="hub-btn hub-btn-primary">Done · သိမ်းမယ်</button>
+        </form>
+      </footer>
+    </div>
+  </dialog>
+
+  <script type="module" src="./hub.js"></script>
+</body>
+</html>

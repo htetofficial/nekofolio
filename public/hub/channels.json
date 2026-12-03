@@ -1,0 +1,781 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-03T12:35:00+06:30",
+  "repo": "htetofficial/nekofolio",
+  "hubLatestVersion": "1.0.0",
+  "channels": [
+    {
+      "id": "alpha-stable",
+      "badge": "Recommended",
+      "icon": "🟢",
+      "stabilityScore": 98,
+      "nameEn": "Alpha Stable",
+      "nameMy": "Alpha Stable (နေ့စဉ်သုံး · စိတ်အချရဆုံး)",
+      "shortEn": "Best for everyday users — tested & reliable",
+      "shortMy": "သာမန်အသုံးပြုသူတိုင်းအတွက် အကောင်းဆုံး — စမ်းသပ်ပြီးသား စိတ်ချရသော ဗားရှင်း",
+      "guideEn": "Choose Alpha Stable if you write documents, do office work, or type daily on your phone. Every release here has been verified before shipping.",
+      "guideMy": "နေ့စဉ်စာရေး၊ ရုံးလုပ်ငန်းနှင့် ဖုန်းစာရိုက်အတွက် စိတ်အချရဆုံး ဗားရှင်းဖြစ်ပါသည်။ Bug များစစ်ဆေးပြီးမှ ထုတ်ပေးထားသောကြောင့် သာမန်အသုံးပြုသူတိုင်း ဒီ Channel ကိုသာ ရွေးသင့်ပါသည်။",
+      "cadenceEn": "Verified milestone releases",
+      "cadenceMy": "စစ်ဆေးပြီးမှ ထုတ်ပေးသော ဗားရှင်းများ",
+      "riskLevel": "low"
+    },
+    {
+      "id": "alpha-beta",
+      "badge": "Early Preview",
+      "icon": "🟡",
+      "stabilityScore": 84,
+      "nameEn": "Alpha Beta",
+      "nameMy": "Alpha Beta (Feature အသစ် ကြိုတင်စမ်းသပ်ရန်)",
+      "shortEn": "Try upcoming features before Stable release",
+      "shortMy": "Stable မထွက်ခင် Feature အသစ်လေးတွေကို ကြိုတင်စမ်းသုံးလိုသူများအတွက်",
+      "guideEn": "Choose Alpha Beta if you love trying new tools early and don't mind minor visual quirks. Great for feedback before features reach Alpha Stable.",
+      "guideMy": "အသစ်ထွက်မယ့် Feature တွေကို သူများထက်အရင် စမ်းသုံးကြည့်ချင်သူများအတွက် သင့်တော်ပါသည်။ အများအားဖြင့် တည်ငြိမ်သော်လည်း အသေးအဖွဲ Bug လေးများ ရှိနိုင်ပါသည်။",
+      "cadenceEn": "Weekly pre-release builds",
+      "cadenceMy": "အပတ်စဉ် ကြိုတင်ထုတ်ပေးသော ဗားရှင်းများ",
+      "riskLevel": "medium"
+    },
+    {
+      "id": "alpha-nightly",
+      "badge": "Experimental",
+      "icon": "🟣",
+      "stabilityScore": 62,
+      "nameEn": "Alpha Nightly",
+      "nameMy": "Alpha Nightly (Developer · နောက်ဆုံးစမ်းသပ်မှု)",
+      "shortEn": "Bleeding-edge daily builds straight from main",
+      "shortMy": "Developer များနှင့် အသစ်ဆုံးကုဒ်ကို နေ့စဉ်စမ်းလိုသူများအတွက်သာ",
+      "guideEn": "Built automatically from the latest development branch. Features may change or break without warning — always back up important documents first!",
+      "guideMy": "လက်ရှိရေးသားနေဆဲ နောက်ဆုံးကုဒ်မှ တိုက်ရိုက်ထုတ်ထားသော စမ်းသပ်ဗားရှင်းဖြစ်ပါသည်။ ရုတ်တရက်ပြောင်းလဲမှု သို့မဟုတ် Crash ရှိနိုင်၍ အရေးကြီးဖိုင်များကို Backup လုပ်ထားပါ။",
+      "cadenceEn": "Daily / per-commit dev builds",
+      "cadenceMy": "နေ့စဉ် နောက်ဆုံးတည်ဆောက်မှုများ",
+      "riskLevel": "high"
+    }
+  ],
+  "hubDownloads": {
+    "windows": {
+      "version": "1.0.0",
+      "tag": "v1.0.0-hub",
+      "label": "Windows x64 Installer (.exe)",
+      "file": "Neko-Hub_1.0.0_Windows_x64-setup.exe",
+      "url": "https://github.com/htetofficial/nekofolio/releases/download/v1.0.0-hub/Neko-Hub_1.0.0_Windows_x64-setup.exe",
+      "secondaryLabel": "Windows MSI (.msi)",
+      "secondaryUrl": "https://github.com/htetofficial/nekofolio/releases/download/v1.0.0-hub/Neko-Hub_1.0.0_Windows_x64.msi",
+      "releaseUrl": "https://github.com/htetofficial/nekofolio/releases/tag/v1.0.0-hub"
+    },
+    "macos": {
+      "version": "1.0.0",
+      "tag": "v1.0.0-hub",
+      "label": "macOS Apple Silicon (.dmg)",
+      "file": "Neko-Hub_1.0.0_macOS_aarch64.dmg",
+      "url": "https://github.com/htetofficial/nekofolio/releases/download/v1.0.0-hub/Neko-Hub_1.0.0_macOS_aarch64.dmg",
+      "releaseUrl": "https://github.com/htetofficial/nekofolio/releases/tag/v1.0.0-hub"
+    },
+    "linux": {
+      "version": "1.0.0",
+      "tag": "v1.0.0-hub",
+      "label": "Linux x64 AppImage (.AppImage)",
+      "file": "Neko-Hub_1.0.0_Linux_x86_64.AppImage",
+      "url": "https://github.com/htetofficial/nekofolio/releases/download/v1.0.0-hub/Neko-Hub_1.0.0_Linux_x86_64.AppImage",
+      "secondaryLabel": "Debian / Ubuntu (.deb)",
+      "secondaryUrl": "https://github.com/htetofficial/nekofolio/releases/download/v1.0.0-hub/Neko-Hub_1.0.0_Linux_amd64.deb",
+      "releaseUrl": "https://github.com/htetofficial/nekofolio/releases/tag/v1.0.0-hub"
+    },
+    "android": {
+      "version": "1.0.0",
+      "tag": "v1.0.0-hub",
+      "label": "Android Phone + Tablet Dual-Mode (.apk)",
+      "file": "Neko-Hub_1.0.0_Android.apk",
+      "url": "https://github.com/htetofficial/nekofolio/releases/download/v1.0.0-hub/Neko-Hub_1.0.0_Android.apk",
+      "releaseUrl": "https://github.com/htetofficial/nekofolio/releases/tag/v1.0.0-hub"
+    },
+    "web": {
+      "version": "1.0.0",
+      "label": "Neko Hub Web (PWA)",
+      "url": "https://htetofficial.github.io/nekofolio/hub/"
+    }
+  },
+  "apps": [
+    {
+      "id": "neko-keyboard",
+      "name": "Neko Keyboard",
+      "taglineEn": "Cute Pastel Myanmar + English Android Keyboard",
+      "taglineMy": "မြန်မာ + English ချစ်စရာ Android ဖုန်း Keyboard",
+      "category": "Input & Mobile",
+      "logo": "./app-icons/neko-keyboard.jpg",
+      "logoSvg": "./app-icons/neko-keyboard.svg",
+      "accent": "#EC4899",
+      "platforms": ["android-phone", "android-tablet"],
+      "primaryAndroidMode": "phone",
+      "tagPattern": "neko-keyboard",
+      "features": [
+        "Gboard Myanmar Default + 6 Complete Layouts (0 missing chars)",
+        "83,000+ Offline Words + English Grammar Engine",
+        "16 Girly Pastel Themes · Live Resize Sliders · Mini Neko Mascot"
+      ],
+      "featuresMy": [
+        "Gboard မြန်မာ Default + Layout ၆ မျိုး (ဟ ရ ဝ ယ အပြည့်)",
+        "စကားလုံး ၈၃,၀၀၀+ Offline ခန့်မှန်း + Eng Grammar Rules",
+        "ချစ်စရာ Theme ၁၆ မျိုး · အရွယ်အစား Slider · Mini Neko Mascot"
+      ],
+      "channels": {
+        "alpha-stable": {
+          "version": "1.2.0",
+          "tag": "v1.2.0-neko-keyboard",
+          "date": "2026-12-03",
+          "size": "5.50 MiB",
+          "sha256": "7e655c4fce7f05beed04a1157befd2be7c0304bb064564ad6f93156a5aecbd4b",
+          "notesEn": "Fixed ပ+ါ+ေ+စ=ပါစေ reordering, Gboard Myanmar default layout, continuous Burmese prediction & offline English Grammar Engine.",
+          "notesMy": "ပ+ါ+ေ+စ=ပါစေ ပြင်ပြီး · Gboard မြန်မာ Default · ဆက်တိုက်ခန့်မှန်းစနစ်နှင့် English Grammar Rules ပါဝင်။",
+          "downloads": {
+            "android-phone": {
+              "file": "Neko-Keyboard_1.2.0_Android.apk",
+              "url": "https://github.com/htetofficial/nekofolio/releases/download/v1.2.0-neko-keyboard/Neko-Keyboard_1.2.0_Android.apk",
+              "size": "5.50 MiB"
+            },
+            "android-tablet": {
+              "file": "Neko-Keyboard_1.2.0_Android.apk",
+              "url": "https://github.com/htetofficial/nekofolio/releases/download/v1.2.0-neko-keyboard/Neko-Keyboard_1.2.0_Android.apk",
+              "size": "5.50 MiB"
+            }
+          }
+        },
+        "alpha-beta": {
+          "version": "1.2.0",
+          "tag": "v1.2.0-neko-keyboard",
+          "date": "2026-12-03",
+          "size": "5.50 MiB",
+          "sha256": "7e655c4fce7f05beed04a1157befd2be7c0304bb064564ad6f93156a5aecbd4b",
+          "notesEn": "Synced with v1.2.0 Alpha Stable; next beta (v1.3.0-beta) will add theme editor & custom background photo.",
+          "notesMy": "v1.2.0 နှင့် ချိတ်ဆက်ထားပြီး နောက် Beta တွင် ကိုယ်ပိုင်ပုံနောက်ခံ Theme Editor ပါဝင်မည်။",
+          "downloads": {
+            "android-phone": {
+              "file": "Neko-Keyboard_1.2.0_Android.apk",
+              "url": "https://github.com/htetofficial/nekofolio/releases/download/v1.2.0-neko-keyboard/Neko-Keyboard_1.2.0_Android.apk",
+              "size": "5.50 MiB"
+            },
+            "android-tablet": {
+              "file": "Neko-Keyboard_1.2.0_Android.apk",
+              "url": "https://github.com/htetofficial/nekofolio/releases/download/v1.2.0-neko-keyboard/Neko-Keyboard_1.2.0_Android.apk",
+              "size": "5.50 MiB"
+            }
+          }
+        },
+        "alpha-nightly": {
+          "version": "1.2.0-nightly",
+          "tag": "v1.2.0-neko-keyboard",
+          "date": "2026-12-03",
+          "size": "5.50 MiB",
+          "sha256": "7e655c4fce7f05beed04a1157befd2be7c0304bb064564ad6f93156a5aecbd4b",
+          "notesEn": "Tracks latest Android IME commits on main (Kotlin 2.0 + SDK 35).",
+          "notesMy": "main branch မှ နောက်ဆုံး Android IME တည်ဆောက်မှုများကို လိုက်မီသည်။",
+          "downloads": {
+            "android-phone": {
+              "file": "Neko-Keyboard_1.2.0_Android.apk",
+              "url": "https://github.com/htetofficial/nekofolio/releases/download/v1.2.0-neko-keyboard/Neko-Keyboard_1.2.0_Android.apk",
+              "size": "5.50 MiB"
+            }
+          }
+        }
+      },
+      "history": [
+        {
+          "version": "1.2.0",
+          "tag": "v1.2.0-neko-keyboard",
+          "channel": "alpha-stable",
+          "date": "2026-12-03",
+          "size": "5.50 MiB",
+          "sha256": "7e655c4fce7f05beed04a1157befd2be7c0304bb064564ad6f93156a5aecbd4b",
+          "url": "https://github.com/htetofficial/nekofolio/releases/download/v1.2.0-neko-keyboard/Neko-Keyboard_1.2.0_Android.apk",
+          "summary": "ပါစေ fix · Gboard Myanmar Default · Continuous Predict · Eng Grammar"
+        },
+        {
+          "version": "1.1.0",
+          "tag": "v1.1.0-neko-keyboard",
+          "channel": "alpha-stable",
+          "date": "2026-12-03",
+          "size": "5.48 MiB",
+          "sha256": "b994e367b924c6e277fe348578d53a97929784f1843b07d79361683ca8645322",
+          "url": "https://github.com/htetofficial/nekofolio/releases/download/v1.1.0-neko-keyboard/Neko-Keyboard_1.1.0_Android.apk",
+          "summary": "6 Myanmar layouts · 65K+ words · Live resize sliders · 16 themes"
+        },
+        {
+          "version": "1.0.0",
+          "tag": "v1.0.0-neko-keyboard",
+          "channel": "alpha-beta",
+          "date": "2026-12-03",
+          "size": "5.26 MiB",
+          "url": "https://github.com/htetofficial/nekofolio/releases/download/v1.0.0-neko-keyboard/Neko-Keyboard_1.0.0_Android.apk",
+          "summary": "Initial Cute Pastel Myanmar + English Android Keyboard release"
+        }
+      ]
+    },
+    {
+      "id": "neko-lite",
+      "name": "Neko Desktop Lite",
+      "taglineEn": "All 6 Office Apps (~20 MB) · Download AI, OCR & Dictionaries On Demand",
+      "taglineMy": "Office App ၆ ခုလုံးပါ (~20 MB) · AI, OCR နှင့် Dictionary ကို လိုမှ Download လုပ်",
+      "category": "All-in-One Modular Suite",
+      "logo": "./app-icons/neko-lite.svg",
+      "accent": "#0EA5E9",
+      "platforms": ["windows", "macos", "linux", "android-tablet", "web"],
+      "primaryAndroidMode": "tablet",
+      "tagPattern": "-lite",
+      "webLaunchUrl": "../",
+      "features": [
+        "All 6 Apps built-in: NekoFolio, NekoGrid, NekoFrame, NekoPress, NekoReader, NekoNote",
+        "17 Myanmar & Publication Fonts · 95.8% smaller than Full Edition",
+        "On-demand Modular Manager for Dictionaries, OCR & Local AI"
+      ],
+      "featuresMy": [
+        "NekoFolio, NekoGrid, NekoFrame, NekoPress, NekoReader, NekoNote ၆ ခုလုံးပါဝင်",
+        "မြန်မာဖောင့် ၁၇ မျိုးပါပြီး ဖိုင်ဆိုဒ် ~20 MB သာရှိသည်",
+        "Dictionary, OCR နှင့် Local AI ကို လိုအပ်မှ သီးသန့် Download လုပ်နိုင်"
+      ],
+      "channels": {
+        "alpha-stable": {
+          "version": "0.3.2-lite",
+          "tag": "v0.3.2-lite",
+          "date": "2026-12-02",
+          "size": "17.7–21.9 MiB",
+          "notesEn": "Cross-platform lightweight bundle for macOS, Windows, Android Tablets & iPad with on-demand modules.",
+          "notesMy": "macOS, Windows, Android Tablet နှင့် iPad အတွက် ပေါ့ပါးမြန်ဆန်သော Lite ဗားရှင်း။",
+          "downloads": {
+            "windows": {
+              "file": "Neko-Desktop-Lite_0.3.2_Windows_x64-setup.exe",
+              "url": "https://github.com/htetofficial/nekofolio/releases/download/v0.3.2-lite/Neko-Desktop-Lite_0.3.2_Windows_x64-setup.exe",
+              "size": "17.69 MiB",
+              "secondaryUrl": "https://github.com/htetofficial/nekofolio/releases/download/v0.3.2-lite/Neko-Desktop-Lite_0.3.2_Windows_x64.msi",
+              "secondaryLabel": "MSI (18.09 MiB)"
+            },
+            "macos": {
+              "file": "Neko-Desktop-Lite_0.3.2_macOS_aarch64.dmg",
+              "url": "https://github.com/htetofficial/nekofolio/releases/download/v0.3.2-lite/Neko-Desktop-Lite_0.3.2_macOS_aarch64.dmg",
+              "size": "20.65 MiB"
+            },
+            "linux": {
+              "file": "Neko-Hub_1.0.0_Linux_x86_64.AppImage",
+              "url": "https://htetofficial.github.io/nekofolio/",
+              "size": "Web / PWA Ready",
+              "isWebFallback": true
+            },
+            "android-tablet": {
+              "file": "Neko-Desktop-Lite_0.3.2_Android-Tablet_arm64.apk",
+              "url": "https://github.com/htetofficial/nekofolio/releases/download/v0.3.2-lite/Neko-Desktop-Lite_0.3.2_Android-Tablet_arm64.apk",
+              "size": "21.88 MiB"
+            },
+            "web": {
+              "file": "Launch Offline PWA",
+              "url": "../",
+              "size": "Instant"
+            }
+          }
+        },
+        "alpha-beta": {
+          "version": "0.3.2-lite",
+          "tag": "v0.3.2-lite",
+          "date": "2026-12-02",
+          "size": "17.7–21.9 MiB",
+          "notesEn": "Pre-release preview channel synced with v0.3.2-lite; Linux native AppImage preview upcoming.",
+          "notesMy": "v0.3.2-lite နှင့် ချိတ်ဆက်ထားပြီး Linux native AppImage ကြိုတင်စမ်းသပ်မှု ထပ်တိုးပါမည်။",
+          "downloads": {
+            "windows": {
+              "file": "Neko-Desktop-Lite_0.3.2_Windows_x64-setup.exe",
+              "url": "https://github.com/htetofficial/nekofolio/releases/download/v0.3.2-lite/Neko-Desktop-Lite_0.3.2_Windows_x64-setup.exe",
+              "size": "17.69 MiB"
+            },
+            "macos": {
+              "file": "Neko-Desktop-Lite_0.3.2_macOS_aarch64.dmg",
+              "url": "https://github.com/htetofficial/nekofolio/releases/download/v0.3.2-lite/Neko-Desktop-Lite_0.3.2_macOS_aarch64.dmg",
+              "size": "20.65 MiB"
+            },
+            "android-tablet": {
+              "file": "Neko-Desktop-Lite_0.3.2_Android-Tablet_arm64.apk",
+              "url": "https://github.com/htetofficial/nekofolio/releases/download/v0.3.2-lite/Neko-Desktop-Lite_0.3.2_Android-Tablet_arm64.apk",
+              "size": "21.88 MiB"
+            },
+            "web": { "file": "Launch Offline PWA", "url": "../", "size": "Instant" }
+          }
+        },
+        "alpha-nightly": {
+          "version": "0.3.3-nightly",
+          "tag": "v0.3.2-lite",
+          "date": "2026-12-03",
+          "size": "Web Live + Lite",
+          "notesEn": "Live main-branch Web Studio + latest Lite installers.",
+          "notesMy": "main branch မှ နောက်ဆုံး Web Studio နှင့် Lite Installer များ။",
+          "downloads": {
+            "windows": {
+              "file": "Neko-Desktop-Lite_0.3.2_Windows_x64-setup.exe",
+              "url": "https://github.com/htetofficial/nekofolio/releases/download/v0.3.2-lite/Neko-Desktop-Lite_0.3.2_Windows_x64-setup.exe",
+              "size": "17.69 MiB"
+            },
+            "macos": {
+              "file": "Neko-Desktop-Lite_0.3.2_macOS_aarch64.dmg",
+              "url": "https://github.com/htetofficial/nekofolio/releases/download/v0.3.2-lite/Neko-Desktop-Lite_0.3.2_macOS_aarch64.dmg",
+              "size": "20.65 MiB"
+            },
+            "android-tablet": {
+              "file": "Neko-Desktop-Lite_0.3.2_Android-Tablet_arm64.apk",
+              "url": "https://github.com/htetofficial/nekofolio/releases/download/v0.3.2-lite/Neko-Desktop-Lite_0.3.2_Android-Tablet_arm64.apk",
+              "size": "21.88 MiB"
+            },
+            "web": { "file": "Launch Nightly Web", "url": "../", "size": "Instant" }
+          }
+        }
+      },
+      "history": [
+        {
+          "version": "0.3.2-lite",
+          "tag": "v0.3.2-lite",
+          "channel": "alpha-stable",
+          "date": "2026-12-02",
+          "size": "17.7–21.9 MiB",
+          "url": "https://github.com/htetofficial/nekofolio/releases/tag/v0.3.2-lite",
+          "summary": "4-platform Lite release (macOS .dmg, Windows .exe/.msi, Android Tablet .apk, iPad .ipa)"
+        }
+      ]
+    },
+    {
+      "id": "nekofolio",
+      "name": "NekoFolio",
+      "taglineEn": "Bilingual Myanmar + English Word & Manuscript Studio",
+      "taglineMy": "မြန်မာ + English စာရေးသားခြင်းနှင့် စာအုပ်ဖန်တီးရေး Studio",
+      "category": "Writing & Documents",
+      "logo": "./app-icons/nekofolio.svg",
+      "accent": "#10B981",
+      "platforms": ["macos", "windows", "linux", "android-tablet", "web"],
+      "primaryAndroidMode": "tablet",
+      "tagPattern": "nekofolio-core",
+      "webLaunchUrl": "../?app=folio",
+      "features": [
+        "Full DOCX, Markdown, ODT, RTF & PDF editing + Myanmar Grammar/Spell",
+        "Full Offline macOS .dmg includes Local AI, OCR & 957K Dictionaries",
+        "Bundled in Neko Desktop Lite for Windows & Android Tablets"
+      ],
+      "featuresMy": [
+        "DOCX, Markdown, ODT, RTF နှင့် PDF စာရွက်စာတမ်း အပြည့်အစုံရေးသားနိုင်",
+        "Full Edition (macOS) တွင် Local AI, OCR နှင့် Dictionary ၉.၅ သိန်းပါဝင်",
+        "Windows, Linux နှင့် Android Tablet များအတွက် Lite နှင့် Web မှ တိုက်ရိုက်သုံးနိုင်"
+      ],
+      "channels": {
+        "alpha-stable": {
+          "version": "0.3.1",
+          "tag": "v0.3.1",
+          "date": "2026-12-02",
+          "size": "488.62 MiB (Full macOS) / 20 MiB (Lite)",
+          "notesEn": "Neko Ecosystem split into 6 dedicated apps + hardened security & offline recovery.",
+          "notesMy": "Neko Ecosystem App ၆ ခုခွဲထုတ်ပြီး Security နှင့် Autosave Recovery ပိုကောင်းမွန်လာသည်။",
+          "downloads": {
+            "macos": {
+              "file": "NekoFolio_0.3.1_aarch64.dmg",
+              "url": "https://github.com/htetofficial/nekofolio/releases/download/v0.3.1/NekoFolio_0.3.1_aarch64.dmg",
+              "size": "488.62 MiB (Full)",
+              "secondaryUrl": "https://github.com/htetofficial/nekofolio/releases/download/v0.3.2-lite/Neko-Desktop-Lite_0.3.2_macOS_aarch64.dmg",
+              "secondaryLabel": "Lite .dmg (20.6 MiB)"
+            },
+            "windows": {
+              "file": "Neko-Desktop-Lite_0.3.2_Windows_x64-setup.exe",
+              "url": "https://github.com/htetofficial/nekofolio/releases/download/v0.3.2-lite/Neko-Desktop-Lite_0.3.2_Windows_x64-setup.exe",
+              "size": "17.69 MiB (via Lite)"
+            },
+            "linux": {
+              "file": "Launch Web / PWA",
+              "url": "../?app=folio",
+              "size": "Instant Web",
+              "isWebFallback": true
+            },
+            "android-tablet": {
+              "file": "Neko-Desktop-Lite_0.3.2_Android-Tablet_arm64.apk",
+              "url": "https://github.com/htetofficial/nekofolio/releases/download/v0.3.2-lite/Neko-Desktop-Lite_0.3.2_Android-Tablet_arm64.apk",
+              "size": "21.88 MiB (Tablet)"
+            },
+            "web": { "file": "Open NekoFolio Web", "url": "../?app=folio", "size": "Instant" }
+          }
+        },
+        "alpha-beta": {
+          "version": "0.2.9-alpha",
+          "tag": "v0.2.9",
+          "date": "2026-12-01",
+          "size": "Web Preview",
+          "notesEn": "Office Suite & OS-Class Multilingual Keyboard preview branch.",
+          "notesMy": "Office Suite နှင့် OS-Class Keyboard ကြိုတင်စမ်းသပ် ဗားရှင်း။",
+          "downloads": {
+            "macos": {
+              "file": "NekoFolio_0.3.1_aarch64.dmg",
+              "url": "https://github.com/htetofficial/nekofolio/releases/download/v0.3.1/NekoFolio_0.3.1_aarch64.dmg",
+              "size": "488.62 MiB"
+            },
+            "windows": {
+              "file": "Neko-Desktop-Lite_0.3.2_Windows_x64-setup.exe",
+              "url": "https://github.com/htetofficial/nekofolio/releases/download/v0.3.2-lite/Neko-Desktop-Lite_0.3.2_Windows_x64-setup.exe",
+              "size": "17.69 MiB"
+            },
+            "android-tablet": {
+              "file": "Neko-Desktop-Lite_0.3.2_Android-Tablet_arm64.apk",
+              "url": "https://github.com/htetofficial/nekofolio/releases/download/v0.3.2-lite/Neko-Desktop-Lite_0.3.2_Android-Tablet_arm64.apk",
+              "size": "21.88 MiB"
+            },
+            "web": { "file": "Open Beta Web", "url": "../?app=folio", "size": "Instant" }
+          }
+        },
+        "alpha-nightly": {
+          "version": "0.3.3-nightly",
+          "tag": "v0.3.1",
+          "date": "2026-12-03",
+          "size": "Live Main",
+          "notesEn": "Includes Christmas Web Overlay + latest editor builds from main.",
+          "notesMy": "main မှ နောက်ဆုံး Web App Christmas Overlay နှင့် Editor Update များပါဝင်။",
+          "downloads": {
+            "web": { "file": "Open Nightly Web", "url": "../?app=folio", "size": "Instant" },
+            "macos": {
+              "file": "NekoFolio_0.3.1_aarch64.dmg",
+              "url": "https://github.com/htetofficial/nekofolio/releases/download/v0.3.1/NekoFolio_0.3.1_aarch64.dmg",
+              "size": "488.62 MiB"
+            }
+          }
+        }
+      },
+      "history": [
+        {
+          "version": "0.3.1",
+          "tag": "v0.3.1",
+          "channel": "alpha-stable",
+          "date": "2026-12-02",
+          "size": "488.62 MiB",
+          "url": "https://github.com/htetofficial/nekofolio/releases/download/v0.3.1/NekoFolio_0.3.1_aarch64.dmg",
+          "summary": "Neko Ecosystem (6 Apps: Folio, Grid, Frame, Press, Reader, Note)"
+        },
+        {
+          "version": "0.3.0",
+          "tag": "v0.3.0",
+          "channel": "alpha-stable",
+          "date": "2026-12-02",
+          "size": "488.62 MiB",
+          "url": "https://github.com/htetofficial/nekofolio/releases/download/v0.3.0/NekoFolio_0.3.0_aarch64.dmg",
+          "summary": "Publishing Suite, Pro Office & Security Hardening"
+        },
+        {
+          "version": "0.2.0-alpha",
+          "tag": "v0.2.0",
+          "channel": "alpha-beta",
+          "date": "2026-11-30",
+          "size": "486.00 MiB",
+          "url": "https://github.com/htetofficial/nekofolio/releases/download/v0.2.0/NekoFolio_0.2.0_aarch64.dmg",
+          "summary": "Smart Offline, WordNet Sense Disambiguation & 10-Category Settings"
+        },
+        {
+          "version": "0.1.0-alpha",
+          "tag": "v0.1.0",
+          "channel": "alpha-nightly",
+          "date": "2026-11-28",
+          "size": "473.30 MiB",
+          "url": "https://github.com/htetofficial/nekofolio/releases/download/v0.1.0/NekoFolio_0.1.0_aarch64.dmg",
+          "summary": "First Alpha Preview — Offline Web App & macOS Desktop"
+        }
+      ]
+    },
+    {
+      "id": "nekogrid",
+      "name": "NekoGrid",
+      "taglineEn": "Spreadsheets, 35+ Formula Engine, Offline Charts & Lossless XLSX",
+      "taglineMy": "ဇယားတွက်ချက်မှု၊ ဖော်မြူလာ ၃၅+ မျိုး၊ ဂရပ်ဖ်နှင့် XLSX",
+      "category": "Spreadsheets & Data",
+      "logo": "./app-icons/nekogrid.svg",
+      "accent": "#0EA5E9",
+      "platforms": ["windows", "macos", "linux", "android-tablet", "web"],
+      "primaryAndroidMode": "tablet",
+      "webLaunchUrl": "../?app=grid",
+      "features": [
+        "Advanced Formula Engine (SUM, VLOOKUP, IF, AVERAGE, PMT & more)",
+        "Offline SVG Bar, Line, Area & Pie Charts",
+        "Lossless .xlsx formatting preservation"
+      ],
+      "featuresMy": [
+        "SUM, VLOOKUP, IF, AVERAGE အပါအဝင် ဖော်မြူလာ ၃၅+ မျိုး",
+        "အင်တာနက်မလိုဘဲ Bar, Line, Area နှင့် Pie ဂရပ်ဖ်များဆွဲနိုင်",
+        "XLSX မူရင်း Formatting မပျောက်ဘဲ ဖွင့်/သိမ်းနိုင်"
+      ],
+      "channels": {
+        "alpha-stable": {
+          "version": "0.3.2",
+          "tag": "v0.3.2-lite",
+          "date": "2026-12-02",
+          "size": "Included in Suite / Web",
+          "notesEn": "Included in Neko Desktop Lite & NekoFolio Suite + instant Web App.",
+          "notesMy": "Neko Desktop Lite နှင့် Web App တွင် အသင့်ပါဝင်သည်။",
+          "downloads": {
+            "web": { "file": "Launch NekoGrid Web", "url": "../?app=grid", "size": "Instant" },
+            "windows": { "file": "Via Neko Desktop Lite (.exe)", "url": "https://github.com/htetofficial/nekofolio/releases/download/v0.3.2-lite/Neko-Desktop-Lite_0.3.2_Windows_x64-setup.exe", "size": "17.69 MiB" },
+            "macos": { "file": "Via Neko Desktop Lite (.dmg)", "url": "https://github.com/htetofficial/nekofolio/releases/download/v0.3.2-lite/Neko-Desktop-Lite_0.3.2_macOS_aarch64.dmg", "size": "20.65 MiB" },
+            "linux": { "file": "Launch Web / PWA", "url": "../?app=grid", "size": "Instant", "isWebFallback": true },
+            "android-tablet": { "file": "Via Neko Desktop Lite Tablet (.apk)", "url": "https://github.com/htetofficial/nekofolio/releases/download/v0.3.2-lite/Neko-Desktop-Lite_0.3.2_Android-Tablet_arm64.apk", "size": "21.88 MiB" }
+          }
+        },
+        "alpha-beta": {
+          "version": "0.3.2",
+          "tag": "v0.3.2-lite",
+          "date": "2026-12-02",
+          "size": "Suite / Web",
+          "notesEn": "Synced with v0.3.2-lite.",
+          "notesMy": "v0.3.2-lite နှင့် ချိတ်ဆက်ထားသည်။",
+          "downloads": {
+            "web": { "file": "Launch NekoGrid Web", "url": "../?app=grid", "size": "Instant" }
+          }
+        },
+        "alpha-nightly": {
+          "version": "0.3.3-nightly",
+          "tag": "v0.3.2-lite",
+          "date": "2026-12-03",
+          "size": "Live Main",
+          "notesEn": "Latest main branch spreadsheet engine.",
+          "notesMy": "main branch မှ နောက်ဆုံး Spreadsheet Engine။",
+          "downloads": {
+            "web": { "file": "Launch Nightly Grid", "url": "../?app=grid", "size": "Instant" }
+          }
+        }
+      },
+      "history": [
+        { "version": "0.3.2", "tag": "v0.3.2-lite", "channel": "alpha-stable", "date": "2026-12-02", "size": "17.7–21.9 MiB", "url": "https://github.com/htetofficial/nekofolio/releases/tag/v0.3.2-lite", "summary": "Charts, Formula Engine & Lossless XLSX" }
+      ]
+    },
+    {
+      "id": "nekoframe",
+      "name": "NekoFrame",
+      "taglineEn": "Presentations, Slide Master, Animations, Layers & Presenter View",
+      "taglineMy": "Slide တင်ဆက်မှု၊ Slide Master, Layers, Animation နှင့် PPTX",
+      "category": "Presentations",
+      "logo": "./app-icons/nekoframe.svg",
+      "accent": "#F97316",
+      "platforms": ["windows", "macos", "linux", "android-tablet", "web"],
+      "primaryAndroidMode": "tablet",
+      "webLaunchUrl": "../?app=frame",
+      "features": [
+        "Slide Transitions, Object Animations, Grouping, Rotation & Layers Panel",
+        "Dual-pane Presenter View with Speaker Notes & Timer",
+        "Lossless .pptx export preserving images, text & layout"
+      ],
+      "featuresMy": [
+        "Slide Transitions, Object Animation, Grouping နှင့် Layers Panel",
+        "Speaker Notes ပါဝင်သော Presenter View",
+        "ပုံ၊ စာသားနှင့် Layout မပျောက်ဘဲ PPTX ထုတ်နိုင်"
+      ],
+      "channels": {
+        "alpha-stable": {
+          "version": "0.3.2",
+          "tag": "v0.3.2-lite",
+          "date": "2026-12-02",
+          "size": "Included in Suite / Web",
+          "notesEn": "Full Slide Master, Layers, Icons, Gradient Backgrounds & PPTX preservation.",
+          "notesMy": "Slide Master, Layers, Gradient နောက်ခံနှင့် PPTX ထုတ်ယူမှု အပြည့်အစုံပါဝင်။",
+          "downloads": {
+            "web": { "file": "Launch NekoFrame Web", "url": "../?app=frame", "size": "Instant" },
+            "windows": { "file": "Via Neko Desktop Lite (.exe)", "url": "https://github.com/htetofficial/nekofolio/releases/download/v0.3.2-lite/Neko-Desktop-Lite_0.3.2_Windows_x64-setup.exe", "size": "17.69 MiB" },
+            "macos": { "file": "Via Neko Desktop Lite (.dmg)", "url": "https://github.com/htetofficial/nekofolio/releases/download/v0.3.2-lite/Neko-Desktop-Lite_0.3.2_macOS_aarch64.dmg", "size": "20.65 MiB" },
+            "linux": { "file": "Launch Web / PWA", "url": "../?app=frame", "size": "Instant", "isWebFallback": true },
+            "android-tablet": { "file": "Via Neko Desktop Lite Tablet (.apk)", "url": "https://github.com/htetofficial/nekofolio/releases/download/v0.3.2-lite/Neko-Desktop-Lite_0.3.2_Android-Tablet_arm64.apk", "size": "21.88 MiB" }
+          }
+        },
+        "alpha-beta": {
+          "version": "0.3.2",
+          "tag": "v0.3.2-lite",
+          "date": "2026-12-02",
+          "size": "Suite / Web",
+          "notesEn": "Synced with v0.3.2-lite.",
+          "notesMy": "v0.3.2-lite နှင့် ချိတ်ဆက်ထားသည်။",
+          "downloads": { "web": { "file": "Launch NekoFrame Web", "url": "../?app=frame", "size": "Instant" } }
+        },
+        "alpha-nightly": {
+          "version": "0.3.3-nightly",
+          "tag": "v0.3.2-lite",
+          "date": "2026-12-03",
+          "size": "Live Main",
+          "notesEn": "Latest main branch slide studio.",
+          "notesMy": "main branch မှ နောက်ဆုံး Slide Studio။",
+          "downloads": { "web": { "file": "Launch Nightly Frame", "url": "../?app=frame", "size": "Instant" } }
+        }
+      },
+      "history": [
+        { "version": "0.3.2", "tag": "v0.3.2-lite", "channel": "alpha-stable", "date": "2026-12-02", "size": "17.7–21.9 MiB", "url": "https://github.com/htetofficial/nekofolio/releases/tag/v0.3.2-lite", "summary": "Slide Master, Layers, Presenter View & PPTX Export" }
+      ]
+    },
+    {
+      "id": "nekopress",
+      "name": "NekoPress",
+      "taglineEn": "Book Typesetting, Paged.js Print Proof & EPUB/PDF Publishing",
+      "taglineMy": "စာအုပ်ထုတ်ဝေရေး၊ Paged.js ပုံနှိပ်စစ်ဆေးခြင်းနှင့် EPUB/PDF",
+      "category": "Publishing & Print",
+      "logo": "./app-icons/nekopress.svg",
+      "accent": "#9F1239",
+      "platforms": ["windows", "macos", "linux", "android-tablet", "web"],
+      "primaryAndroidMode": "tablet",
+      "webLaunchUrl": "../?app=press",
+      "features": [
+        "Paged.js Book Print Proof with Trade 6×9, A5 & Royal trim sizes",
+        "Running headers, page numbers & bleed margins",
+        "One-click Print PDF & EPUB 3 Book Export"
+      ],
+      "featuresMy": [
+        "Trade 6×9, A5, Royal စာအုပ်ဆိုဒ်အစုံဖြင့် Paged.js ပုံနှိပ်ကြည့်နိုင်",
+        "စာမျက်နှာနံပါတ်နှင့် Running Header အလိုအလျောက်စီပေး",
+        "Print PDF နှင့် EPUB 3 စာအုပ် တစ်ချက်နှိပ်ထုတ်နိုင်"
+      ],
+      "channels": {
+        "alpha-stable": {
+          "version": "0.3.2",
+          "tag": "v0.3.2-lite",
+          "date": "2026-12-02",
+          "size": "Included in Suite / Web",
+          "notesEn": "Standalone NekoPress typesetting engine with safe stylesheet isolation.",
+          "notesMy": "သီးခြား NekoPress စာအုပ်ထုတ်ဝေရေး App။",
+          "downloads": {
+            "web": { "file": "Launch NekoPress Web", "url": "../?app=press", "size": "Instant" },
+            "windows": { "file": "Via Neko Desktop Lite (.exe)", "url": "https://github.com/htetofficial/nekofolio/releases/download/v0.3.2-lite/Neko-Desktop-Lite_0.3.2_Windows_x64-setup.exe", "size": "17.69 MiB" },
+            "macos": { "file": "Via Neko Desktop Lite (.dmg)", "url": "https://github.com/htetofficial/nekofolio/releases/download/v0.3.2-lite/Neko-Desktop-Lite_0.3.2_macOS_aarch64.dmg", "size": "20.65 MiB" },
+            "linux": { "file": "Launch Web / PWA", "url": "../?app=press", "size": "Instant", "isWebFallback": true },
+            "android-tablet": { "file": "Via Neko Desktop Lite Tablet (.apk)", "url": "https://github.com/htetofficial/nekofolio/releases/download/v0.3.2-lite/Neko-Desktop-Lite_0.3.2_Android-Tablet_arm64.apk", "size": "21.88 MiB" }
+          }
+        },
+        "alpha-beta": {
+          "version": "0.3.2",
+          "tag": "v0.3.2-lite",
+          "date": "2026-12-02",
+          "size": "Suite / Web",
+          "notesEn": "Synced with v0.3.2-lite.",
+          "notesMy": "v0.3.2-lite နှင့် ချိတ်ဆက်ထားသည်။",
+          "downloads": { "web": { "file": "Launch NekoPress Web", "url": "../?app=press", "size": "Instant" } }
+        },
+        "alpha-nightly": {
+          "version": "0.3.3-nightly",
+          "tag": "v0.3.2-lite",
+          "date": "2026-12-03",
+          "size": "Live Main",
+          "notesEn": "Latest publishing engine.",
+          "notesMy": "main branch မှ နောက်ဆုံး Publishing Engine။",
+          "downloads": { "web": { "file": "Launch Nightly Press", "url": "../?app=press", "size": "Instant" } }
+        }
+      },
+      "history": [
+        { "version": "0.3.2", "tag": "v0.3.2-lite", "channel": "alpha-stable", "date": "2026-12-02", "size": "17.7–21.9 MiB", "url": "https://github.com/htetofficial/nekofolio/releases/tag/v0.3.2-lite", "summary": "Standalone NekoPress Book Print Proof & EPUB Studio" }
+      ]
+    },
+    {
+      "id": "nekoreader",
+      "name": "NekoReader",
+      "taglineEn": "Offline E-Book & Comic Library (.epub, .cbz, .fb2, .mobi)",
+      "taglineMy": "အင်တာနက်မလို E-Book စာအုပ်ဖတ်စက် (.epub, .cbz, .fb2, .mobi)",
+      "category": "Reading & Library",
+      "logo": "./app-icons/nekoreader.svg",
+      "accent": "#6366F1",
+      "platforms": ["windows", "macos", "linux", "android-tablet", "web"],
+      "primaryAndroidMode": "tablet",
+      "webLaunchUrl": "../?app=reader",
+      "features": [
+        "Foliate-JS + Smooth Chapter Engine with TOC & reading progress",
+        "Paper, Sepia, Midnight & Cozy themes + Myanmar font scaling",
+        "Save favorite quotes straight into NekoNote"
+      ],
+      "featuresMy": [
+        "Foliate-JS ဖြင့် EPUB, CBZ, FB2, MOBI ဖိုင်များ ချောမွေ့စွာဖတ်နိုင်",
+        "Paper, Sepia, Midnight မျက်စိအေး Theme များနှင့် ဖောင့်ချိန်နိုင်",
+        "ကြိုက်တဲ့စာကြောင်းတွေကို NekoNote ထဲ တိုက်ရိုက်သိမ်းနိုင်"
+      ],
+      "channels": {
+        "alpha-stable": {
+          "version": "0.3.2",
+          "tag": "v0.3.2-lite",
+          "date": "2026-12-02",
+          "size": "Included in Suite / Web",
+          "notesEn": "Dedicated NekoReader app with TOC navigation & zero-NaN progress.",
+          "notesMy": "TOC မာတိကာနှင့် စာဖတ်ရာခိုင်နှုန်းတိကျသော NekoReader App။",
+          "downloads": {
+            "web": { "file": "Launch NekoReader Web", "url": "../?app=reader", "size": "Instant" },
+            "windows": { "file": "Via Neko Desktop Lite (.exe)", "url": "https://github.com/htetofficial/nekofolio/releases/download/v0.3.2-lite/Neko-Desktop-Lite_0.3.2_Windows_x64-setup.exe", "size": "17.69 MiB" },
+            "macos": { "file": "Via Neko Desktop Lite (.dmg)", "url": "https://github.com/htetofficial/nekofolio/releases/download/v0.3.2-lite/Neko-Desktop-Lite_0.3.2_macOS_aarch64.dmg", "size": "20.65 MiB" },
+            "linux": { "file": "Launch Web / PWA", "url": "../?app=reader", "size": "Instant", "isWebFallback": true },
+            "android-tablet": { "file": "Via Neko Desktop Lite Tablet (.apk)", "url": "https://github.com/htetofficial/nekofolio/releases/download/v0.3.2-lite/Neko-Desktop-Lite_0.3.2_Android-Tablet_arm64.apk", "size": "21.88 MiB" }
+          }
+        },
+        "alpha-beta": {
+          "version": "0.3.2",
+          "tag": "v0.3.2-lite",
+          "date": "2026-12-02",
+          "size": "Suite / Web",
+          "notesEn": "Synced with v0.3.2-lite.",
+          "notesMy": "v0.3.2-lite နှင့် ချိတ်ဆက်ထားသည်။",
+          "downloads": { "web": { "file": "Launch NekoReader Web", "url": "../?app=reader", "size": "Instant" } }
+        },
+        "alpha-nightly": {
+          "version": "0.3.3-nightly",
+          "tag": "v0.3.2-lite",
+          "date": "2026-12-03",
+          "size": "Live Main",
+          "notesEn": "Latest reader engine.",
+          "notesMy": "main branch မှ နောက်ဆုံး Reader Engine။",
+          "downloads": { "web": { "file": "Launch Nightly Reader", "url": "../?app=reader", "size": "Instant" } }
+        }
+      },
+      "history": [
+        { "version": "0.3.2", "tag": "v0.3.2-lite", "channel": "alpha-stable", "date": "2026-12-02", "size": "17.7–21.9 MiB", "url": "https://github.com/htetofficial/nekofolio/releases/tag/v0.3.2-lite", "summary": "Standalone NekoReader E-Book Library" }
+      ]
+    },
+    {
+      "id": "nekonote",
+      "name": "NekoNote",
+      "taglineEn": "Fast Bilingual Notes, Checklists, Pins & Reading Quotes Vault",
+      "taglineMy": "မြန်ဆန်သော မှတ်စု၊ Checklist နှင့် စာအုပ်ကောက်နုတ်ချက် Vault",
+      "category": "Notes & Knowledge",
+      "logo": "./app-icons/nekonote.svg",
+      "accent": "#F59E0B",
+      "platforms": ["windows", "macos", "linux", "android-tablet", "web"],
+      "primaryAndroidMode": "tablet",
+      "webLaunchUrl": "../?app=note",
+      "features": [
+        "Instant bilingual Myanmar + English notes & daily checklists",
+        "Color-tagged cards, pinning & instant offline search",
+        "Export notes directly into NekoFolio manuscripts"
+      ],
+      "featuresMy": [
+        "မြန်မာ + English မှတ်စုနှင့် နေ့စဉ် Checklist များ အမြန်ရေးနိုင်",
+        "အရောင်ခွဲ Pin ထားနိုင်ပြီး Offline ချက်ချင်းရှာနိုင်",
+        "မှတ်စုများကို NekoFolio စာမူအဖြစ် တိုက်ရိုက်ပြောင်းနိုင်"
+      ],
+      "channels": {
+        "alpha-stable": {
+          "version": "0.3.2",
+          "tag": "v0.3.2-lite",
+          "date": "2026-12-02",
+          "size": "Included in Suite / Web",
+          "notesEn": "Integrated with NekoReader quotes & NekoFolio export.",
+          "notesMy": "NekoReader နှင့် NekoFolio တို့နှင့် ချိတ်ဆက်ပြီးသား မှတ်စု App။",
+          "downloads": {
+            "web": { "file": "Launch NekoNote Web", "url": "../?app=note", "size": "Instant" },
+            "windows": { "file": "Via Neko Desktop Lite (.exe)", "url": "https://github.com/htetofficial/nekofolio/releases/download/v0.3.2-lite/Neko-Desktop-Lite_0.3.2_Windows_x64-setup.exe", "size": "17.69 MiB" },
+            "macos": { "file": "Via Neko Desktop Lite (.dmg)", "url": "https://github.com/htetofficial/nekofolio/releases/download/v0.3.2-lite/Neko-Desktop-Lite_0.3.2_macOS_aarch64.dmg", "size": "20.65 MiB" },
+            "linux": { "file": "Launch Web / PWA", "url": "../?app=note", "size": "Instant", "isWebFallback": true },
+            "android-tablet": { "file": "Via Neko Desktop Lite Tablet (.apk)", "url": "https://github.com/htetofficial/nekofolio/releases/download/v0.3.2-lite/Neko-Desktop-Lite_0.3.2_Android-Tablet_arm64.apk", "size": "21.88 MiB" }
+          }
+        },
+        "alpha-beta": {
+          "version": "0.3.2",
+          "tag": "v0.3.2-lite",
+          "date": "2026-12-02",
+          "size": "Suite / Web",
+          "notesEn": "Synced with v0.3.2-lite.",
+          "notesMy": "v0.3.2-lite နှင့် ချိတ်ဆက်ထားသည်။",
+          "downloads": { "web": { "file": "Launch NekoNote Web", "url": "../?app=note", "size": "Instant" } }
+        },
+        "alpha-nightly": {
+          "version": "0.3.3-nightly",
+          "tag": "v0.3.2-lite",
+          "date": "2026-12-03",
+          "size": "Live Main",
+          "notesEn": "Latest notes vault engine.",
+          "notesMy": "main branch မှ နောက်ဆုံး Notes Vault။",
+          "downloads": { "web": { "file": "Launch Nightly Note", "url": "../?app=note", "size": "Instant" } }
+        }
+      },
+      "history": [
+        { "version": "0.3.2", "tag": "v0.3.2-lite", "channel": "alpha-stable", "date": "2026-12-02", "size": "17.7–21.9 MiB", "url": "https://github.com/htetofficial/nekofolio/releases/tag/v0.3.2-lite", "summary": "Fast Bilingual Notes & Reading Quotes Vault" }
+      ]
+    }
+  ]
+}

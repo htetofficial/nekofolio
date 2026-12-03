@@ -7,6 +7,16 @@
 /index.html
   Cache-Control: no-cache, no-store, must-revalidate
 
+/hub/
+  Cache-Control: no-cache, no-store, must-revalidate
+
+/hub/index.html
+  Cache-Control: no-cache, no-store, must-revalidate
+
+/hub/channels.json
+  Cache-Control: no-cache, no-store, must-revalidate
+  Content-Type: application/json; charset=utf-8
+
 /sw.js
   Cache-Control: no-cache, no-store, must-revalidate
   Content-Type: application/javascript; charset=utf-8

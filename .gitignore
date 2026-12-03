@@ -28,6 +28,8 @@ Thumbs.db
 src-tauri/target/
 src-tauri-lite/target/
 src-tauri-lite/gen/
+src-tauri-hub/target/
+src-tauri-hub/gen/
 android-neko-keyboard/.gradle/
 android-neko-keyboard/app/build/
 android-neko-keyboard/build/
@@ -38,6 +40,7 @@ android-neko-keyboard/build/
 *.apk
 *.ipa
 *.AppImage
+*.deb
 
 # Large desktop-only bundled binaries, GGUF models, and raw SQLite databases
 # (Download the pre-packaged macOS .dmg from GitHub Releases or see src-tauri/resources/README.md)

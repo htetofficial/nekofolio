@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="Neko Desktop Lite Logo">
+  <defs>
+    <linearGradient id="liteBg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#38BDF8"/>
+      <stop offset="55%" stop-color="#34D399"/>
+      <stop offset="100%" stop-color="#059669"/>
+    </linearGradient>
+    <linearGradient id="liteGloss" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.35"/>
+      <stop offset="55%" stop-color="#FFFFFF" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <rect x="4" y="4" width="120" height="120" rx="30" fill="url(#liteBg)"/>
+  <rect x="4" y="4" width="120" height="120" rx="30" fill="url(#liteGloss)"/>
+  <rect x="6" y="6" width="116" height="116" rx="28" fill="none" stroke="#FFFFFF" stroke-opacity="0.3" stroke-width="2"/>
+  <!-- Origami Feather for Ultra-Lightweight Suite -->
+  <path d="M94 26 C66 28 42 50 32 82 L26 102 L46 96 C78 86 100 62 94 26 Z" fill="#FFFFFF" fill-opacity="0.96"/>
+  <path d="M32 96 L84 38" stroke="#059669" stroke-width="3.5" stroke-linecap="round"/>
+  <path d="M52 74 L68 72 M62 62 L78 58" stroke="#34D399" stroke-width="3" stroke-linecap="round"/>
+  <!-- Modular Plus Sparkle -->
+  <circle cx="92" cy="92" r="14" fill="#0F766E" stroke="#FFFFFF" stroke-width="2.5"/>
+  <path d="M92 85 V99 M85 92 H99" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round"/>
+</svg>

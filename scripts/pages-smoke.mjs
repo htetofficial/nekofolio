@@ -27,8 +27,13 @@ try {
   await launch.waitFor({ state: "visible", timeout: 45000 });
   await launch.click({ timeout: 30000 });
   await page.locator('.ProseMirror:visible, .tutorial-modal-card:visible, button:has-text("Back to"):visible, button:has-text("Blank Document"):visible').first().waitFor({ state: "visible", timeout: 60000 });
+  const hubUrl = new URL("hub/", base).href;
+  const hubRes = await page.goto(hubUrl, { waitUntil: "domcontentloaded", timeout: 45000 });
+  if (!hubRes?.ok()) throw new Error("Hub HTTP response: " + hubRes?.status());
+  await page.locator(".channel-card").first().waitFor({ state: "visible", timeout: 25000 });
+  await page.locator(".app-card").first().waitFor({ state: "visible", timeout: 25000 });
   if (errors.length) throw new Error(errors.join("\n"));
-  console.log("Pages portal and Studio entry passed:", target, manifest.version);
+  console.log("Pages portal, Studio & Neko Hub passed:", target, manifest.version);
 } finally {
   await browser.close();
 }
