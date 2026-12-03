@@ -1,10 +1,10 @@
 /**
- * Neko Ecosystem Partnership Portal — Client Logic
+ * Neko Ecosystem — About & Partnership Portal Client Logic
  * - Responsive Single-Tree Navbar (ResizeObserver + Popover sync)
  * - 3-State Color Scheme Override (<meta name="color-scheme"> + cross-tab sync)
- * - Bilingual Myanmar / English / Both Switcher
- * - Live 10-App Showcase Filter
- * - Copyable Short & Long Pitch Kit (<dialog closedby="any"> + Safari fallback)
+ * - Bilingual Myanmar / English / Both Switcher + Independent Manifesto Reader Toggle
+ * - Live 10-App Showcase Filter + 6 Planned Future Apps + Upgrades + Future Initiatives
+ * - Copyable Official Intro & Short/Long Pitch Kit (<dialog closedby="any"> + Safari fallback)
  * - Accessible Inquiry Form (:user-invalid + ARIA live sync + WeakMap fallback)
  */
 
@@ -135,84 +135,294 @@ const APPS_DATA = [
   },
 ];
 
+const FUTURE_APPS_DATA = [
+  {
+    id: "neko-canvas",
+    name: "NekoCanvas",
+    icon: "🎨",
+    tagBi: "Planned · အနာဂတ်",
+    tagMy: "အနာဂတ်အစီအစဉ်",
+    tagEn: "Planned",
+    focusBi: "Visual Design · Diagrams · Infinite Whiteboard",
+    focusMy: "ပုံဆွဲခြင်း · Diagram · Poster · Whiteboard",
+    focusEn: "Vector Drawing · Diagrams · Posters · Whiteboard",
+    descBi: "အင်တာနက်မလို ပုံဆွဲခြင်း၊ Mind Map & Diagram ဖန်တီးခြင်း၊ စာအုပ်အဖုံး/Poster ဒီဇိုင်းနှင့် အဆုံးမဲ့ Whiteboard ဖန်တီးရေး Studio။",
+    descMy: "အင်တာနက်မလို ပုံဆွဲခြင်း၊ Mind Map နှင့် Diagram ဖန်တီးခြင်း၊ စာအုပ်အဖုံး/Poster ဒီဇိုင်းနှင့် Whiteboard ဖန်တီးရေး App။",
+    descEn: "Offline-first visual studio for vector drawing, mind maps, diagrams, book covers, posters, and infinite whiteboard brainstorming.",
+  },
+  {
+    id: "neko-learn",
+    name: "NekoLearn",
+    icon: "🎓",
+    tagBi: "Planned · အနာဂတ်",
+    tagMy: "အနာဂတ်အစီအစဉ်",
+    tagEn: "Planned",
+    focusBi: "Offline Learning · Flashcards · Classroom Packs",
+    focusMy: "အင်တာနက်မလို သင်ယူရေး · Flashcards · သင်ခန်းစာ",
+    focusEn: "Interactive Courses · Spaced Repetition · Teacher Kits",
+    descBi: "ကျောင်းသားနှင့် ဆရာ/ဆရာမများအတွက် အင်တာနက်မလို သင်ခန်းစာဖန်တီးခြင်း၊ Spaced-Repetition Flashcards နှင့် Quiz လေ့လာရေးစနစ်။",
+    descMy: "ကျောင်းသားနှင့် ဆရာ/ဆရာမများအတွက် အင်တာနက်မလို သင်ခန်းစာများ၊ Flashcards နှင့် Quiz လေ့လာဖန်တီးနိုင်သော ပညာရေး Studio။",
+    descEn: "Offline-first learning studio for students and teachers featuring interactive study packs, spaced-repetition flashcards, quizzes & lesson authoring.",
+  },
+  {
+    id: "neko-library",
+    name: "NekoLibrary",
+    icon: "🏛️",
+    tagBi: "Planned · အနာဂတ်",
+    tagMy: "အနာဂတ်အစီအစဉ်",
+    tagEn: "Planned",
+    focusBi: "Open Digital Library · Textbooks · Research Archive",
+    focusMy: "ဒစ်ဂျစ်တယ်စာကြည့်တိုက် · ကျောင်းသုံးစာအုပ် · သုတေသန",
+    focusEn: "Community & Personal Offline Knowledge Catalog",
+    descBi: "ပညာရေးစာအုပ်များ၊ Open Educational Resources (OER) နှင့် သုတေသနမော်ကွန်းများကို Offline စုစည်းမျှဝေနိုင်သော ဒစ်ဂျစ်တယ်စာကြည့်တိုက်။",
+    descMy: "ကျောင်းသုံးစာအုပ်များ၊ အခမဲ့ပညာရေးစာအုပ်များနှင့် သုတေသနမော်ကွန်းများကို Offline စုစည်းရှာဖွေနိုင်သော ဒစ်ဂျစ်တယ်စာကြည့်တိုက်။",
+    descEn: "Open personal and community offline digital library for organizing public-domain books, open textbooks (OERs), and research archives.",
+  },
+  {
+    id: "neko-lingo",
+    name: "NekoLingo",
+    icon: "🗣️",
+    tagBi: "Planned · အနာဂတ်",
+    tagMy: "အနာဂတ်အစီအစဉ်",
+    tagEn: "Planned",
+    focusBi: "Myanmar · Ethnic Scripts · Translation & Corpus",
+    focusMy: "မြန်မာ · တိုင်းရင်းသားနှင့် နိုင်ငံတကာဘာသာစကား",
+    focusEn: "Multilingual Learning · Offline Dictionaries · Corpus",
+    descBi: "မြန်မာ၊ တိုင်းရင်းသားဘာသာစကားများ (ရှမ်း၊ ကရင်၊ မွန် စသည်) နှင့် နိုင်ငံတကာဘာသာစကားများ လေ့လာရန်၊ ဘာသာပြန်ရန်နှင့် Corpus စုဆောင်းရေးစနစ်။",
+    descMy: "မြန်မာ၊ တိုင်းရင်းသားဘာသာစကားများနှင့် နိုင်ငံတကာဘာသာစကားများ သင်ယူခြင်း၊ အသံထွက်လေ့ကျင့်ခြင်းနှင့် Offline ဘာသာပြန်/Corpus စနစ်။",
+    descEn: "Dedicated language-learning, pronunciation, offline translation, and open linguistic corpus tools spanning Myanmar, ethnic scripts & global languages.",
+  },
+  {
+    id: "neko-stories",
+    name: "NekoStories",
+    icon: "✨",
+    tagBi: "Planned · အနာဂတ်",
+    tagMy: "အနာဂတ်အစီအစဉ်",
+    tagEn: "Planned",
+    focusBi: "Creative Fiction · Serials · Community Literature",
+    focusMy: "ဝတ္ထုတို/ရှည် · အခန်းဆက်စာပေ · စာပေမျှဝေမှု",
+    focusEn: "Serialized Storytelling · Interactive Fiction · Indie Books",
+    descBi: "စာရေးဆရာများနှင့် စာဖတ်သူများအတွက် ဝတ္ထုတို/ရှည်၊ အခန်းဆက်စာပေနှင့် ဖန်တီးမှုစာပေများကို လွတ်လပ်စွာ ရေးသားဖတ်ရှုထုတ်ဝေရာ ပလက်ဖောင်း။",
+    descMy: "မြန်မာစာရေးဆရာများနှင့် စာဖတ်သူများအတွက် ဝတ္ထုတို/ရှည်၊ အခန်းဆက်စာပေနှင့် ဖန်တီးမှုစာပေများ ရေးသားဖတ်ရှုထုတ်ဝေရာ စာပေပလက်ဖောင်း။",
+    descEn: "Creative storytelling hub for Myanmar and global writers to craft, serialize, read, and independently publish fiction and interactive literature.",
+  },
+  {
+    id: "neko-connect",
+    name: "NekoConnect",
+    icon: "🔗",
+    tagBi: "Planned · အနာဂတ်",
+    tagMy: "အနာဂတ်အစီအစဉ်",
+    tagEn: "Planned",
+    focusBi: "Local / P2P Sync · LAN Sharing · Offline Collaboration",
+    focusMy: "Local / P2P Sync · စာသင်ခန်း LAN မျှဝေမှု",
+    focusEn: "Encrypted Device Sync · Classroom LAN · Zero-Cloud",
+    descBi: "Cloud Server မလိုဘဲ ဖုန်း၊ Tablet နှင့် ကွန်ပျူတာများအကြား Local Wi-Fi / LAN / Peer-to-Peer ဖြင့် လုံခြုံစွာ Sync နှင့် ဖိုင်မျှဝေရေးစနစ်။",
+    descMy: "Cloud Server ကို မှီခိုစရာမလိုဘဲ စက်ပစ္စည်းအချင်းချင်းနှင့် စာသင်ခန်း Local LAN အတွင်း လုံခြုံစွာ Sync လုပ်ပြီး ဖိုင်မျှဝေနိုင်မည့်စနစ်။",
+    descEn: "Privacy-first encrypted local Wi-Fi, classroom LAN, and peer-to-peer sync connecting phones, tablets & laptops without requiring cloud servers.",
+  },
+];
+
+const UPGRADES_DATA = [
+  {
+    titleBi: "📄 Office Fidelity & Typst Academic Typesetting",
+    titleMy: "📄 Office ဖိုင်တိကျမှုနှင့် Typst စာစီစာရိုက်",
+    titleEn: "📄 Office Fidelity & Typst Academic Typesetting",
+    descBi: "NekoFolio, NekoGrid, NekoFrame, NekoPress တို့တွင် .docx/.xlsx/.pptx ကိုက်ညီမှု ပိုမိုတိကျစေရန်နှင့် Offline Web WASM Typst PDF စာစီစာရိုက် ထည့်သွင်းရန်။",
+    descMy: "NekoFolio, NekoGrid, NekoFrame, NekoPress တို့၏ .docx/.xlsx/.pptx ဖိုင်တိကျမှု မြှင့်တင်ခြင်းနှင့် Offline Typst PDF စာစီစာရိုက် ထည့်သွင်းခြင်း။",
+    descEn: "Deepen .docx/.xlsx/.pptx round-trip accuracy across Myanmar tables & footnotes, and bring offline Typst WASM academic typesetting into the Web & Desktop suite.",
+  },
+  {
+    titleBi: "🇲🇲 Deeper Myanmar & Ethnic-Language NLP",
+    titleMy: "🇲🇲 မြန်မာနှင့် တိုင်းရင်းသားဘာသာ NLP မြှင့်တင်ခြင်း",
+    titleEn: "🇲🇲 Deeper Myanmar & Ethnic-Language NLP",
+    descBi: "Neko Keyboard, NekoMobile နှင့် NekoFolio တို့တွင် စကားလုံးခွဲခြားမှု (ICU4X / myWord)၊ စာလုံးပေါင်းစစ်ဆေးမှု၊ အဘိဓာန်နှင့် တိုင်းရင်းသားဘာသာစကား ပံ့ပိုးမှု ချဲ့ထွင်ရန်။",
+    descMy: "Neko Keyboard, NekoMobile နှင့် NekoFolio တို့၏ စကားလုံးခွဲခြားမှု၊ စာလုံးပေါင်းစစ်ဆေးမှုနှင့် တိုင်းရင်းသားဘာသာစကား ပံ့ပိုးမှုများ တိုးချဲ့ခြင်း။",
+    descEn: "Benchmark ICU4X/myWord segmentation, expand 83K+ keyboard predictions & offline grammar, and enrich Shan, Karen, Mon & regional dictionaries.",
+  },
+  {
+    titleBi: "⚡ Low-RAM Speed, Mobile Polish & Cross-App Sync",
+    titleMy: "⚡ RAM နည်းစက်များအတွက် မြန်နှုန်းနှင့် App ချိတ်ဆက်မှု",
+    titleEn: "⚡ Low-RAM Speed, Mobile Polish & Cross-App Sync",
+    descBi: "စက်ဟောင်းနှင့် RAM နည်း Android ဖုန်း/ကွန်ပျူတာများတွင် ပိုမိုပေါ့ပါးမြန်ဆန်စေရန်၊ NekoMobile နှင့် Neko Keyboard ချိတ်ဆက်မှု ပိုမိုချောမွေ့စေရန်။",
+    descMy: "RAM နည်းသော ဖုန်းနှင့် ကွန်ပျူတာများတွင် ပိုမိုမြန်ဆန်ပေါ့ပါးစေရန်နှင့် NekoMobile, Neko Keyboard, Neko Hub တို့၏ အသုံးပြုရလွယ်ကူမှု မြှင့်တင်ခြင်း။",
+    descEn: "Optimize startup, storage footprint, and battery life on older phones and low-RAM laptops while refining NekoMobile, Neko Keyboard & Neko Hub workflows.",
+  },
+  {
+    titleBi: "🛡️ Official Code Signing, Stores & Automated QA",
+    titleMy: "🛡️ တရားဝင် Code Signing, Store နှင့် Automated QA",
+    titleEn: "🛡️ Official Code Signing, Stores & Automated QA",
+    descBi: "Apple Notarization, Windows Code Signing, Google Play & F-Droid တရားဝင်ထုတ်ဝေမှုများနှင့် စာမျက်နှာ ၅၀၀ / WCAG 2.2 အလိုအလျောက် စမ်းသပ်မှုများ။",
+    descMy: "OS သတိပေးချက်များ ပပျောက်စေရန် Apple / Windows Code Signing, Google Play / F-Droid ဖြန့်ဝေမှုနှင့် အလိုအလျောက် အရည်အသွေးစစ်ဆေးမှုများ။",
+    descEn: "Eliminate OS install warnings via Apple Notarization, Windows Signing, Google Play & F-Droid releases backed by automated 500-page & WCAG 2.2 CI tests.",
+  },
+];
+
+const INITIATIVES_DATA = [
+  {
+    icon: "🌐",
+    titleBi: "Decentralized & Resilient Distribution (ဗဟိုချုပ်ကိုင်မှုမရှိသော ဖြန့်ဝေစနစ်)",
+    titleMy: "ဗဟိုချုပ်ကိုင်မှုမရှိသော ဖြန့်ဝေစနစ် (IPFS · BitTorrent · WebTorrent)",
+    titleEn: "Decentralized & Resilient Software Distribution",
+    descBi: "Hosting Provider သို့မဟုတ် Server တစ်ခု ရပ်ဆိုင်းသွားလျှင်ပင် BitTorrent/Magnet, IPFS Mirrors နှင့် Opt-in WebTorrent Offline Packs များဖြင့် ဆော့ဖ်ဝဲနှင့် အဘိဓာန်များကို ဆက်လက်ရယူနိုင်ရန် (Digital Signature စစ်ဆေးမှုဖြင့်)။",
+    descMy: "Server သို့မဟုတ် Domain တစ်ခု ရပ်ဆိုင်းသွားလျှင်ပင် BitTorrent/Magnet, IPFS နှင့် Opt-in WebTorrent စနစ်များဖြင့် ဆော့ဖ်ဝဲများကို ဒစ်ဂျစ်တယ်လက်မှတ်စစ်ဆေးပြီး ဆက်လက်ရယူနိုင်ရန်။",
+    descEn: "Explore BitTorrent/Magnet links, IPFS content-addressed mirrors, and opt-in WebTorrent offline resource packs with verified digital signatures so Neko stays accessible even if individual servers go offline.",
+  },
+  {
+    icon: "🎒",
+    titleBi: "Offline School, Library & Community USB / LAN Kits",
+    titleMy: "ကျောင်းနှင့် လူထုအတွက် Offline USB / LAN ဖြန့်ဝေမှုအစုများ",
+    titleEn: "Offline School, Library & Community USB / LAN Kits",
+    descBi: "အင်တာနက်မရှိသော ကျောင်းများ၊ စာကြည့်တိုက်များနှင့် ဒေသခံအသိုင်းအဝိုင်းများအတွက် Installer များ၊ မြန်မာဖောင့်များ၊ အဘိဓာန်များနှင့် ပညာရေး Template များပါဝင်သော အသင့်သုံး Offline Kit များ။",
+    descMy: "အင်တာနက်အခက်အခဲရှိသော ကျောင်းများနှင့် လူမှုအသိုင်းအဝိုင်းများအတွက် Installer, ဖောင့်၊ အဘိဓာန်နှင့် ပညာရေး Template များ စုစည်းထားသော USB / LAN Offline Kit များ။",
+    descEn: "Curated, SHA-256 verified offline USB & local-LAN bundles containing installers, open fonts, dictionaries, and curriculum/book templates for schools and low-connectivity communities.",
+  },
+  {
+    icon: "🧠",
+    titleBi: "Optional On-Device Semantic Search & Local AI",
+    titleMy: "စက်တွင်း၌သာ အလုပ်လုပ်သော Local AI နှင့် ရှာဖွေရေးစနစ်",
+    titleEn: "Privacy-First On-Device Semantic Search & Local AI",
+    descBi: "ကိုယ်ပိုင်စာမူများကို မည်သည့် Cloud သို့မျှ မပို့ဘဲ စက်ထဲမှာတင် အဓိပ္ပာယ်အခြေပြု ရှာဖွေနိုင်ခြင်းနှင့် RAM နည်းစက်များအတွက် ပေါ့ပါးသော Open-Weight မြန်မာဘာသာ AI ပံ့ပိုးမှုများ လေ့လာရန်။",
+    descMy: "ကိုယ်ပိုင်စာမူများကို Cloud သို့ မပို့ဘဲ စက်ထဲမှာတင် အဓိပ္ပာယ်အခြေပြု ရှာဖွေမှုနှင့် ပေါ့ပါးသော Open-Weight Local AI များကို ရွေးချယ်အသုံးပြုနိုင်ရန် လေ့လာခြင်း။",
+    descEn: "Evaluate lightweight, open-license local embeddings and on-device Myanmar-capable models so research search and writing assistance stay strictly private on your hardware.",
+  },
+  {
+    icon: "🤝",
+    titleBi: "Open-Source Governance & Community Sustainability",
+    titleMy: "ပွင့်လင်းသော စီမံခန့်ခွဲမှုနှင့် ရေရှည်တည်တံ့ရေး",
+    titleEn: "Transparent Open-Source Governance & Sustainability",
+    descBi: "Apache-2.0 လိုင်စင်၊ အများပြည်သူစစ်ဆေးနိုင်သော Release Manifest များ၊ Contributor လမ်းညွှန်များနှင့် ပညာရှင်/အဖွဲ့အစည်းများ ပူးပေါင်းပါဝင်နိုင်သည့် ရေရှည်တည်တံ့သော Open-Source ဂေဟစနစ် တည်ဆောက်ရန်။",
+    descMy: "Apache-2.0 ပွင့်လင်းလိုင်စင်၊ စစ်ဆေးနိုင်သော Release များနှင့် လူထုပူးပေါင်းပါဝင်မှုဖြင့် Neko Ecosystem ကို ရေရှည်အခမဲ့ ဆက်လက်ထိန်းသိမ်းနိုင်ရန်။",
+    descEn: "Grow contributor-friendly documentation, public security/checksum transparency, and community-backed stewardship so every core Neko app remains permanently free and independent.",
+  },
+];
+
+const OFFICIAL_INTRO_MY = `၂၀၂၆ ခုနှစ်၊ ဒီဇင်ဘာ ၃ ရက်
+
+Neko အကြောင်း
+
+Neko သည် မြန်မာနိုင်ငံ၏ ပညာရေး၊ ဘာသာစကား၊ လူမှုစီးပွားရေးအခြေအနေနှင့် နည်းပညာလက်လှမ်းမီမှုဆိုင်ရာ လိုအပ်ချက်များကို အခြေခံ၍ လွတ်လပ်စွာ ဖန်တီးတည်ဆောက်နေသော အခမဲ့၊ ပွင့်လင်းရင်းမြစ် ဒစ်ဂျစ်တယ်နည်းပညာဂေဟစနစ်တစ်ခု ဖြစ်ပါသည်။
+
+Neko သည် သာမန် Office Software တစ်ခုမဟုတ်ဘဲ စာရေးသားခြင်း၊ သုတေသနပြုလုပ်ခြင်း၊ အချက်အလက်စီမံခန့်ခွဲခြင်း၊ တင်ဆက်မှုများဖန်တီးခြင်း၊ စာအုပ်ထုတ်ဝေခြင်း၊ ဒစ်ဂျစ်တယ်စာဖတ်ရှုခြင်း၊ ဘာသာစကားနည်းပညာနှင့် Software ဖြန့်ဝေခြင်းတို့ကို အပြန်အလှန် ချိတ်ဆက်ထားသည့် နည်းပညာစနစ်တစ်ခု ဖြစ်ပါသည်။
+
+လက်ရှိတွင် Neko Ecosystem အတွင်း App ၁၀ ခု ပါဝင်ပြီး Android ဖုန်းများ၊ Android Tablet များ၊ iPad၊ Windows၊ macOS၊ Linux နှင့် Web Browser အသုံးပြုသူများထံ ရောက်ရှိနိုင်ရန် Native Application၊ Web Application နှင့် Progressive Web App နည်းပညာများကို ပေါင်းစပ်အသုံးပြုထားပါသည်။
+
+Neko သည် မြန်မာနိုင်ငံအတွက် ဦးစားပေးတည်ဆောက်သော်လည်း ကမ္ဘာတစ်ဝန်းရှိ မည်သူမဆို အသုံးပြုနိုင်သော ပွင့်လင်းသည့် နည်းပညာစီမံကိန်းတစ်ခု ဖြစ်ပါသည်။
+
+၁။ Neko ကို ဘာကြောင့် တည်ဆောက်ရသလဲ။
+
+ယနေ့ခေတ်တွင် နည်းပညာသည် ပညာရေး၊ အလုပ်အကိုင်၊ သုတေသန၊ လူမှုဖွံ့ဖြိုးရေးနှင့် အသိပညာဖန်တီးမှုတို့အတွက် အခြေခံလိုအပ်ချက်တစ်ခု ဖြစ်လာပါသည်။
+
+သို့သော် မြန်မာနိုင်ငံတွင်—
+- အင်တာနက်ဖြတ်တောက်မှုနှင့် ကွန်ရက်မတည်ငြိမ်မှုများ။
+- နိုင်ငံတကာ Software များ၏ မြင့်မားသော အသုံးပြုခများ။
+- နိုင်ငံတကာငွေပေးချေမှုဆိုင်ရာ အကန့်အသတ်များ။
+- စက်ပစ္စည်းနှင့် သိုလှောင်မှုဆိုင်ရာ အခက်အခဲများ။
+- မြန်မာစာနှင့် ဒေသတွင်းဘာသာစကားများအတွက် နည်းပညာပံ့ပိုးမှု နည်းပါးခြင်း။
+- ဒစ်ဂျစ်တယ်ပညာရေးဆိုင်ရာ အရင်းအမြစ်များ တန်းတူညီမျှ မရရှိနိုင်ခြင်း။
+စသည့် အတားအဆီးများ ရှိနေဆဲဖြစ်ပါသည်။
+
+Neko သည် အဆိုပါပြဿနာများကို နည်းပညာဖြင့် တစ်စိတ်တစ်ပိုင်း ဖြေရှင်းနိုင်ရန် ကြိုးပမ်းနေခြင်း ဖြစ်ပါသည်။
+
+ငွေကြေးမတတ်နိုင်ခြင်းကြောင့် ကျောင်းသားတစ်ဦးသည် ပညာရေးအတွက် လိုအပ်သော Software ကို အသုံးမပြုနိုင်သည့် အခြေအနေမျိုး မဖြစ်သင့်ပါ။
+အင်တာနက်မရှိခြင်းကြောင့် ဆရာ၊ ဆရာမတစ်ဦးသည် သင်ကြားရေးအရင်းအမြစ်များ မဖန်တီးနိုင်သည့် အခြေအနေမျိုး မဖြစ်သင့်ပါ။
+ဘာသာစကားအတွက် နည်းပညာပံ့ပိုးမှု မရှိခြင်းကြောင့် စာရေးဆရာ၊ သုတေသီနှင့် ဒေသခံလူမှုအသိုင်းအဝိုင်းများ၏ ဖန်တီးနိုင်စွမ်းများ ကန့်သတ်မခံရသင့်ပါ။
+
+နည်းပညာသည် လူအနည်းစုအတွက်သာ ရရှိနိုင်သော အထူးအခွင့်အရေးတစ်ခု မဟုတ်ဘဲ လူတိုင်းလက်လှမ်းမီနိုင်သည့် အရင်းအမြစ်တစ်ခု ဖြစ်သင့်သည်ဟု Neko က ယုံကြည်ပါသည်။
+
+Free. Open-source. Offline-first. Local-first. Myanmar-first.
+
+🌐 Website: https://htetofficial.github.io/nekofolio/partnership/
+🐱 Neko Hub: https://htetofficial.github.io/nekofolio/hub/
+💻 GitHub: https://github.com/htetofficial/nekofolio`;
+
 const PITCH_TEXTS = {
-  shortMy: `🐱 NekoFolio & Neko Ecosystem — မြန်မာစာအတွက် အခမဲ့၊ အင်တာနက်မလို Open-Source App ၁၀ ခု
+  introMy: OFFICIAL_INTRO_MY,
 
-မင်္ဂလာပါရှင့်။ ကျွန်မက NekoFolio & Neko Ecosystem ကို တည်ဆောက်နေသူ Htet ဖြစ်ပါတယ်။
+  shortMy: `🐱 Neko Ecosystem — Free. Open-source. Offline-first. Local-first. Myanmar-first.
 
-မြန်မာစာရေးဆရာများ၊ ကျောင်းသား/သူများနှင့် ရုံးသုံးသူများအတွက် အခမဲ့၊ ကြော်ငြာမပါ၊ အကောင့်ဖွင့်စရာမလိုဘဲ အင်တာနက်မရှိလည်း အပြည့်အဝသုံးနိုင်တဲ့ နှစ်ဘာသာ (မြန်မာ + English) App ၁၀ ခုပါ Ecosystem တစ်ခုကို Android ဖုန်း၊ Tablet၊ Windows၊ macOS၊ Linux နှင့် Web အတွက် တည်ဆောက်ထုတ်ဝေထားပါတယ်။
+မင်္ဂလာပါရှင့်။ ကျွန်မက Neko Ecosystem ကို လွတ်လပ်စွာ ဖန်တီးတည်ဆောက်နေသူ Htet ဖြစ်ပါတယ်။
 
-• ဖုန်းအတွက်: NekoMobile (စာရေး Live Styles · မှတ်စု · အဘိဓာန် · Database · စာရွက်လှန် Ebook Reader) · Neko Keyboard (Gboard Default · 83K Words · Eng Grammar) · Neko Hub (Material 3 Auto-Updater)
-• Desktop / Tablet / Web အတွက်: NekoFolio, NekoGrid, NekoFrame, NekoPress, NekoReader, NekoNote နှင့် ~20 MB Neko Desktop Lite
+မြန်မာနိုင်ငံ၏ ပညာရေး၊ ဘာသာစကားနှင့် နည်းပညာလက်လှမ်းမီမှု လိုအပ်ချက်များအတွက် ကြော်ငြာမပါ၊ အကောင့်မလို၊ အင်တာနက်မရှိလည်း အပြည့်အဝသုံးနိုင်သော အခမဲ့ Open-Source App ၁၀ ခုကို Android ဖုန်း၊ Tablet၊ iPad၊ Windows၊ macOS၊ Linux နှင့် Web အတွက် ထုတ်ဝေထားပါတယ်။
 
-🤝 Partnership ဖိတ်ခေါ်ခြင်း: Developer များ၊ မြန်မာဘာသာစကား/NLP ပညာရှင်များ၊ စာအုပ်တိုက်/ပညာရေးအဖွဲ့အစည်းများနှင့် Hosting / Code-Signing Sponsor များအား လက်တွဲပူးပေါင်းရန် ဖိတ်ခေါ်အပ်ပါသည်။
+• လက်ရှိ App ၁၀ ခု: NekoMobile, Neko Keyboard, Neko Hub, NekoFolio, NekoGrid, NekoFrame, NekoPress, NekoReader, NekoNote နှင့် ~20 MB Neko Desktop Lite
+• အနာဂတ်အစီအစဉ်: လက်ရှိ App ၁၀ ခုလုံး အဆင့်မြှင့်တင်ခြင်းနှင့် NekoCanvas, NekoLearn, NekoLibrary, NekoLingo, NekoStories, NekoConnect တို့ကို ဆက်လက်တည်ဆောက်သွားမည်။
 
-🤝 Partnership Portal: https://htetofficial.github.io/nekofolio/partnership/
-🌐 Neko Hub: https://htetofficial.github.io/nekofolio/hub/
+🤝 Partnership ဖိတ်ခေါ်ခြင်း: Developer များ၊ မြန်မာ/တိုင်းရင်းသား ဘာသာစကား/NLP ပညာရှင်များ၊ စာအုပ်တိုက်/ပညာရေးအဖွဲ့အစည်းများနှင့် Hosting / Code-Signing Sponsor များအား လက်တွဲပူးပေါင်းရန် ဖိတ်ခေါ်အပ်ပါသည်။
+
+📖 About & Partnership Website: https://htetofficial.github.io/nekofolio/partnership/
+🐱 Neko Hub: https://htetofficial.github.io/nekofolio/hub/
 ✨ Web App: https://inkwell-studio-ten.vercel.app
 💻 GitHub (Apache-2.0): https://github.com/htetofficial/nekofolio
 ✉️ Contact: htethtet2025ideahub@gmail.com`,
 
-  shortEn: `🐱 NekoFolio & the Neko Ecosystem — Free, Offline-First Myanmar + English Productivity Suite (10 Apps)
+  shortEn: `🐱 Neko Ecosystem — Free. Open-source. Offline-first. Local-first. Myanmar-first.
 
-Hi! I'm Htet, the independent creator of NekoFolio & the Neko Ecosystem — a free, open-source (Apache-2.0), zero-login, offline-first suite of 10 bilingual Myanmar & English apps built for Android Phones, Android Tablets, Windows, macOS, Linux, iPad, and the Web.
+Hi! I'm Htet, the independent creator of the Neko Ecosystem — an open-source (Apache-2.0), zero-login, offline-first digital technology ecosystem built Myanmar-first and open to everyone worldwide.
 
-• Mobile Suite: NekoMobile (mobile-first rich writer, databases, desktop-grade offline dictionaries & page-flip EPUB reader), Neko Keyboard (6 Myanmar layouts, 83K+ offline words & English grammar engine), and Neko Hub (native Material 3 Android & desktop auto-updater with live app discovery & notifications).
-• Desktop, Tablet & Web Suite: NekoFolio (500-page Word/book studio with 957K offline dict entries), NekoGrid, NekoFrame, NekoPress, NekoReader, NekoNote, and compact ~20 MB Neko Desktop Lite.
+• 10 Shipped Apps (7 Platforms): NekoMobile, Neko Keyboard (zero network permission), Neko Hub (Material 3 auto-updater), NekoFolio (500-page Word/book studio with 957K offline dict entries), NekoGrid, NekoFrame, NekoPress, NekoReader, NekoNote, and compact ~20 MB Neko Desktop Lite.
+• Future Roadmap: Continuous upgrades to all 10 live apps, resilient decentralized distribution (IPFS/BitTorrent), plus 6 planned ecosystem apps: NekoCanvas, NekoLearn, NekoLibrary, NekoLingo, NekoStories & NekoConnect.
 
 🤝 Partnership Invitation: We welcome open-source engineers, Myanmar/ethnic-language NLP researchers, educators, publishers, digital-inclusion NGOs, and code-signing/infrastructure sponsors.
 
-🤝 Partnership Portal: https://htetofficial.github.io/nekofolio/partnership/
-🌐 Neko Hub: https://htetofficial.github.io/nekofolio/hub/
-✨ Live Web App: https://inkwell-studio-ten.vercel.app
+📖 About & Partnership Portal: https://htetofficial.github.io/nekofolio/partnership/
+🐱 Neko Hub: https://htetofficial.github.io/nekofolio/hub/
+✨ Live Web Studio: https://inkwell-studio-ten.vercel.app
 💻 GitHub: https://github.com/htetofficial/nekofolio
 ✉️ Contact: htethtet2025ideahub@gmail.com`,
 
-  longMy: `အကြောင်းအရာ — NekoFolio & Neko Ecosystem ပရောဂျက် မိတ်ဆက်ခြင်းနှင့် မိတ်ဖက်ပူးပေါင်းဆောင်ရွက်ရန် ဖိတ်ခေါ်ခြင်း
+  longMy: `အကြောင်းအရာ — Neko Ecosystem ပရောဂျက် မိတ်ဆက်ခြင်းနှင့် မိတ်ဖက်ပူးပေါင်းဆောင်ရွက်ရန် ဖိတ်ခေါ်ခြင်း
+Free. Open-source. Offline-first. Local-first. Myanmar-first.
 
 လေးစားအပ်ပါသော မိတ်ဆွေ / အဖွဲ့အစည်း တာဝန်ရှိသူများခင်ဗျား/ရှင့် —
 
-ကျွန်မသည် မြန်မာနိုင်ငံမှ တစ်ဦးတည်း လွတ်လပ်စွာ တည်ဆောက်နေသည့် Open-Source (Apache-2.0) ပရောဂျက်ဖြစ်သော NekoFolio & Neko Ecosystem ကို မိတ်ဆက်တင်ပြပြီး ရေရှည်တိုးတက်မှုအတွက် မိတ်ဖက်အဖြစ် လက်တွဲပူးပေါင်းရန် လေးစားစွာ ဖိတ်ခေါ်အပ်ပါသည်။
+${OFFICIAL_INTRO_MY}
 
-၁။ ရည်မှန်းချက်: စျေးကြီးသော Subscription များနှင့် အင်တာနက်/VPN ကန့်သတ်ချက်များကြားမှ မြန်မာကျောင်းသား/သူများ၊ စာရေးဆရာများနှင့် ရုံးသုံးသူများအတွက် 100% အခမဲ့၊ ကြော်ငြာမပါ၊ အကောင့်မလို၊ အင်တာနက်မလိုဘဲ စက်ထဲမှာတင် လုံခြုံစွာသုံးနိုင်သော ဆော့ဖ်ဝဲများ ပံ့ပိုးပေးရန်ဖြစ်ပါသည်။
-
-၂။ ထုတ်ဝေပြီးစီးထားသော App ၁၀ ခု (7 Platforms):
+၂။ လက်ရှိ ထုတ်ဝေပြီးစီးထားသော App ၁၀ ခု (7 Platforms):
 - Neko Hub v1.1.0 (Native Material 3 Android + Desktop + Web · Auto-Discovery + Push Notifications)
 - NekoMobile v1.1.0 (Android ဖုန်းသီးသန့် Live Styles စာရေး · 957K Offline Dictionaries · Databases · Page-Flip E-Book Reader)
 - Neko Keyboard v1.2.2 (100% Offline · Gboard Default · 83K Words · Eng Grammar · Theme ၁၆ မျိုး)
-- NekoFolio Suite & Neko Desktop Lite (~20 MB · Word, Spreadsheets, Slides, Book Typesetting, E-Book Library & Notes · 6-script ethnic keyboard)
+- NekoFolio Suite & Neko Desktop Lite (~20 MB · NekoFolio, NekoGrid, NekoFrame, NekoPress, NekoReader, NekoNote · ဘာသာ ၆ မျိုး Keyboard)
 
-၃။ ပူးပေါင်းဆောင်ရွက်နိုင်မည့် ကဏ္ဍများ:
+၃။ အနာဂတ်မျှော်မှန်းချက်နှင့် လာမည့် App များ:
+- လက်ရှိ Application ၁၀ ခုလုံး အဆင့်မြှင့်တင်ခြင်း (DOCX/XLSX/PPTX တိကျမှု၊ Typst WASM၊ မြန်မာ/တိုင်းရင်းသား NLP၊ RAM နည်းစက်များအတွက် စွမ်းဆောင်ရည်နှင့် Official Code Signing)
+- အနာဂတ် App ၆ ခု: NekoCanvas, NekoLearn, NekoLibrary, NekoLingo, NekoStories, NekoConnect
+- အခြားအနာဂတ်ရေးရာများ: IPFS / BitTorrent / WebTorrent ဗဟိုချုပ်ကိုင်မှုမရှိသော ဖြန့်ဝေစနစ်နှင့် ကျောင်း/လူထု Offline USB/LAN Kit များ
+
+၄။ ပူးပေါင်းဆောင်ရွက်နိုင်မည့် ကဏ္ဍများ:
 (၁) Engineering & QA Partners (TypeScript, Rust/Tauri, Android Kotlin)
 (၂) Myanmar & Ethnic Language / NLP Partners (မြန်မာ၊ ရှမ်း၊ ကရင်၊ မွန် အဘိဓာန်နှင့် Lexicon များ)
 (၃) Education, Book Publishing & Community Distribution (Templates, Workshops, Offline USB Kits)
-(၄) Grants, Code Signing & Infrastructure Sponsors (Apple Notarization, Google Play, Windows Signing, No-VPN Mirrors)
+(၄) Grants, Code Signing & Infrastructure Sponsors (Apple Notarization, Google Play, Windows Signing, No-VPN & IPFS Mirrors)
 
-🤝 Partnership Portal: https://htetofficial.github.io/nekofolio/partnership/
-🌐 Neko Hub: https://htetofficial.github.io/nekofolio/hub/
-💻 GitHub: https://github.com/htetofficial/nekofolio
 ✉️ ဆက်သွယ်ရန်: Htet (She/Her) — htethtet2025ideahub@gmail.com`,
 
-  longEn: `Subject: Project Introduction & Partnership Invitation — NekoFolio & the Neko Ecosystem (Free, Offline-First Myanmar + English Productivity Suite)
+  longEn: `Subject: Project Introduction & Partnership Invitation — Neko Ecosystem
+Free. Open-source. Offline-first. Local-first. Myanmar-first.
 
 Dear Partner / Team,
 
-I am writing to introduce NekoFolio & the Neko Ecosystem — an independent, open-source (Apache-2.0) bilingual Myanmar & English productivity ecosystem — and to invite your team or organization to explore partnering with us.
+I am writing to introduce the Neko Ecosystem — an independent, free, open-source (Apache-2.0) digital technology ecosystem built in response to Myanmar's needs in education, language, socioeconomic conditions, and equitable access to technology — and to invite your organization to partner with us.
 
-1. Mission: Students, writers, researchers, and communities across Myanmar face subscription barriers, unreliable connectivity, VPN restrictions, and limited Myanmar/ethnic-script software support. Our mission is 100% free, ad-free, zero-login, local-first software that works completely offline.
+1. Why Neko Exists:
+No student should lose access to essential educational software due to subscription fees. No teacher should be unable to prepare lessons without internet. No writer, researcher, or local community should have their creativity limited by lack of language support. Technology should be a resource accessible to everyone, not a privilege for a few.
 
-2. Already Built & Live (10 Apps Across 7 Platforms):
-- Native Android Suite (Kotlin 2.0 · Material Design 3 · SDK 35): Neko Hub v1.1.0 (live auto-discovery, WorkManager background sync & push alerts), NekoMobile v1.1.0 (mobile-first live WYSIWYG writer, 957K offline dictionary packs, databases & page-flip EPUB reader), and Neko Keyboard v1.2.2 (zero internet permission, 6 Myanmar layouts, 83K words & English grammar engine).
+2. Already Built & Shipped (10 Live Apps Across 7 Platforms):
+- Native Android Suite (Kotlin 2.0 · Material Design 3 · SDK 35): Neko Hub v1.1.0 (live auto-discovery, WorkManager background sync & push notifications), NekoMobile v1.1.0 (mobile-first live WYSIWYG writer, 957K offline dictionary packs, databases & page-flip EPUB reader), and Neko Keyboard v1.2.2 (zero internet permission, 6 Myanmar layouts, 83K words & English grammar engine).
 - Desktop, Tablet & Web Office Suite (React · ProseMirror · Rust/Tauri v2): NekoFolio (500-page Word/book studio), NekoGrid, NekoFrame, NekoPress (Paged.js + EPUB 3.3 validator), NekoReader, NekoNote, and compact ~20 MB Neko Desktop Lite, plus a 6-script keyboard (English, Myanmar, Shan, Sgaw Karen, Geba Karen & Mon).
 
-3. Partnership Opportunities:
-- Engineering & QA Partners (React/TS, Rust/Tauri, Android Kotlin, Office format fidelity)
-- Linguistics, NLP & Ethnic-Script Researchers (open dictionaries, spellcheck lexicons, Unicode typography)
-- Education, Publishing & Civil-Society Distribution (academic/book templates, workshops, offline campus kits)
-- Grants, Code Signing & Infrastructure Sponsors (Apple Notarization, Google Play, Windows signing, resilient No-VPN mirrors)
+3. Future Vision & Roadmap:
+- Continuous Upgrades to All 10 Live Apps (Office format fidelity, Typst WASM, deeper Myanmar & ethnic NLP, low-RAM optimization, official Apple/Windows code signing & Play/F-Droid publishing).
+- 6 Planned Ecosystem Apps: NekoCanvas (visual design & whiteboard), NekoLearn (offline courses & flashcards), NekoLibrary (open offline digital library), NekoLingo (Myanmar/ethnic/global language & corpus studio), NekoStories (creative fiction & publishing), and NekoConnect (encrypted local/LAN/P2P sync).
+- Other Future Initiatives: Decentralized resilient distribution (BitTorrent/Magnet, IPFS mirrors, opt-in WebTorrent packs), offline school/community USB/LAN kits, and privacy-first on-device semantic search.
 
-🤝 Partnership Portal: https://htetofficial.github.io/nekofolio/partnership/
-🌐 Neko Hub: https://htetofficial.github.io/nekofolio/hub/
+4. Partnership Opportunities:
+- Engineering & QA Partners (React/TS, Rust/Tauri, Android Kotlin)
+- Linguistics, NLP & Ethnic-Script Researchers
+- Education, Publishing & Civil-Society Distribution
+- Grants, Code Signing & Infrastructure Sponsors
+
+📖 About & Partnership Portal: https://htetofficial.github.io/nekofolio/partnership/
+🐱 Neko Hub: https://htetofficial.github.io/nekofolio/hub/
 ✨ Live Web Studio: https://inkwell-studio-ten.vercel.app
 💻 GitHub: https://github.com/htetofficial/nekofolio
 ✉️ Contact: Htet (She/Her) — htethtet2025ideahub@gmail.com`,
@@ -220,24 +430,41 @@ I am writing to introduce NekoFolio & the Neko Ecosystem — an independent, ope
 
 const I18N = {
   bi: {
-    navMission: "Mission · ရည်မှန်းချက်",
-    navApps: "10 Live Apps",
-    navTracks: "Partnership Tracks",
-    navInquire: "Connect · ဆက်သွယ်ရန်",
-    heroEyebrow: "🤝 OPEN-SOURCE PARTNERSHIP INVITATION · APACHE-2.0 · MADE IN MYANMAR",
-    heroTitle: "မြန်မာနှင့် ကမ္ဘာအတွက် အခမဲ့၊ အင်တာနက်မလို Open-Source ဆော့ဖ်ဝဲများကို အတူတကွ တည်ဆောက်ကြပါစို့",
-    heroSub: "Building free, privacy-first, offline-ready Myanmar & English software across <strong>10 shipped apps</strong> and <strong>7 platforms</strong> — zero login, zero ads, zero tracking. We invite engineers, linguists, educators, publishers &amp; sponsors to partner with us.",
+    navAbout: "Neko အကြောင်း",
+    navApps: "App ၁၀ ခု",
+    navFuture: "Future · အနာဂတ်",
+    navTracks: "Partner",
+    navInquire: "Connect",
+    heroEyebrow: "🐱 NEKO ECOSYSTEM · APACHE-2.0 · MADE IN MYANMAR",
+    heroTitle: "မြန်မာနှင့် ကမ္ဘာအတွက် အခမဲ့၊ အင်တာနက်မလို Open-Source ဒစ်ဂျစ်တယ်ဂေဟစနစ်",
+    heroSub: "<strong>ထုတ်ဝေပြီး App ၁၀ ခု</strong> ဖြင့် Android ဖုန်း၊ Tablet၊ iPad၊ Windows၊ macOS၊ Linux နှင့် Web ပေါ်တွင် ကြော်ငြာမပါ၊ အကောင့်မလို အသုံးပြုနိုင်ပြီး အနာဂတ်တွင် <code>NekoCanvas</code>, <code>NekoLearn</code>, <code>NekoLibrary</code>, <code>NekoLingo</code>, <code>NekoStories</code>, <code>NekoConnect</code> တို့ဖြင့် ပိုမိုကျယ်ပြန့်စွာ တည်ဆောက်သွားမည်။",
+    heroCtaRead: "📖 Neko အကြောင်း ဖတ်မယ်",
     heroCtaPrimary: "🤝 Start a Partnership",
-    heroCtaPitch: "📋 Copy Short / Long Pitch",
-    proofHead: "Already Built, Open-Source & Live",
-    mApps: "Shipped Apps",
-    mPlatforms: "Platforms",
+    heroCtaPitch: "📋 Copy Pitch / Intro",
+    proofHead: "Already Built, Open-Source & Growing",
+    mApps: "Shipped Live Apps",
+    mFuture: "Planned Future Apps",
     mDict: "Offline Dict Entries",
     mCost: "User Cost / Ads",
-    missionKicker: "WHY WE BUILD · ဘာကြောင့် တည်ဆောက်ရတာလဲ",
-    missionTitle: "Digital Independence for Myanmar Writers, Students & Communities",
-    appsKicker: "LIVE PRODUCT PROOF · ထုတ်ဝေပြီး App ၁၀ ခု",
+    manifestoKicker: "OFFICIAL PROJECT INTRODUCTION · တရားဝင် မိတ်ဆက်စာ",
+    manifestoDate: "၂၀၂၆ ခုနှစ်၊ ဒီဇင်ဘာ ၃ ရက် · December 3, 2026",
+    pilFree: "100% အခမဲ့ · ကြော်ငြာမပါ · Subscription မရှိ",
+    pilOpen: "Apache-2.0 · ပွင့်လင်းမြင်သာသော ကုဒ်နှင့် SHA-256",
+    pilOffline: "အင်တာနက်မရှိလည်း Airplane Mode မှာ အပြည့်အဝသုံးနိုင်",
+    pilLocal: "ဒေတာအားလုံး ကိုယ့်စက်ထဲမှာသာ · Zero Tracking",
+    pilMm: "မြန်မာစာနှင့် တိုင်းရင်းသားဘာသာစကားများကို ဦးစားပေး",
+    appsKicker: "LIVE TODAY · ထုတ်ဝေပြီး App ၁၀ ခု",
     appsTitle: "10 Real Applications Ready to Test Today",
+    futureKicker: "FUTURE VISION & ROADMAP · အနာဂတ်မျှော်မှန်းချက်",
+    futureTitle: "Expanding the Neko Ecosystem: 6 Planned Apps, Continuous Upgrades & Resilient Access",
+    futureLead: "လက်ရှိထုတ်ဝေပြီး App ၁၀ ခုကို အဆက်မပြတ် အဆင့်မြှင့်တင်သွားမည့်အပြင် ပညာရေး၊ ဘာသာစကား၊ စာကြည့်တိုက်၊ ဖန်တီးမှုနှင့် အချင်းချင်းချိတ်ဆက်မှုတို့အတွက် အနာဂတ် App ၆ ခုနှင့် နည်းပညာအစီအစဉ်များကို ဆက်လက်တည်ဆောက်သွားမည် ဖြစ်ပါသည်။",
+    futureAppsTitle: "🚀 အနာဂတ်တွင် ပါဝင်လာမည့် Application ၆ ခု (Planned Ecosystem Apps)",
+    plannedBadge: "Roadmap · အနာဂတ်အစီအစဉ်",
+    upgradeKicker: "CONTINUOUS IMPROVEMENT · စဉ်ဆက်မပြတ် အဆင့်မြှင့်တင်ခြင်း",
+    upgradeTitle: "လက်ရှိ Application ၁၀ ခုလုံးကို အဆင့်မြှင့်တင်ခြင်း (Upgrading All 10 Live Apps)",
+    upgradeIntro: "App အသစ်များ တည်ဆောက်နေချိန်တွင်ပင် လက်ရှိအသုံးပြုနေသော <code>NekoFolio</code>, <code>NekoGrid</code>, <code>NekoFrame</code>, <code>NekoPress</code>, <code>NekoReader</code>, <code>NekoNote</code>, <code>Neko Desktop Lite</code>, <code>NekoMobile</code>, <code>Neko Keyboard</code> နှင့် <code>Neko Hub</code> တို့ကို ပိုမိုတည်ငြိမ်၊ မြန်ဆန်ပြီး စွမ်းဆောင်ရည်ပြည့်ဝအောင် အဆက်မပြတ် အဆင့်မြှင့်တင်သွားပါမည်။",
+    initiativesTitle: "🌐 အခြားအနာဂတ်ရေးရာများ (Other Future Initiatives)",
+    futureDisclaimer: "ℹ️ မှတ်ချက် — ဤကဏ္ဍရှိ App ၆ ခုနှင့် အနာဂတ်အစီအစဉ်များသည် ရေရှည်ဖွံ့ဖြိုးတိုးတက်ရေး ရည်မှန်းချက်များ (Planned Roadmap) ဖြစ်ပြီး လက်ရှိထုတ်ဝေပြီးသား App ၁၀ ခုနှင့် ရှင်းလင်းစွာ ခွဲခြားဖော်ပြထားပါသည်။",
     tracksKicker: "WAYS TO COLLABORATE · ပူးပေါင်းဆောင်ရွက်နိုင်မည့် ကဏ္ဍ ၄ ခု",
     tracksTitle: "How Your Organization or Team Can Partner With Us",
     impactKicker: "100% TRANSPARENCY · ပွင့်လင်းမြင်သာသော ရည်မှန်းချက်",
@@ -249,24 +476,41 @@ const I18N = {
     faqTitle: "Common Questions From Prospective Partners",
   },
   my: {
-    navMission: "ရည်မှန်းချက်",
+    navAbout: "Neko အကြောင်း",
     navApps: "App ၁၀ ခု",
-    navTracks: "ပူးပေါင်းကဏ္ဍများ",
+    navFuture: "အနာဂတ်",
+    navTracks: "ပူးပေါင်းရန်",
     navInquire: "ဆက်သွယ်ရန်",
-    heroEyebrow: "🤝 OPEN-SOURCE မိတ်ဖက်ပူးပေါင်းဆောင်ရွက်မှု ဖိတ်ခေါ်ခြင်း · APACHE-2.0",
-    heroTitle: "မြန်မာလူထုအတွက် အခမဲ့၊ အင်တာနက်မလို Open-Source ဆော့ဖ်ဝဲများကို အတူတကွ ဖန်တီးကြပါစို့",
-    heroSub: "Android ဖုန်း၊ Tablet၊ Windows၊ macOS၊ Linux နှင့် Web ပေါ်တွင် <strong>ထုတ်ဝေပြီးသား App ၁၀ ခု</strong> ဖြင့် ကြော်ငြာမပါ၊ အကောင့်မလို အသုံးပြုနိုင်သော Neko Ecosystem ကို ပိုမိုကျယ်ပြန့်စေရန် မိတ်ဖက်များအား ဖိတ်ခေါ်အပ်ပါသည်။",
+    heroEyebrow: "🐱 NEKO ECOSYSTEM · APACHE-2.0 · မြန်မာနိုင်ငံမှ ဖန်တီးသည်",
+    heroTitle: "မြန်မာနှင့် ကမ္ဘာအတွက် အခမဲ့၊ ပွင့်လင်းရင်းမြစ် ဒစ်ဂျစ်တယ်နည်းပညာဂေဟစနစ်",
+    heroSub: "Android ဖုန်း၊ Tablet၊ iPad၊ Windows၊ macOS၊ Linux နှင့် Web ပေါ်တွင် <strong>ထုတ်ဝေပြီး App ၁၀ ခု</strong> ကို အခမဲ့ အသုံးပြုနိုင်ပြီး အနာဂတ်တွင် <code>NekoCanvas</code>, <code>NekoLearn</code>, <code>NekoLibrary</code>, <code>NekoLingo</code>, <code>NekoStories</code>, <code>NekoConnect</code> တို့ ဆက်လက်ပါဝင်လာမည်ဖြစ်ပါသည်။",
+    heroCtaRead: "📖 Neko အကြောင်း ဖတ်မယ်",
     heroCtaPrimary: "🤝 မိတ်ဖက်အဖြစ် ဆက်သွယ်မယ်",
-    heroCtaPitch: "📋 မိတ်ဆက်စာ (တို/ရှည်) ကူးယူမယ်",
+    heroCtaPitch: "📋 မိတ်ဆက်စာ ကူးယူမယ်",
     proofHead: "တကယ်တည်ဆောက်ထုတ်ဝေပြီးသား Open-Source",
     mApps: "ထုတ်ဝေပြီး Apps",
-    mPlatforms: "Platforms",
+    mFuture: "လာမည့် Apps",
     mDict: "Offline အဘိဓာန်",
     mCost: "အခကြေးငွေ / ကြော်ငြာ",
-    missionKicker: "ဘာကြောင့် တည်ဆောက်ရတာလဲ",
-    missionTitle: "မြန်မာစာရေးဆရာ၊ ကျောင်းသားနှင့် လူထုအတွက် လွတ်လပ်သော ဒစ်ဂျစ်တယ်ကိရိယာများ",
+    manifestoKicker: "တရားဝင် ပရောဂျက် မိတ်ဆက်စာ",
+    manifestoDate: "၂၀၂၆ ခုနှစ်၊ ဒီဇင်ဘာ ၃ ရက်",
+    pilFree: "၁၀၀% အခမဲ့ · ကြော်ငြာမပါ · လစဉ်ကြေးမရှိ",
+    pilOpen: "Apache-2.0 ပွင့်လင်းရင်းမြစ် · SHA-256 စစ်ဆေးနိုင်",
+    pilOffline: "အင်တာနက်မရှိလည်း အပြည့်အဝ အသုံးပြုနိုင်",
+    pilLocal: "ကိုယ်ပိုင်ဒေတာ စက်ထဲမှာသာ · ခြေရာခံမှုလုံးဝမရှိ",
+    pilMm: "မြန်မာစာနှင့် တိုင်းရင်းသားဘာသာစကားများ ဦးစားပေး",
     appsKicker: "ထုတ်ဝေပြီး App ၁၀ ခု",
     appsTitle: "ယနေ့တင် တိုက်ရိုက်စမ်းသုံးနိုင်သော App ၁၀ ခု",
+    futureKicker: "အနာဂတ်မျှော်မှန်းချက်နှင့် လမ်းပြမြေပုံ",
+    futureTitle: "အနာဂတ် Neko Ecosystem — App အသစ် ၆ ခု၊ လက်ရှိ App များ အဆင့်မြှင့်တင်ခြင်းနှင့် အနာဂတ်ရေးရာများ",
+    futureLead: "လက်ရှိထုတ်ဝေပြီး Application ၁၀ ခုလုံးကို အဆက်မပြတ် အဆင့်မြှင့်တင်သွားမည့်အပြင် ပညာရေး၊ ဘာသာစကား၊ စာကြည့်တိုက်၊ ဖန်တီးမှုနှင့် Offline ချိတ်ဆက်မှုတို့အတွက် အနာဂတ် App ၆ ခုကို ဆက်လက်တည်ဆောက်သွားမည် ဖြစ်ပါသည်။",
+    futureAppsTitle: "🚀 အနာဂတ်တွင် ပါဝင်လာမည့် Application ၆ ခု",
+    plannedBadge: "အနာဂတ်အစီအစဉ်",
+    upgradeKicker: "စဉ်ဆက်မပြတ် အဆင့်မြှင့်တင်ခြင်း",
+    upgradeTitle: "လက်ရှိ Application ၁၀ ခုလုံး အဆင့်မြှင့်တင်ခြင်း",
+    upgradeIntro: "App အသစ်များ တည်ဆောက်နေချိန်တွင်ပင် လက်ရှိအသုံးပြုနေသော <code>NekoFolio</code>, <code>NekoGrid</code>, <code>NekoFrame</code>, <code>NekoPress</code>, <code>NekoReader</code>, <code>NekoNote</code>, <code>Neko Desktop Lite</code>, <code>NekoMobile</code>, <code>Neko Keyboard</code> နှင့် <code>Neko Hub</code> တို့ကို ပိုမိုမြန်ဆန်တည်ငြိမ်အောင် အဆက်မပြတ် အဆင့်မြှင့်တင်သွားပါမည်။",
+    initiativesTitle: "🌐 အခြားအနာဂတ်ရေးရာများ",
+    futureDisclaimer: "ℹ️ မှတ်ချက် — ဤကဏ္ဍရှိ App ၆ ခုနှင့် အနာဂတ်အစီအစဉ်များသည် ရေရှည်ဖွံ့ဖြိုးတိုးတက်ရေး ရည်မှန်းချက်များဖြစ်ပြီး လက်ရှိထုတ်ဝေပြီး App ၁၀ ခုနှင့် ရှင်းလင်းစွာ ခွဲခြားဖော်ပြထားပါသည်။",
     tracksKicker: "ပူးပေါင်းဆောင်ရွက်နိုင်မည့် ကဏ္ဍ ၄ ခု",
     tracksTitle: "သင့်အဖွဲ့အစည်း သို့မဟုတ် အဖွဲ့သားများနှင့် လက်တွဲနိုင်မည့် နည်းလမ်းများ",
     impactKicker: "ပွင့်လင်းမြင်သာမှု ၁၀၀%",
@@ -278,24 +522,41 @@ const I18N = {
     faqTitle: "မိတ်ဖက်အဖွဲ့အစည်းများ မေးလေ့ရှိသည့် အချက်များ",
   },
   en: {
-    navMission: "Mission",
+    navAbout: "About Neko",
     navApps: "10 Live Apps",
-    navTracks: "Partnership Tracks",
+    navFuture: "Future Vision",
+    navTracks: "Partner",
     navInquire: "Connect",
-    heroEyebrow: "🤝 OPEN-SOURCE PARTNERSHIP INVITATION · APACHE-2.0 · BUILT IN MYANMAR",
-    heroTitle: "Let's Build Free, Offline-First Open-Source Software for Myanmar & Beyond",
-    heroSub: "10 shipped bilingual Myanmar & English apps across <strong>7 platforms</strong> — zero login, zero ads, zero tracking. We invite open-source engineers, linguists, educators, publishers &amp; sponsors to partner with us.",
+    heroEyebrow: "🐱 NEKO ECOSYSTEM · APACHE-2.0 · BUILT IN MYANMAR",
+    heroTitle: "A Free, Open-Source, Offline-First Digital Ecosystem for Myanmar & the World",
+    heroSub: "<strong>10 shipped apps</strong> live today across Android, Windows, macOS, Linux, iPad &amp; Web — with continuous upgrades and 6 planned future apps: <code>NekoCanvas</code>, <code>NekoLearn</code>, <code>NekoLibrary</code>, <code>NekoLingo</code>, <code>NekoStories</code> &amp; <code>NekoConnect</code>.",
+    heroCtaRead: "📖 Read About Neko",
     heroCtaPrimary: "🤝 Start a Partnership",
-    heroCtaPitch: "📋 Copy Short / Long Pitch",
-    proofHead: "Already Built, Open-Source & Live",
-    mApps: "Shipped Apps",
-    mPlatforms: "Platforms",
+    heroCtaPitch: "📋 Copy Pitch / Intro",
+    proofHead: "Already Built, Open-Source & Growing",
+    mApps: "Shipped Live Apps",
+    mFuture: "Planned Future Apps",
     mDict: "Offline Dict Entries",
     mCost: "User Cost / Ads",
-    missionKicker: "WHY WE BUILD",
-    missionTitle: "Digital Independence for Myanmar Writers, Students & Communities",
+    manifestoKicker: "OFFICIAL PROJECT INTRODUCTION",
+    manifestoDate: "December 3, 2026",
+    pilFree: "100% free forever — zero ads, zero paywalls",
+    pilOpen: "Apache-2.0 source code & verifiable SHA-256 builds",
+    pilOffline: "Works completely offline in Airplane Mode",
+    pilLocal: "Your data stays on your device — zero tracking",
+    pilMm: "Built Myanmar-first for Burmese & ethnic scripts",
     appsKicker: "LIVE PRODUCT PROOF",
     appsTitle: "10 Real Applications Ready to Test Today",
+    futureKicker: "FUTURE VISION & ROADMAP",
+    futureTitle: "Growing the Ecosystem: 6 Planned Apps, Existing-App Upgrades & Resilient Access",
+    futureLead: "Alongside continuous upgrades to all 10 live applications, we are designing 6 new ecosystem apps and resilient offline-first initiatives spanning creativity, education, libraries, language, literature, and local P2P sync.",
+    futureAppsTitle: "🚀 6 Planned Future Applications",
+    plannedBadge: "Planned Roadmap",
+    upgradeKicker: "CONTINUOUS IMPROVEMENT",
+    upgradeTitle: "Upgrading All 10 Existing Applications",
+    upgradeIntro: "Building new tools never comes at the expense of what users rely on today — <code>NekoFolio</code>, <code>NekoGrid</code>, <code>NekoFrame</code>, <code>NekoPress</code>, <code>NekoReader</code>, <code>NekoNote</code>, <code>Neko Desktop Lite</code>, <code>NekoMobile</code>, <code>Neko Keyboard</code>, and <code>Neko Hub</code> will receive ongoing quality, speed, and language upgrades.",
+    initiativesTitle: "🌐 Other Future Initiatives",
+    futureDisclaimer: "ℹ️ Transparency note: These 6 future apps and ecosystem initiatives are planned long-term roadmap goals, clearly distinguished from the 10 applications already live today. Delivery scales with open-source contributors and community support.",
     tracksKicker: "FOUR WAYS TO COLLABORATE",
     tracksTitle: "How Your Organization or Team Can Partner With Us",
     impactKicker: "100% TRANSPARENT ROADMAP",
@@ -309,8 +570,10 @@ const I18N = {
 };
 
 let currentLang = safeGet(LANG_KEY) || "bi";
+let currentManifestoLang = currentLang === "en" ? "en" : "my";
 let currentAppFilter = "all";
-let currentPitchKey = "shortMy";
+let currentPitchKey = "introMy";
+let syncNavLayout = () => {};
 
 function safeGet(k) {
   try { return localStorage.getItem(k); } catch { return null; }
@@ -361,7 +624,8 @@ function initResponsiveNavbar() {
     requestAnimationFrame(() => header.classList.remove("is-measuring"));
   }
 
-  // Close mobile popover when clicking a nav link
+  syncNavLayout = syncLayout;
+
   menu.addEventListener("click", (e) => {
     if (e.target.closest("a") && !header.classList.contains("is-wide") && typeof menu.hidePopover === "function") {
       try { menu.hidePopover(); } catch { /* ignore */ }
@@ -414,7 +678,27 @@ function attachDialogFallback(dialog) {
   });
 }
 
-// ==================== 4. LANGUAGE & 10-APP ECOSYSTEM GRID ====================
+// ==================== 4. LANGUAGE, MANIFESTO & DYNAMIC GRIDS ====================
+
+function applyManifestoLanguage(mLang) {
+  currentManifestoLang = mLang === "en" ? "en" : "my";
+  const myEl = document.getElementById("manifestoMy");
+  const enEl = document.getElementById("manifestoEn");
+  if (myEl) myEl.hidden = currentManifestoLang !== "my";
+  if (enEl) enEl.hidden = currentManifestoLang !== "en";
+
+  document.querySelectorAll("[data-manifesto-lang]").forEach((btn) => {
+    const active = btn.dataset.manifestoLang === currentManifestoLang;
+    btn.classList.toggle("is-active", active);
+    btn.setAttribute("aria-pressed", String(active));
+  });
+}
+
+function pickLocalized(item, prefix) {
+  if (currentLang === "my") return item[`${prefix}My`];
+  if (currentLang === "en") return item[`${prefix}En`];
+  return item[`${prefix}Bi`];
+}
 
 function applyLanguage(lang) {
   currentLang = lang;
@@ -432,7 +716,10 @@ function applyLanguage(lang) {
     btn.setAttribute("aria-pressed", String(btn.dataset.langPick === lang));
   });
 
+  applyManifestoLanguage(lang === "en" ? "en" : "my");
   renderAppsGrid();
+  renderFutureVision();
+  requestAnimationFrame(() => syncNavLayout(true));
 }
 
 function renderAppsGrid() {
@@ -442,7 +729,7 @@ function renderAppsGrid() {
   const visible = APPS_DATA.filter((a) => currentAppFilter === "all" || a.group === currentAppFilter);
 
   for (const app of visible) {
-    const desc = currentLang === "my" ? app.descMy : currentLang === "en" ? app.descEn : app.descBi;
+    const desc = pickLocalized(app, "desc");
     const isExt = app.url.startsWith("http");
     const card = document.createElement("article");
     card.className = "app-tile";
@@ -460,6 +747,57 @@ function renderAppsGrid() {
       </div>
     `;
     grid.appendChild(card);
+  }
+}
+
+function renderFutureVision() {
+  const futureGrid = document.getElementById("futureAppsGrid");
+  if (futureGrid) {
+    futureGrid.innerHTML = "";
+    for (const app of FUTURE_APPS_DATA) {
+      const card = document.createElement("article");
+      card.className = "future-app-card";
+      card.innerHTML = `
+        <div class="future-app-head">
+          <div class="future-app-title">
+            <span class="future-app-icon" aria-hidden="true">${app.icon}</span>
+            <h4>${app.name}</h4>
+          </div>
+          <span class="future-tag">${pickLocalized(app, "tag")}</span>
+        </div>
+        <p>${pickLocalized(app, "desc")}</p>
+        <div class="future-app-focus">${pickLocalized(app, "focus")}</div>
+      `;
+      futureGrid.appendChild(card);
+    }
+  }
+
+  const upgradesGrid = document.getElementById("upgradesGrid");
+  if (upgradesGrid) {
+    upgradesGrid.innerHTML = "";
+    for (const u of UPGRADES_DATA) {
+      const item = document.createElement("div");
+      item.className = "upgrade-item";
+      item.innerHTML = `
+        <strong>${pickLocalized(u, "title")}</strong>
+        <p>${pickLocalized(u, "desc")}</p>
+      `;
+      upgradesGrid.appendChild(item);
+    }
+  }
+
+  const initGrid = document.getElementById("initiativesGrid");
+  if (initGrid) {
+    initGrid.innerHTML = "";
+    for (const init of INITIATIVES_DATA) {
+      const card = document.createElement("article");
+      card.className = "initiative-card";
+      card.innerHTML = `
+        <h4><span aria-hidden="true">${init.icon}</span> ${pickLocalized(init, "title")}</h4>
+        <p>${pickLocalized(init, "desc")}</p>
+      `;
+      initGrid.appendChild(card);
+    }
   }
 }
 
@@ -633,7 +971,7 @@ function boot() {
   // Pitch Kit Dialog controls
   const previewBox = document.getElementById("pitchPreviewBox");
   const syncPitchView = () => {
-    if (previewBox) previewBox.value = PITCH_TEXTS[currentPitchKey] || PITCH_TEXTS.shortMy;
+    if (previewBox) previewBox.value = PITCH_TEXTS[currentPitchKey] || PITCH_TEXTS.introMy;
     document.querySelectorAll("[data-pitch-key]").forEach((b) => {
       const active = b.dataset.pitchKey === currentPitchKey;
       b.classList.toggle("is-active", active);
@@ -642,7 +980,7 @@ function boot() {
   };
 
   const openPitch = () => {
-    currentPitchKey = currentLang === "en" ? "shortEn" : "shortMy";
+    currentPitchKey = currentLang === "en" ? "shortEn" : "introMy";
     syncPitchView();
     pitchDialog?.showModal();
   };
@@ -659,7 +997,7 @@ function boot() {
   document.getElementById("copyPitchNowBtn")?.addEventListener("click", async () => {
     try {
       await navigator.clipboard.writeText(PITCH_TEXTS[currentPitchKey] || "");
-      showToast("📋 Pitch letter copied to clipboard!");
+      showToast("📋 Text copied to clipboard!");
     } catch {
       previewBox?.select();
       showToast("Press Ctrl/Cmd + C to copy");
@@ -682,9 +1020,14 @@ function boot() {
     }
   });
 
-  // Language switcher
+  // Top language switcher
   document.querySelectorAll("[data-lang-pick]").forEach((btn) => {
     btn.addEventListener("click", () => applyLanguage(btn.dataset.langPick));
+  });
+
+  // Inline Manifesto Reader Language Switcher
+  document.querySelectorAll("[data-manifesto-lang]").forEach((btn) => {
+    btn.addEventListener("click", () => applyManifestoLanguage(btn.dataset.manifestoLang));
   });
 
   // Ecosystem filter

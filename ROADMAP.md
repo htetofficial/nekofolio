@@ -61,6 +61,21 @@
 
 ---
 
+## 🚀 Future Ecosystem Expansion — 6 Planned Applications & Ongoing Upgrades
+
+Alongside continuously upgrading all **10 currently shipped applications** (`NekoFolio`, `NekoGrid`, `NekoFrame`, `NekoPress`, `NekoReader`, `NekoNote`, `Neko Desktop Lite`, `NekoMobile`, `Neko Keyboard`, and `Neko Hub`), the long-term **Neko Ecosystem** vision (`Free. Open-source. Offline-first. Local-first. Myanmar-first.`) plans six additional interconnected apps:
+
+- **🎨 NekoCanvas** — Offline-first visual design studio for vector drawing, diagrams, mind maps, book covers, posters, and an infinite whiteboard.
+- **🎓 NekoLearn** — Offline-first learning studio for students and teachers featuring interactive courses, spaced-repetition flashcards, quizzes, and lesson packs.
+- **🏛️ NekoLibrary** — Open personal and community offline digital library catalog for public-domain books, open textbooks (OERs), and research archives.
+- **🗣️ NekoLingo** — Myanmar, ethnic-language (Shan, Karen, Mon & more), and global language learning, pronunciation, offline translation, and open linguistic corpus tools.
+- **✨ NekoStories** — Creative fiction, serialized storytelling, interactive literature, and independent publishing hub.
+- **🔗 NekoConnect** — Privacy-first encrypted local Wi-Fi, classroom LAN, and peer-to-peer sync connecting phones, tablets, and laptops without cloud servers.
+
+> *Planned long-term ecosystem goals — clearly distinct from the 10 applications already live today. See [PARTNERSHIP.md](./PARTNERSHIP.md) and the [About & Partnership Portal](https://htetofficial.github.io/nekofolio/partnership/) for full details.*
+
+---
+
 ## 🌐 Future Vision — Decentralized Distribution & Resilient Access
 
 NekoFolio aims to remain accessible even when individual hosting providers, domains, or download servers become unavailable, while preserving its free, offline-first and privacy-focused identity.
@@ -125,6 +140,19 @@ These are planned research and development goals, not currently shipped features
 - မြန်မာစာရေးဆရာများ၊ ကျောင်းသားများနှင့် ပညာရပ်ဆိုင်ရာ စာရေးသူများနှင့် လက်တွေ့အသုံးပြုမှု စမ်းသပ်ရန်။
 - စက်အတွင်း၌သာ အလုပ်လုပ်သော အဓိပ္ပာယ်အခြေပြု ရှာဖွေမှုနှင့် စာမူ Embedding စနစ်များကို ရွေးချယ်အသုံးပြုနိုင်ရန် လေ့လာရန်။ AI Model လိုင်စင်၊ မြန်မာစာတိကျမှု၊ RAM နှင့် ဒေါင်းလုဒ်အရွယ်အစားတို့ကို သေချာစစ်ဆေးမည်။
 - စာမျက်နှာ ၅၀၀ စာမူ၊ မြန်မာ NLP၊ DOCX အဝင်အထွက်၊ EPUB3 နှင့် WCAG 2.2 အသုံးပြုနိုင်မှု စံနှုန်းများအတွက် အလိုအလျောက် CI စမ်းသပ်မှုများ ပြုလုပ်ရန်။
+
+## 🚀 အနာဂတ် Ecosystem တိုးချဲ့ခြင်း — လာမည့် App ၆ ခုနှင့် လက်ရှိ App များ အဆင့်မြှင့်တင်ခြင်း
+
+လက်ရှိထုတ်ဝေပြီး Application ၁၀ ခုလုံး (`NekoFolio`, `NekoGrid`, `NekoFrame`, `NekoPress`, `NekoReader`, `NekoNote`, `Neko Desktop Lite`, `NekoMobile`, `Neko Keyboard`, `Neko Hub`) ကို စဉ်ဆက်မပြတ် အဆင့်မြှင့်တင်သွားမည့်အပြင် `Free. Open-source. Offline-first. Local-first. Myanmar-first.` မူဝါဒဖြင့် အနာဂတ်တွင် အောက်ပါ App ၆ ခုကို ဆက်လက်တည်ဆောက်ရန် ရည်မှန်းထားပါသည် —
+
+- **🎨 NekoCanvas** — အင်တာနက်မလို ပုံဆွဲခြင်း၊ Diagram နှင့် Mind Map ဖန်တီးခြင်း၊ စာအုပ်အဖုံး/Poster ဒီဇိုင်းနှင့် Infinite Whiteboard Studio။
+- **🎓 NekoLearn** — ကျောင်းသားနှင့် ဆရာ/ဆရာမများအတွက် အင်တာနက်မလို သင်ခန်းစာများ၊ Flashcards နှင့် Quiz လေ့လာဖန်တီးရေး Studio။
+- **🏛️ NekoLibrary** — ကျောင်းသုံးစာအုပ်များ၊ Open Educational Resources (OER) နှင့် သုတေသနမော်ကွန်းများ စုစည်းရာ Offline ဒစ်ဂျစ်တယ်စာကြည့်တိုက်။
+- **🗣️ NekoLingo** — မြန်မာ၊ တိုင်းရင်းသားဘာသာစကားများ (ရှမ်း၊ ကရင်၊ မွန် စသည်) နှင့် နိုင်ငံတကာဘာသာစကား သင်ယူရေး၊ ဘာသာပြန်နှင့် Corpus စနစ်။
+- **✨ NekoStories** — ဝတ္ထုတို/ရှည်၊ အခန်းဆက်စာပေနှင့် ဖန်တီးမှုစာပေများ ရေးသားဖတ်ရှုထုတ်ဝေရာ စာပေပလက်ဖောင်း။
+- **🔗 NekoConnect** — Cloud Server မလိုဘဲ Local Wi-Fi / စာသင်ခန်း LAN / Peer-to-Peer ဖြင့် လုံခြုံစွာ Sync နှင့် ဖိုင်မျှဝေရေးစနစ်။
+
+> *ဤ App ၆ ခုသည် အနာဂတ် ဖွံ့ဖြိုးတိုးတက်ရေး ရည်မှန်းချက်များဖြစ်ပြီး လက်ရှိထုတ်ဝေပြီး App ၁၀ ခုနှင့် ရှင်းလင်းစွာ ခွဲခြားဖော်ပြထားပါသည်။ အသေးစိတ်ကို [PARTNERSHIP.md](./PARTNERSHIP.md) နှင့် [About & Partnership Website](https://htetofficial.github.io/nekofolio/partnership/) တွင် ဖတ်ရှုနိုင်ပါသည်။*
 
 ## 🌐 အနာဂတ်မျှော်မှန်းချက် — ဗဟိုချုပ်ကိုင်မှုမရှိသော ဖြန့်ဝေစနစ်နှင့် ရေရှည်အသုံးပြုနိုင်ရေး
 
