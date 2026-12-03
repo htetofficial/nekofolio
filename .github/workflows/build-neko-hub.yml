@@ -1,4 +1,4 @@
-name: Build Neko Hub & Launcher (Windows · macOS · Linux · Native Material 3 Android)
+name: Build Neko Hub & Launcher (Windows · macOS · Linux · Android · iPad IPA)
 
 on:
   workflow_dispatch:
@@ -10,6 +10,7 @@ on:
   push:
     tags:
       - "v*-hub"
+      - "!v*-hub-ipa"
 
 permissions:
   contents: write
@@ -171,10 +172,55 @@ jobs:
           name: hub-android-apk
           path: release-assets/*.apk
 
+  ipad-ipa:
+    name: iPad / iOS Neko Hub (.ipa)
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-ios
+      - name: Install JS dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Initialize & Build iPadOS/iOS Neko Hub .app via Tauri v2
+        run: |
+          ln -sf "$(which pnpm)" /opt/homebrew/bin/pnpm || true
+          rm -rf src-tauri && mv src-tauri-hub src-tauri
+          pnpm tauri icon src-tauri/icons/icon.png
+          pnpm tauri ios init --ci --skip-targets-install
+          node -e 'const fs=require("fs"),path=require("path");function walk(d){for(const e of fs.readdirSync(d,{withFileTypes:true})){const fp=path.join(d,e.name);if(e.isDirectory())walk(fp);else if(e.name==="Info.plist"){let t=fs.readFileSync(fp,"utf8");if(!t.includes("UIRequiresFullScreen")){t=t.replace("</dict>\n</plist>","  <key>UIRequiresFullScreen</key>\n  <false/>\n</dict>\n</plist>");fs.writeFileSync(fp,t);console.log("PATCHED",fp);}}}}walk("src-tauri/gen/apple");'
+          pnpm tauri ios build --ci --no-sign --archive-only --target aarch64
+      - name: Package Neko Hub .ipa (Payload/Neko Hub.app)
+        run: |
+          mkdir -p release-assets /tmp/ipa-stage/Payload
+          EXISTING_IPA=$(find src-tauri/gen/apple -name "*.ipa" 2>/dev/null | head -n 1 || true)
+          if [ -n "$EXISTING_IPA" ]; then
+            cp "$EXISTING_IPA" "release-assets/Neko-Hub_1.1.0_iPad.ipa"
+          else
+            APP_BUNDLE=$(find src-tauri/gen/apple "$HOME/Library/Developer/Xcode/DerivedData" -name "*.app" -type d 2>/dev/null | grep -vi "Simulator" | head -n 1 || true)
+            echo "Found iOS .app bundle: $APP_BUNDLE"
+            test -n "$APP_BUNDLE"
+            cp -R "$APP_BUNDLE" /tmp/ipa-stage/Payload/
+            codesign --force --deep --sign - "/tmp/ipa-stage/Payload/$(basename "$APP_BUNDLE")" || true
+            (cd /tmp/ipa-stage && zip -qry "$GITHUB_WORKSPACE/release-assets/Neko-Hub_1.1.0_iPad.ipa" Payload)
+          fi
+          ls -lh release-assets/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: hub-ipad-ipa
+          path: release-assets/*.ipa
+
   publish-release:
     name: Publish Neko Hub & Launcher GitHub Release
     runs-on: ubuntu-latest
-    needs: [macos-dmg, windows-exe, linux-appimage-deb, android-apk]
+    needs: [macos-dmg, windows-exe, linux-appimage-deb, android-apk, ipad-ipa]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
@@ -183,7 +229,7 @@ jobs:
       - name: Collect artifacts & generate SHA256SUMS.txt
         run: |
           mkdir -p final-release
-          find all-artifacts -type f \( -name "*.dmg" -o -name "*.exe" -o -name "*.msi" -o -name "*.AppImage" -o -name "*.deb" -o -name "*.apk" \) -exec cp {} final-release/ \;
+          find all-artifacts -type f \( -name "*.dmg" -o -name "*.exe" -o -name "*.msi" -o -name "*.AppImage" -o -name "*.deb" -o -name "*.apk" -o -name "*.ipa" \) -exec cp {} final-release/ \;
           cd final-release
           sha256sum * > SHA256SUMS.txt
           cat SHA256SUMS.txt

@@ -1,0 +1,93 @@
+name: Build Neko Hub iPad / iOS (.ipa)
+
+on:
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: "GitHub Release tag to attach Neko Hub .ipa to"
+        required: true
+        default: "v1.1.0-hub"
+  push:
+    tags:
+      - "v*-hub-ipa"
+
+permissions:
+  contents: write
+
+jobs:
+  hub-ipad-ipa:
+    name: Neko Hub iPad / iOS (.ipa)
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-ios
+
+      - name: Install JS dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Initialize & Build iPadOS/iOS Neko Hub .app via Tauri v2
+        run: |
+          ln -sf "$(which pnpm)" /opt/homebrew/bin/pnpm || true
+          rm -rf src-tauri && mv src-tauri-hub src-tauri
+          pnpm tauri icon src-tauri/icons/icon.png
+          pnpm tauri ios init --ci --skip-targets-install
+          node -e 'const fs=require("fs"),path=require("path");function walk(d){for(const e of fs.readdirSync(d,{withFileTypes:true})){const fp=path.join(d,e.name);if(e.isDirectory())walk(fp);else if(e.name==="Info.plist"){let t=fs.readFileSync(fp,"utf8");if(!t.includes("UIRequiresFullScreen")){t=t.replace("</dict>\n</plist>","  <key>UIRequiresFullScreen</key>\n  <false/>\n</dict>\n</plist>");fs.writeFileSync(fp,t);console.log("PATCHED",fp);}}}}walk("src-tauri/gen/apple");'
+          pnpm tauri ios build --ci --no-sign --archive-only --target aarch64
+
+      - name: Package Neko-Hub_1.1.0_iPad.ipa & compute SHA-256
+        run: |
+          mkdir -p release-assets /tmp/ipa-stage/Payload
+          EXISTING_IPA=$(find src-tauri/gen/apple -name "*.ipa" 2>/dev/null | head -n 1 || true)
+          if [ -n "$EXISTING_IPA" ]; then
+            echo "Found built IPA: $EXISTING_IPA"
+            cp "$EXISTING_IPA" "release-assets/Neko-Hub_1.1.0_iPad.ipa"
+          else
+            APP_BUNDLE=$(find src-tauri/gen/apple "$HOME/Library/Developer/Xcode/DerivedData" -name "*.app" -type d 2>/dev/null | grep -vi "Simulator" | head -n 1 || true)
+            echo "Found iOS .app bundle: $APP_BUNDLE"
+            test -n "$APP_BUNDLE"
+            cp -R "$APP_BUNDLE" /tmp/ipa-stage/Payload/
+            codesign --force --deep --sign - "/tmp/ipa-stage/Payload/$(basename "$APP_BUNDLE")" || true
+            (cd /tmp/ipa-stage && zip -qry "$GITHUB_WORKSPACE/release-assets/Neko-Hub_1.1.0_iPad.ipa" Payload)
+          fi
+          ls -lh release-assets/
+          unzip -l "release-assets/Neko-Hub_1.1.0_iPad.ipa" | head -n 25
+          (cd release-assets && shasum -a 256 Neko-Hub_1.1.0_iPad.ipa > IPA_SHA256.txt)
+          cat release-assets/IPA_SHA256.txt
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: neko-hub-ipad-ipa
+          path: release-assets/*
+
+      - name: Upload Neko-Hub_1.1.0_iPad.ipa to GitHub Release v1.1.0-hub
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TARGET_TAG: ${{ inputs.release_tag || 'v1.1.0-hub' }}
+        run: |
+          TAG="$TARGET_TAG"
+          if [ "$TAG" = "" ] || [[ "$TAG" == *"-hub-ipa" ]]; then
+            TAG="v1.1.0-hub"
+          fi
+          echo "Uploading Neko-Hub_1.1.0_iPad.ipa to release: $TAG"
+          mkdir -p /tmp/hub-sums
+          if gh release download "$TAG" -p "SHA256SUMS.txt" -D /tmp/hub-sums 2>/dev/null; then
+            grep -v "Neko-Hub_1.1.0_iPad.ipa" /tmp/hub-sums/SHA256SUMS.txt > /tmp/hub-sums/merged.txt || true
+            cat release-assets/IPA_SHA256.txt >> /tmp/hub-sums/merged.txt
+            mv /tmp/hub-sums/merged.txt release-assets/SHA256SUMS.txt
+          else
+            cp release-assets/IPA_SHA256.txt release-assets/SHA256SUMS.txt
+          fi
+          cat release-assets/SHA256SUMS.txt
+          gh release upload "$TAG" release-assets/Neko-Hub_1.1.0_iPad.ipa release-assets/SHA256SUMS.txt --clobber

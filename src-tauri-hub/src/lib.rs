@@ -53,7 +53,7 @@ fn open_external_url(url: String) -> Result<(), String> {
             .spawn()
             .map_err(|e| e.to_string())?;
     }
-    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "android")))]
+    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "android"), not(target_os = "ios")))]
     {
         std::process::Command::new("xdg-open")
             .arg(&url)
@@ -63,7 +63,7 @@ fn open_external_url(url: String) -> Result<(), String> {
     Ok(())
 }
 
-#[cfg(not(target_os = "android"))]
+#[cfg(not(any(target_os = "android", target_os = "ios")))]
 #[tauri::command]
 fn download_and_verify(
     url: String,
@@ -141,14 +141,14 @@ fn download_and_verify(
     })
 }
 
-#[cfg(target_os = "android")]
+#[cfg(any(target_os = "android", target_os = "ios"))]
 #[tauri::command]
 fn download_and_verify(
     _url: String,
     _filename: String,
     _expected_sha256: String,
 ) -> Result<DownloadResult, String> {
-    Err("Use system browser APK installer on Android".into())
+    Err("Use system browser/installer on mobile".into())
 }
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]

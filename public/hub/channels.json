@@ -87,6 +87,14 @@
       "url": "https://github.com/htetofficial/nekofolio/releases/download/v1.1.0-hub/Neko-Hub_1.1.0_Android.apk",
       "releaseUrl": "https://github.com/htetofficial/nekofolio/releases/tag/v1.1.0-hub"
     },
+    "ipad": {
+      "version": "1.1.0",
+      "tag": "v1.1.0-hub",
+      "label": "iPad / iOS (.ipa)",
+      "file": "Neko-Hub_1.1.0_iPad.ipa",
+      "url": "https://github.com/htetofficial/nekofolio/releases/download/v1.1.0-hub/Neko-Hub_1.1.0_iPad.ipa",
+      "releaseUrl": "https://github.com/htetofficial/nekofolio/releases/tag/v1.1.0-hub"
+    },
     "web": {
       "version": "1.1.0",
       "label": "Neko Hub Web (PWA)",

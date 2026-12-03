@@ -103,7 +103,7 @@ const ALL_LOGOS = [
   { name: "NekoFrame", role: "Presentations", src: "./app-icons/nekoframe.svg" },
   { name: "NekoPress", role: "Book Publishing", src: "./app-icons/nekopress.svg" },
   { name: "NekoReader", role: "E-Book Library", src: "./app-icons/nekoreader.svg" },
-  { name: "NekoNote", role: "Notes & Vault", src: "./app-icons/nekonote.svg" },
+  { name: "NekoNote", role: "Notes & Vault", src: "./app-icons/neko-note.png" },
   { name: "Neko Lite", role: "Modular Suite", src: "./app-icons/neko-lite.svg" },
   { name: "NekoMobile", role: "Mobile-First Phone", src: "./app-icons/nekomobile.png" },
   { name: "Neko Keyboard", role: "Android Phone IME", src: "./app-icons/neko-keyboard.jpg" },
@@ -720,6 +720,7 @@ function renderNativeHubCard() {
     { key: "macos", emoji: "🍎", name: "macOS", sub: "Apple Silicon .dmg", url: hd.macos.url },
     { key: "linux", emoji: "🐧", name: "Linux", sub: ".AppImage / .deb", url: hd.linux.url },
     { key: "android", emoji: "🤖", name: "Android", sub: "Phone + Tablet .apk", url: hd.android.url },
+    ...(hd.ipad ? [{ key: "ipad", emoji: "📲", name: "iPad / iOS", sub: "Sideload .ipa", url: hd.ipad.url }] : []),
   ];
   container.innerHTML = "";
   for (const item of entries) {
