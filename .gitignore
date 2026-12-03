@@ -50,3 +50,8 @@ android-neko-mobile/build/
 src-tauri/resources/bin/
 src-tauri/resources/models/
 src-tauri/resources/dicts/
+
+# Native Android Neko Hub build artifacts
+android-neko-hub/.gradle/
+android-neko-hub/app/build/
+android-neko-hub/build/

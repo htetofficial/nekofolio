@@ -30,7 +30,7 @@
         <div class="hub-brand-text">
           <div class="hub-brand-title-row">
             <h1>Neko Hub</h1>
-            <span class="hub-ver-pill" id="hubRuntimeBadge">v1.0.0 · Launcher</span>
+            <span class="hub-ver-pill" id="hubRuntimeBadge">v1.1.0 · Auto-Discovery</span>
           </div>
           <p class="hub-brand-sub" data-i18n="brandSub">
             Neko Ecosystem Installer · Auto-Updater · Version Manager
@@ -61,6 +61,11 @@
         <button type="button" id="checkUpdatesBtn" class="hub-btn hub-btn-primary">
           <span class="btn-spin-icon" aria-hidden="true">🔄</span>
           <span data-i18n="checkUpdates">Update စစ်မယ်</span>
+        </button>
+
+        <button type="button" id="openNotiBtn" class="hub-btn hub-btn-ghost hub-noti-btn" aria-label="Notifications">
+          <span aria-hidden="true">🔔</span>
+          <span class="noti-badge" id="notiBadge" hidden>0</span>
         </button>
 
         <button type="button" id="openSettingsBtn" class="hub-btn hub-btn-ghost" aria-label="Hub Settings &amp; Theme">
@@ -390,6 +395,34 @@
       <footer class="dialog-footer">
         <form method="dialog">
           <button type="submit" class="hub-btn hub-btn-primary">Done · သိမ်းမယ်</button>
+        </form>
+      </footer>
+    </div>
+  </dialog>
+
+  <!-- MODAL 4: Notification Center (New Apps & Live Updates Alerts) -->
+  <dialog id="notiDialog" class="hub-dialog" closedby="any" aria-labelledby="notiDialogTitle">
+    <div class="dialog-inner">
+      <header class="dialog-header">
+        <div>
+          <h2 id="notiDialogTitle">🔔 Neko Hub Notifications</h2>
+          <p class="dialog-sub">App အသစ်တိုးတိုင်းနှင့် ဗားရှင်းအသစ်ထွက်တိုင်း အလိုအလျောက် အသိပေးချက်များ</p>
+        </div>
+        <form method="dialog">
+          <button type="submit" class="dialog-close" aria-label="Close">✕</button>
+        </form>
+      </header>
+      <div class="dialog-body">
+        <div class="noti-toolbar">
+          <button type="button" id="enableBrowserNotiBtn" class="hub-btn hub-btn-primary hub-btn-sm">🔔 Enable Browser Alerts</button>
+          <button type="button" id="markNotiReadBtn" class="hub-btn hub-btn-ghost hub-btn-sm">✓ Mark All Read</button>
+          <button type="button" id="clearNotiBtn" class="hub-btn hub-btn-ghost hub-btn-sm">🗑 Clear</button>
+        </div>
+        <div id="notiList" class="noti-list"></div>
+      </div>
+      <footer class="dialog-footer">
+        <form method="dialog">
+          <button type="submit" class="hub-btn hub-btn-primary">Close</button>
         </form>
       </footer>
     </div>

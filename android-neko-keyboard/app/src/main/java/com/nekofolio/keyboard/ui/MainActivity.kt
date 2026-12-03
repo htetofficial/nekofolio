@@ -23,6 +23,9 @@ import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.widget.SwitchCompat
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
 import com.nekofolio.keyboard.R
 import com.nekofolio.keyboard.engine.CuteSoundEngine
 import com.nekofolio.keyboard.model.KeyShape
@@ -46,12 +49,17 @@ class MainActivity : AppCompatActivity() {
     private var myanmarTypeface: Typeface = Typeface.DEFAULT
     private lateinit var scrollView: ScrollView
     private lateinit var rootContainer: LinearLayout
+    private var insetTopPx: Int = 0
+    private var insetBottomPx: Int = 0
+    private var insetLeftPx: Int = 0
+    private var insetRightPx: Int = 0
 
     private val density get() = resources.displayMetrics.density
     private fun dp(v: Float): Int = (v * density).toInt()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        WindowCompat.setDecorFitsSystemWindows(window, false)
         prefs = KeyboardPrefs(this)
         myanmarTypeface = try {
             Typeface.createFromAsset(assets, "fonts/Pyidaungsu-Regular.ttf")
@@ -61,6 +69,7 @@ class MainActivity : AppCompatActivity() {
 
         scrollView = ScrollView(this).apply {
             isFillViewport = true
+            clipToPadding = false
         }
         rootContainer = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -68,6 +77,25 @@ class MainActivity : AppCompatActivity() {
         }
         scrollView.addView(rootContainer)
         setContentView(scrollView)
+
+        ViewCompat.setOnApplyWindowInsetsListener(scrollView) { _, insets ->
+            val sys = insets.getInsets(
+                WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()
+            )
+            val ime = insets.getInsets(WindowInsetsCompat.Type.ime())
+            insetTopPx = sys.top
+            insetLeftPx = sys.left
+            insetRightPx = sys.right
+            insetBottomPx = maxOf(sys.bottom, ime.bottom)
+            rootContainer.setPadding(
+                dp(16f) + insetLeftPx,
+                dp(14f) + insetTopPx,
+                dp(16f) + insetRightPx,
+                dp(36f) + insetBottomPx,
+            )
+            insets
+        }
+        ViewCompat.requestApplyInsets(scrollView)
         renderAll()
     }
 
@@ -91,8 +119,18 @@ class MainActivity : AppCompatActivity() {
         val enabled = isImeEnabled()
         val selected = isImeSelected()
 
-        window.statusBarColor = t.bgTop
-        window.navigationBarColor = t.bgBottom
+        window.statusBarColor = Color.TRANSPARENT
+        window.navigationBarColor = Color.TRANSPARENT
+        WindowCompat.getInsetsController(window, window.decorView).apply {
+            isAppearanceLightStatusBars = !t.isDark
+            isAppearanceLightNavigationBars = !t.isDark
+        }
+        rootContainer.setPadding(
+            dp(16f) + insetLeftPx,
+            dp(14f) + insetTopPx,
+            dp(16f) + insetRightPx,
+            dp(36f) + insetBottomPx,
+        )
         scrollView.background = GradientDrawable(
             GradientDrawable.Orientation.TOP_BOTTOM,
             intArrayOf(t.bgTop, t.bgBottom),
@@ -172,7 +210,7 @@ class MainActivity : AppCompatActivity() {
         )
         col.addView(
             TextView(this).apply {
-                text = "v1.2.1 · NekoMobile Connected + Gboard Default + Theme ၁၆ မျိုး"
+                text = "v1.2.2 · Edge-to-Edge Safe + NekoMobile Sync + Gboard Default"
                 setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
                 setTextColor(t.hintText)
                 typeface = myanmarTypeface

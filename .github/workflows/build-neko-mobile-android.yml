@@ -6,7 +6,7 @@ on:
       release_tag:
         description: "GitHub Release tag for NekoMobile Android Phone APK"
         required: true
-        default: "v1.0.0-neko-mobile"
+        default: "v1.1.0-neko-mobile"
   push:
     tags:
       - "v*-neko-mobile"
@@ -55,10 +55,10 @@ jobs:
           "$BT/zipalign" -f -p 4 "$RAW_APK" /tmp/neko-mobile-aligned.apk
           "$BT/apksigner" sign --ks /tmp/neko-mobile.jks --ks-key-alias nekomob \
             --ks-pass pass:nekomob2026 --key-pass pass:nekomob2026 \
-            --out "release-assets/NekoMobile_1.0.0_Android.apk" /tmp/neko-mobile-aligned.apk
-          "$BT/apksigner" verify --verbose "release-assets/NekoMobile_1.0.0_Android.apk"
+            --out "release-assets/NekoMobile_1.1.0_Android.apk" /tmp/neko-mobile-aligned.apk
+          "$BT/apksigner" verify --verbose "release-assets/NekoMobile_1.1.0_Android.apk"
           cd release-assets
-          sha256sum NekoMobile_1.0.0_Android.apk > SHA256SUMS.txt
+          sha256sum NekoMobile_1.1.0_Android.apk > SHA256SUMS.txt
           cat SHA256SUMS.txt
           ls -lh
 
@@ -72,24 +72,20 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAG: ${{ inputs.release_tag || github.ref_name }}
         run: |
-          node -e '
+          node <<'NODE_EOF'
           const fs = require("fs");
           const sums = fs.readFileSync("release-assets/SHA256SUMS.txt", "utf8").trim();
           const notes = [
-            "## 📱🐱 NekoMobile (`v1.0.0`) — True Mobile-First App for Android Phones (Connected with Neko Keyboard)",
+            "## 📱🐱 NekoMobile (`v1.1.0`) — Live Rich Styles · Desktop Dictionary & Databases · Page-Flip Reader · Safe Insets",
             "",
-            "Built from the ground up as a **native Kotlin Android smartphone app** — NOT a shrunken desktop or tablet interface! Designed for effortless **1-thumb mobile writing, sticky notes, checklists, pocket book reading, and live 2-way sync with Neko Keyboard**.",
-            "",
-            "### ✨ Mobile-First Features",
-            "- **🏠 Home Dashboard:** Seasonal greeting, daily writing progress, Quick Capture box & live Neko Keyboard status pill.",
-            "- **✍️ Mobile Writer:** Distraction-free bilingual Myanmar (Pyidaungsu) + English story/doc studio with a **floating thumb-zone Format Pill Bar** sitting right above Neko Keyboard (`H1`, `H2`, `Bold`, `Italic`, `• List`, `☐ Todo`, `Quote`, `🎀 Pin to KB`, `📤 Share`) + instant auto-save.",
-            "- **📝 Sticky Notes & Live Checklists:** 2-column pastel card grid with tappable checklists right on cards, 6 soft colors, incoming Share receiver, and 1-tap **Pin to Neko Keyboard Snippets**.",
-            "- **📚 Pocket Mobile Reader:** Open `.epub`, `.txt`, and `.md` books right from your phone with Paper / Sepia / Rose / Night themes, `A-`/`A+` font size, chapter nav, and 1-tap **Save Quote to Notes**.",
-            "- **⌨️ Live Neko Keyboard Bridge (`com.nekofolio.keyboard`):**",
-            "  - Real-time detection (Installed / Enabled / Active Default ✓) + 1-tap setup/switch.",
-            "  - **🎨 Live Theme Sync:** Switch among 8 pastel/dark themes and BOTH NekoMobile and Neko Keyboard update together!",
-            "  - **🇲🇲 Live 6-Layout Sync:** Switch Neko Keyboard between Gboard Myanmar Default, Neko Smart, Frozen, Zawgyi→Uni, Phonetic ABC & Big Cozy right inside NekoMobile!",
-            "  - **🎀 Pin to Quick Snippets:** Send any note, quote, or draft phrase straight into Neko Keyboard'\''s `📋` Quick Snippets tray!",
+            "### ✨ Major Upgrades in `v1.1.0`",
+            "- **📱 Fixed Android 15 Status Bar, Camera Cutout, Nav Bar & Keyboard Overlap:** Full `WindowInsetsCompat` edge-to-edge layout across every screen — zero overlap!",
+            "- **🎨 Live WYSIWYG Text Styles While Typing:** 2-tier Floating Styles Accessory Bar sits flush above Neko Keyboard (`Aa Styles`, `B`, `I`, `U`, `S̶`, `H1–H3`, `Quote`, `Code`, `Pyidaungsu/Serif/Sans/Mono`, Alignment, 8 Text Colors, 6 Pastel Highlights, Undo/Redo & Quick Dict Lookup) without closing your keyboard!",
+            "- **📖 Desktop-Grade Dictionary Engine:** Built-in starter EN↔MM dictionary + 1-tap download of all 5 Official Desktop NekoFolio Offline Packs (Ornagai EN↔MM 50K+, WordNet 155K+, CC-CEDICT, JMdict, Volubilis) + Import custom `.tsv/.tsv.gz/.csv/.json/.txt` files + 1-tap sync to Neko Keyboard Personal Dictionary!",
+            "- **🗃️ Mobile-First Databases:** Structured collections (Card View + Horizontal Table View, typed columns Text/Number/Select/Checkbox/Date/Rating ⭐, CSV Import & Export)!",
+            "- **📁 Full File & Folder System:** Folders, global search, SAF Import (`.md`, `.txt`, `.html`, `.epub`, `.csv`) & Export (`.md`, `.html`, `.txt`, `.csv`) + Full Vault JSON Backup & Restore!",
+            "- **📚 Realistic Page-Flip E-Book Reader:** Interactive finger-drag paper-peel animation + tap edges to flip + Scroll mode toggle + 5 eye-comfort themes (Paper/Sepia/Rose/Sage/Night), TOC, Bookmarks, Brightness & Quote-to-Note!",
+            "- **⬅️ Smart Back Navigation & ⚙️ Full Settings Screen:** Proper `OnBackPressedDispatcher` stack with auto-save + comprehensive Settings!",
             "",
             "### 🔒 SHA-256 Verification",
             "```",
@@ -97,12 +93,12 @@ jobs:
             "```"
           ].join("\n");
           fs.writeFileSync("/tmp/neko-mobile-notes.md", notes);
-          '
+          NODE_EOF
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" release-assets/* --clobber
             gh release edit "$TAG" --notes-file /tmp/neko-mobile-notes.md
           else
             gh release create "$TAG" release-assets/* \
-              --title "NekoMobile v1.0.0 — Mobile-First Writing, Notes & Reader (Connected with Neko Keyboard)" \
+              --title "NekoMobile v1.1.0 — Rich Styles, Dictionary, Databases, Page-Flip Reader & Settings" \
               --notes-file /tmp/neko-mobile-notes.md
           fi

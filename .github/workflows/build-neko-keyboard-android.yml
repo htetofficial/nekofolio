@@ -6,7 +6,7 @@ on:
       release_tag:
         description: "GitHub Release tag for Neko Keyboard Android APK"
         required: true
-        default: "v1.2.1-neko-keyboard"
+        default: "v1.2.2-neko-keyboard"
   push:
     tags:
       - "v*-neko-keyboard"
@@ -55,10 +55,10 @@ jobs:
           "$BT/zipalign" -f -p 4 "$RAW_APK" /tmp/neko-kb-aligned.apk
           "$BT/apksigner" sign --ks /tmp/neko-keyboard.jks --ks-key-alias nekokb \
             --ks-pass pass:nekokb2026 --key-pass pass:nekokb2026 \
-            --out "release-assets/Neko-Keyboard_1.2.1_Android.apk" /tmp/neko-kb-aligned.apk
-          "$BT/apksigner" verify --verbose "release-assets/Neko-Keyboard_1.2.1_Android.apk"
+            --out "release-assets/Neko-Keyboard_1.2.2_Android.apk" /tmp/neko-kb-aligned.apk
+          "$BT/apksigner" verify --verbose "release-assets/Neko-Keyboard_1.2.2_Android.apk"
           cd release-assets
-          sha256sum Neko-Keyboard_1.2.1_Android.apk > SHA256SUMS.txt
+          sha256sum Neko-Keyboard_1.2.2_Android.apk > SHA256SUMS.txt
           cat SHA256SUMS.txt
           ls -lh
 
@@ -76,9 +76,12 @@ jobs:
           const fs = require("fs");
           const sums = fs.readFileSync("release-assets/SHA256SUMS.txt", "utf8").trim();
           const notes = [
-            "## 🐱🎀 Neko Keyboard (`v1.2.1`) — NekoMobile Sync · Gboard Myanmar Default · Smart Grammar",
+            "## 🐱🎀 Neko Keyboard (`v1.2.2`) — Android 15 Safe Insets · NekoMobile Sync · Gboard Default",
             "",
-            "### 🔗 New in `v1.2.1`: Live NekoMobile Integration Bridge",
+            "### 🔧 Fixed in `v1.2.2`",
+            "- **📱 Android 15 Edge-to-Edge Fix:** Companion app now respects status bar, camera cutout, navigation bar & IME insets with zero overlap!",
+            "",
+            "### 🔗 Live NekoMobile Integration Bridge",
             "- **🎨 Live Theme & Layout Sync with NekoMobile:** Switch your pastel theme or Myanmar layout inside **NekoMobile** and Neko Keyboard updates instantaneously!",
             "- **🎀 Pin Notes to Snippets:** Pin any note or phrase from **NekoMobile** straight into Neko Keyboard's `📋` Quick Snippets tray for 1-tap use in Messenger, Telegram, Viber & every Android app!",
             "",
@@ -96,7 +99,7 @@ jobs:
             "- **🎀 All Kawaii Features Included:** 16 Girly Pastel Themes, Animated Mini Neko Mascot, Floating Heart Bursts, Continuous Height/Font/Cushion Sliders (`📏`), Multi-Touch 2-Thumb Rollover, Swipe-Up Shift, Cursor Pad (`✥`), Fancy English Fonts (`𝒜`), Mini Calculator (`🧮`), and 1-Tap Zawgyi → Unicode Paste (`📋`)!",
             "",
             "### 📲 How to Install / Update on Android Phone",
-            "1. If upgrading from an earlier Neko Keyboard APK, uninstall the old version first, then install `Neko-Keyboard_1.2.1_Android.apk`.",
+            "1. If upgrading from an earlier Neko Keyboard APK, uninstall the old version first, then install `Neko-Keyboard_1.2.2_Android.apk`.",
             "2. Open **Neko Keyboard 🐱🎀** → Enable & Switch → Enjoy Gboard Myanmar Default + Smart Grammar + Live NekoMobile Sync!",
             "",
             "### 🔒 SHA-256 Verification",
@@ -111,6 +114,6 @@ jobs:
             gh release edit "$TAG" --notes-file /tmp/neko-kb-notes.md
           else
             gh release create "$TAG" release-assets/* \
-              --title "Neko Keyboard v1.2.1 — NekoMobile Connected · Gboard Default · Eng Grammar" \
+              --title "Neko Keyboard v1.2.2 — Android 15 Safe Insets · NekoMobile Sync · Gboard Default" \
               --notes-file /tmp/neko-kb-notes.md
           fi

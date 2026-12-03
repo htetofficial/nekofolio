@@ -178,22 +178,35 @@ object NekoKeyboardLayoutsCatalog {
     )
 }
 
+// ==================== FOLDERS & FILES ====================
+
+data class MobileFolder(
+    val id: String,
+    var name: String,
+    var emoji: String = "📁",
+    var colorHex: String = "#FCE7F3",
+    val createdAtMs: Long = System.currentTimeMillis(),
+)
+
 data class MobileDoc(
     val id: String,
     var title: String,
     var body: String,
-    var updatedAtMs: Long,
+    var htmlBody: String = "",
+    var folderId: String = "root",
+    var updatedAtMs: Long = System.currentTimeMillis(),
     var pinned: Boolean = false,
 ) {
     fun wordCount(): Int {
         val clean = body.trim()
         if (clean.isEmpty()) return 0
         val tokens = clean.split(Regex("\\s+")).filter { it.isNotEmpty() }
-        // Count Myanmar syllables/clusters reasonably if written without spaces
         val myanmarChars = clean.count { it.code in 0x1000..0x1021 }
         return if (myanmarChars > tokens.size * 3) maxOf(tokens.size, myanmarChars / 2) else tokens.size
     }
 }
+
+// ==================== STICKY NOTES ====================
 
 data class CheckItem(
     var text: String,
@@ -206,13 +219,23 @@ data class MobileNote(
     var content: String,
     var checks: MutableList<CheckItem> = mutableListOf(),
     var colorHex: String = "#FFF0F6",
+    var folderId: String = "root",
     var pinned: Boolean = false,
     var updatedAtMs: Long = System.currentTimeMillis(),
 )
 
+// ==================== PAGE-TURN EBOOK READER ====================
+
 data class BookChapter(
     val title: String,
     val content: String,
+)
+
+data class BookBookmark(
+    val chapterIdx: Int,
+    val pageIdx: Int,
+    val snippet: String,
+    val createdAtMs: Long = System.currentTimeMillis(),
 )
 
 data class MobileBook(
@@ -221,5 +244,115 @@ data class MobileBook(
     val author: String,
     val chapters: List<BookChapter>,
     var currentChapter: Int = 0,
+    var currentPage: Int = 0,
+    val bookmarks: MutableList<BookBookmark> = mutableListOf(),
     val importedAtMs: Long = System.currentTimeMillis(),
+)
+
+data class ReaderThemeStyle(
+    val id: String,
+    val name: String,
+    val bg: Int,
+    val paperEdge: Int,
+    val text: Int,
+    val muted: Int,
+    val accent: Int,
+    val isDark: Boolean = false,
+)
+
+object ReaderThemes {
+    val ALL: List<ReaderThemeStyle> = listOf(
+        ReaderThemeStyle("paper", "Paper", Color.parseColor("#FFFDF9"), Color.parseColor("#F0E9DC"), Color.parseColor("#2A221B"), Color.parseColor("#7D6E5D"), Color.parseColor("#B45309"), false),
+        ReaderThemeStyle("sepia", "Sepia", Color.parseColor("#F6ECD9"), Color.parseColor("#E6D5B8"), Color.parseColor("#3D2C1D"), Color.parseColor("#7C634B"), Color.parseColor("#9A3412"), false),
+        ReaderThemeStyle("rose", "Rose", Color.parseColor("#FFF4F7"), Color.parseColor("#F7DCE6"), Color.parseColor("#431B2D"), Color.parseColor("#8D5B72"), Color.parseColor("#DB2777"), false),
+        ReaderThemeStyle("sage", "Sage", Color.parseColor("#F1F8F3"), Color.parseColor("#D8EBDD"), Color.parseColor("#1D3324"), Color.parseColor("#547861"), Color.parseColor("#15803D"), false),
+        ReaderThemeStyle("night", "Night", Color.parseColor("#120E19"), Color.parseColor("#1D1629"), Color.parseColor("#EDE6F2"), Color.parseColor("#9E8FB2"), Color.parseColor("#F472B6"), true),
+    )
+
+    fun byIdx(idx: Int): ReaderThemeStyle = ALL[idx.coerceIn(0, ALL.lastIndex)]
+}
+
+// ==================== DATABASES (NEKOGRID / MOBILE COLLECTIONS) ====================
+
+enum class DbFieldType(val id: String, val label: String) {
+    TEXT("text", "Text"),
+    NUMBER("number", "Number"),
+    SELECT("select", "Tag / Select"),
+    CHECKBOX("checkbox", "Checkbox"),
+    DATE("date", "Date"),
+    RATING("rating", "Rating ⭐");
+
+    companion object {
+        fun fromId(id: String?): DbFieldType = entries.firstOrNull { it.id == id } ?: TEXT
+    }
+}
+
+data class DbColumn(
+    val id: String,
+    var name: String,
+    var type: DbFieldType = DbFieldType.TEXT,
+    var options: MutableList<String> = mutableListOf(),
+)
+
+data class DbRow(
+    val id: String,
+    val cells: MutableMap<String, String> = mutableMapOf(),
+    var updatedAtMs: Long = System.currentTimeMillis(),
+)
+
+data class MobileDatabase(
+    val id: String,
+    var name: String,
+    var emoji: String = "🗃️",
+    var description: String = "",
+    var folderId: String = "root",
+    val columns: MutableList<DbColumn> = mutableListOf(),
+    val rows: MutableList<DbRow> = mutableListOf(),
+    var updatedAtMs: Long = System.currentTimeMillis(),
+)
+
+// ==================== DICTIONARY ====================
+
+data class DictPackSpec(
+    val id: String,
+    val titleEn: String,
+    val titleMy: String,
+    val langBadge: String,
+    val fileName: String,
+    val downloadUrl: String,
+    val sizeLabel: String,
+    val approxEntries: String,
+)
+
+data class DictEntry(
+    val word: String,
+    val phonetic: String = "",
+    val pos: String = "",
+    val definition: String,
+    val example: String = "",
+    val source: String = "Starter",
+)
+
+// ==================== APP SETTINGS ====================
+
+data class MobileSettings(
+    var themeId: String = MobileThemes.defaultThemeId(),
+    var seasonalAuto: Boolean = true,
+    var langMode: String = "bi", // bi | my | en
+    var dailyWordGoal: Int = 300,
+    var editorFontFamily: String = "pyidaungsu", // pyidaungsu | serif | sans | mono
+    var editorFontSizeSp: Float = 16.5f,
+    var autoSave: Boolean = true,
+    var defaultExportExt: String = "md", // md | html | txt
+    var readerPageFlipMode: Boolean = true,
+    var readerTapToTurn: Boolean = true,
+    var readerKeepScreenOn: Boolean = true,
+    var readerThemeIdx: Int = 0,
+    var readerFontFamily: String = "pyidaungsu",
+    var readerFontSizeSp: Float = 18f,
+    var readerLineSpacing: Float = 1.55f,
+    var readerMarginDp: Int = 22,
+    var kbAutoSyncTheme: Boolean = true,
+    var kbSyncPersonalWords: Boolean = true,
+    var activeKbLayoutId: String = "gboard_standard",
 )

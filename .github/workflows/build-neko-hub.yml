@@ -1,4 +1,4 @@
-name: Build Neko Hub & Launcher (Windows · macOS · Linux · Android)
+name: Build Neko Hub & Launcher (Windows · macOS · Linux · Native Material 3 Android)
 
 on:
   workflow_dispatch:
@@ -6,7 +6,7 @@ on:
       release_tag:
         description: "GitHub Release tag for Neko Hub & Launcher"
         required: true
-        default: "v1.0.0-hub"
+        default: "v1.1.0-hub"
   push:
     tags:
       - "v*-hub"
@@ -43,7 +43,7 @@ jobs:
           DMG=$(find src-tauri-hub/target -name "*.dmg" | head -n 1)
           echo "Found macOS DMG: $DMG"
           test -n "$DMG"
-          cp "$DMG" "release-assets/Neko-Hub_1.0.0_macOS_aarch64.dmg"
+          cp "$DMG" "release-assets/Neko-Hub_1.1.0_macOS_aarch64.dmg"
           ls -lh release-assets/
       - uses: actions/upload-artifact@v4
         with:
@@ -78,8 +78,8 @@ jobs:
           New-Item -ItemType Directory -Force -Path release-assets | Out-Null
           $exe = Get-ChildItem -Path "src-tauri-hub/target/release/bundle/nsis" -Filter "*.exe" -ErrorAction SilentlyContinue | Select-Object -First 1
           $msi = Get-ChildItem -Path "src-tauri-hub/target/release/bundle/msi" -Filter "*.msi" -ErrorAction SilentlyContinue | Select-Object -First 1
-          if ($exe) { Copy-Item $exe.FullName "release-assets/Neko-Hub_1.0.0_Windows_x64-setup.exe" }
-          if ($msi) { Copy-Item $msi.FullName "release-assets/Neko-Hub_1.0.0_Windows_x64.msi" }
+          if ($exe) { Copy-Item $exe.FullName "release-assets/Neko-Hub_1.1.0_Windows_x64-setup.exe" }
+          if ($msi) { Copy-Item $msi.FullName "release-assets/Neko-Hub_1.1.0_Windows_x64.msi" }
           Get-ChildItem release-assets | Format-Table Name, Length
           if (-not $exe -and -not $msi) { throw "No Windows Hub installer produced" }
       - uses: actions/upload-artifact@v4
@@ -119,8 +119,8 @@ jobs:
           mkdir -p release-assets
           APPIMG=$(find src-tauri-hub/target/release/bundle -name "*.AppImage" | head -n 1 || true)
           DEB=$(find src-tauri-hub/target/release/bundle -name "*.deb" | head -n 1 || true)
-          if [ -n "$APPIMG" ]; then cp "$APPIMG" "release-assets/Neko-Hub_1.0.0_Linux_x86_64.AppImage"; fi
-          if [ -n "$DEB" ]; then cp "$DEB" "release-assets/Neko-Hub_1.0.0_Linux_amd64.deb"; fi
+          if [ -n "$APPIMG" ]; then cp "$APPIMG" "release-assets/Neko-Hub_1.1.0_Linux_x86_64.AppImage"; fi
+          if [ -n "$DEB" ]; then cp "$DEB" "release-assets/Neko-Hub_1.1.0_Linux_amd64.deb"; fi
           ls -lh release-assets/
           test -n "$APPIMG" -o -n "$DEB"
       - uses: actions/upload-artifact@v4
@@ -129,7 +129,7 @@ jobs:
           path: release-assets/*
 
   android-apk:
-    name: Android Phone + Tablet Dual-Mode (Signed .apk)
+    name: Native Material 3 Android Hub (Signed .apk)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -137,39 +137,24 @@ jobs:
         with:
           distribution: temurin
           java-version: 17
-      - uses: pnpm/action-setup@v4
+      - uses: gradle/actions/setup-gradle@v4
         with:
-          version: 10
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: pnpm
-      - uses: dtolnay/rust-toolchain@stable
-        with:
-          targets: aarch64-linux-android,armv7-linux-androideabi
-      - name: Configure Android SDK & NDK
+          gradle-version: "8.9"
+      - name: Configure Android SDK 35
         run: |
           SDK_DIR="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
           echo "ANDROID_HOME=$SDK_DIR" >> "$GITHUB_ENV"
           echo "ANDROID_SDK_ROOT=$SDK_DIR" >> "$GITHUB_ENV"
           yes | "$SDK_DIR/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null 2>&1 || true
-          "$SDK_DIR/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0" "ndk;27.0.12077973"
-          echo "NDK_HOME=$SDK_DIR/ndk/27.0.12077973" >> "$GITHUB_ENV"
-          echo "ANDROID_NDK_HOME=$SDK_DIR/ndk/27.0.12077973" >> "$GITHUB_ENV"
-      - name: Install JS dependencies
-        run: pnpm install --frozen-lockfile
-      - name: Initialize & Build Android Hub APK (Phone + Tablet Dual-Mode)
-        run: |
-          rm -rf src-tauri && mv src-tauri-hub src-tauri
-          pnpm tauri icon src-tauri/icons/icon.png
-          pnpm tauri android init --ci --skip-targets-install
-          node -e 'const fs=require("fs"),p="src-tauri/gen/android/app/src/main/AndroidManifest.xml";let t=fs.readFileSync(p,"utf8");if(!t.includes("resizeableActivity")){t=t.replace("<application","<application android:resizeableActivity=\"true\"");}if(!t.includes("supports-screens")){t=t.replace("<application","<supports-screens android:smallScreens=\"true\" android:normalScreens=\"true\" android:largeScreens=\"true\" android:xlargeScreens=\"true\" android:anyDensity=\"true\"/>\n    <application");}fs.writeFileSync(p,t);console.log("PATCHED_HUB_ANDROID_MANIFEST_OK");'
-          pnpm tauri android build --apk --target aarch64 --ci
+          "$SDK_DIR/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0"
+      - name: Build Native Material 3 Kotlin Neko Hub APK
+        working-directory: android-neko-hub
+        run: gradle assembleRelease --no-daemon --stacktrace
       - name: Zipalign, Sign & Verify Android Hub APK
         run: |
           mkdir -p release-assets
-          RAW_APK=$(find src-tauri/gen/android/app/build/outputs/apk -name "*.apk" | sort | head -n 1)
-          echo "Found Hub APK: $RAW_APK"
+          RAW_APK=$(find android-neko-hub/app/build/outputs/apk/release -name "*.apk" | sort | head -n 1)
+          echo "Found Native Material 3 Hub APK: $RAW_APK"
           test -n "$RAW_APK"
           BT="$ANDROID_HOME/build-tools/35.0.0"
           keytool -genkeypair -v -keystore /tmp/neko-hub.jks -storepass nekohub2026 -keypass nekohub2026 \
@@ -178,8 +163,8 @@ jobs:
           "$BT/zipalign" -f -p 4 "$RAW_APK" /tmp/neko-hub-aligned.apk
           "$BT/apksigner" sign --ks /tmp/neko-hub.jks --ks-key-alias nekohub \
             --ks-pass pass:nekohub2026 --key-pass pass:nekohub2026 \
-            --out "release-assets/Neko-Hub_1.0.0_Android.apk" /tmp/neko-hub-aligned.apk
-          "$BT/apksigner" verify --verbose "release-assets/Neko-Hub_1.0.0_Android.apk"
+            --out "release-assets/Neko-Hub_1.1.0_Android.apk" /tmp/neko-hub-aligned.apk
+          "$BT/apksigner" verify --verbose "release-assets/Neko-Hub_1.1.0_Android.apk"
           ls -lh release-assets/
       - uses: actions/upload-artifact@v4
         with:
@@ -208,25 +193,18 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAG: ${{ inputs.release_tag || github.ref_name }}
         run: |
-          node -e '
+          node <<'NODE_EOF'
           const fs = require("fs");
           const sums = fs.readFileSync("final-release/SHA256SUMS.txt", "utf8").trim();
           const notes = [
-            "## 🐱🎀 Neko Hub & Launcher (`v1.0.0`) — Windows · macOS · Linux · Android (Phone & Tablet) · Web",
+            "## 🐱🎀 Neko Hub & Launcher (`v1.1.0`) — Native Material 3 Android · Auto-Discovery · Notifications",
             "",
-            "The official unified **Hub & Launcher** for the entire **Neko Ecosystem** (`NekoFolio`, `NekoGrid`, `NekoFrame`, `NekoPress`, `NekoReader`, `NekoNote`, `Neko Desktop Lite`, and `Neko Keyboard`)!",
-            "",
-            "### 🧭 3 Clear Release Channels (With Plain-Language Guide for Everyday Users)",
-            "- **🟢 Alpha Stable (Recommended):** Tested, verified releases for everyday writing, office work & phone typing.",
-            "- **🟡 Alpha Beta (Early Preview):** Try upcoming features ahead of Stable.",
-            "- **🟣 Alpha Nightly (Experimental):** Bleeding-edge daily builds for testers & developers (with built-in backup warning).",
-            "",
-            "### ✨ Highlights & Features",
-            "- **🔄 Live Auto-Update Checker & Version Switcher:** Syncs directly with GitHub Releases, highlights available updates, verifies **SHA-256 checksums** natively in Rust on desktop, and lets you upgrade or rollback to any historical version anytime!",
-            "- **🤖 Android 2-Mode Launcher:** Auto-detects & lets you toggle between **📱 Android Phone Mode** (currently featuring **Neko Keyboard v1.2.0**) and **📲 Android Tablet Mode** (featuring **Neko Desktop Lite** + all 6 Office apps).",
-            "- **🎨 Bespoke Logo for Every App:** Custom vector & high-res logos for Neko Hub, NekoFolio, NekoGrid, NekoFrame, NekoPress, NekoReader, NekoNote, Neko Desktop Lite & Neko Keyboard.",
-            "- **🎄 Calendar-Aware Seasonal Themes:** Automatically celebrates **Christmas 🎄**, **New Year 🎆**, **Thingyan 💦**, **Sakura Spring 🌸**, **Thadingyut 🏮**, and **Classic Studio ✨** (with manual preview switcher & System/Light/Dark mode).",
-            "- **🌐 Instant Web Hub:** https://htetofficial.github.io/nekofolio/hub/",
+            "### ✨ Major Upgrades in `v1.1.0`",
+            "- **🤖 100% Native Material Design 3 Android App:** Rebuilt from scratch in native Kotlin following Android Design Language (Material 3 Top App Bar, Capsule-Pill Bottom NavigationBar, Segmented Phone/Tablet Switcher, Filter Chips, Material Bottom Sheet Version Switcher, Pull-to-Refresh, Android 12+ Material You Dynamic Color option & Android 15 Edge-to-Edge Safe Insets — zero status/nav bar overlap!).",
+            "- **✨ Live Auto-Discovery of New Apps (Zero Hardcoding):** Fetches live remote `channels.json` + GitHub Releases API to automatically detect & add brand-new Neko Ecosystem apps with a `✨ NEW APP` badge the moment they ship — on Android, Web, Windows, macOS & Linux!",
+            "- **🔔 Real Notifications System:** Android Status Bar Push Notifications + WorkManager Periodic Background Auto-Check (1h/6h/12h/24h) + In-App Notification Center (`🔔 Alerts`) + Web Browser Notification alerts for both New Apps and App Updates!",
+            "- **📦 Native Android Package Manager + In-App APK Installer:** Detects exact installed versions of NekoMobile, Neko Keyboard, Neko Desktop Lite & any newly discovered Neko app, downloads APKs with live progress + SHA-256 verification, and launches the system Package Installer directly!",
+            "- **🌐 Live Web Hub:** https://htetofficial.github.io/nekofolio/hub/",
             "",
             "### 🔒 SHA-256 Verification",
             "```",
@@ -234,12 +212,12 @@ jobs:
             "```"
           ].join("\n");
           fs.writeFileSync("/tmp/neko-hub-notes.md", notes);
-          '
+          NODE_EOF
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" final-release/* --clobber
             gh release edit "$TAG" --notes-file /tmp/neko-hub-notes.md
           else
             gh release create "$TAG" final-release/* \
-              --title "Neko Hub & Launcher v1.0.0 (Windows · macOS · Linux · Android · Web)" \
+              --title "Neko Hub & Launcher v1.1.0 — Material 3 Android · Auto-Discovery · Push Notifications" \
               --notes-file /tmp/neko-hub-notes.md
           fi

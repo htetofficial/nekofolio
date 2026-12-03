@@ -1,10 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="Theme.NekoMobile" parent="Theme.MaterialComponents.DayNight.NoActionBar">
+    <style name="Theme.NekoMobile" parent="Theme.Material3.DayNight.NoActionBar">
         <item name="colorPrimary">#EC4899</item>
-        <item name="colorPrimaryVariant">#DB2777</item>
         <item name="colorOnPrimary">#FFFFFF</item>
         <item name="colorSecondary">#10B981</item>
         <item name="android:windowBackground">#FFF5F8</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
     </style>
 </resources>

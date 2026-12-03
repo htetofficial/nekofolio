@@ -1,0 +1,36 @@
+name: Auto-Sync Neko Hub App Catalog
+
+on:
+  release:
+    types: [published, edited]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  sync-catalog:
+    name: Auto-Register New Apps & Versions in Neko Hub Catalog
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Sync GitHub Releases into public/hub/channels.json
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: node scripts/sync-hub-catalog.mjs
+      - name: Commit updated Neko Hub catalog if changed
+        run: |
+          if git diff --quiet public/hub/channels.json; then
+            echo "Catalog already up to date."
+          else
+            git config user.name "neko-hub-bot"
+            git config user.email "neko-hub-bot@users.noreply.github.com"
+            git add public/hub/channels.json
+            git commit -m "chore(hub): auto-sync new app/release catalog [skip ci]"
+            git push origin main
+          fi

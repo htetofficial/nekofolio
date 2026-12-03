@@ -105,6 +105,8 @@ body[data-season="thadingyut"] {
 html, body {
   margin: 0;
   padding: 0;
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
   min-height: 100%;
   font-family: var(--font-ui);
   color: var(--text);
@@ -1325,4 +1327,88 @@ dialog.hub-dialog::backdrop {
   font-weight: 700;
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.32);
   border: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+/* ==================== NOTIFICATION CENTER & AUTO-DISCOVERY BADGES ==================== */
+
+.hub-noti-btn {
+  position: relative;
+}
+
+.noti-badge {
+  position: absolute;
+  top: -5px;
+  right: -5px;
+  min-width: 19px;
+  height: 19px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: #dc2626;
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 2px 8px rgba(220, 38, 38, 0.4);
+}
+
+.noti-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.noti-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-height: 52vh;
+  overflow-y: auto;
+}
+
+.noti-card {
+  padding: 12px 14px;
+  border-radius: 14px;
+  border: 1px solid var(--border);
+  background: var(--surface-soft);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.noti-card.is-unread {
+  border-color: var(--accent);
+  background: var(--banner-bg);
+}
+
+.noti-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.noti-card-time {
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.noti-card p {
+  margin: 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.new-app-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 800;
+  background: linear-gradient(135deg, #ec4899, #8b5cf6);
+  color: #ffffff;
 }

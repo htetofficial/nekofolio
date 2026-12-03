@@ -6,7 +6,11 @@
  * - Automatic Calendar-Aware Seasonal Themes (Christmas, New Year, Thingyan, Sakura, Thadingyut, Studio)
  */
 
-const GITHUB_RELEASES_API = "https://api.github.com/repos/htetofficial/nekofolio/releases?per_page=30";
+const GITHUB_RELEASES_API = "https://api.github.com/repos/htetofficial/nekofolio/releases?per_page=40";
+const REMOTE_CATALOG_URLS = [
+  "https://htetofficial.github.io/nekofolio/hub/channels.json",
+  "https://raw.githubusercontent.com/htetofficial/nekofolio/main/public/hub/channels.json",
+];
 
 const STORAGE_KEYS = {
   channel: "neko-hub-channel",
@@ -18,6 +22,9 @@ const STORAGE_KEYS = {
   autoUpdate: "neko-hub-auto-update",
   seasonalAnim: "neko-hub-seasonal-anim",
   colorScheme: "neko-hub-color-scheme",
+  seenApps: "neko-hub-seen-apps-v1",
+  seenVersions: "neko-hub-seen-versions-v1",
+  notifications: "neko-hub-notifications-v1",
 };
 
 const SEASONS = {
@@ -115,10 +122,24 @@ const state = {
   autoUpdate: safeGet(STORAGE_KEYS.autoUpdate) !== "false",
   seasonalAnim: safeGet(STORAGE_KEYS.seasonalAnim) !== "false",
   installed: loadInstalledMap(),
+  notifications: loadJsonStorage(STORAGE_KEYS.notifications, []),
   isTauriNative: typeof window !== "undefined" && Boolean(window.__TAURI_INTERNALS__),
   nativeRuntime: null,
   deferredPwaPrompt: null,
 };
+
+function loadJsonStorage(key, fallback) {
+  try {
+    const raw = localStorage.getItem(key);
+    return raw ? JSON.parse(raw) : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+function saveJsonStorage(key, value) {
+  safeSet(key, JSON.stringify(value));
+}
 
 function safeGet(key) {
   try { return localStorage.getItem(key); } catch { return null; }
@@ -265,13 +286,17 @@ function classifyReleaseChannel(rel) {
 
 function mergeLiveReleasesIntoCatalog() {
   if (!state.catalog || !state.liveReleases.length) return;
+  const knownIds = new Set(state.catalog.apps.map((a) => a.id));
+
   for (const app of state.catalog.apps) {
     const matched = state.liveReleases.filter((rel) => {
+      if (rel.draft) return false;
       const tag = (rel.tag_name || "").toLowerCase();
       if (app.id === "neko-keyboard") return tag.includes("neko-keyboard");
       if (app.id === "neko-mobile") return tag.includes("neko-mobile");
       if (app.id === "neko-lite") return tag.includes("-lite");
-      if (app.id === "nekofolio") return /^v\d+\.\d+\.\d+/.test(tag) && !tag.includes("lite") && !tag.includes("keyboard") && !tag.includes("hub");
+      if (app.id === "nekofolio") return /^v\d+\.\d+\.\d+$/.test(tag);
+      if (app.tagPattern) return tag.includes(app.tagPattern.toLowerCase());
       return false;
     });
 
@@ -284,7 +309,7 @@ function mergeLiveReleasesIntoCatalog() {
       const firstBinary = (rel.assets || []).find((a) => /\.(apk|dmg|exe|msi|AppImage|deb|ipa)$/i.test(a.name));
       app.history = app.history || [];
       app.history.unshift({
-        version: rel.tag_name.replace(/^v/, ""),
+        version: rel.tag_name.replace(/^v/, "").replace(/-(neko-keyboard|neko-mobile)$/, ""),
         tag: rel.tag_name,
         channel: classifyReleaseChannel(rel),
         date: (rel.published_at || "").slice(0, 10),
@@ -298,7 +323,7 @@ function mergeLiveReleasesIntoCatalog() {
     for (const ch of ["alpha-stable", "alpha-beta", "alpha-nightly"]) {
       const topLive = matched.find((r) => classifyReleaseChannel(r) === ch);
       if (!topLive) continue;
-      const liveVer = topLive.tag_name.replace(/^v/, "").replace(/-neko-keyboard$/, "");
+      const liveVer = topLive.tag_name.replace(/^v/, "").replace(/-(neko-keyboard|neko-mobile)$/, "");
       const existing = app.channels[ch];
       if (!existing || isNewerVersion(liveVer, existing.version)) {
         const apk = (topLive.assets || []).find((a) => a.name.endsWith(".apk"));
@@ -307,8 +332,10 @@ function mergeLiveReleasesIntoCatalog() {
         const appImage = (topLive.assets || []).find((a) => a.name.endsWith(".AppImage"));
         const downloads = { ...(existing?.downloads || {}) };
         if (apk) {
-          const targetKey = app.id === "neko-keyboard" ? "android-phone" : "android-tablet";
+          const isPhoneApp = app.primaryAndroidMode === "phone" || app.id === "neko-keyboard" || app.id === "neko-mobile";
+          const targetKey = isPhoneApp ? "android-phone" : "android-tablet";
           downloads[targetKey] = { file: apk.name, url: apk.browser_download_url, size: `${(apk.size / 1048576).toFixed(2)} MiB` };
+          if (isPhoneApp) downloads["android-tablet"] = downloads[targetKey];
         }
         if (dmg) downloads.macos = { file: dmg.name, url: dmg.browser_download_url, size: `${(dmg.size / 1048576).toFixed(2)} MiB` };
         if (exe) downloads.windows = { file: exe.name, url: exe.browser_download_url, size: `${(exe.size / 1048576).toFixed(2)} MiB` };
@@ -323,6 +350,209 @@ function mergeLiveReleasesIntoCatalog() {
       }
     }
   }
+
+  // AUTO-DISCOVERY: Automatically add any brand-new app release family not yet in channels.json!
+  const discoveredGroups = new Map();
+  for (const rel of state.liveReleases) {
+    if (rel.draft) continue;
+    const tag = rel.tag_name || "";
+    if (!tag || tag.endsWith("-hub") || tag.includes("neko-keyboard") || tag.includes("neko-mobile") || tag.includes("-lite") || /^v\d+\.\d+\.\d+$/.test(tag)) {
+      continue;
+    }
+    const m = tag.match(/^v[\d.]+(?:-[a-zA-Z0-9]+)?-([a-zA-Z][a-zA-Z0-9-]+)$/);
+    if (!m) continue;
+    const slug = m[1].toLowerCase();
+    if (knownIds.has(slug)) continue;
+    if (!discoveredGroups.has(slug)) discoveredGroups.set(slug, []);
+    discoveredGroups.get(slug).push(rel);
+  }
+
+  for (const [slug, rels] of discoveredGroups.entries()) {
+    const latest = rels[0];
+    const assets = latest.assets || [];
+    const apk = assets.find((a) => a.name.endsWith(".apk"));
+    const dmg = assets.find((a) => a.name.endsWith(".dmg"));
+    const exe = assets.find((a) => a.name.endsWith(".exe"));
+    const appImage = assets.find((a) => a.name.endsWith(".AppImage"));
+    const downloads = {};
+    const platforms = [];
+    if (apk) {
+      const dl = { file: apk.name, url: apk.browser_download_url, size: `${(apk.size / 1048576).toFixed(2)} MiB` };
+      downloads["android-phone"] = dl;
+      downloads["android-tablet"] = dl;
+      platforms.push("android-phone", "android-tablet");
+    }
+    if (dmg) { downloads.macos = { file: dmg.name, url: dmg.browser_download_url, size: `${(dmg.size / 1048576).toFixed(2)} MiB` }; platforms.push("macos"); }
+    if (exe) { downloads.windows = { file: exe.name, url: exe.browser_download_url, size: `${(exe.size / 1048576).toFixed(2)} MiB` }; platforms.push("windows"); }
+    if (appImage) { downloads.linux = { file: appImage.name, url: appImage.browser_download_url, size: `${(appImage.size / 1048576).toFixed(2)} MiB` }; platforms.push("linux"); }
+    if (!platforms.length) {
+      downloads.web = { file: "View Release", url: latest.html_url, size: "GitHub" };
+      platforms.push("web");
+    }
+    const ver = (latest.tag_name.match(/(\d+\.\d+\.\d+)/) || [])[1] || latest.tag_name.replace(/^v/, "");
+    const prettyName = slug.split("-").map((s) => s.charAt(0).toUpperCase() + s.slice(1)).join(" ");
+    const chPayload = {
+      version: ver,
+      tag: latest.tag_name,
+      date: (latest.published_at || "").slice(0, 10),
+      size: apk ? `${(apk.size / 1048576).toFixed(2)} MiB` : "Release",
+      notesEn: latest.name || "Auto-discovered Neko Ecosystem App",
+      notesMy: "GitHub Releases မှ အလိုအလျောက် စာရင်းထည့်သွင်းထားသော App အသစ် ✨",
+      downloads,
+    };
+    state.catalog.apps.unshift({
+      id: slug,
+      name: prettyName,
+      taglineEn: latest.name || "Auto-discovered Neko Ecosystem Release",
+      taglineMy: "အလိုအလျောက် တွေ့ရှိထားသော Neko App အသစ် ✨",
+      category: "Auto-Discovered",
+      logo: "./app-icons/neko-hub.png",
+      accent: "#EC4899",
+      platforms,
+      primaryAndroidMode: apk ? "phone" : "tablet",
+      tagPattern: slug,
+      isNewlyDiscovered: true,
+      features: ["Automatically discovered from GitHub Releases", "Direct verified installer downloads"],
+      featuresMy: ["GitHub Releases မှ အလိုအလျောက် စာရင်းတိုးပေးထားသည်", "တိုက်ရိုက် Install & Version Switch လုပ်နိုင်"],
+      channels: { "alpha-stable": chPayload, "alpha-beta": chPayload, "alpha-nightly": chPayload },
+      history: rels.map((r) => {
+        const bin = (r.assets || []).find((a) => /\.(apk|dmg|exe|msi|AppImage|deb)$/i.test(a.name));
+        return {
+          version: (r.tag_name.match(/(\d+\.\d+\.\d+)/) || [])[1] || r.tag_name.replace(/^v/, ""),
+          tag: r.tag_name,
+          channel: classifyReleaseChannel(r),
+          date: (r.published_at || "").slice(0, 10),
+          size: bin ? `${(bin.size / 1048576).toFixed(2)} MiB` : "Release",
+          url: bin ? bin.browser_download_url : r.html_url,
+          summary: r.name || r.tag_name,
+        };
+      }),
+    });
+    knownIds.add(slug);
+  }
+}
+
+// ==================== NOTIFICATION ENGINE (NEW APPS & UPDATES) ====================
+
+function evaluateHubNotifications() {
+  if (!state.catalog?.apps?.length) return;
+  const seenApps = new Set(loadJsonStorage(STORAGE_KEYS.seenApps, []));
+  const seenVersions = loadJsonStorage(STORAGE_KEYS.seenVersions, {});
+  const isBaseline = seenApps.size === 0;
+  const newlyCreated = [];
+
+  for (const app of state.catalog.apps) {
+    const chData = app.channels?.[state.channel] || app.channels?.["alpha-stable"];
+    const ver = chData?.version || "";
+    if (!isBaseline) {
+      if (!seenApps.has(app.id)) {
+        app.isNewlyDiscovered = true;
+        newlyCreated.push({
+          id: `newapp-${app.id}-${Date.now()}`,
+          type: "new_app",
+          appId: app.id,
+          title: `🆕 App အသစ်ထွက်ပြီ: ${app.name}!`,
+          body: `${app.taglineMy || app.taglineEn} (v${ver})`,
+          timestamp: new Date().toISOString(),
+          read: false,
+        });
+      } else if (ver && seenVersions[app.id] && isNewerVersion(ver, seenVersions[app.id])) {
+        newlyCreated.push({
+          id: `upd-${app.id}-${ver}-${Date.now()}`,
+          type: "update",
+          appId: app.id,
+          title: `⬆️ Update အသစ်: ${app.name} v${ver}`,
+          body: chData?.notesMy || chData?.notesEn || `Version ${ver} is ready to install.`,
+          timestamp: new Date().toISOString(),
+          read: false,
+        });
+      }
+    }
+    seenApps.add(app.id);
+    if (ver) seenVersions[app.id] = ver;
+  }
+
+  if (isBaseline && state.notifications.length === 0) {
+    state.notifications = [{
+      id: "welcome-noti-v110",
+      type: "info",
+      appId: "neko-hub",
+      title: "🎉 Neko Hub v1.1.0 Auto-Discovery Ready!",
+      body: "App အသစ်တိုးလိုက်တိုင်းနှင့် ဗားရှင်းအသစ်ထွက်တိုင်း အလိုအလျောက် စာရင်းတိုးပြီး Notification ပေးပါမည်။",
+      timestamp: new Date().toISOString(),
+      read: false,
+    }];
+    saveJsonStorage(STORAGE_KEYS.notifications, state.notifications);
+  } else if (newlyCreated.length > 0) {
+    state.notifications = [...newlyCreated, ...state.notifications].slice(0, 40);
+    saveJsonStorage(STORAGE_KEYS.notifications, state.notifications);
+    showToast(newlyCreated[0].title);
+    // Fire OS/Browser Notification if user granted permission
+    if (typeof Notification !== "undefined" && Notification.permission === "granted") {
+      for (const n of newlyCreated.slice(0, 2)) {
+        try { new Notification(n.title, { body: n.body, icon: "./app-icons/neko-hub.png" }); } catch { /* ignore */ }
+      }
+    }
+  }
+
+  saveJsonStorage(STORAGE_KEYS.seenApps, Array.from(seenApps));
+  saveJsonStorage(STORAGE_KEYS.seenVersions, seenVersions);
+  renderNotificationBadge();
+}
+
+function renderNotificationBadge() {
+  const badge = document.getElementById("notiBadge");
+  if (!badge) return;
+  const unread = (state.notifications || []).filter((n) => !n.read).length;
+  badge.textContent = String(unread);
+  badge.hidden = unread === 0;
+}
+
+function renderNotificationsDialog() {
+  const list = document.getElementById("notiList");
+  const enableBtn = document.getElementById("enableBrowserNotiBtn");
+  if (enableBtn && typeof Notification !== "undefined") {
+    enableBtn.textContent = Notification.permission === "granted"
+      ? "✅ Browser Alerts Active"
+      : "🔔 Enable Browser Alerts";
+  }
+  if (!list) return;
+  list.innerHTML = "";
+  if (!state.notifications.length) {
+    list.innerHTML = `<div class="noti-card"><strong>✨ All caught up!</strong><p>App အသစ် သို့မဟုတ် Update ထွက်လာတာနဲ့ ဒီနေရာမှာ အလိုအလျောက် ပေါ်လာပါမည်။</p></div>`;
+    return;
+  }
+  for (const n of state.notifications) {
+    const card = document.createElement("div");
+    card.className = `noti-card${n.read ? "" : " is-unread"}`;
+    const dt = new Date(n.timestamp);
+    const ts = Number.isNaN(dt.getTime()) ? "" : dt.toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
+    card.innerHTML = `
+      <div class="noti-card-head">
+        <strong>${n.title}</strong>
+        <span class="noti-card-time">${ts}</span>
+      </div>
+      <p>${n.body}</p>
+    `;
+    list.appendChild(card);
+  }
+}
+
+async function refreshRemoteCatalog() {
+  const ts = Date.now();
+  for (const baseUrl of REMOTE_CATALOG_URLS) {
+    try {
+      const res = await fetch(`${baseUrl}?t=${ts}`, { cache: "no-store" });
+      if (res.ok) {
+        const remote = await res.json();
+        if (remote && Array.isArray(remote.apps) && remote.apps.length > 0) {
+          state.catalog = remote;
+          return true;
+        }
+      }
+    } catch { /* try next */ }
+  }
+  return false;
 }
 
 async function checkLiveUpdates(silent = false) {
@@ -330,9 +560,13 @@ async function checkLiveUpdates(silent = false) {
   const syncDot = document.getElementById("liveSyncDot");
   const syncLabel = document.getElementById("liveSyncLabel");
   if (btn) btn.classList.add("is-loading");
-  if (syncLabel) syncLabel.textContent = t("GitHub Releases စစ်ဆေးနေသည်…", "GitHub Releases စစ်ဆေးနေသည်…", "Checking GitHub Releases…");
+  if (syncLabel) syncLabel.textContent = t("GitHub Releases နှင့် App အသစ်များ စစ်ဆေးနေသည်…", "App အသစ်နှင့် Update စစ်ဆေးနေသည်…", "Syncing catalog & GitHub Releases…");
 
   try {
+    // 1. Fetch fresh remote channels.json so Desktop & Web Hub immediately see newly added apps!
+    await refreshRemoteCatalog();
+
+    // 2. Fetch live GitHub Releases for auto-discovery & version updates
     const res = await fetch(GITHUB_RELEASES_API, {
       headers: { Accept: "application/vnd.github+json" },
       cache: "no-store",
@@ -344,19 +578,21 @@ async function checkLiveUpdates(silent = false) {
       state.liveSyncOk = true;
       state.lastSyncedAt = new Date();
       mergeLiveReleasesIntoCatalog();
+      evaluateHubNotifications();
       if (syncDot) syncDot.classList.add("is-live");
       const hhmm = state.lastSyncedAt.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
       if (syncLabel) {
         syncLabel.textContent = t(
-          `GitHub Live Sync ✓ (${data.length} releases · ${hhmm})`,
-          `GitHub မှ တိုက်ရိုက်စစ်ဆေးပြီး ✓ (${hhmm})`,
-          `Synced live (${data.length} releases · ${hhmm})`
+          `Auto-Discovery Live ✓ (${state.catalog.apps.length} apps · ${data.length} releases · ${hhmm})`,
+          `တိုက်ရိုက်ချိတ်ဆက်ပြီး ✓ (${state.catalog.apps.length} apps · ${hhmm})`,
+          `Live Auto-Discovery ✓ (${state.catalog.apps.length} apps · ${data.length} releases · ${hhmm})`
         );
       }
-      if (!silent) showToast(t("✅ နောက်ဆုံးဗားရှင်းများ စစ်ဆေးပြီးပါပြီ!", "✅ ဗားရှင်းအသစ်များ စစ်ဆေးပြီးပါပြီ!", "✅ Releases synced live from GitHub!"));
+      if (!silent) showToast(t("✅ App အသစ်များနှင့် ဗားရှင်းအသစ်များ စစ်ဆေးပြီးပါပြီ!", "✅ စစ်ဆေးပြီးပါပြီ!", "✅ Catalog & Releases synced live!"));
     }
   } catch {
     state.liveSyncOk = false;
+    evaluateHubNotifications();
     if (syncLabel) {
       syncLabel.textContent = t("Offline Manifest Mode (Local Catalog)", "Offline Catalog ဖြင့် ပြသနေသည်", "Offline Catalog Mode");
     }
@@ -662,6 +898,7 @@ function renderAppsGrid() {
         <div class="app-card-meta">
           <div class="app-card-title-row">
             <h3>${app.name}</h3>
+            ${app.isNewlyDiscovered ? `<span class="new-app-pill">✨ NEW APP</span>` : ""}
             <span class="app-ver-tag">v${chData.version}</span>
             ${hasUpdate ? `<span class="app-update-tag">⬆ Update</span>` : inst ? `<span class="app-installed-tag">✓ v${inst.version}</span>` : ""}
           </div>
@@ -896,6 +1133,35 @@ function bindEvents() {
     showToast("🟢 Switched back to Alpha Stable");
   });
 
+  document.getElementById("openNotiBtn")?.addEventListener("click", () => {
+    renderNotificationsDialog();
+    document.getElementById("notiDialog")?.showModal();
+  });
+
+  document.getElementById("enableBrowserNotiBtn")?.addEventListener("click", async () => {
+    if (typeof Notification === "undefined") {
+      showToast("ℹ️ Browser notifications unavailable here");
+      return;
+    }
+    const perm = await Notification.requestPermission();
+    renderNotificationsDialog();
+    showToast(perm === "granted" ? "🔔 Browser alerts enabled!" : "Browser alerts permission declined");
+  });
+
+  document.getElementById("markNotiReadBtn")?.addEventListener("click", () => {
+    state.notifications = state.notifications.map((n) => ({ ...n, read: true }));
+    saveJsonStorage(STORAGE_KEYS.notifications, state.notifications);
+    renderNotificationBadge();
+    renderNotificationsDialog();
+  });
+
+  document.getElementById("clearNotiBtn")?.addEventListener("click", () => {
+    state.notifications = [];
+    saveJsonStorage(STORAGE_KEYS.notifications, state.notifications);
+    renderNotificationBadge();
+    renderNotificationsDialog();
+  });
+
   document.getElementById("openSettingsBtn").addEventListener("click", () => {
     document.getElementById("autoUpdateToggle").checked = state.autoUpdate;
     document.getElementById("seasonalAnimToggle").checked = state.seasonalAnim;
@@ -1012,10 +1278,15 @@ async function boot() {
     return;
   }
 
+  renderNotificationBadge();
   renderAll();
   if (state.autoUpdate) {
     checkLiveUpdates(true);
   }
+  // Background auto-poll every 15 minutes while Web/Desktop Hub stays open
+  setInterval(() => {
+    if (state.autoUpdate) checkLiveUpdates(true);
+  }, 15 * 60 * 1000);
 }
 
 boot();

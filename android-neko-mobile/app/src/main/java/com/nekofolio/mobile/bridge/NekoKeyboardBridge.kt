@@ -9,12 +9,13 @@ import android.provider.Settings
 import android.view.inputmethod.InputMethodManager
 
 /**
- * Live OS-Level Integration Bridge between NekoMobile & Neko Keyboard (com.nekofolio.keyboard).
- * Detects real installation / IME enabled / active default status and syncs Theme, Layout & Quick Snippets live!
+ * Live OS-Level Integration Bridge between NekoMobile, Neko Keyboard (com.nekofolio.keyboard)
+ * and Neko Hub (com.nekofolio.hub).
  */
 object NekoKeyboardBridge {
 
     const val KEYBOARD_PACKAGE = "com.nekofolio.keyboard"
+    const val HUB_PACKAGE = "com.nekofolio.hub"
     const val ACTION_NEKO_SYNC = "com.nekofolio.keyboard.ACTION_NEKO_SYNC"
     const val EXTRA_THEME_ID = "theme_id"
     const val EXTRA_LAYOUT_ID = "layout_id"
@@ -22,7 +23,7 @@ object NekoKeyboardBridge {
     const val EXTRA_ADD_WORD = "add_word"
 
     const val KEYBOARD_DOWNLOAD_URL =
-        "https://github.com/htetofficial/nekofolio/releases/download/v1.2.1-neko-keyboard/Neko-Keyboard_1.2.1_Android.apk"
+        "https://github.com/htetofficial/nekofolio/releases/download/v1.2.2-neko-keyboard/Neko-Keyboard_1.2.2_Android.apk"
     const val NEKO_HUB_WEB_URL = "https://htetofficial.github.io/nekofolio/hub/"
 
     enum class ConnectionState {
@@ -39,20 +40,23 @@ object NekoKeyboardBridge {
         return ConnectionState.ACTIVE_CONNECTED
     }
 
-    fun isInstalled(context: Context): Boolean {
+    fun isPackageInstalled(context: Context, pkg: String): Boolean {
         val pm = context.packageManager
-        val pkgFound = try {
+        return try {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                pm.getPackageInfo(KEYBOARD_PACKAGE, PackageManager.PackageInfoFlags.of(0))
+                pm.getPackageInfo(pkg, PackageManager.PackageInfoFlags.of(0))
             } else {
                 @Suppress("DEPRECATION")
-                pm.getPackageInfo(KEYBOARD_PACKAGE, 0)
+                pm.getPackageInfo(pkg, 0)
             }
             true
         } catch (_: Exception) {
             false
         }
-        if (pkgFound) return true
+    }
+
+    fun isInstalled(context: Context): Boolean {
+        if (isPackageInstalled(context, KEYBOARD_PACKAGE)) return true
         val imm = context.getSystemService(Context.INPUT_METHOD_SERVICE) as? InputMethodManager ?: return false
         return imm.inputMethodList.any { it.packageName == KEYBOARD_PACKAGE }
     }
@@ -98,11 +102,32 @@ object NekoKeyboardBridge {
         return true
     }
 
+    fun addPersonalWordToKeyboard(context: Context, word: String): Boolean {
+        val clean = word.trim()
+        if (clean.length !in 2..48 || clean.contains('\n') || !isInstalled(context)) return false
+        val intent = Intent(ACTION_NEKO_SYNC).apply {
+            setPackage(KEYBOARD_PACKAGE)
+            putExtra(EXTRA_ADD_WORD, clean)
+        }
+        context.sendBroadcast(intent)
+        return true
+    }
+
     fun openNekoKeyboardApp(context: Context): Boolean {
         val launchIntent = context.packageManager.getLaunchIntentForPackage(KEYBOARD_PACKAGE) ?: return false
         launchIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         context.startActivity(launchIntent)
         return true
+    }
+
+    fun openNekoHubOrWeb(context: Context) {
+        val launchIntent = context.packageManager.getLaunchIntentForPackage(HUB_PACKAGE)
+        if (launchIntent != null) {
+            launchIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            context.startActivity(launchIntent)
+        } else {
+            openUrl(context, NEKO_HUB_WEB_URL)
+        }
     }
 
     fun openEnableKeyboardSettings(context: Context) {

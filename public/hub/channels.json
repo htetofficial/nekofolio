@@ -1,8 +1,8 @@
 {
-  "schemaVersion": 2,
-  "generatedAt": "2026-12-03T12:35:00+06:30",
+  "schemaVersion": 3,
+  "generatedAt": "2026-12-03T14:00:00+06:30",
   "repo": "htetofficial/nekofolio",
-  "hubLatestVersion": "1.0.0",
+  "hubLatestVersion": "1.1.0",
   "channels": [
     {
       "id": "alpha-stable",
@@ -52,43 +52,43 @@
   ],
   "hubDownloads": {
     "windows": {
-      "version": "1.0.0",
-      "tag": "v1.0.0-hub",
+      "version": "1.1.0",
+      "tag": "v1.1.0-hub",
       "label": "Windows x64 Installer (.exe)",
-      "file": "Neko-Hub_1.0.0_Windows_x64-setup.exe",
-      "url": "https://github.com/htetofficial/nekofolio/releases/download/v1.0.0-hub/Neko-Hub_1.0.0_Windows_x64-setup.exe",
+      "file": "Neko-Hub_1.1.0_Windows_x64-setup.exe",
+      "url": "https://github.com/htetofficial/nekofolio/releases/download/v1.1.0-hub/Neko-Hub_1.1.0_Windows_x64-setup.exe",
       "secondaryLabel": "Windows MSI (.msi)",
-      "secondaryUrl": "https://github.com/htetofficial/nekofolio/releases/download/v1.0.0-hub/Neko-Hub_1.0.0_Windows_x64.msi",
-      "releaseUrl": "https://github.com/htetofficial/nekofolio/releases/tag/v1.0.0-hub"
+      "secondaryUrl": "https://github.com/htetofficial/nekofolio/releases/download/v1.1.0-hub/Neko-Hub_1.1.0_Windows_x64.msi",
+      "releaseUrl": "https://github.com/htetofficial/nekofolio/releases/tag/v1.1.0-hub"
     },
     "macos": {
-      "version": "1.0.0",
-      "tag": "v1.0.0-hub",
+      "version": "1.1.0",
+      "tag": "v1.1.0-hub",
       "label": "macOS Apple Silicon (.dmg)",
-      "file": "Neko-Hub_1.0.0_macOS_aarch64.dmg",
-      "url": "https://github.com/htetofficial/nekofolio/releases/download/v1.0.0-hub/Neko-Hub_1.0.0_macOS_aarch64.dmg",
-      "releaseUrl": "https://github.com/htetofficial/nekofolio/releases/tag/v1.0.0-hub"
+      "file": "Neko-Hub_1.1.0_macOS_aarch64.dmg",
+      "url": "https://github.com/htetofficial/nekofolio/releases/download/v1.1.0-hub/Neko-Hub_1.1.0_macOS_aarch64.dmg",
+      "releaseUrl": "https://github.com/htetofficial/nekofolio/releases/tag/v1.1.0-hub"
     },
     "linux": {
-      "version": "1.0.0",
-      "tag": "v1.0.0-hub",
+      "version": "1.1.0",
+      "tag": "v1.1.0-hub",
       "label": "Linux x64 AppImage (.AppImage)",
-      "file": "Neko-Hub_1.0.0_Linux_x86_64.AppImage",
-      "url": "https://github.com/htetofficial/nekofolio/releases/download/v1.0.0-hub/Neko-Hub_1.0.0_Linux_x86_64.AppImage",
+      "file": "Neko-Hub_1.1.0_Linux_x86_64.AppImage",
+      "url": "https://github.com/htetofficial/nekofolio/releases/download/v1.1.0-hub/Neko-Hub_1.1.0_Linux_x86_64.AppImage",
       "secondaryLabel": "Debian / Ubuntu (.deb)",
-      "secondaryUrl": "https://github.com/htetofficial/nekofolio/releases/download/v1.0.0-hub/Neko-Hub_1.0.0_Linux_amd64.deb",
-      "releaseUrl": "https://github.com/htetofficial/nekofolio/releases/tag/v1.0.0-hub"
+      "secondaryUrl": "https://github.com/htetofficial/nekofolio/releases/download/v1.1.0-hub/Neko-Hub_1.1.0_Linux_amd64.deb",
+      "releaseUrl": "https://github.com/htetofficial/nekofolio/releases/tag/v1.1.0-hub"
     },
     "android": {
-      "version": "1.0.0",
-      "tag": "v1.0.0-hub",
-      "label": "Android Phone + Tablet Dual-Mode (.apk)",
-      "file": "Neko-Hub_1.0.0_Android.apk",
-      "url": "https://github.com/htetofficial/nekofolio/releases/download/v1.0.0-hub/Neko-Hub_1.0.0_Android.apk",
-      "releaseUrl": "https://github.com/htetofficial/nekofolio/releases/tag/v1.0.0-hub"
+      "version": "1.1.0",
+      "tag": "v1.1.0-hub",
+      "label": "Native Material 3 Android (.apk)",
+      "file": "Neko-Hub_1.1.0_Android.apk",
+      "url": "https://github.com/htetofficial/nekofolio/releases/download/v1.1.0-hub/Neko-Hub_1.1.0_Android.apk",
+      "releaseUrl": "https://github.com/htetofficial/nekofolio/releases/tag/v1.1.0-hub"
     },
     "web": {
-      "version": "1.0.0",
+      "version": "1.1.0",
       "label": "Neko Hub Web (PWA)",
       "url": "https://htetofficial.github.io/nekofolio/hub/"
     }
@@ -97,8 +97,9 @@
     {
       "id": "neko-mobile",
       "name": "NekoMobile",
-      "taglineEn": "True Mobile-First Writer, Sticky Notes, Pocket Reader & Live Neko Keyboard Bridge",
-      "taglineMy": "ဖုန်းအတွက် သီးသန့် Mobile-First စာရေး၊ မှတ်စု၊ စာအုပ်ဖတ် + Neko Keyboard ချိတ်ဆက် App",
+      "androidPackage": "com.nekofolio.mobile",
+      "taglineEn": "Mobile-First Rich Writer, Desktop Dictionary & Databases, Page-Flip E-Book Reader & Neko Keyboard Bridge",
+      "taglineMy": "ဖုန်းအတွက် သီးသန့် Mobile-First စာရေး (Live Styles)၊ အဘိဓာန်၊ ဒေတာဘေ့စ်၊ စာရွက်လှန် Ebook Reader",
       "category": "Mobile-First Phone Suite",
       "logo": "./app-icons/nekomobile.png",
       "accent": "#F43F5E",
@@ -106,62 +107,62 @@
       "primaryAndroidMode": "phone",
       "tagPattern": "neko-mobile",
       "features": [
-        "100% Native 1-Thumb Phone UI (Home · Write · Notes · Read · Neko KB)",
-        "Live Neko Keyboard Sync: 1-tap Theme Sync, 6-Layout Sync & Pin to Quick Snippets",
-        "Distraction-free Mobile Writer, Pastel Checklists & Pocket EPUB/MD/TXT Reader"
+        "Live WYSIWYG Text Styles right above Neko Keyboard (B/I/U/S/H1–H3/Colors/Highlights/Fonts)",
+        "Desktop-Grade Offline Dictionaries (Ornagai 50K+, WordNet 155K+) + Mobile Databases & File System",
+        "Realistic Page-Flip E-Book Reader (.epub/.txt/.md) + Smart Back Stack + Full Settings"
       ],
       "featuresMy": [
-        "Desktop ကို ချုံ့ထားတာမဟုတ်ဘဲ ဖုန်းလက်တစ်ဖက်အတွက် သီးသန့် Mobile-First UI",
-        "Neko Keyboard နှင့် တိုက်ရိုက်ချိတ်ဆက် (Theme Sync · Layout Sync · Pin to Snippets)",
-        "Auto-Save စာရေးစက်၊ Checklist မှတ်စုနှင့် EPUB/TXT/MD စာအုပ်ဖတ်စက် အစုံပါဝင်"
+        "Neko Keyboard စာရိုက်နေရင်း B/I/U/H1–H3/Color/Highlight များ တိုက်ရိုက်သုံးနိုင် + Status/Nav Bar မထပ်",
+        "Desktop NekoFolio အဘိဓာန်များ (Ornagai 50K+, WordNet 155K+), Database နှင့် File System အပြည့်အစုံ",
+        "စာရွက်လှန်ဖတ်ရသလို Page-Flip E-Book Reader + Smart Back + Full Settings ပါဝင်"
       ],
       "channels": {
         "alpha-stable": {
-          "version": "1.0.0",
-          "tag": "v1.0.0-neko-mobile",
+          "version": "1.1.0",
+          "tag": "v1.1.0-neko-mobile",
           "date": "2026-12-03",
-          "size": "~5.0 MiB",
-          "notesEn": "Initial native Android Phone launch — Mobile-First Writer, Notes, Pocket Reader & live Neko Keyboard bridge!",
-          "notesMy": "ပထမဆုံး NekoMobile Native Android ဖုန်း App — Neko Keyboard နှင့် တိုက်ရိုက်ချိတ်ဆက်သုံးနိုင်။",
+          "size": "~5.1 MiB",
+          "notesEn": "Fixed Android 15 safe insets + Live WYSIWYG Text Styles above keyboard + Desktop Dictionaries & Databases + File System + Page-Flip Ebook Reader + Smart Back & Settings!",
+          "notesMy": "Status/Nav bar မထပ်အောင်ပြင်ဆင်ပြီး Live Text Styles, Desktop Dictionary/Database, File System, စာရွက်လှန် Ebook Reader နှင့် Settings အပြည့်အစုံပါဝင်!",
           "downloads": {
             "android-phone": {
-              "file": "NekoMobile_1.0.0_Android.apk",
-              "url": "https://github.com/htetofficial/nekofolio/releases/download/v1.0.0-neko-mobile/NekoMobile_1.0.0_Android.apk",
+              "file": "NekoMobile_1.1.0_Android.apk",
+              "url": "https://github.com/htetofficial/nekofolio/releases/download/v1.1.0-neko-mobile/NekoMobile_1.1.0_Android.apk",
               "size": "APK"
             },
             "android-tablet": {
-              "file": "NekoMobile_1.0.0_Android.apk",
-              "url": "https://github.com/htetofficial/nekofolio/releases/download/v1.0.0-neko-mobile/NekoMobile_1.0.0_Android.apk",
+              "file": "NekoMobile_1.1.0_Android.apk",
+              "url": "https://github.com/htetofficial/nekofolio/releases/download/v1.1.0-neko-mobile/NekoMobile_1.1.0_Android.apk",
               "size": "APK"
             }
           }
         },
         "alpha-beta": {
-          "version": "1.0.0",
-          "tag": "v1.0.0-neko-mobile",
+          "version": "1.1.0",
+          "tag": "v1.1.0-neko-mobile",
           "date": "2026-12-03",
-          "size": "~5.0 MiB",
-          "notesEn": "Synced with v1.0.0 Alpha Stable.",
-          "notesMy": "v1.0.0 Alpha Stable နှင့် ချိတ်ဆက်ထားသည်။",
+          "size": "~5.1 MiB",
+          "notesEn": "Synced with v1.1.0 Alpha Stable.",
+          "notesMy": "v1.1.0 Alpha Stable နှင့် ချိတ်ဆက်ထားသည်။",
           "downloads": {
             "android-phone": {
-              "file": "NekoMobile_1.0.0_Android.apk",
-              "url": "https://github.com/htetofficial/nekofolio/releases/download/v1.0.0-neko-mobile/NekoMobile_1.0.0_Android.apk",
+              "file": "NekoMobile_1.1.0_Android.apk",
+              "url": "https://github.com/htetofficial/nekofolio/releases/download/v1.1.0-neko-mobile/NekoMobile_1.1.0_Android.apk",
               "size": "APK"
             }
           }
         },
         "alpha-nightly": {
-          "version": "1.0.0-nightly",
-          "tag": "v1.0.0-neko-mobile",
+          "version": "1.1.0-nightly",
+          "tag": "v1.1.0-neko-mobile",
           "date": "2026-12-03",
-          "size": "~5.0 MiB",
+          "size": "~5.1 MiB",
           "notesEn": "Latest main branch Android phone builds.",
           "notesMy": "main branch မှ နောက်ဆုံး NekoMobile တည်ဆောက်မှု။",
           "downloads": {
             "android-phone": {
-              "file": "NekoMobile_1.0.0_Android.apk",
-              "url": "https://github.com/htetofficial/nekofolio/releases/download/v1.0.0-neko-mobile/NekoMobile_1.0.0_Android.apk",
+              "file": "NekoMobile_1.1.0_Android.apk",
+              "url": "https://github.com/htetofficial/nekofolio/releases/download/v1.1.0-neko-mobile/NekoMobile_1.1.0_Android.apk",
               "size": "APK"
             }
           }
@@ -169,19 +170,30 @@
       },
       "history": [
         {
+          "version": "1.1.0",
+          "tag": "v1.1.0-neko-mobile",
+          "channel": "alpha-stable",
+          "date": "2026-12-03",
+          "size": "APK",
+          "url": "https://github.com/htetofficial/nekofolio/releases/download/v1.1.0-neko-mobile/NekoMobile_1.1.0_Android.apk",
+          "summary": "Safe Insets · Live WYSIWYG Styles · Desktop Dictionary & DB · Page-Flip Reader · Settings"
+        },
+        {
           "version": "1.0.0",
           "tag": "v1.0.0-neko-mobile",
           "channel": "alpha-stable",
           "date": "2026-12-03",
-          "size": "APK",
+          "size": "4.87 MiB",
+          "sha256": "799c090e8e9e429ba2cd1b3fe0e6bfccc3fcbe3638d89b78a6834305016b919e",
           "url": "https://github.com/htetofficial/nekofolio/releases/download/v1.0.0-neko-mobile/NekoMobile_1.0.0_Android.apk",
-          "summary": "Mobile-First Writer, Notes, EPUB Reader & Live Neko Keyboard Sync"
+          "summary": "Initial Mobile-First Writer, Notes, EPUB Reader & Live Neko Keyboard Sync"
         }
       ]
     },
     {
       "id": "neko-keyboard",
       "name": "Neko Keyboard",
+      "androidPackage": "com.nekofolio.keyboard",
       "taglineEn": "Cute Pastel Myanmar + English Android Keyboard",
       "taglineMy": "မြန်မာ + English ချစ်စရာ Android ဖုန်း Keyboard",
       "category": "Input & Mobile",
@@ -203,21 +215,21 @@
       ],
       "channels": {
         "alpha-stable": {
-          "version": "1.2.1",
-          "tag": "v1.2.1-neko-keyboard",
+          "version": "1.2.2",
+          "tag": "v1.2.2-neko-keyboard",
           "date": "2026-12-03",
           "size": "5.5 MiB",
-          "notesEn": "Added live NekoMobile sync bridge (Theme Sync, Layout Sync & Pin to Snippets) + all v1.2.0 Gboard Myanmar Default, ပါစေ fix & Eng Grammar.",
-          "notesMy": "NekoMobile နှင့် တိုက်ရိုက်ချိတ်ဆက်မှု (Theme Sync · Layout Sync · Pin Snippets) + Gboard Default + Eng Grammar ပါဝင်။",
+          "notesEn": "Fixed Android 15 edge-to-edge status/nav bar insets + live NekoMobile sync bridge (Theme, Layout, Snippets, Personal Words) + Gboard Myanmar Default & Eng Grammar.",
+          "notesMy": "Android 15 Status/Nav Bar မထပ်အောင်ပြင်ဆင် + NekoMobile တိုက်ရိုက်ချိတ်ဆက်မှု + Gboard Default + Eng Grammar ပါဝင်။",
           "downloads": {
             "android-phone": {
-              "file": "Neko-Keyboard_1.2.1_Android.apk",
-              "url": "https://github.com/htetofficial/nekofolio/releases/download/v1.2.1-neko-keyboard/Neko-Keyboard_1.2.1_Android.apk",
+              "file": "Neko-Keyboard_1.2.2_Android.apk",
+              "url": "https://github.com/htetofficial/nekofolio/releases/download/v1.2.2-neko-keyboard/Neko-Keyboard_1.2.2_Android.apk",
               "size": "5.5 MiB"
             },
             "android-tablet": {
-              "file": "Neko-Keyboard_1.2.1_Android.apk",
-              "url": "https://github.com/htetofficial/nekofolio/releases/download/v1.2.1-neko-keyboard/Neko-Keyboard_1.2.1_Android.apk",
+              "file": "Neko-Keyboard_1.2.2_Android.apk",
+              "url": "https://github.com/htetofficial/nekofolio/releases/download/v1.2.2-neko-keyboard/Neko-Keyboard_1.2.2_Android.apk",
               "size": "5.5 MiB"
             }
           }
@@ -262,11 +274,21 @@
       },
       "history": [
         {
+          "version": "1.2.2",
+          "tag": "v1.2.2-neko-keyboard",
+          "channel": "alpha-stable",
+          "date": "2026-12-03",
+          "size": "5.5 MiB",
+          "url": "https://github.com/htetofficial/nekofolio/releases/download/v1.2.2-neko-keyboard/Neko-Keyboard_1.2.2_Android.apk",
+          "summary": "Android 15 Edge-to-Edge Safe Insets + Live NekoMobile Sync Bridge"
+        },
+        {
           "version": "1.2.1",
           "tag": "v1.2.1-neko-keyboard",
           "channel": "alpha-stable",
           "date": "2026-12-03",
-          "size": "5.5 MiB",
+          "size": "5.50 MiB",
+          "sha256": "03e96496220d0428f93e59270bc9ab64725feb4bbd6607c047bf87e6e7a83d0c",
           "url": "https://github.com/htetofficial/nekofolio/releases/download/v1.2.1-neko-keyboard/Neko-Keyboard_1.2.1_Android.apk",
           "summary": "Live NekoMobile Sync Bridge (Theme, Layout & Quick Snippets)"
         },

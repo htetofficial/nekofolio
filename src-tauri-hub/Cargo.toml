@@ -1,6 +1,6 @@
 [package]
 name = "neko_hub"
-version = "1.0.0"
+version = "1.1.0"
 description = "Neko Hub & Launcher — Cross-Platform App Manager & Auto-Updater for the Neko Ecosystem (Windows, macOS, Linux, Android, Web)"
 authors = ["NekoFolio"]
 edition = "2021"
