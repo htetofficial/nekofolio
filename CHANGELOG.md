@@ -4,6 +4,28 @@ All notable changes to **NekoFolio** are documented in this file. Format follows
 
 ---
 
+## [Neko Hub iPad `.ipa`] · [🧪 Alpha Nightly: Neko Desktop Lite Linux & Standalone Neko Note] — 2026-12-03
+
+### Added — Neko Hub iPad / iOS (`v1.1.0`, `com.nekofolio.hub`)
+- Added native Tauri v2 iPadOS / iOS package **`Neko-Hub_1.1.0_iPad.ipa`** (`2.74 MiB`, `UIRequiresFullScreen=false` Split View / Slide Over) directly to [`v1.1.0-hub`](https://github.com/htetofficial/nekofolio/releases/tag/v1.1.0-hub) alongside Android, Windows, macOS & Linux installers, with automated CI builds (`.github/workflows/build-neko-hub.yml` & `.github/workflows/build-neko-hub-ipa.yml`).
+
+### Added — 🧪 Alpha Nightly (Experimental): Neko Desktop Lite Linux (`v0.3.3-nightly-lite`)
+- [Official Alpha Nightly Pre-Release (`v0.3.3-nightly-lite`)](https://github.com/htetofficial/nekofolio/releases/tag/v0.3.3-nightly-lite) — First native Linux x86_64 builds of **Neko Desktop Lite** shipping all 6 Office apps + 17 Myanmar fonts + 6-script keyboard:
+  - `Neko-Desktop-Lite_0.3.3-nightly_Linux_amd64.deb` (`19.16 MiB`)
+  - `Neko-Desktop-Lite_0.3.3-nightly_Linux_x86_64.AppImage` (`94.17 MiB`)
+
+### Added — 🧪 Alpha Nightly (Experimental): Standalone Neko Note App (`v1.0.0-nightly-neko-note`)
+- [Official Alpha Nightly Pre-Release (`v1.0.0-nightly-neko-note`)](https://github.com/htetofficial/nekofolio/releases/tag/v1.0.0-nightly-neko-note) & [Live Standalone Web Studio (`/neko-note/`)](https://htetofficial.github.io/nekofolio/neko-note/):
+  - **📱 Android Phone (`NekoNote_1.0.0-nightly_Android-Phone.apk`, `4.81 MiB`, `com.nekofolio.note`):** Thumb-first Material 3 Bottom Navigation (`Notes · Tasks · Sketch · Vault`), Quick Capture FAB, Android 15 safe insets, Live WYSIWYG Styles bar above Neko Keyboard, **zero Internet permission**.
+  - **📲 Android Tablet (`NekoNote_1.0.0-nightly_Android-Tablet.apk`, `4.81 MiB`, `com.nekofolio.note.tablet`):** Dedicated wide-screen **Tri-Pane Studio** with side-by-side Live Editor + Split-Screen Sketch Pad and hardware keyboard shortcuts (`Ctrl+B/I/U/Z/S/N`).
+  - **📲 Apple iPad (`NekoNote_1.0.0-nightly_iPad.ipa`, `1.71 MiB`, `com.nekofolio.note.ipad`):** Native Tauri v2 iPadOS Tri-Pane Studio with Split View / Slide Over and pressure-aware **Apple Pencil Sketch Canvas**.
+  - **Upgraded Feature Set:** Freehand Sketch & Handwriting Canvas, Interactive Checklists + live progress bar, `[[Wiki-Links]]` & automatic Backlinks, local **AES-256-GCM Per-Note PIN Lock**, 5 Smart Bilingual Templates, Voice-to-Note dictation, Due Dates, Revision History snapshots, Archive & Recoverable Trash, `.nekonote.json` portability, and 1-tap Neko Keyboard Snippet Sync.
+
+### Added — About & Partnership Portal Website (`/partnership/`)
+- Launched interactive bilingual [About & Partnership Portal](https://htetofficial.github.io/nekofolio/partnership/) featuring the official `Neko အကြောင်း` manifesto (`Free. Open-source. Offline-first. Local-first. Myanmar-first.`), 3 visual platform comparison charts, 2 responsive `@container` tables, 7 platform lists, 5 key-difference breakdowns, Future Vision (`NekoCanvas`, `NekoLearn`, `NekoLibrary`, `NekoLingo`, `NekoStories`, `NekoConnect`), and 1-click pitch & inquiry tools.
+
+---
+
 ## [NekoMobile v1.1.0] · [Neko Hub v1.1.0] · [Neko Keyboard v1.2.2] — 2026-12-03
 
 ### Added — NekoMobile (`v1.1.0`, `com.nekofolio.mobile`)

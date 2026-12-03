@@ -33,7 +33,7 @@
 | **📱 Android ဖုန်း** | **📱 NekoMobile** | ဖုန်းသီးသန့် စာရေး (Live Styles) · မှတ်စု · အဘိဓာန် · Database · စာရွက်လှန် Ebook Reader | **[⬇️ Download `NekoMobile_1.1.0_Android.apk`](https://github.com/htetofficial/nekofolio/releases/download/v1.1.0-neko-mobile/NekoMobile_1.1.0_Android.apk)** | `4.98 MiB` |
 | **📱 Android ဖုန်း** | **🎀 Neko Keyboard** | မြန်မာ + English ချစ်စရာ Keyboard (Gboard Default · စကားလုံး ၈၃,၀၀၀+ · Eng Grammar · Theme ၁၆ မျိုး) | **[⬇️ Download `Neko-Keyboard_1.2.2_Android.apk`](https://github.com/htetofficial/nekofolio/releases/download/v1.2.2-neko-keyboard/Neko-Keyboard_1.2.2_Android.apk)** | `5.50 MiB` |
 | **📲 Android Tablet** | **🪶 Neko Desktop Lite** | Tablet မျက်နှာပြင်ကျယ်အတွက် Office App ၆ ခုလုံးပါ | **[⬇️ Download Tablet APK (`v0.3.2-lite`)](https://github.com/htetofficial/nekofolio/releases/download/v0.3.2-lite/Neko-Desktop-Lite_0.3.2_Android-Tablet_arm64.apk)** | `21.88 MiB` |
-| **📲 Apple iPad** | **🐱 Neko Hub** | iPad / iOS App Manager & Version Switcher *(Sideloading လိုအပ်)* | **[⬇️ Download iPad `.ipa` (`v1.1.0`)](https://github.com/htetofficial/nekofolio/releases/download/v1.1.0-hub/Neko-Hub_1.1.0_iPad.ipa)** | `.ipa` |
+| **📲 Apple iPad** | **🐱 Neko Hub** | iPad / iOS App Manager & Version Switcher *(Sideloading လိုအပ်)* | **[⬇️ Download iPad `.ipa` (`v1.1.0`)](https://github.com/htetofficial/nekofolio/releases/download/v1.1.0-hub/Neko-Hub_1.1.0_iPad.ipa)** | `2.74 MiB` |
 | **📲 Apple iPad** | **🪶 Neko Desktop Lite** | iPad အတွက် Office App ၆ ခုလုံးပါ *(Sideloading လိုအပ်)* | **[⬇️ Download iPad `.ipa` (`v0.3.2-lite`)](https://github.com/htetofficial/nekofolio/releases/download/v0.3.2-lite/Neko-Desktop-Lite_0.3.2_iPad.ipa)** *(သို့မဟုတ် Safari မှ Web App သုံးပါ)* | `18.9 MB` |
 | **💻 Windows PC (x64)** | **🐱 Neko Hub** | Windows အတွက် App Manager & Auto-Updater | **[⬇️ Windows `.exe`](https://github.com/htetofficial/nekofolio/releases/download/v1.1.0-hub/Neko-Hub_1.1.0_Windows_x64-setup.exe)** · **[`.msi`](https://github.com/htetofficial/nekofolio/releases/download/v1.1.0-hub/Neko-Hub_1.1.0_Windows_x64.msi)** | `2.83 MiB` |
 | **💻 Windows PC (x64)** | **🪶 Neko Desktop Lite** | Windows အတွက် Office App ၆ ခုလုံးပါ (ပေါ့ပါးမြန်ဆန်) | **[⬇️ Windows `.exe`](https://github.com/htetofficial/nekofolio/releases/download/v0.3.2-lite/Neko-Desktop-Lite_0.3.2_Windows_x64-setup.exe)** · **[`.msi`](https://github.com/htetofficial/nekofolio/releases/download/v0.3.2-lite/Neko-Desktop-Lite_0.3.2_Windows_x64.msi)** | `17.69 MiB` |
@@ -52,10 +52,10 @@
 
 | Platform | App (Alpha Nightly) | အဓိက Feature အသစ်များ | Direct Download (`Alpha Nightly`) |
 | :--- | :--- | :--- | :--- |
-| **🐧 Linux (x64)** | **🪶 Neko Desktop Lite Linux** (`v0.3.3-nightly`) | Office App ၆ ခုလုံး + ဖောင့် ၁၇ မျိုး Native Linux Build | **[⬇️ `.AppImage`](https://github.com/htetofficial/nekofolio/releases/download/v0.3.3-nightly-lite/Neko-Desktop-Lite_0.3.3-nightly_Linux_x86_64.AppImage)** · **[⬇️ `.deb`](https://github.com/htetofficial/nekofolio/releases/download/v0.3.3-nightly-lite/Neko-Desktop-Lite_0.3.3-nightly_Linux_amd64.deb)** |
-| **📱 Android ဖုန်း** | **📝 Neko Note Phone** (`v1.0.0-nightly`) | Thumb-first M3 · Live Styles · Sketch Canvas · `[[Wiki-Links]]` · AES-256 Lock · Voice · Zero Internet | **[⬇️ `NekoNote_1.0.0-nightly_Android-Phone.apk`](https://github.com/htetofficial/nekofolio/releases/download/v1.0.0-nightly-neko-note/NekoNote_1.0.0-nightly_Android-Phone.apk)** |
-| **📲 Android Tablet** | **📝 Neko Note Tablet** (`v1.0.0-nightly`) | Tri-Pane Studio · Side-by-Side Live Editor + Split Sketch Canvas · `Ctrl+B/I/U/S` Shortcuts | **[⬇️ `NekoNote_1.0.0-nightly_Android-Tablet.apk`](https://github.com/htetofficial/nekofolio/releases/download/v1.0.0-nightly-neko-note/NekoNote_1.0.0-nightly_Android-Tablet.apk)** |
-| **📲 Apple iPad** | **📝 Neko Note iPad** (`v1.0.0-nightly`) | Tri-Pane Split View · Apple Pencil Pressure Sketch Pad · AES-256 Lock · Backlinks | **[⬇️ `NekoNote_1.0.0-nightly_iPad.ipa`](https://github.com/htetofficial/nekofolio/releases/download/v1.0.0-nightly-neko-note/NekoNote_1.0.0-nightly_iPad.ipa)** · **[🌐 Open Nightly Studio](https://htetofficial.github.io/nekofolio/neko-note/)** |
+| **🐧 Linux (x64)** | **🪶 Neko Desktop Lite Linux** (`v0.3.3-nightly`) | Office App ၆ ခုလုံး + ဖောင့် ၁၇ မျိုး Native Linux Build | **[⬇️ `.deb` (`19.16 MiB`)](https://github.com/htetofficial/nekofolio/releases/download/v0.3.3-nightly-lite/Neko-Desktop-Lite_0.3.3-nightly_Linux_amd64.deb)** · **[⬇️ `.AppImage` (`94.17 MiB`)](https://github.com/htetofficial/nekofolio/releases/download/v0.3.3-nightly-lite/Neko-Desktop-Lite_0.3.3-nightly_Linux_x86_64.AppImage)** |
+| **📱 Android ဖုန်း** | **📝 Neko Note Phone** (`v1.0.0-nightly`) | Thumb-first M3 · Live Styles · Sketch Canvas · `[[Wiki-Links]]` · AES-256 Lock · Voice · Zero Internet | **[⬇️ `NekoNote_1.0.0-nightly_Android-Phone.apk` (`4.81 MiB`)](https://github.com/htetofficial/nekofolio/releases/download/v1.0.0-nightly-neko-note/NekoNote_1.0.0-nightly_Android-Phone.apk)** |
+| **📲 Android Tablet** | **📝 Neko Note Tablet** (`v1.0.0-nightly`) | Tri-Pane Studio · Side-by-Side Live Editor + Split Sketch Canvas · `Ctrl+B/I/U/S` Shortcuts | **[⬇️ `NekoNote_1.0.0-nightly_Android-Tablet.apk` (`4.81 MiB`)](https://github.com/htetofficial/nekofolio/releases/download/v1.0.0-nightly-neko-note/NekoNote_1.0.0-nightly_Android-Tablet.apk)** |
+| **📲 Apple iPad** | **📝 Neko Note iPad** (`v1.0.0-nightly`) | Tri-Pane Split View · Apple Pencil Pressure Sketch Pad · AES-256 Lock · Backlinks | **[⬇️ `NekoNote_1.0.0-nightly_iPad.ipa` (`1.71 MiB`)](https://github.com/htetofficial/nekofolio/releases/download/v1.0.0-nightly-neko-note/NekoNote_1.0.0-nightly_iPad.ipa)** · **[🌐 Open Nightly Studio](https://htetofficial.github.io/nekofolio/neko-note/)** |
 
 ---
 
@@ -168,6 +168,7 @@ d9934a6995af96f87a340c6f98a64a50278e68d75378eea4d56d7cbbc0a51e3f  NekoMobile_1.1
 
 # Neko Hub v1.1.0 (v1.1.0-hub)
 8668b15d7bfe714e23fa667979fd9646da6c2161c69a399075565ae8deea5099  Neko-Hub_1.1.0_Android.apk
+6535bf3f52249043b58c0c2d6ed0902d73cda2e694305d862b3be04a98a9935b  Neko-Hub_1.1.0_iPad.ipa
 011b43a56abc2da0aa099de93adf6f88c7fff4acee59d33406067b98e724ce90  Neko-Hub_1.1.0_macOS_aarch64.dmg
 82efb8fabab1060654dfaee7726a2d02170e498ca718c10b0f5845c18cdfd844  Neko-Hub_1.1.0_Windows_x64-setup.exe
 ba29ca514e24c803852a038e550c2905b983748f7571200dc4961ae971df7601  Neko-Hub_1.1.0_Windows_x64.msi
@@ -176,6 +177,15 @@ ba29ca514e24c803852a038e550c2905b983748f7571200dc4961ae971df7601  Neko-Hub_1.1.0
 
 # Neko Keyboard v1.2.2 (v1.2.2-neko-keyboard)
 94701301554b792ace6227467d7f3e31fa983f5fbcc43446250bf477109550b9  Neko-Keyboard_1.2.2_Android.apk
+
+# Neko Desktop Lite Linux v0.3.3-nightly (Alpha Nightly Experimental — v0.3.3-nightly-lite)
+94d3ec3f375ed9cd62bf26d1f174f51b95188dec3d562dbfebd612f13e6bb7ea  Neko-Desktop-Lite_0.3.3-nightly_Linux_amd64.deb
+873c691fd49aadfe29cf333cf1a229beffe2934d2fd7598c48abfa8ac0123cbf  Neko-Desktop-Lite_0.3.3-nightly_Linux_x86_64.AppImage
+
+# Neko Note v1.0.0-nightly (Alpha Nightly Experimental — v1.0.0-nightly-neko-note)
+9137a6346ad10f110c73564e4c64a416429097582fdeb8c14452b5cebb45b40a  NekoNote_1.0.0-nightly_Android-Phone.apk
+527dd370d8ec4b589cc6f81fe86cae096190d2b1273d13710819c11aea2ce22b  NekoNote_1.0.0-nightly_Android-Tablet.apk
+00026fff40c63518775dc8a993ccb040088967e2ce15c17677568ce44ff6bf51  NekoNote_1.0.0-nightly_iPad.ipa
 ```
 
 ```bash

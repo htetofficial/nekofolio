@@ -92,6 +92,8 @@
       "tag": "v1.1.0-hub",
       "label": "iPad / iOS (.ipa)",
       "file": "Neko-Hub_1.1.0_iPad.ipa",
+      "size": "2.74 MiB",
+      "sha256": "6535bf3f52249043b58c0c2d6ed0902d73cda2e694305d862b3be04a98a9935b",
       "url": "https://github.com/htetofficial/nekofolio/releases/download/v1.1.0-hub/Neko-Hub_1.1.0_iPad.ipa",
       "releaseUrl": "https://github.com/htetofficial/nekofolio/releases/tag/v1.1.0-hub"
     },
@@ -422,16 +424,18 @@
           "version": "0.3.3-nightly",
           "tag": "v0.3.3-nightly-lite",
           "date": "2026-12-03",
-          "size": "Linux Native Nightly",
-          "notesEn": "🧪 Alpha Nightly (Experimental): Native Linux x86_64 .AppImage & .deb builds for Neko Desktop Lite + latest Lite installers!",
-          "notesMy": "🧪 Alpha Nightly (Experimental): Linux အတွက် Native .AppImage နှင့် .deb ဗားရှင်းအသစ် ထွက်ရှိပါပြီ!",
+          "size": "19.16 MiB (.deb) / 94.17 MiB (.AppImage)",
+          "sha256": "94d3ec3f375ed9cd62bf26d1f174f51b95188dec3d562dbfebd612f13e6bb7ea",
+          "notesEn": "🧪 Alpha Nightly (Experimental): Native Linux x86_64 .deb (19.16 MiB) & .AppImage (94.17 MiB) builds for Neko Desktop Lite + latest Lite installers!",
+          "notesMy": "🧪 Alpha Nightly (Experimental): Linux အတွက် Native .deb (19.16 MiB) နှင့် .AppImage (94.17 MiB) ဗားရှင်းအသစ် ထွက်ရှိပါပြီ!",
           "downloads": {
             "linux": {
-              "file": "Neko-Desktop-Lite_0.3.3-nightly_Linux_x86_64.AppImage",
-              "url": "https://github.com/htetofficial/nekofolio/releases/download/v0.3.3-nightly-lite/Neko-Desktop-Lite_0.3.3-nightly_Linux_x86_64.AppImage",
-              "size": "Linux AppImage",
-              "secondaryUrl": "https://github.com/htetofficial/nekofolio/releases/download/v0.3.3-nightly-lite/Neko-Desktop-Lite_0.3.3-nightly_Linux_amd64.deb",
-              "secondaryLabel": "Ubuntu / Debian (.deb)"
+              "file": "Neko-Desktop-Lite_0.3.3-nightly_Linux_amd64.deb",
+              "url": "https://github.com/htetofficial/nekofolio/releases/download/v0.3.3-nightly-lite/Neko-Desktop-Lite_0.3.3-nightly_Linux_amd64.deb",
+              "size": "19.16 MiB (.deb)",
+              "sha256": "94d3ec3f375ed9cd62bf26d1f174f51b95188dec3d562dbfebd612f13e6bb7ea",
+              "secondaryUrl": "https://github.com/htetofficial/nekofolio/releases/download/v0.3.3-nightly-lite/Neko-Desktop-Lite_0.3.3-nightly_Linux_x86_64.AppImage",
+              "secondaryLabel": "AppImage (94.17 MiB)"
             },
             "windows": {
               "file": "Neko-Desktop-Lite_0.3.2_Windows_x64-setup.exe",
@@ -908,31 +912,34 @@
           "version": "1.0.0-nightly",
           "tag": "v1.0.0-nightly-neko-note",
           "date": "2026-12-03",
-          "size": "Phone APK · Tablet APK · iPad IPA",
-          "notesEn": "🧪 Alpha Nightly (Experimental): Brand-new standalone Neko Note native apps for Android Phone, Android Tablet (Tri-Pane + Split Sketch) & iPad (.ipa) with Sketch Canvas, Wiki-Links, AES-256 Lock, Templates & Voice Notes!",
-          "notesMy": "🧪 Alpha Nightly (Experimental): Android ဖုန်း APK, Android Tablet (Tri-Pane + Split Sketch) APK နှင့် iPad (.ipa) Standalone App အသစ်များ!",
+          "size": "4.81 MiB (APK) · 1.71 MiB (iPad IPA)",
+          "notesEn": "🧪 Alpha Nightly (Experimental): Brand-new standalone Neko Note native apps for Android Phone (4.81 MiB), Android Tablet (4.81 MiB Tri-Pane + Split Sketch) & iPad (.ipa, 1.71 MiB) with Sketch Canvas, Wiki-Links, AES-256 Lock, Templates & Voice Notes!",
+          "notesMy": "🧪 Alpha Nightly (Experimental): Android ဖုန်း APK (4.81 MiB), Android Tablet APK (4.81 MiB) နှင့် iPad .ipa (1.71 MiB) Standalone App အသစ်များ!",
           "downloads": {
             "android-phone": {
               "file": "NekoNote_1.0.0-nightly_Android-Phone.apk",
               "url": "https://github.com/htetofficial/nekofolio/releases/download/v1.0.0-nightly-neko-note/NekoNote_1.0.0-nightly_Android-Phone.apk",
-              "size": "Phone APK"
+              "size": "4.81 MiB",
+              "sha256": "9137a6346ad10f110c73564e4c64a416429097582fdeb8c14452b5cebb45b40a"
             },
             "android-tablet": {
               "file": "NekoNote_1.0.0-nightly_Android-Tablet.apk",
               "url": "https://github.com/htetofficial/nekofolio/releases/download/v1.0.0-nightly-neko-note/NekoNote_1.0.0-nightly_Android-Tablet.apk",
-              "size": "Tablet APK"
+              "size": "4.81 MiB",
+              "sha256": "527dd370d8ec4b589cc6f81fe86cae096190d2b1273d13710819c11aea2ce22b"
             },
             "ipad": {
               "file": "NekoNote_1.0.0-nightly_iPad.ipa",
               "url": "https://github.com/htetofficial/nekofolio/releases/download/v1.0.0-nightly-neko-note/NekoNote_1.0.0-nightly_iPad.ipa",
-              "size": "iPad IPA"
+              "size": "1.71 MiB",
+              "sha256": "00026fff40c63518775dc8a993ccb040088967e2ce15c17677568ce44ff6bf51"
             },
             "web": {
               "file": "Launch Neko Note Nightly Studio",
               "url": "../neko-note/",
               "size": "Instant",
               "secondaryUrl": "https://github.com/htetofficial/nekofolio/releases/download/v1.0.0-nightly-neko-note/NekoNote_1.0.0-nightly_iPad.ipa",
-              "secondaryLabel": "iPad (.ipa)"
+              "secondaryLabel": "iPad (.ipa · 1.71 MiB)"
             }
           }
         }

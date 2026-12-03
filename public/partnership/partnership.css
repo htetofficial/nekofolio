@@ -1153,6 +1153,11 @@ a {
   color: var(--rose);
 }
 
+.cb-nightly {
+  background: light-dark(#f3e8ff, rgba(168, 85, 247, 0.22));
+  color: light-dark(#7e22ce, #d8b4fe);
+}
+
 .cb-none {
   background: var(--surface-soft);
   color: var(--muted);
