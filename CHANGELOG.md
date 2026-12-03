@@ -4,11 +4,44 @@ All notable changes to **NekoFolio** are documented in this file. Format follows
 
 ---
 
-## [Unreleased] — Web updates
+## [NekoMobile v1.1.0] · [Neko Hub v1.1.0] · [Neko Keyboard v1.2.2] — 2026-12-03
+
+### Added — NekoMobile (`v1.1.0`, `com.nekofolio.mobile`)
+- [Official published release (`v1.1.0-neko-mobile`)](https://github.com/htetofficial/nekofolio/releases/tag/v1.1.0-neko-mobile) — Native Kotlin mobile-first smartphone app for Android phones (NOT a shrunken desktop UI).
+- **Live WYSIWYG Text Styles While Typing (`RichEditorController`)**: 2-tier Floating Styles Accessory Bar anchored cleanly right above Neko Keyboard (`Aa Styles`, `B`, `I`, `U`, `S̶`, `H1–H3`, `Quote`, `Code`, `Pyidaungsu/Serif/Sans/Mono`, Alignment, 8 Text Colors, 6 Pastel Highlights, Lists, Undo/Redo, Quick Dictionary Lookup & Pin to Neko Keyboard) without dismissing the keyboard.
+- **Desktop-Grade Offline Dictionary Engine (`DictionaryEngine`)**: Instant starter EN↔MM dictionary + 1-tap download of all 5 Official Desktop NekoFolio Offline Packs (Ornagai EN↔MM 50K+, Open English WordNet 155K+, CC-CEDICT, JMdict, Volubilis) + custom `.tsv/.tsv.gz/.csv/.json/.txt` import + personal dictionary sync to Neko Keyboard.
+- **Mobile-First Structured Databases**: Card View ↔ Horizontal Table View switcher, typed fields (`Text`, `Number`, `Select`, `Checkbox`, `Date`, `Rating ⭐`), starter templates (Reading Log, Story Cast, Expense Tracker) + CSV Import & Export.
+- **Full File & Folder System**: Folders, global search, Android SAF Import (`.md`, `.txt`, `.html`, `.epub`, `.csv`) & Export (`.md`, `.html`, `.txt`, `.csv`), plus Full Vault JSON Backup & Restore.
+- **Realistic Page-Flip E-Book Reader (`PageTurnReaderView`)**: Dynamic `StaticLayout` pagination, interactive finger-drag paper-peel animation with spine shadow, tap edges to flip, Scroll mode toggle, 5 eye-comfort themes (Paper/Sepia/Rose/Sage/Night), TOC, Bookmarks, Brightness slider & Quote-to-Note.
+- **Smart Back Stack & Full Settings Screen**: `OnBackPressedDispatcher` navigation stack with auto-save and double-back exit confirmation + comprehensive Appearance, Writer, Reader, Keyboard Sync & Storage/Backup Settings.
+- **Live Neko Keyboard OS Bridge**: Real-time OS detection, 1-tap 8-theme sync, 6-layout sync, Quick Snippet pinning & Personal Word sync.
+
+### Added — Neko Hub & Launcher (`v1.1.0`, `com.nekofolio.hub`)
+- [Official published release (`v1.1.0-hub`)](https://github.com/htetofficial/nekofolio/releases/tag/v1.1.0-hub) — Native Material 3 Android APK + macOS `.dmg` + Windows `.exe`/`.msi` + Linux `.deb`/`.AppImage` + [Live Web Hub](https://htetofficial.github.io/nekofolio/hub/).
+- **100% Native Material Design 3 Android App (`android-neko-hub/`)**: Rebuilt from scratch in Kotlin following Android Design Language (Material 3 Top App Bar, Capsule-Pill NavigationBar, Segmented Phone/Tablet switcher, Filter Chips, Pull-to-Refresh, Material Bottom Sheet Version Switcher, Android 12+ Material You Dynamic Color & 6 seasonal themes).
+- **Live Auto-Discovery of New Apps**: Dynamically refreshes remote `channels.json` and scans GitHub Releases API to auto-discover brand-new Neko apps (`✨ NEW APP` badge) across Android, Web, Windows, macOS & Linux — backed by automated CI catalog sync (`.github/workflows/sync-hub-catalog.yml` + `scripts/sync-hub-catalog.mjs`).
+- **Notification System**: Real Android Status Bar Push Notifications (`NotificationCompat`) + `WorkManager` periodic background sync (`1h`/`6h`/`12h`/`24h`) + In-App Notification Center (`🔔 Alerts`) + Web Browser Notification alerts for new apps and version updates.
+- **Native Android PackageManager & In-App APK Installer**: Live installed-version detection, progress-bar APK downloader, SHA-256 verification & `FileProvider` system Package Installer launch.
+- **3 Clear Release Channels**: `Alpha Stable` (Recommended), `Alpha Beta` (Early Preview), and `Alpha Nightly` (Experimental) with plain-language Myanmar + English user guides.
+
+### Added & Fixed — Neko Keyboard (`v1.0.0` → `v1.2.2`, `com.nekofolio.keyboard`)
+- [Official published release (`v1.2.2-neko-keyboard`)](https://github.com/htetofficial/nekofolio/releases/tag/v1.2.2-neko-keyboard) — Native Kotlin Android Phone IME Keyboard.
+- **Gboard Myanmar Default + 6 Complete Layouts (0 missing characters)**: Gboard Standard (Default), Neko Smart (`ဟ ရ ဝ ယ` base row), Frozen Phone, Zawgyi-Feel Unicode Output, Phonetic ABC, and Big Cozy Keys.
+- **Visual-Order Myanmar Reordering Fix (`ပ+ါ+ေ+စ = ပါစေ`)**: Leading visual `ေ` and `ြ` are never pulled backward into previous syllables while supporting both visual and logical typing orders.
+- **83,000+ Offline Words Predictor + English Grammar Engine**: 65,000 Myanmar words + 4,500 bigrams (continuous space-free prediction) + 18,000 English words + offline `EnglishGrammarEngine` (`a`/`an`, subject–verb agreement, `-ing`/`V3`, modals & typo recovery).
+- **16 Girly Pastel & Dark Themes + Kawaii Extras**: Animated Mini Neko Mascot, floating heart bursts, live height/font/cushion sliders, multi-touch rollover, swipe-up shift, cursor pad, fancy fonts, mini calculator & 1-tap Zawgyi→Unicode paste.
+- **Live NekoMobile Bridge (`NekoMobileBridgeReceiver`)**: Strictly validated `ACTION_NEKO_SYNC` receiver for instant Theme Sync, Layout Sync, Quick Snippets & Personal Words.
+
+### Fixed — Android 15 Edge-to-Edge Safe Insets (All 3 Android Apps)
+- Fixed status bar, camera cutout/notch, bottom navigation bar, and IME keyboard overlap across **NekoMobile `v1.1.0`**, **Neko Hub `v1.1.0`**, and **Neko Keyboard `v1.2.2`** via `WindowCompat.setDecorFitsSystemWindows(window, false)` + `ViewCompat.setOnApplyWindowInsetsListener`.
+
+---
+
+## [Web Seasonal Updates] — 2026-12-03
 
 ### Added
 - Web/PWA-only Christmas Edition: Cozy Christmas palette, snowfall, fairy lights, Santa Neko, holiday controls, bilingual holiday letter and winter journal template.
-- Web portal: Christmas decorations, four-platform Lite showcase, searchable 18-question FAQ.
+- Web portal & GitHub Pages deployment: Christmas decorations, four-platform Lite showcase, searchable 18-question FAQ, and Neko Hub Web Portal (`/hub/`).
 
 ---
 

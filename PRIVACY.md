@@ -1,6 +1,6 @@
 # Privacy Policy — NekoFolio
 
-*Documentation updated: December 3, 2026 (Full/Web v0.3.1; Lite v0.3.2-lite published release).*
+*Documentation updated: December 3, 2026 (Neko Hub v1.1.0, NekoMobile v1.1.0, Neko Keyboard v1.2.2, Lite v0.3.2-lite, Full/Web v0.3.1).*
 
 **Short Version (အကျဉ်းချုပ်):**
 **NekoFolio is local-first: core writing and office features do not require an account or automatic cloud manuscript storage. Optional online features may transmit data to their selected services.**
@@ -16,6 +16,9 @@ NekoFolio ၏ အခြေခံလုပ်ဆောင်ချက်မျာ
 
 - **Lite modules**: Downloaded dictionary, OCR and AI resource blobs are stored locally in IndexedDB. Notes, spreadsheet/presentation work and reader data are local workspace data; back them up independently.
 - **Keyboard and vault**: Personal dictionary learning is opt-in; external clipboard detection is off by default, and sensitive input fields pause learning. The password vault uses AES-GCM encryption; this does not mean all workspace data is encrypted.
+- **NekoMobile (Android)**: Documents, rich HTML/Markdown drafts, sticky notes, databases, imported books, settings, and downloaded offline dictionary packs are stored strictly in private app storage (`filesDir` & `SharedPreferences`) on your phone. Exports and backups only happen when you explicitly choose a destination via Android Storage Access Framework (SAF).
+- **Neko Keyboard (Android IME)**: Runs 100% offline with zero `INTERNET` permission. Never logs passwords, OTPs, or credit cards (learning & clipboard capture automatically pause in sensitive fields). Live sync with NekoMobile (`ACTION_NEKO_SYNC`) stays strictly on-device via local Android Broadcast intents.
+- **Neko Hub (Android, Desktop & Web)**: Tracks locally seen app IDs/versions and notification items on-device. Periodically checks public GitHub Pages (`channels.json`) and GitHub Releases API to discover new apps and available updates — zero user identifiers or telemetry are transmitted.
 
 ## 2. Local Processing and AI Training
 
@@ -36,6 +39,8 @@ Core functions are designed for offline use after installation or caching. Optio
 | **Custom External AI API / Yjs Sync** | User-configured endpoint | Prompts, selected document content or collaboration updates as required by the feature; remote endpoints can receive this data | Optional |
 | **Lite module download** | Vercel or Cloudflare resource host | Resource requests and standard connection metadata | Optional |
 | **Online research / linked resources** | Selected websites or search/resource providers | Search terms, URL requests and standard connection metadata | Optional |
+| **NekoMobile Dictionary Pack Download** | `htetofficial.github.io/nekofolio/offline-data/*.tsv.gz` | Public GET request for user-selected dictionary pack | Optional (1-tap) |
+| **Neko Hub Auto-Discovery & Update Check** | `htetofficial.github.io/nekofolio/hub/channels.json` & `api.github.com/repos/htetofficial/nekofolio/releases` | Public GET requests only (no user data); configurable background check interval | Optional |
 
 ## 4. Deleting Your Data
 

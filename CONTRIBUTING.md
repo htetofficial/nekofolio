@@ -19,7 +19,8 @@ NekoFolio ကို ပိုမိုကောင်းမွန်စေရန
 
 ### Prerequisites
 - **Node.js 20+** and **`pnpm`**
-- *(Optional, for macOS Desktop Tauri build)* **Rust (`rustup`)**, Xcode Command Line Tools, and Tauri v2 CLI
+- *(Optional, for Desktop Tauri builds)* **Rust (`rustup`)**, Xcode Command Line Tools (macOS), and Tauri v2 CLI
+- *(Optional, for Native Android Kotlin apps)* **JDK 17**, **Gradle 8.9**, and **Android SDK 35** (`platforms;android-35`, `build-tools;35.0.0`)
 
 ### Quick Start (Web App)
 ```bash
@@ -51,6 +52,24 @@ To build a full macOS `.dmg` locally, place optional desktop binaries/models/dic
 ```bash
 pnpm tauri build --bundles dmg,app
 ```
+
+### Native Android Kotlin Apps (`NekoMobile`, `Neko Hub`, `Neko Keyboard`)
+All three Android smartphone apps are standalone native Kotlin Gradle projects targeting Android SDK 35 (`minSdk = 26`):
+```bash
+# NekoMobile (com.nekofolio.mobile)
+cd android-neko-mobile && gradle assembleRelease
+
+# Material 3 Neko Hub Android (com.nekofolio.hub)
+cd android-neko-hub && gradle assembleRelease
+
+# Neko Keyboard Android IME (com.nekofolio.keyboard)
+cd android-neko-keyboard && gradle assembleRelease
+```
+
+### Neko Hub Web & Automated Catalog Sync
+- Hub frontend lives in `public/hub/` (`index.html`, `hub.css`, `hub.js`, `channels.json`).
+- Desktop Neko Hub Tauri wrapper lives in `src-tauri-hub/`.
+- Run `node scripts/sync-hub-catalog.mjs` to sync published GitHub Releases into `public/hub/channels.json` (also automated by `.github/workflows/sync-hub-catalog.yml`).
 
 ---
 

@@ -2,7 +2,7 @@
 
 **Language / ဘာသာစကား:** [English](#nekofolio-roadmap) · [မြန်မာဘာသာ](#myanmar-roadmap)
 
-> NekoFolio is an actively evolving, open-source Neko Ecosystem for Myanmar and global users. Full/Web is versioned `v0.3.1`; [Neko Desktop Lite `v0.3.2-lite`](https://github.com/htetofficial/nekofolio/releases/tag/v0.3.2-lite) was published on December 2, 2026 for macOS, Windows, Android tablets and iPad. Roadmap targets are provisional.
+> NekoFolio & the **Neko Ecosystem** are actively evolving, open-source bilingual apps for Myanmar and global users. Latest shipped releases: **[Neko Hub `v1.1.0`](https://github.com/htetofficial/nekofolio/releases/tag/v1.1.0-hub)** (Material 3 Android, Windows, macOS, Linux, Web), **[NekoMobile `v1.1.0`](https://github.com/htetofficial/nekofolio/releases/tag/v1.1.0-neko-mobile)** (Android Phone), **[Neko Keyboard `v1.2.2`](https://github.com/htetofficial/nekofolio/releases/tag/v1.2.2-neko-keyboard)** (Android Phone), **[Neko Desktop Lite `v0.3.2-lite`](https://github.com/htetofficial/nekofolio/releases/tag/v0.3.2-lite)**, and **Full macOS / Web `v0.3.1`**. Roadmap targets are provisional.
 
 ---
 
@@ -14,6 +14,14 @@
 - **Linguistic & Academic Accuracy**: WordNet Synset-Based Sense Disambiguation (separating modern & archaic senses across Web, Desktop Rust SQLite & Paraphraser), UN legal-precision `ethnic cleansing` refinement, Browser-native ICU `Intl.Segmenter("my")` Myanmar Word & Sentence Segmentation, Offline EPUB 3.3 6-point validator, and Zotero Local API + native `.ris` / `.bib` / `.csl.json` import/export.
 - **Clean Margin Focus Fix**: Disabled full-canvas `.ProseMirror` blue focus outline by default with an optional 1-click **View → Show Margin Guides** toggle.
 - **Transparent Open-Source Governance & Support**: Apache-2.0 `LICENSE`, complete `THIRD_PARTY_NOTICES.md`, `PRIVACY.md`, `SECURITY.md`, `ARCHITECTURE.md`, and transparent Support/Donate/Share panel.
+
+---
+
+## ✅ Shipped — Mobile Suite, Neko Hub v1.1.0 & Keyboard v1.2.2 (December 3, 2026)
+
+- **🤖 Neko Hub & Launcher `v1.1.0`**: Native Material Design 3 Android app + Windows (`.exe`/`.msi`), macOS (`.dmg`), Linux (`.deb`/`.AppImage`), and Live Web Hub (`/hub/`) featuring Alpha Stable/Beta/Nightly channels, live Auto-Discovery of newly published apps, automated GitHub Releases catalog sync, Android push notifications (`WorkManager`), and in-app APK installer with SHA-256 verification.
+- **📱 NekoMobile `v1.1.0`**: Ground-up native mobile-first Android smartphone app with live WYSIWYG Text Styles right above Neko Keyboard, Desktop-compatible offline dictionary packs (957K+ entries), mobile databases (Card & Table + CSV), full folder/file import/export & backup, realistic page-flip E-Book Reader, smart back navigation, and Settings.
+- **🎀 Neko Keyboard `v1.2.2`**: Native Android Myanmar + English keyboard with Gboard Myanmar Default + 6 complete layouts (zero missing characters), `ပ+ါ+ေ+စ → ပါစေ` visual reorder fix, 83,000+ offline predictive words + offline English Grammar Engine, 16 girly themes, live NekoMobile sync bridge, and Android 15 safe insets.
 
 ---
 
@@ -82,6 +90,12 @@ These are planned research and development goals, not currently shipped features
 - **ဘာသာစကားနှင့် ပညာရပ်ဆိုင်ရာ တိကျမှု** — WordNet Synset ဖြင့် ခေတ်သစ်နှင့် ရှေးအသုံးအနှုန်းများကို ခွဲခြားခြင်း (Web၊ Desktop Rust SQLite နှင့် Paraphraser)၊ ethnic cleansing ဝေါဟာရကို ကုလသမဂ္ဂဆိုင်ရာ ဥပဒေအသုံးအနှုန်းနှင့်အညီ ပြင်ဆင်ခြင်း၊ ICU Intl.Segmenter("my") ဖြင့် မြန်မာစကားလုံးနှင့် ဝါကျခွဲခြားခြင်း၊ EPUB 3.3 စစ်ဆေးချက် ၆ ချက်နှင့် Zotero Local API၊ .ris / .bib / .csl.json ဖိုင်များ အဝင်အထွက်လုပ်နိုင်ခြင်း။
 - **စာမျက်နှာမြင်ကွင်း ပြင်ဆင်မှု** — စာတည်းဖြတ်မျက်နှာပြင်တစ်ခုလုံးတွင် အပြာရောင် Focus ဘောင် မပေါ်စေဘဲ View → Show Margin Guides မှ လိုအပ်သလို အနားသတ်မျဉ်းများ ပြသနိုင်ခြင်း။
 - **ပွင့်လင်းမြင်သာသော စီမံခန့်ခွဲမှု** — Apache-2.0 လိုင်စင်၊ ပြင်ပနည်းပညာများ၏ လိုင်စင်နှင့် အသိအမှတ်ပြုချက်များ၊ ကိုယ်ရေးအချက်အလက်မူဝါဒ၊ လုံခြုံရေးနှင့် နည်းပညာဖွဲ့စည်းပုံ မှတ်တမ်းများ၊ ပံ့ပိုးလှူဒါန်းခြင်းနှင့် မျှဝေခြင်းစနစ်။
+
+## ✅ ထုတ်ဝေပြီး — NekoMobile v1.1.0, Material 3 Neko Hub v1.1.0 နှင့် Neko Keyboard v1.2.2 (၂၀၂၆ ဒီဇင်ဘာ ၃)
+
+- **🤖 Neko Hub & Launcher `v1.1.0`**: Android Material Design 3 Native App + Windows / macOS / Linux / Web — Alpha Stable/Beta/Nightly စနစ်၊ App အသစ်တိုးတိုင်း အလိုအလျောက် စာရင်းတိုးစနစ် (Auto-Discovery)၊ Android Push Notification + Background Sync နှင့် ဗားရှင်းစိတ်ကြိုက်ပြောင်းလဲနိုင်မှု။
+- **📱 NekoMobile `v1.1.0`**: ဖုန်းအတွက် သီးသန့် Native Mobile-First App — Keyboard စာရိုက်နေရင်း Live Rich Text Styles၊ Desktop NekoFolio အဘိဓာန်များ (Ornagai 50K+, WordNet 155K+)၊ Mobile Databases (Card/Table + CSV)၊ File/Folder စနစ်၊ စာရွက်လှန် E-Book Reader၊ Smart Back နှင့် Settings အပြည့်အစုံ။
+- **🎀 Neko Keyboard `v1.2.2`**: Gboard မြန်မာ Default + Layout ၆ မျိုး၊ `ပ+ါ+ေ+စ = ပါစေ` ပြင်ဆင်မှု၊ စကားလုံး ၈၃,၀၀၀+ ခန့်မှန်း + English Grammar Engine၊ Theme ၁၆ မျိုး၊ NekoMobile Live Sync နှင့် Android 15 Safe Insets။
 
 ## ✅ ထုတ်ဝေပြီး — Full/Web v0.3.1 နှင့် Lite v0.3.2-lite
 

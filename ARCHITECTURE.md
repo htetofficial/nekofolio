@@ -1,6 +1,9 @@
-# NekoFolio Software Architecture
+# NekoFolio & Neko Ecosystem Architecture
 
-NekoFolio is an offline-first bilingual Neko Ecosystem with six dedicated workspace apps, sharing a React/TypeScript frontend across Web/PWA, Full macOS Tauri/Rust and the separate cross-platform Lite runtime. The 500-page manuscript target applies to the writer, not every app.
+The **Neko Ecosystem** spans **10 coordinated bilingual Myanmar + English apps** across three native and web runtimes:
+1. **Web / PWA & Tauri Desktop/Tablet Office Suite** (`src/`, `src-tauri/`, `src-tauri-lite/`): React 18 + TypeScript + ProseMirror/Tiptap + Rust Tauri v2 powering `NekoFolio`, `NekoGrid`, `NekoFrame`, `NekoPress`, `NekoReader`, `NekoNote`, and `Neko Desktop Lite`.
+2. **Native Kotlin Android Smartphone Suite** (`android-neko-mobile/`, `android-neko-keyboard/`, `android-neko-hub/`): Ground-up mobile-first native Android apps (Kotlin 2.0 + Material Design 3 + Android SDK 35 edge-to-edge WindowInsets) — NOT shrunken web/desktop wrappers!
+3. **Unified Neko Hub & Automated Discovery Pipeline** (`public/hub/`, `src-tauri-hub/`, `android-neko-hub/`, `scripts/sync-hub-catalog.mjs`, `.github/workflows/sync-hub-catalog.yml`): Cross-platform installer, auto-updater, live GitHub Releases new-app auto-discovery engine, and push notification system.
 
 ---
 
@@ -84,3 +87,33 @@ flowchart TD
 - [Runtime helpers](src/services/runtime.ts) distinguish browser/PWA, full Tauri and Lite builds. The Christmas overlay is browser/PWA-only.
 - [Lite module manager](src/services/liteModuleManager.ts) uses IndexedDB blobs and object URLs, with Vercel and Cloudflare resource endpoints. Native Lite configuration lives in [src-tauri-lite](src-tauri-lite); the [CI workflow](.github/workflows/build-neko-lite.yml) targets macOS, Windows, Android and iPad. The [v0.3.2-lite release](https://github.com/htetofficial/nekofolio/releases/tag/v0.3.2-lite) published five native installers and SHA256SUMS.txt on December 2, 2026; device-level validation remains distinct from publication.
 - [Security guard](src/services/securityGuard.ts) provides DOMPurify sanitization, ZIP limits/path checks, AES-GCM vault encryption and release checksum helpers. These controls do not replace independent security testing.
+
+
+---
+
+## 3. Native Android Mobile Suite & Unified Neko Hub Architecture (`v1.1.0` / `v1.2.2`)
+
+```mermaid
+flowchart LR
+    GH["GitHub Releases & channels.json"] --> SyncCI["sync-hub-catalog.yml (Auto-Register New Apps)"]
+    GH --> HubAnd["Neko Hub Android (Kotlin Material 3 + WorkManager)"]
+    GH --> HubWeb["Neko Hub Web & Desktop (public/hub + src-tauri-hub)"]
+    HubAnd -->|FileProvider APK Install + Push Noti| Mob["NekoMobile v1.1.0 (com.nekofolio.mobile)"]
+    HubAnd -->|FileProvider APK Install + Push Noti| KB["Neko Keyboard v1.2.2 (com.nekofolio.keyboard)"]
+    Mob <-->|ACTION_NEKO_SYNC Live Bridge| KB
+    PagesDict["Official Offline Packs (.tsv.gz, 957K entries)"] -.->|On-Demand Download| Mob
+```
+
+### J. NekoMobile Native Android (`android-neko-mobile/`, `com.nekofolio.mobile`)
+- **Android 15 Edge-to-Edge Insets**: `WindowCompat.setDecorFitsSystemWindows(window, false)` + `ViewCompat.setOnApplyWindowInsetsListener` handles `systemBars()`, `displayCutout()`, and `ime()` so top bars clear camera notches and the floating styles bar sits flush above Neko Keyboard while auto-hiding bottom navigation during typing.
+- **Live WYSIWYG Styles (`RichEditorController.kt`)**: Applies `Spannable` formatting (`StyleSpan`, `UnderlineSpan`, `StrikethroughSpan`, `RelativeSizeSpan`, `ForegroundColorSpan`, `BackgroundColorSpan`, `QuoteSpan`, `AlignmentSpan`, `TypefaceSpan`) live while typing via `TextWatcher`, serializes via `HtmlCompat`, and exports cleanly to `.md`/`.html`/`.txt`.
+- **Desktop-Compatible Dictionary (`DictionaryEngine.kt`)**: Streams and gunzips the exact same 5 `.tsv.gz` offline packs hosted for Desktop NekoFolio (`ornagai-en-my`, `oewn-en`, `cedict-zh-en`, `edict2-ja-en`, `volubilis-th-en`) plus SAF custom `.tsv/.csv/.json/.txt` imports on background threads.
+- **Page-Turn E-Book Reader (`PageTurnReaderView.kt`)**: Dynamically paginates EPUB/TXT/MD chapters with Android `StaticLayout` and renders interactive finger-drag paper-peel curl shadows on `Canvas`, with optional scroll mode, TOC, bookmarks, and 5 eye-comfort themes.
+- **Structured Mobile Databases & Vault (`MobileVaultRepository.kt`)**: Local JSON vault for folders, rich docs, sticky notes/checklists, databases (Card + Table + CSV import/export), books, settings, and full JSON vault backup/restore.
+
+### K. Neko Keyboard Native Android IME (`android-neko-keyboard/`, `com.nekofolio.keyboard`)
+- System-wide `InputMethodService` with 6 complete Myanmar layouts (Gboard Standard default), `MyanmarReorderEngine` (`ပ+ါ+ေ+စ → ပါစေ`), `LexicalSuggestionEngine` (65K Myanmar + 4.5K bigrams + 18K English), offline `EnglishGrammarEngine`, 16 girly pastel/dark themes, and exported `NekoMobileBridgeReceiver` (`ACTION_NEKO_SYNC`) for strictly validated live sync with NekoMobile.
+
+### L. Native Material 3 Neko Hub & Zero-Touch Auto-Discovery (`android-neko-hub/`, `public/hub/`, `src-tauri-hub/`)
+- **Native Android Material 3 (`android-neko-hub/`)**: Uses `Theme.Material3.DayNight.NoActionBar`, optional Android 12+ Material You Dynamic Color, `HubCatalogRepository` (remote `channels.json` + GitHub Releases auto-discovery + `PackageManager` installed version lookup), `ApkDownloaderInstaller` (SHA-256 verification + `FileProvider`), `HubNotificationHelper` (`NotificationCompat`), and `HubSyncWorker` (`WorkManager` periodic background checks).
+- **Automated Catalog Sync (`scripts/sync-hub-catalog.mjs` + `.github/workflows/sync-hub-catalog.yml`)**: Automatically updates `public/hub/channels.json` whenever any GitHub Release is published or edited so newly shipped apps immediately register across Web, Desktop, and Android Hubs.
