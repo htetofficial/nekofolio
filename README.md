@@ -1,13 +1,16 @@
 # 🐱 NekoFolio & Neko Ecosystem
 
 **မြန်မာ + English အခမဲ့၊ အင်တာနက်မလို၊ အကောင့်ဖွင့်စရာမလိုသော စာရေး၊ ရုံးသုံး၊ စာအုပ်ဖတ်၊ မှတ်စုနှင့် မြန်မာ Keyboard App အစုံအလင်။**
-*Free, open-source, offline-first bilingual Myanmar & English apps for **Android Phones, Android Tablets, iPad, Windows, macOS, Linux, and the Web** — zero login, zero ads, zero subscription.*
+*Free, open-source, offline-first bilingual Myanmar & English 10-app ecosystem for **Android Phones, Android Tablets, iPad, Windows, macOS, Linux, and the Web** — zero login, zero ads, zero telemetry.*
 
 [![Neko Hub v1.1.0](https://img.shields.io/badge/Neko%20Hub-v1.1.0-ec4899?style=for-the-badge)](https://github.com/htetofficial/nekofolio/releases/tag/v1.1.0-hub)
 [![NekoMobile v1.1.0](https://img.shields.io/badge/NekoMobile-v1.1.0-f43f5e?style=for-the-badge&logo=android&logoColor=white)](https://github.com/htetofficial/nekofolio/releases/tag/v1.1.0-neko-mobile)
 [![Neko Keyboard v1.2.2](https://img.shields.io/badge/Neko%20Keyboard-v1.2.2-db2777?style=for-the-badge&logo=android&logoColor=white)](https://github.com/htetofficial/nekofolio/releases/tag/v1.2.2-neko-keyboard)
 [![Neko Desktop Lite v0.3.2](https://img.shields.io/badge/Desktop%20Lite-v0.3.2-0ea5e9?style=for-the-badge)](https://github.com/htetofficial/nekofolio/releases/tag/v0.3.2-lite)
+[![Full macOS v0.3.1](https://img.shields.io/badge/Full%20macOS-v0.3.1-64748b?style=for-the-badge&logo=apple)](https://github.com/htetofficial/nekofolio/releases/tag/v0.3.1)
 [![License: Apache-2.0](https://img.shields.io/badge/License-Apache%202.0-10b981?style=for-the-badge)](./LICENSE)
+
+**Quick Jump:** [👋 Quick Downloads (All Devices)](#-ပထမဆုံးဝင်လာသူများအတွက်--နောက်ဆုံးရ-တိုက်ရိုက်-download-လင့်ခ်များ-start-here--latest-links) · [🧭 Beginner Install Guide](#-နည်းပညာသိပ်မသိသူများအတွက်-အလွယ်တကူ-သွင်းနည်း-simple-step-by-step-guide) · [🐾 All 10 Apps Guide](#-neko-ecosystem-ထဲမှာ-ဘာ-app-တွေရှိလဲ-whats-inside--complete-app-guide) · [🔬 Pro & Technical Deep-Dive](#-pro--technical-deep-dive-for-power-users-researchers--engineers) · [🛡️ Security & SHA-256](#-enterprise-security-trust-boundaries--sha-256-verification) · [🛠️ Developer Build & Repo Map](#-for-developers--architecture-map-local-builds--ci)
 
 ---
 
@@ -24,7 +27,7 @@
 | :--- | :--- | :--- | :--- | ---: |
 | **🌐 Web (မည်သည့်စက်မဆို)** | **Neko Hub Web** | App အားလုံးရှာရန် · Auto-Discovery · Update Noti | **[🌐 Open Neko Hub Web](https://htetofficial.github.io/nekofolio/hub/)** | Instant |
 | **🌐 Web (မည်သည့်စက်မဆို)** | **NekoFolio Web App** | Office App ၆ ခုလုံး Browser မှာတန်းသုံး (Offline PWA) | **[🇲🇲 Open Web App (Vercel No-VPN)](https://inkwell-studio-ten.vercel.app)** · [GitHub Mirror](https://htetofficial.github.io/nekofolio/) · [Cloudflare](https://nekofolio.pages.dev) | Instant |
-| **📱 Android ဖုန်း** | **🐱 Neko Hub** *(အရင်သွင်းရန်)* | Material 3 App Manager · App အသစ် Noti · Auto-Update | **[⬇️ Download `Neko-Hub_1.1.0_Android.apk`](https://github.com/htetofficial/nekofolio/releases/download/v1.1.0-hub/Neko-Hub_1.1.0_Android.apk)** | `5.28 MiB` |
+| **📱 Android ဖုန်း** | **🐱 Neko Hub** *(အရင်သွင်းရန်)* | Native Material 3 App Manager · App အသစ် Noti · Auto-Update | **[⬇️ Download `Neko-Hub_1.1.0_Android.apk`](https://github.com/htetofficial/nekofolio/releases/download/v1.1.0-hub/Neko-Hub_1.1.0_Android.apk)** | `5.28 MiB` |
 | **📱 Android ဖုန်း** | **📱 NekoMobile** | ဖုန်းသီးသန့် စာရေး (Live Styles) · မှတ်စု · အဘိဓာန် · Database · စာရွက်လှန် Ebook Reader | **[⬇️ Download `NekoMobile_1.1.0_Android.apk`](https://github.com/htetofficial/nekofolio/releases/download/v1.1.0-neko-mobile/NekoMobile_1.1.0_Android.apk)** | `4.98 MiB` |
 | **📱 Android ဖုန်း** | **🎀 Neko Keyboard** | မြန်မာ + English ချစ်စရာ Keyboard (Gboard Default · စကားလုံး ၈၃,၀၀၀+ · Eng Grammar · Theme ၁၆ မျိုး) | **[⬇️ Download `Neko-Keyboard_1.2.2_Android.apk`](https://github.com/htetofficial/nekofolio/releases/download/v1.2.2-neko-keyboard/Neko-Keyboard_1.2.2_Android.apk)** | `5.50 MiB` |
 | **📲 Android Tablet** | **🪶 Neko Desktop Lite** | Tablet မျက်နှာပြင်ကျယ်အတွက် Office App ၆ ခုလုံးပါ | **[⬇️ Download Tablet APK (`v0.3.2-lite`)](https://github.com/htetofficial/nekofolio/releases/download/v0.3.2-lite/Neko-Desktop-Lite_0.3.2_Android-Tablet_arm64.apk)** | `21.88 MiB` |
@@ -49,10 +52,10 @@
 3. **Neko Keyboard** သွင်းပြီးပါက App ကိုဖွင့်ပြီး ခလုတ် ၂ ချက် (**Step 1: Enable** → **Step 2: Switch**) နှိပ်ရုံဖြင့် ချက်ချင်းစာရိုက်သုံးနိုင်ပါပြီ!
 4. **Upgrade လုပ်မယ်ဆိုရင်:** ဗားရှင်းအဟောင်း ရှိနေပြီး Install မရဖြစ်ပါက အရင်ဗားရှင်းအဟောင်းကို Uninstall လုပ်ပြီးမှ ဗားရှင်းအသစ် `.apk` ကို Install လုပ်ပါ။
 
-### 💻 Windows / 🍎 macOS မှာ ဘယ်လိုသွင်းမလဲ?
-- **Windows:** `.exe` ဖိုင်ကို နှစ်ချက်နှိပ်ပြီး Next → Install နှိပ်ပါ။ *(Windows SmartScreen ပေါ်လာလျှင် "More info" → "Run anyway" နှိပ်ပါ — open-source self-signed build ဖြစ်သောကြောင့် ဖြစ်ပါသည်။)*
+### 💻 Windows / 🍎 macOS / 📲 iPad မှာ ဘယ်လိုသွင်းမလဲ?
+- **Windows:** `.exe` သို့မဟုတ် `.msi` ကို နှစ်ချက်နှိပ်ပြီး Install လုပ်ပါ *(SmartScreen ပေါ်လာလျှင် "More info" → "Run anyway" နှိပ်ပါ — self-signed open-source build ဖြစ်သောကြောင့် ဖြစ်ပါသည်)*။ WebView2 runtime မရှိသေးပါက အလိုအလျောက် ဒေါင်းလုဒ်ဆွဲပါမည်။
 - **macOS:** `.dmg` ဖိုင်ကို ဖွင့်ပြီး App Icon ကို **Applications** folder ထဲ ဆွဲထည့်ပါ။
-- **iPhone / iPad:** Safari Browser ဖြင့် **[https://inkwell-studio-ten.vercel.app](https://inkwell-studio-ten.vercel.app)** ကို ဖွင့်ပြီး **Share → Add to Home Screen** လုပ်ထားပါက App အစစ်လို အင်တာနက်မလိုဘဲ သုံးနိုင်ပါသည်။
+- **iPhone / iPad:** Safari Browser ဖြင့် **[https://inkwell-studio-ten.vercel.app](https://inkwell-studio-ten.vercel.app)** ကို ဖွင့်ပြီး **Share → Add to Home Screen** လုပ်ထားပါက App အစစ်လို အင်တာနက်မလိုဘဲ သုံးနိုင်ပါသည်။ *(iPad `.ipa` သည် App Store listing မဟုတ်၍ compatible signing/sideloading လိုအပ်ပါသည်။)*
 
 ### 🚦 Release Channel ၃ မျိုး (ဘယ်ဟာရွေးရမလဲ?)
 Neko Hub ထဲတွင် Channel ၃ မျိုး ခွဲထားပါသည် —
@@ -64,31 +67,106 @@ Neko Hub ထဲတွင် Channel ၃ မျိုး ခွဲထားပါ
 
 ## 🐾 Neko Ecosystem ထဲမှာ ဘာ App တွေရှိလဲ? (What's Inside — Complete App Guide)
 
-Neko Ecosystem သည် တစ်ခုတည်းသော App မဟုတ်ဘဲ **ဖုန်း၊ တက်ဘလက်၊ ကွန်ပျူတာနှင့် Web အားလုံးအတွက် အချင်းချင်းချိတ်ဆက်အလုပ်လုပ်သော App ၁၀ ခု** ဖြစ်ပါသည် —
+### 📱 Mobile & Ecosystem Manager Apps (Native Android Kotlin & Multi-Platform Launcher)
 
-### 📱 Mobile & Ecosystem Manager Apps (သီးခြား Native Android & Desktop Apps)
-
-| App | ဘာတွေလုပ်နိုင်လဲ (What It Does — Burmese + English) |
+| App | ဘာတွေလုပ်နိုင်လဲ (Burmese + English) |
 | :--- | :--- |
-| <img src="public/hub/app-icons/neko-hub.png" width="48" alt="Neko Hub" /><br />**🐱 Neko Hub & Launcher**<br />`v1.1.0` | **App အားလုံးကို တစ်နေရာတည်းမှ စီမံခန့်ခွဲပေးသော ဗဟို App (Android Material 3 · Windows · macOS · Linux · Web)**<br />• **Auto-Discovery:** App အသစ်တိုးလိုက်တိုင်း နှင့် Update ထွက်တိုင်း အလိုအလျောက် စာရင်းတိုးပေး (`✨ NEW APP`)။<br />• **Notification System:** Android Status Bar Push Notifications (`WorkManager` background sync) + In-App Alert Center + Web Browser Alerts။<br />• **1-Tap Install & Version Switcher:** Android တွင် PackageManager ဖြင့် ဗားရှင်းစစ်ပြီး APK တိုက်ရိုက်ဒေါင်းသွင်းနိုင် · ဗားရှင်းဟောင်း/အသစ် စိတ်ကြိုက်ပြောင်းနိုင် (Rollback) · ရာသီအလိုက် Theme ၆ မျိုး (Christmas, Thingyan, Sakura, Thadingyut, New Year, Studio) + Android 12+ Material You။ |
-| <img src="public/hub/app-icons/nekomobile.png" width="48" alt="NekoMobile" /><br />**📱 NekoMobile**<br />`v1.1.0` | **Android ဖုန်းအတွက် အစမှအဆုံး သီးသန့်တည်ဆောက်ထားသော Native Mobile-First App (Desktop ချုံ့ထားတာ မဟုတ်!)**<br />• **Live Text Styles While Typing:** Neko Keyboard စာရိုက်နေရင်း Keyboard အပေါ်တည့်တည့်မှ `B`, `I`, `U`, `S̶`, `H1–H3`, `Quote`, `Code`, `Pyidaungsu/Serif/Sans/Mono`, Color ၈ ရောင် & Highlight ၆ ရောင် တိုက်ရိုက်သုံးနိုင်။<br />• **Desktop-Grade Dictionary:** Built-in EN↔MM + Desktop NekoFolio ၏ Official Offline Packs ၅ ခု (Ornagai 50K+, WordNet 155K+, ZH/JA/TH) 1-tap Download + ကိုယ်ပိုင် Dictionary ဖိုင် Import။<br />• **Mobile Databases & File System:** ဇာတ်ကောင်/စာအုပ်/ငွေစာရင်း Database (Card View ↔ Table View, CSV Import/Export) + Folders + `.md/.html/.txt/.epub/.csv` Import/Export + Full Backup။<br />• **စာရွက်လှန် E-Book Reader:** လက်ဖြင့်ပွတ်ဆွဲ စာရွက်လှန်ဖတ်ရသလို Page-Flip Animation + Scroll Mode + Theme ၅ မျိုး + TOC + Bookmarks + Dictionary Lookup။<br />• **Live Neko Keyboard Bridge:** Theme Sync (၈ မျိုး) · Myanmar 6-Layout Sync · Pin Notes to Keyboard Snippets · Smart Back & Full Settings! |
-| <img src="public/hub/app-icons/neko-keyboard.jpg" width="48" alt="Neko Keyboard" /><br />**🎀 Neko Keyboard**<br />`v1.2.2` | **Android ဖုန်းအတွက် မိန်းကလေးဆန်ဆန် ချစ်စရာ မြန်မာ + English Keyboard**<br />• **Gboard Myanmar Default + Layout ၆ မျိုး:** Gboard စံ (Default), Neko Smart (`ဟ ရ ဝ ယ` အပြင်တန်း), Frozen Style, Zawgyi→Unicode, Phonetic ABC, Big Cozy (ခလုတ်ကြီးကြီး) — အက္ခရာတစ်လုံးမှ မပျောက်။<br />• **Visual Order Fix (`ပ+ါ+ေ+စ = ပါစေ`):** ရေးနေကျအတိုင်း ရိုက်ရုံဖြင့် Unicode အမှန်အလိုအလျောက်စီပေး။<br />• **စကားလုံး ၈၃,၀၀၀+ Offline Predict + English Grammar Engine:** မြန်မာစာ ၆၅,၀၀၀+ (Space မခြားဘဲ ဆက်တိုက်ခန့်မှန်း) + English ၁၈,၀၀၀ + Grammar Rules (`a/an`, `is/are`, `-ing`, `V3`, `didn't + V1`)။<br />• **16 Girly Pastel Themes & Fun Tools:** Animated Mini Neko Mascot, Floating Heart Bursts, Height/Font Sliders, Cursor Pad, Fancy Fonts, Mini Calculator & Live NekoMobile Sync! |
-
----
+| <img src="public/hub/app-icons/neko-hub.png" width="48" alt="Neko Hub" /><br />**🐱 Neko Hub & Launcher**<br />`v1.1.0` | **App အားလုံးကို တစ်နေရာတည်းမှ စီမံခန့်ခွဲပေးသော ဗဟို App (Material 3 Android · Windows · macOS · Linux · Web)**<br />• **Auto-Discovery:** App အသစ်တိုးလိုက်တိုင်း နှင့် Update ထွက်တိုင်း အလိုအလျောက် စာရင်းတိုးပေး (`✨ NEW APP`)။<br />• **Notification System:** Android Status Bar Push Notifications (`WorkManager` background sync) + In-App Alert Center + Web Browser Alerts။<br />• **1-Tap Install & Version Switcher:** Android `PackageManager` ဖြင့် ဗားရှင်းစစ်ပြီး APK တိုက်ရိုက်ဒေါင်းသွင်းနိုင် · Rollback လုပ်နိုင် · ရာသီအလိုက် Theme ၆ မျိုး + Android 12+ Material You။ |
+| <img src="public/hub/app-icons/nekomobile.png" width="48" alt="NekoMobile" /><br />**📱 NekoMobile**<br />`v1.1.0` | **Android ဖုန်းအတွက် အစမှအဆုံး သီးသန့်တည်ဆောက်ထားသော Native Mobile-First App (Desktop ချုံ့ထားတာ မဟုတ်!)**<br />• **Live Text Styles While Typing:** Neko Keyboard စာရိုက်နေရင်း Keyboard အပေါ်တည့်တည့်မှ `B`, `I`, `U`, `S̶`, `H1–H3`, `Quote`, `Code`, Font, Alignment, Color ၈ ရောင် & Highlight ၆ ရောင် တိုက်ရိုက်သုံးနိုင်။<br />• **Desktop-Grade Dictionary:** Built-in EN↔MM + Desktop NekoFolio ၏ Official Offline Packs ၅ ခု (Ornagai 50K+, WordNet 155K+, ZH/JA/TH) 1-tap Download + ကိုယ်ပိုင် Dictionary ဖိုင် Import။<br />• **Mobile Databases & File System:** Structured Databases (Card View ↔ Table View, CSV Import/Export) + Folders + `.md/.html/.txt/.epub/.csv` Import/Export + Full Vault JSON Backup။<br />• **စာရွက်လှန် E-Book Reader:** Finger-drag Page-Flip Animation + Scroll Mode + Theme ၅ မျိုး + TOC + Bookmarks + Dictionary Lookup။<br />• **Live Neko Keyboard Bridge:** Theme Sync (၈ မျိုး) · Myanmar 6-Layout Sync · Pin Notes to Snippets · Smart Back & Settings! |
+| <img src="public/hub/app-icons/neko-keyboard.jpg" width="48" alt="Neko Keyboard" /><br />**🎀 Neko Keyboard**<br />`v1.2.2` | **Android ဖုန်းအတွက် ချစ်စရာ မြန်မာ + English Keyboard (`InputMethodService`)**<br />• **Gboard Myanmar Default + Layout ၆ မျိုး:** Gboard Standard (Default), Neko Smart (`ဟ ရ ဝ ယ` base row), Frozen Phone, Zawgyi→Unicode, Phonetic ABC, Big Cozy — အက္ခရာတစ်လုံးမှ မပျောက်။<br />• **Visual Order Fix (`ပ+ါ+ေ+စ = ပါစေ`):** ရေးနေကျအတိုင်း ရိုက်ရုံဖြင့် Unicode အမှန် အလိုအလျောက်စီပေး။<br />• **စကားလုံး ၈၃,၀၀၀+ Offline Predict + English Grammar Engine:** မြန်မာ ၆၅,၀၀၀+ (Space မခြားဘဲ ဆက်တိုက်ခန့်မှန်း) + English ၁၈,၀၀၀ + Grammar Rules (`a/an`, `is/are`, `-ing`, `V3`, `didn't + V1`)။<br />• **16 Girly Pastel Themes & Fun Tools:** Animated Mini Neko Mascot, Heart Bursts, Height/Font Sliders, Cursor Pad, Fancy Fonts, Mini Calculator & Live NekoMobile Sync! |
 
 ### 💻 Desktop, Tablet & Web Office Suite (App ၆ ခုလုံး တစ်စုတည်းပါဝင် — Web/PWA, Neko Desktop Lite `v0.3.2-lite` & Full macOS `v0.3.1`)
 
-| App | ဘာတွေလုပ်နိုင်လဲ (What It Does — Burmese + English) |
+| App | ဘာတွေလုပ်နိုင်လဲ (Burmese + English) |
 | :--- | :--- |
-| <img src="public/hub/app-icons/nekofolio.svg" width="44" alt="NekoFolio" /><br />**✍️ NekoFolio** | **Word Processor & Book Manuscript Studio (စာရေးနှင့် ဝတ္ထု/စာတမ်းဖန်တီးရေး)** — `.docx`, `.md`, `.pdf`, `.epub`, `.odt`, `.rtf`, `.tex` ဖိုင်များ ရေး/ဖွင့်/သိမ်းနိုင် · စာမျက်နှာ ၅၀၀ အထိ မြန်ဆန် · Myanmar Spellcheck (68.5K) · 5-Language Offline Dictionaries (957,710 entries) · Zotero/APA/MLA Citations · Track Changes · Local AI & OCR။ |
-| <img src="public/hub/app-icons/nekogrid.svg" width="44" alt="NekoGrid" /><br />**📊 NekoGrid** *(Experimental)* | **Spreadsheets & Charts (ဇယားတွက်ချက်မှုနှင့် ဂရပ်ဖ်)** — Excel ဖော်မြူလာ ၃၅+ မျိုး (`SUM`, `VLOOKUP`, `IF`, `PMT`…) + မြန်မာဖော်မြူလာ ၇ မျိုး (`MMWORDS`, `VISS2KG`, `MMKFORMAT`, `ZAWGYI2UNICODE`…) · Offline Bar/Line/Area/Pie Charts · Lossless `.xlsx` & `.csv`။ |
-| <img src="public/hub/app-icons/nekoframe.svg" width="44" alt="NekoFrame" /><br />**🎞️ NekoFrame** *(Experimental)* | **Presentations & Slides (Slide တင်ဆက်မှု)** — Slide Master, Layers Panel, Transitions, Object Animations, Smart Snap Symmetry Guides, Speaker Notes ပါဝင်သော Presenter View နှင့် `.pptx` / PDF export။ |
-| <img src="public/hub/app-icons/nekopress.svg" width="44" alt="NekoPress" /><br />**📖 NekoPress** | **Book Typesetting & Print Proof (စာအုပ်ထုတ်ဝေရေးနှင့် ပုံနှိပ်စစ်ဆေးခြင်း)** — `Paged.js` ဖြင့် Trade `6×9`, `A5`, `A4`, `5.5×8.5` စာအုပ်ဆိုဒ်များအလိုက် ၂ မျက်နှာတွဲကြည့်နိုင် · မြန်မာ/အင်္ဂလိပ် စာမျက်နှာနံပါတ် · Print PDF & EPUB 3.3 6-point validator။ |
-| <img src="public/hub/app-icons/nekoreader.svg" width="44" alt="NekoReader" /><br />**📚 NekoReader** | **Offline E-Book Library (စာအုပ်စင်နှင့် E-Book ဖတ်စက်)** — `.epub`, `.cbz`, `.fb2`, `.mobi`, `.txt`, `.html` စာအုပ်များ အင်တာနက်မလိုဘဲ ဖတ်နိုင် · Paper/Sepia/Matcha/Night themes · 1-click Quote → NekoNote။ |
-| <img src="public/hub/app-icons/nekonote.svg" width="44" alt="NekoNote" /><br />**📝 NekoNote** | **Notes & Checklists (မှတ်စုနှင့် လုပ်စရာစာရင်း)** — အမြန်မှတ်စု၊ Checklist၊ Folders၊ Tags၊ Color Labels၊ Markdown export နှင့် 1-click Send to NekoFolio Document။ |
-| <img src="public/hub/app-icons/neko-lite.svg" width="44" alt="Neko Desktop Lite" /><br />**🪶 Neko Desktop Lite** | **Lightweight All-in-One Bundle (~18–22 MB)** — အထက်ပါ Office App ၆ ခုလုံး + မြန်မာဖောင့် ၁၇ မျိုး + ဘာသာစကား ၆ မျိုး Keyboard (မြန်မာ၊ English၊ ရှမ်း၊ စကောကရင်၊ ဂေဘားကရင်၊ မွန်) ပါဝင်ပြီး Dictionaries/OCR/AI ကို လိုအပ်မှသာ Download လုပ်နိုင်။ |
+| <img src="public/hub/app-icons/nekofolio.svg" width="44" alt="NekoFolio" /><br />**✍️ NekoFolio** | **Word Processor & Book Manuscript Studio (စာရေးနှင့် ဝတ္ထု/စာတမ်းဖန်တီးရေး)** — `.docx`, `.md`, `.pdf`, `.epub`, `.odt`, `.rtf`, `.tex` · စာမျက်နှာ ၅၀၀ အထိ မြန်ဆန် · Myanmar Spellcheck (68.5K) · 5-Language Offline Dictionaries (957,710 entries) · Zotero/APA/MLA Citations · Track Changes · Local AI & OCR။ |
+| <img src="public/hub/app-icons/nekogrid.svg" width="44" alt="NekoGrid" /><br />**📊 NekoGrid** *(Experimental)* | **Spreadsheets & Charts (ဇယားတွက်ချက်မှုနှင့် ဂရပ်ဖ်)** — Excel ဖော်မြူလာ ၃၅+ မျိုး (`SUM`, `VLOOKUP`, `XLOOKUP`, `INDEX/MATCH`, `IFERROR`, `PMT`…) + မြန်မာဖော်မြူလာ ၇ မျိုး (`MMDATE`, `MMWORDS`, `VISS2KG`, `KG2VISS`, `MMKFORMAT`, `ZAWGYI2UNICODE`, `MMWORDCOUNT`) · Offline SVG Charts · Lossless `.xlsx` & `.csv`။ |
+| <img src="public/hub/app-icons/nekoframe.svg" width="44" alt="NekoFrame" /><br />**🎞️ NekoFrame** *(Experimental)* | **Presentations & Slides (Slide တင်ဆက်မှု)** — Slide Master, Layers Panel, Transitions, Object Animations, Grouping, Rotation, 2-Sided Symmetry Magnetic Smart Snap Guides, Split Presenter View & Lossless `.pptx`။ |
+| <img src="public/hub/app-icons/nekopress.svg" width="44" alt="NekoPress" /><br />**📖 NekoPress** | **Book Typesetting & Print Proof (စာအုပ်ထုတ်ဝေရေး)** — `Paged.js` CSS Paged Media Studio (6 trim sizes, 2-Page Spread, Burmese/Arabic running counters, fast proof mode for 80,000+ word novels, Print PDF & EPUB 3.3 6-point validator)။ |
+| <img src="public/hub/app-icons/nekoreader.svg" width="44" alt="NekoReader" /><br />**📚 NekoReader** | **Offline E-Book Library (စာအုပ်စင်နှင့် E-Book ဖတ်စက်)** — `foliate-js` + Smooth Chapter Reader (`.epub`, `.cbz`, `.fb2`, `.mobi`, `.txt`, `.html`), IndexedDB Bookshelf, Paper/Sepia/Matcha/Night themes & 1-click Quote → NekoNote။ |
+| <img src="public/hub/app-icons/nekonote.svg" width="44" alt="NekoNote" /><br />**📝 NekoNote** | **Notes & Checklists (မှတ်စုနှင့် လုပ်စရာစာရင်း)** — Bilingual Notes, Interactive Checklists, Folders, Tags, Color Labels, Markdown export & 1-click Send to NekoFolio Document။ |
+| <img src="public/hub/app-icons/neko-lite.svg" width="44" alt="Neko Desktop Lite" /><br />**🪶 Neko Desktop Lite** | **Lightweight All-in-One Bundle (~18–22 MB)** — All 6 Office apps + 17 essential Myanmar/publication fonts + 6-script Multilingual Keyboard + Calculator; Dictionaries, OCR & Local AI download on demand into IndexedDB။ |
 
-> **🎄 Web Christmas Edition:** Browser / Web PWA တွင် ခရစ္စမတ် Theme၊ နှင်းစက် Animation၊ Santa Neko နှင့် နှစ်ဘာသာ Christmas Letter Template များ အထူးပါဝင်ပါသည်။
+> **Edition Comparison:** **Web / PWA** (browser-based, includes Web-only Christmas Edition & Smart Delta offline packs) · **Neko Desktop Lite (`v0.3.2-lite`)** (lightweight ~18–22 MB native Tauri app for macOS/Windows/Android Tablet/iPad with modular downloads: EN-MY+WordNet ~15 MB, TH/ZH/JA ~23 MB, OCR ~22 MB, `SmolLM2-135M` ~128 MB) · **Full macOS (`v0.3.1`)** (488.62 MiB all-in-one offline Apple Silicon bundle with bundled Rust SQLite FTS5 dicts, `SmolLM2-360M`, `pandoc`, `typst`, Apple Speech).
+
+---
+
+## 🔬 Pro & Technical Deep-Dive (For Power Users, Researchers & Engineers)
+
+### 1. 🚀 500-Page Manuscript Performance Engine (`NekoFolio` Core)
+- **ProseMirror JSON-First Document Model (`src/editor-core/`)**: Canonical `pmJson` state eliminates per-keystroke HTML/Markdown serialization overhead; exports (`.docx`, `.epub`, `.md`, `.html`, `.pdf`) compile lazily on demand.
+- **Incremental Pagination & CSS Virtualization (`src/pagination/`)**: `WeakMap`-cached block height measurements with unchanged prefix reuse (`~1.00 ms` p95 edit on macOS; `~4 ms` p95 on 640-page mixed Myanmar + English manuscripts) + automatic `content-visibility: auto; contain-intrinsic-size` virtualization above 120 blocks.
+- **Non-Blocking Dexie v4 IndexedDB Persistence (`src/persistence/`)**: Incremental dirty-document writes (`saveProjectIncremental`), quota/write error detection (`SaveRecoveryBanner`), and 1-click `.nekofolio.json` emergency recovery.
+- **Dedicated Off-Main-Thread Web Workers (`src/workers/`)**:
+  - `dictionary.worker.ts`: O(1) exact hash maps + 2-character prefix buckets over **957,710 entries** with zero UI blocking.
+  - `proofing.worker.ts`: Concurrent Myanmar 68.5K spellcheck + Harper WASM English grammar checks.
+- **Built-in Core Web Vitals & Benchmark Inspector**: Zero-dependency `PerformanceObserver` measuring live `INP`, `LCP`, `CLS`, `FCP`, `TTFB`, and synthetic 500-page edit benchmarks inside the app.
+
+### 2. 🇲🇲 Myanmar Language Engine & 5-Language Offline Dictionaries (`957,710` Entries)
+- **Hybrid Segmentation Pipeline**: `Input → Canonical Unicode Normalization (NFC + \u103A\u1037 order) & Rabbit Zawgyi Detection → Browser-native ICU Intl.Segmenter("my") + 68,506-word Lexicon Maximum Matching`.
+- **5-Language Offline Dictionaries with WordNet Synset Sense Disambiguation**:
+  - **Ornagai EN↔MY** (`50,000+`), **Open English WordNet 2025+** (`155,000+`), **CC-CEDICT ZH↔EN** (`124,000+`), **JMdict/EDICT2 JA↔EN** (`210,000+`), and **Volubilis TH↔EN** (`400,000+`).
+  - Synonyms are strictly separated by WordNet `synsetId` (`DictSenseSynonymGroup`), isolating archaic/historical senses from modern academic usage across Web Worker, macOS Rust `rusqlite` FTS5, and Paraphraser.
+- **OS-Class Web/Desktop Multilingual Keyboard Engine v3 (6 Scripts · 87,094 Words)**:
+  - Supports **English, Myanmar (Visual & Logical Myanmar3), Shan (`လိၵ်ႈတႆး`), Sgaw Karen (`စှီၤကညီ`), Geba Karen (`ဂေဘား`), and Mon (`ဘာသာမန်`)** backed by `ye-kyaw-thu/myWord`, Kanaung 2003, Keyman `nrc.en.mtnt` / `ait.mnw.mon`, `NoerNova/ShanNLP`, and `KanyawTech` with strict Unicode Consortium protection preventing ethnic scripts from Zawgyi misclassification.
+  - 5 Form Factors (`Docked`, `Floating`, `Split`, `One-Hand Left/Right`), custom key layout editor, `Intl.Segmenter` backspace, and opt-in local personal dictionary.
+
+### 3. 🎓 Academic Research, Book Publishing & Pro Office Suite
+- **Publishing & Citations**:
+  - 14-tab Word Ribbon, 28 Styles, 22 Cover Pages, 24 Table Themes, Footnotes & Endnotes, 3-Zone Headers/Footers, KaTeX Math, Track Changes Studio, 4-Column Layout, Double DOCX Rich Editor, and **20 document/export formats** (`.docx`, `.pdf`, `.epub`, `.odt`, `.rtf`, `.tex`, `.html`, `.md`, `.txt`, `.xml`…).
+  - **Paged.js CSS Paged Media Studio (`NekoPress`)**: Trade `6×9`, `5.5×8.5`, `A5`, `A4`, `US Letter`, Royal trim sizes, 2-page spread, running headers/counters, Print PDF, and **Offline EPUB 3.3 6-Point XML/OPF Structural Validator**.
+  - **Academic References**: **Zotero 7 Local API (`127.0.0.1:23119`)**, Crossref DOI lookup, Citation.js (`APA`, `Chicago`, `MLA`, `IEEE`, `Vancouver`, `Harvard`), and offline `.ris` / `.bib` / `.csl.json` import/export.
+- **Supercharged Find & Replace Studio**: Live ProseMirror inline highlights, **Myanmar Smart Unicode Match (`မြန် Smart`)**, safe Regex + `$1` capture groups, Whole Word, In Selection Only (`✂ Selection`), Preserve Case (`AB→ab`), clickable context list, and atomic single-step `⌘Z` Undo.
+- **NekoGrid & NekoFrame Pro**:
+  - `NekoGrid`: 35+ Excel functions (`IFERROR`, `SUMIF`, `COUNTIF`, `AVERAGEIF`, `VLOOKUP`, `XLOOKUP`, `INDEX`, `MATCH`, `MEDIAN`, `STDEV`, `VAR`, `PMT`, `FV`, `LEFT`/`RIGHT`/`MID`/`SUBSTITUTE`, date math) + 7 Myanmar functions + offline SVG charts (Bar/Line/Area/Pie/Donut) + OOXML `.xlsx` style/width/height round-trip.
+  - `NekoFrame`: Slide Master, Z-order Layers Panel, Grouping/Rotation, Transitions, Object Animations, 2-Sided Symmetry Magnetic Smart Snap HUD (`L % ⇄ R %`), Split Presenter View + lossless `.pptx` (`ppt/media/*` & `ppt/notesSlides/*`).
+- **Local Offline AI, OCR & Speech**: `SmolLM2-135M` (Web `wllama`) / `SmolLM2-360M` (macOS `llama.cpp`), Tesseract v7 Myanmar+English OCR WASM, Apple Speech native dictation on macOS, plus 10-Category Settings (`<dialog closedby="any">`, bilingual `MiniSearch`, Deep Links `#setting=<key>`, Safe Mode) & Zen Writing Sanctuary.
+
+### 4. 📱 Native Android Engineering (`Kotlin 2.0` · `AGP 8.6.1` · `Android SDK 35`)
+- **Android 15 Edge-to-Edge Safe Insets (`WindowInsetsCompat`)**: Implemented across `NekoMobile`, `Neko Hub`, and `Neko Keyboard` (`systemBars() or displayCutout()` + `ime()` + `WindowCompat.getInsetsController` automatic icon contrast) — zero overlap with camera punch-holes, status bar, gesture bar, or IME keyboard.
+- **NekoMobile (`com.nekofolio.mobile`, `v1.1.0`)**:
+  - `RichEditorController.kt`: Real-time `Spannable` WYSIWYG formatting (`StyleSpan`, `UnderlineSpan`, `StrikethroughSpan`, `RelativeSizeSpan`, `ForegroundColorSpan`, `BackgroundColorSpan`, `QuoteSpan`, `AlignmentSpan.Standard`, `TypefaceSpan`) via `TextWatcher` + 40-step Undo/Redo + `HtmlCompat` persistence + Markdown exporter.
+  - `PageTurnReaderView.kt`: Dynamic `StaticLayout` viewport pagination + custom `Canvas` interactive finger-drag paper-curl peel & cast shadow + spine-aware OPUB/OPF `.epub` parser + bookmarks & 5 eye-comfort palettes.
+  - `DictionaryEngine.kt`: Background `GZIPInputStream` downloader/extractor & streaming line-scanner for all 5 official Desktop `.tsv.gz` packs (`957K+` entries) + SAF `.tsv`/`.csv`/`.json`/`.txt` custom dictionary importer.
+  - `MobileVaultRepository.kt`: Local JSON vault for folders, docs, notes, structured databases (Card + Table + CSV import/export), books, settings, and full vault JSON backup/restore + `OnBackPressedDispatcher` navigation stack.
+- **Neko Keyboard (`com.nekofolio.keyboard`, `v1.2.2`)**:
+  - Zero `INTERNET` permission native Android `InputMethodService`; 6 complete Myanmar layouts (Gboard default); `MyanmarReorderEngine` (`ပ+ါ+ေ+စ → ပါစေ`); 83K-word `LexicalSuggestionEngine`; offline `EnglishGrammarEngine`; and strictly validated `NekoMobileBridgeReceiver` (`ACTION_NEKO_SYNC`) live-refreshing `NekoInputMethodService` via `OnSharedPreferenceChangeListener`.
+- **Neko Hub (`com.nekofolio.hub`, `v1.1.0`)**:
+  - 100% Native Material Design 3 Android app (`Theme.Material3.DayNight.NoActionBar` + Android 12+ Material You Dynamic Color + 6 seasonal palettes); dual-layer live catalog (`channels.json` + GitHub Releases auto-discovery); `PackageManager` installed version lookup; `WorkManager` periodic background sync (`HubSyncWorker`); `NotificationCompat` status-bar push notifications (`neko_hub_new_apps` / `neko_hub_updates`); `FileProvider` APK installer with SHA-256 verification; and automated zero-touch CI sync (`.github/workflows/sync-hub-catalog.yml` + `scripts/sync-hub-catalog.mjs`).
+
+### 5. ⚡ Smart Delta Resumable Offline PWA v2 & Safari/iPadOS 15–18 Audit
+- **Ultra-Light Startup**: ~102 KB gzip entry JS (~94% reduction), 11.66 MB Tier 1 core editor + 17 fonts; single persistent cache (`nekofolio-smart-assets-v2`) with per-file SHA-256 resumable delta updates (~98% bandwidth saved) & ES5 HTML Boot Shield.
+- **Safari / iPadOS 15–18 Compatibility**: Zero RegExp lookbehinds in core/startup, lazy `pdfjs-dist/legacy`, pure-JS gzip fallback for Safari < 16.4, `<dialog>` fallback for Safari 15.0–15.3, portaled `MenuBar`/context menus, and 25 automated Playwright WebKit audit tests (`pnpm test:webkit`).
+
+---
+
+## 🛡️ Enterprise Security, Trust Boundaries & SHA-256 Verification
+
+- **7-Point Hardening**: AES-256-GCM Password Vault (PBKDF2-SHA256 `120,000` iterations, RAM-only passphrase), opt-in external clipboard (`false` by default), Sensitive Input Shield (`🔒 Private Input · Learning Paused`), strict Tauri v2 CSP, **DOMPurify** HTML sanitization + **ZIP-Bomb & Zip-Slip** path-traversal guards across `.docx`/`.xlsx`/`.pptx`/`.epub`, IndexedDB Integrity & SHA-256 Verified Backups, and zero shell-invoked subprocesses in Rust.
+- **Android Isolation**: `Neko Keyboard` requests zero network permissions; `NekoMobileBridgeReceiver` allowlists theme/layout IDs and caps snippet lengths; `Neko Hub` restricts `FileProvider` strictly to `cacheDir/apks/`.
+
+### 🔒 Latest Release SHA-256 Checksums
+
+```text
+# NekoMobile v1.1.0 (v1.1.0-neko-mobile)
+d9934a6995af96f87a340c6f98a64a50278e68d75378eea4d56d7cbbc0a51e3f  NekoMobile_1.1.0_Android.apk
+
+# Neko Hub v1.1.0 (v1.1.0-hub)
+8668b15d7bfe714e23fa667979fd9646da6c2161c69a399075565ae8deea5099  Neko-Hub_1.1.0_Android.apk
+011b43a56abc2da0aa099de93adf6f88c7fff4acee59d33406067b98e724ce90  Neko-Hub_1.1.0_macOS_aarch64.dmg
+82efb8fabab1060654dfaee7726a2d02170e498ca718c10b0f5845c18cdfd844  Neko-Hub_1.1.0_Windows_x64-setup.exe
+ba29ca514e24c803852a038e550c2905b983748f7571200dc4961ae971df7601  Neko-Hub_1.1.0_Windows_x64.msi
+9b56f69beae4a1075bde1adbfd497ec2bdc2479a67aca4b0f3ad2bf9d823e21a  Neko-Hub_1.1.0_Linux_amd64.deb
+72f5ccac4acd3b8757347b57c9b9f67af0b6a8f7e7915d2c70f14cc3ecc1262c  Neko-Hub_1.1.0_Linux_x86_64.AppImage
+
+# Neko Keyboard v1.2.2 (v1.2.2-neko-keyboard)
+94701301554b792ace6227467d7f3e31fa983f5fbcc43446250bf477109550b9  Neko-Keyboard_1.2.2_Android.apk
+```
+
+```bash
+# Verify any downloaded installer locally (macOS / Linux):
+shasum -a 256 NekoMobile_1.1.0_Android.apk
+```
 
 ---
 
@@ -130,25 +208,67 @@ Neko Ecosystem သည် တစ်ခုတည်းသော App မဟုတ�
 
 ---
 
-## 🔒 Privacy & Local-First Promise (ကိုယ်ရေးအချက်အလက် လုံခြုံမှု)
+## 🛠️ For Developers — Architecture Map, Local Builds & CI
 
-- **100% Free, Ad-Free, Zero Login, Zero Tracking:** စာမူများ၊ မှတ်စုများ၊ Database များနှင့် Keyboard စာရိုက်ချက်များကို မည်သည့် Cloud Server သို့မျှ အလိုအလျောက် မပို့ပါ။
-- **Password Field Protection:** Neko Keyboard သည် Password/OTP အကွက်များတွင် စကားလုံးမှတ်သားခြင်းနှင့် Clipboard ဖမ်းယူခြင်းကို အလိုအလျောက် ပိတ်ထားပါသည်။
-- **SHA-256 Verified Releases:** Release တိုင်းတွင် `SHA256SUMS.txt` ပါဝင်ပြီး Neko Hub မှ အလိုအလျောက် စစ်ဆေးပေးပါသည်။
+### 📂 Repository Map
+| Path | Runtime / Stack | Purpose |
+| :--- | :--- | :--- |
+| `src/` | React 18 · TypeScript · ProseMirror/Tiptap · Dexie v4 | Shared 6-app frontend (`NekoFolio`, `NekoGrid`, `NekoFrame`, `NekoPress`, `NekoReader`, `NekoNote`) + Web Workers |
+| `public/hub/` | Vanilla ES Modules · Modern CSS (`light-dark()`) | Live **Neko Hub Web** (`channels.json`, auto-discovery, notification center, seasonal themes) |
+| `public/offline-data/` | `.tsv.gz` (957,710 entries) | Official 5-language offline dictionaries shared across Web, Desktop Lite & NekoMobile |
+| `android-neko-mobile/` | Kotlin 2.0 · AGP 8.6.1 · Android SDK 35 | **NekoMobile** native smartphone app (`com.nekofolio.mobile`) |
+| `android-neko-hub/` | Kotlin 2.0 · Material 3 · WorkManager · SDK 35 | **Neko Hub** native Material 3 Android app (`com.nekofolio.hub`) |
+| `android-neko-keyboard/` | Kotlin 2.0 · `InputMethodService` · SDK 35 | **Neko Keyboard** Myanmar+English IME (`com.nekofolio.keyboard`) |
+| `src-tauri/` | Rust · Tauri v2 · `rusqlite` FTS5 | Full offline macOS Desktop edition (`NekoFolio`) |
+| `src-tauri-lite/` | Rust · Tauri v2 | Cross-platform **Neko Desktop Lite** (macOS, Windows, Android Tablet, iPad) |
+| `src-tauri-hub/` | Rust · Tauri v2 · `sha2` · `reqwest` | **Neko Hub** Desktop Launcher (Windows, macOS, Linux) |
+| `scripts/sync-hub-catalog.mjs` | Node.js 22 ESM | Zero-touch GitHub Releases → `public/hub/channels.json` auto-registration script |
+
+### ⚙️ CI/CD Workflows (`.github/workflows/`)
+- `build-neko-mobile-android.yml` (`v*-neko-mobile`) — Builds, zipaligns, signs & publishes `NekoMobile` APK + `SHA256SUMS.txt`
+- `build-neko-hub.yml` (`v*-hub`) — Builds Native Material 3 Android APK + macOS `.dmg` + Windows `.exe`/`.msi` + Linux `.deb`/`.AppImage`
+- `build-neko-keyboard-android.yml` (`v*-neko-keyboard`) — Builds, signs & publishes `Neko Keyboard` APK
+- `build-neko-lite.yml` (`v*-lite`) — Builds 4-platform `Neko Desktop Lite` installers
+- `sync-hub-catalog.yml` (`release: [published, edited]`) — Automatically updates `public/hub/channels.json` whenever any new app or version ships
+- `deploy-pages.yml` (`push: main`) — Builds & deploys GitHub Pages + runs live Chromium verification
+
+### 💻 Local Build & Test Commands
+```bash
+# 1. Web / PWA Studio & WebKit Audit Tests
+pnpm install
+pnpm dev              # Local Vite dev server
+pnpm build            # Production Web PWA (`tsc && vite build` + Smart Delta manifest)
+pnpm build:lite       # Neko Desktop Lite frontend bundle
+pnpm preview          # Preview production dist/ with Service Worker v2
+pnpm test:webkit      # 25 automated Playwright Safari/WebKit audit tests
+
+# 2. Neko Hub Catalog Auto-Sync
+node scripts/sync-hub-catalog.mjs
+
+# 3. Native Android Kotlin Apps (JDK 17 + Gradle 8.9 + Android SDK 35)
+cd android-neko-mobile   && gradle assembleRelease   # com.nekofolio.mobile
+cd android-neko-hub      && gradle assembleRelease   # com.nekofolio.hub
+cd android-neko-keyboard && gradle assembleRelease   # com.nekofolio.keyboard
+
+# 4. Desktop Tauri v2 Builds (Rust + Tauri CLI)
+cd src-tauri     && cargo check                      # Verify Full Desktop Rust backend
+cd src-tauri-hub && ../node_modules/.bin/tauri build # Build Neko Hub Desktop
+pnpm tauri build --bundles dmg,app                   # Full macOS NekoFolio .dmg (see src-tauri/resources/README.md)
+```
 
 ---
 
 ## 📚 Project Documentation (စာရွက်စာတမ်းအပြည့်အစုံ)
 
-| Document | ဘာအကြောင်းလဲ (Purpose) |
+| Document | Purpose |
 | --- | --- |
-| **[CHANGELOG.md](./CHANGELOG.md)** | ဗားရှင်းအလိုက် အသစ်ထပ်တိုးချက်နှင့် ပြင်ဆင်ချက်များ (`NekoMobile v1.1.0`, `Neko Hub v1.1.0`, `Neko Keyboard v1.2.2`, `Lite v0.3.2-lite`, `v0.3.1`…) |
-| **[ARCHITECTURE.md](./ARCHITECTURE.md)** | Web/PWA, Tauri Rust Desktop, Native Kotlin Android (`NekoMobile`, `Neko Hub`, `Neko Keyboard`) နှင့် Auto-Discovery စနစ် ဖွဲ့စည်းပုံ |
-| **[ROADMAP.md](./ROADMAP.md)** | ထုတ်ဝေပြီး Feature များနှင့် အနာဂတ် ရည်မှန်းချက်များ (English + မြန်မာ) |
-| **[PRIVACY.md](./PRIVACY.md)** | 100% Local-First ကိုယ်ရေးအချက်အလက် မူဝါဒ (Web, Desktop, NekoMobile, Neko Keyboard & Neko Hub) |
-| **[SECURITY.md](./SECURITY.md)** | လုံခြုံရေးမူဝါဒ၊ Supported Versions နှင့် Vulnerability သတင်းပို့ရန် |
-| **[CONTRIBUTING.md](./CONTRIBUTING.md)** | Developer များအတွက် Web, Rust Tauri နှင့် Android Kotlin Build/PR လမ်းညွှန် |
-| **[THIRD_PARTY_NOTICES.md](./THIRD_PARTY_NOTICES.md)** | Open-source fonts, dictionaries, binaries နှင့် libraries များ၏ လိုင်စင်မှတ်တမ်း |
+| **[CHANGELOG.md](./CHANGELOG.md)** | Detailed release notes across all editions (`NekoMobile v1.1.0`, `Neko Hub v1.1.0`, `Neko Keyboard v1.2.2`, `Lite v0.3.2-lite`, `v0.3.1`…) |
+| **[ARCHITECTURE.md](./ARCHITECTURE.md)** | System diagrams & module design for Web/PWA, Rust Tauri Desktop, Native Kotlin Android Suite & Auto-Discovery Hub |
+| **[ROADMAP.md](./ROADMAP.md)** | Shipped milestones & future roadmap (English + မြန်မာ, including decentralized P2P/IPFS vision) |
+| **[PRIVACY.md](./PRIVACY.md)** | 100% Local-First Privacy Policy & transparent table of optional network endpoints |
+| **[SECURITY.md](./SECURITY.md)** | Supported versions, security architecture boundaries & private vulnerability reporting |
+| **[CONTRIBUTING.md](./CONTRIBUTING.md)** | Developer setup (Web, Rust, Android Kotlin), coding guidelines, Myanmar NLP rules & PR checklist |
+| **[THIRD_PARTY_NOTICES.md](./THIRD_PARTY_NOTICES.md)** | Complete open-source license audit & attributions for fonts, dictionaries, binaries & models |
 | **[LICENSE](./LICENSE)** | Apache License 2.0 |
 
 ---
@@ -164,27 +284,3 @@ NekoFolio & the Neko Ecosystem are built independently in Myanmar by **Htet (She
   - 📚 **Myanmar NLP, Dictionaries & Book Publishing Templates**
 - **How to donate (Email မှ လှမ်းမေးမြန်းရန်):** Email **[`htethtet2025ideahub@gmail.com`](mailto:htethtet2025ideahub@gmail.com?subject=Support%20%2F%20Donate%20to%20NekoFolio)** for KBZPay / WavePay / Bank / International transfer details.
 - **Can't donate? Share & Spread the Word! (မျှဝေပေးခြင်းဖြင့် ကူညီနိုင်ပါသည် 📣):** Share Neko Hub or NekoMobile on Facebook, Telegram, Messenger, or with students, writers & book clubs — and ⭐ star this repository on GitHub!
-
----
-
-## 🛠️ For Developers — Local Build Commands
-
-```bash
-# 1. Web / PWA Studio (React + Vite + Smart Delta SW)
-pnpm install
-pnpm dev              # Local dev server
-pnpm build            # Production Web PWA bundle
-pnpm build:lite       # Neko Desktop Lite frontend bundle
-
-# 2. Neko Hub Web & Auto-Sync Catalog
-node scripts/sync-hub-catalog.mjs
-
-# 3. Native Android Kotlin Apps (JDK 17 + Gradle 8.9 + Android SDK 35)
-cd android-neko-mobile   && gradle assembleRelease   # NekoMobile (com.nekofolio.mobile)
-cd android-neko-hub      && gradle assembleRelease   # Material 3 Neko Hub (com.nekofolio.hub)
-cd android-neko-keyboard && gradle assembleRelease   # Neko Keyboard (com.nekofolio.keyboard)
-
-# 4. Desktop Tauri v2 Builds (Rust + Tauri CLI)
-cd src-tauri-hub && ../node_modules/.bin/tauri build # Neko Hub Desktop (macOS/Windows/Linux)
-pnpm tauri build --bundles dmg,app                   # Full macOS NekoFolio
-```
