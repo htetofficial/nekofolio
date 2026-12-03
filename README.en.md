@@ -32,8 +32,8 @@
 | **📱 Android Phone** | **📱 NekoMobile** | Native Mobile-First Writer (Live Styles), Notes, Dictionary, Databases & Page-Flip E-Book Reader | **[⬇️ Download `NekoMobile_1.1.0_Android.apk`](https://github.com/htetofficial/nekofolio/releases/download/v1.1.0-neko-mobile/NekoMobile_1.1.0_Android.apk)** | `4.98 MiB` |
 | **📱 Android Phone** | **🎀 Neko Keyboard** | Cute Pastel Myanmar + English Keyboard (Gboard Default · 83K Words · English Grammar · 16 Themes) | **[⬇️ Download `Neko-Keyboard_1.2.2_Android.apk`](https://github.com/htetofficial/nekofolio/releases/download/v1.2.2-neko-keyboard/Neko-Keyboard_1.2.2_Android.apk)** | `5.50 MiB` |
 | **📲 Android Tablet** | **🪶 Neko Desktop Lite** | Full 6-app Office workspace sized for large Android tablets | **[⬇️ Download Tablet APK (`v0.3.2-lite`)](https://github.com/htetofficial/nekofolio/releases/download/v0.3.2-lite/Neko-Desktop-Lite_0.3.2_Android-Tablet_arm64.apk)** | `21.88 MiB` |
-| **📲 Apple iPad** | **🐱 Neko Hub** | iPad / iOS App Manager & Version Switcher *(requires signing/sideloading)* | **[⬇️ Download iPad `.ipa` (`v1.1.0`)](https://github.com/htetofficial/nekofolio/releases/download/v1.1.0-hub/Neko-Hub_1.1.0_iPad.ipa)** | `2.74 MiB` |
-| **📲 Apple iPad** | **🪶 Neko Desktop Lite** | 6-app Office workspace *(requires signing/sideloading)* | **[⬇️ Download iPad `.ipa` (`v0.3.2-lite`)](https://github.com/htetofficial/nekofolio/releases/download/v0.3.2-lite/Neko-Desktop-Lite_0.3.2_iPad.ipa)** *(or add Web App in Safari)* | `18.9 MB` |
+| **📲 Apple iPad** | **🐱 Neko Hub** | iPad / iOS App Manager *(⚠️ `.ipa` is NOT for everyday users — Sideload/Pro only)* | **[⬇️ Download iPad `.ipa` (`v1.1.0`)](https://github.com/htetofficial/nekofolio/releases/download/v1.1.0-hub/Neko-Hub_1.1.0_iPad.ipa)** *(Everyday users: use Safari PWA)* | `2.74 MiB` |
+| **📲 Apple iPad** | **🪶 Neko Desktop Lite** | 6-app Office workspace *(⚠️ `.ipa` is NOT for everyday users — Sideload/Pro only)* | **[⬇️ Download iPad `.ipa` (`v0.3.2-lite`)](https://github.com/htetofficial/nekofolio/releases/download/v0.3.2-lite/Neko-Desktop-Lite_0.3.2_iPad.ipa)** *(Everyday users: add Web App in Safari)* | `18.9 MB` |
 | **💻 Windows PC (x64)** | **🐱 Neko Hub** | Unified Windows App Manager & Auto-Updater | **[⬇️ Windows `.exe`](https://github.com/htetofficial/nekofolio/releases/download/v1.1.0-hub/Neko-Hub_1.1.0_Windows_x64-setup.exe)** · **[`.msi`](https://github.com/htetofficial/nekofolio/releases/download/v1.1.0-hub/Neko-Hub_1.1.0_Windows_x64.msi)** | `2.83 MiB` |
 | **💻 Windows PC (x64)** | **🪶 Neko Desktop Lite** | All 6 Office apps in a compact native installer | **[⬇️ Windows `.exe`](https://github.com/htetofficial/nekofolio/releases/download/v0.3.2-lite/Neko-Desktop-Lite_0.3.2_Windows_x64-setup.exe)** · **[`.msi`](https://github.com/htetofficial/nekofolio/releases/download/v0.3.2-lite/Neko-Desktop-Lite_0.3.2_Windows_x64.msi)** | `17.69 MiB` |
 | **🍎 macOS (Apple Silicon)** | **🐱 Neko Hub** | Unified macOS App Manager & Auto-Updater | **[⬇️ macOS `.dmg` (`v1.1.0`)](https://github.com/htetofficial/nekofolio/releases/download/v1.1.0-hub/Neko-Hub_1.1.0_macOS_aarch64.dmg)** | `5.90 MiB` |
@@ -69,7 +69,13 @@
 ### 💻 Installing on Windows, macOS & iPad
 - **Windows:** Double-click `.exe` or `.msi` and follow the installer. *(If SmartScreen appears on an unsigned open-source build, click **More info → Run anyway**.)* WebView2 will install automatically if not present.
 - **macOS:** Open the `.dmg` and drag the app icon into your **Applications** folder.
-- **iPhone / iPad:** Open **[https://inkwell-studio-ten.vercel.app](https://inkwell-studio-ten.vercel.app)** in Safari and choose **Share → Add to Home Screen** for a full-screen offline PWA experience. *(The iPad `.ipa` requires compatible signing/sideloading and is not an App Store listing.)*
+- **iPhone / iPad (Recommended for Everyday Users):** Open **[https://inkwell-studio-ten.vercel.app](https://inkwell-studio-ten.vercel.app)** (or [Neko Note](https://htetofficial.github.io/nekofolio/neko-note/) / [Neko Hub Web](https://htetofficial.github.io/nekofolio/hub/)) in Safari and choose **Share (↑) → Add to Home Screen** for a full-screen offline app experience with zero expiry.
+
+> [!WARNING]
+> **⚠️ `.ipa` Files Are NOT for Everyday Users (iOS / iPadOS Works Differently From Android):**
+> - On **Android**, anyone can download an `.apk` file and tap to install it directly. **Apple iOS and iPadOS** use a closed App Store system that **blocks direct tap-to-install** for `.ipa` files.
+> - Installing an `.ipa` requires sideloading tools (**AltStore, SideStore, Sideloadly, TrollStore, or Mac/Xcode**) and Apple ID code signing (free Apple IDs also require re-signing every 7 days).
+> - Therefore, `.ipa` files are intended **strictly for advanced/technical users and developers** — everyday iPhone and iPad users should always use **Safari → Add to Home Screen (Offline PWA)** instead!
 
 ### 🚦 Understanding the 3 Release Channels in Neko Hub
 - **🟢 Alpha Stable (Recommended for Everyone):** Tested, verified builds ideal for daily writing, office work, and phone typing.

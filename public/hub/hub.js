@@ -720,7 +720,7 @@ function renderNativeHubCard() {
     { key: "macos", emoji: "🍎", name: "macOS", sub: "Apple Silicon .dmg", url: hd.macos.url },
     { key: "linux", emoji: "🐧", name: "Linux", sub: ".AppImage / .deb", url: hd.linux.url },
     { key: "android", emoji: "🤖", name: "Android", sub: "Phone + Tablet .apk", url: hd.android.url },
-    ...(hd.ipad ? [{ key: "ipad", emoji: "📲", name: "iPad / iOS", sub: "Sideload .ipa", url: hd.ipad.url }] : []),
+    ...(hd.ipad ? [{ key: "ipad", emoji: "📲", name: "iPad / iOS", sub: "Advanced Sideload .ipa", url: hd.ipad.url }] : []),
   ];
   container.innerHTML = "";
   for (const item of entries) {
