@@ -1,5 +1,7 @@
 # 🐱 NekoFolio & Neko Ecosystem
 
+> **🌐 Language / ဘာသာစကား:** **🇲🇲 မြန်မာ + English (`README.md`)** · **[🇬🇧 Full English Version (`README.en.md`)](./README.en.md)**
+
 **မြန်မာ + English အခမဲ့၊ အင်တာနက်မလို၊ အကောင့်ဖွင့်စရာမလိုသော စာရေး၊ ရုံးသုံး၊ စာအုပ်ဖတ်၊ မှတ်စုနှင့် မြန်မာ Keyboard App အစုံအလင်။**
 *Free, open-source, offline-first bilingual Myanmar & English 10-app ecosystem for **Android Phones, Android Tablets, iPad, Windows, macOS, Linux, and the Web** — zero login, zero ads, zero telemetry.*
 
@@ -262,6 +264,7 @@ pnpm tauri build --bundles dmg,app                   # Full macOS NekoFolio .dmg
 
 | Document | Purpose |
 | --- | --- |
+| **[README.en.md](./README.en.md)** | Full English README (Beginner Quick Downloads + All 10 Apps Guide + Pro/Technical Deep-Dive) |
 | **[CHANGELOG.md](./CHANGELOG.md)** | Detailed release notes across all editions (`NekoMobile v1.1.0`, `Neko Hub v1.1.0`, `Neko Keyboard v1.2.2`, `Lite v0.3.2-lite`, `v0.3.1`…) |
 | **[ARCHITECTURE.md](./ARCHITECTURE.md)** | System diagrams & module design for Web/PWA, Rust Tauri Desktop, Native Kotlin Android Suite & Auto-Discovery Hub |
 | **[ROADMAP.md](./ROADMAP.md)** | Shipped milestones & future roadmap (English + မြန်မာ, including decentralized P2P/IPFS vision) |
