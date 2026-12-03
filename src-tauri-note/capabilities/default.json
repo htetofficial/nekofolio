@@ -1,0 +1,8 @@
+{
+  "identifier": "default",
+  "description": "Default capability for Neko Note iPad Studio",
+  "windows": ["main"],
+  "permissions": [
+    "core:default"
+  ]
+}

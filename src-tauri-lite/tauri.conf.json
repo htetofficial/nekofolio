@@ -42,6 +42,11 @@
         "type": "downloadBootstrapper"
       }
     },
+    "linux": {
+      "deb": {
+        "depends": []
+      }
+    },
     "iOS": {
       "minimumSystemVersion": "15.0"
     },

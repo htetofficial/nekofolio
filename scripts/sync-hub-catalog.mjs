@@ -39,6 +39,7 @@ function classifyAppId(tag) {
   if (low.endsWith("-hub")) return "__hub__";
   if (low.includes("neko-mobile")) return "neko-mobile";
   if (low.includes("neko-keyboard")) return "neko-keyboard";
+  if (low.includes("neko-note")) return "nekonote";
   if (low.includes("-lite")) return "neko-lite";
   if (/^v\d+\.\d+\.\d+$/.test(low)) return "nekofolio";
   const m = tag.match(/^v[\d.]+(?:-[a-zA-Z0-9]+)?-([a-zA-Z][a-zA-Z0-9-]+)$/);
@@ -48,13 +49,16 @@ function classifyAppId(tag) {
 function extractVersion(tag) {
   const m = tag.match(/v?(\d+\.\d+\.\d+(?:-[a-zA-Z0-9.]+)?)/);
   if (!m) return tag.replace(/^v/, "");
-  return m[1].replace(/-(neko-[a-z0-9-]+|hub)$/i, "");
+  return m[1].replace(/-(neko-[a-z0-9-]+|hub|lite)$/i, "");
 }
 
 function buildDownloadsMap(rel, primaryAndroidMode = "phone") {
   const assets = rel.assets || [];
   const downloads = {};
+  const phoneApk = assets.find((a) => /phone.*\.apk$/i.test(a.name));
+  const tabletApk = assets.find((a) => /tablet.*\.apk$/i.test(a.name));
   const apk = assets.find((a) => a.name.endsWith(".apk"));
+  const ipa = assets.find((a) => a.name.endsWith(".ipa"));
   const dmg = assets.find((a) => a.name.endsWith(".dmg"));
   const exe = assets.find((a) => a.name.endsWith(".exe"));
   const msi = assets.find((a) => a.name.endsWith(".msi"));
@@ -62,7 +66,10 @@ function buildDownloadsMap(rel, primaryAndroidMode = "phone") {
   const deb = assets.find((a) => a.name.endsWith(".deb"));
   const fmt = (a) => `${(a.size / 1048576).toFixed(2)} MiB`;
 
-  if (apk) {
+  if (phoneApk || tabletApk) {
+    if (phoneApk) downloads["android-phone"] = { file: phoneApk.name, url: phoneApk.browser_download_url, size: fmt(phoneApk) };
+    if (tabletApk) downloads["android-tablet"] = { file: tabletApk.name, url: tabletApk.browser_download_url, size: fmt(tabletApk) };
+  } else if (apk) {
     const entry = { file: apk.name, url: apk.browser_download_url, size: fmt(apk) };
     if (primaryAndroidMode === "phone") {
       downloads["android-phone"] = entry;
@@ -71,6 +78,7 @@ function buildDownloadsMap(rel, primaryAndroidMode = "phone") {
       downloads["android-tablet"] = entry;
     }
   }
+  if (ipa) downloads.ipad = { file: ipa.name, url: ipa.browser_download_url, size: fmt(ipa) };
   if (dmg) downloads.macos = { file: dmg.name, url: dmg.browser_download_url, size: fmt(dmg) };
   if (exe) {
     downloads.windows = {
@@ -80,12 +88,13 @@ function buildDownloadsMap(rel, primaryAndroidMode = "phone") {
       ...(msi ? { secondaryUrl: msi.browser_download_url, secondaryLabel: `MSI (${fmt(msi)})` } : {}),
     };
   }
-  if (appImg) {
+  if (appImg || deb) {
+    const primaryLinux = appImg || deb;
     downloads.linux = {
-      file: appImg.name,
-      url: appImg.browser_download_url,
-      size: fmt(appImg),
-      ...(deb ? { secondaryUrl: deb.browser_download_url, secondaryLabel: `DEB (${fmt(deb)})` } : {}),
+      file: primaryLinux.name,
+      url: primaryLinux.browser_download_url,
+      size: fmt(primaryLinux),
+      ...(appImg && deb ? { secondaryUrl: deb.browser_download_url, secondaryLabel: `DEB (${fmt(deb)})` } : {}),
     };
   }
   return downloads;

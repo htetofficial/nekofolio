@@ -1,4 +1,4 @@
-name: Build Neko Desktop Lite (macOS · Windows · Android Tablet · iPad)
+name: Build Neko Desktop Lite (macOS · Windows · Linux · Android Tablet · iPad)
 
 on:
   workflow_dispatch:
@@ -10,6 +10,7 @@ on:
   push:
     tags:
       - "v*-lite"
+      - "!v*-nightly-lite"
 
 permissions:
   contents: write
@@ -81,6 +82,47 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: windows-exe
+          path: release-assets/*
+
+  linux-appimage-deb:
+    name: Linux x64 (.AppImage & .deb)
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Linux Tauri v2 system libraries
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev build-essential curl wget file libxdo-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev patchelf
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Install JS dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Build Neko Desktop Lite (Linux .AppImage & .deb)
+        working-directory: src-tauri-lite
+        env:
+          APPIMAGE_EXTRACT_AND_RUN: "1"
+          NO_STRIP: "true"
+        run: |
+          ../node_modules/.bin/tauri icon icons/icon.png
+          ../node_modules/.bin/tauri build --bundles deb,appimage
+      - name: Collect Linux packages
+        run: |
+          mkdir -p release-assets
+          APPIMG=$(find src-tauri-lite/target/release/bundle -name "*.AppImage" | head -n 1 || true)
+          DEB=$(find src-tauri-lite/target/release/bundle -name "*.deb" | head -n 1 || true)
+          if [ -n "$APPIMG" ]; then cp "$APPIMG" "release-assets/Neko-Desktop-Lite_0.3.2_Linux_x86_64.AppImage"; fi
+          if [ -n "$DEB" ]; then cp "$DEB" "release-assets/Neko-Desktop-Lite_0.3.2_Linux_amd64.deb"; fi
+          ls -lh release-assets/
+          test -n "$APPIMG" -o -n "$DEB"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux-packages
           path: release-assets/*
 
   android-tablet-apk:
@@ -193,7 +235,7 @@ jobs:
   publish-release:
     name: Publish Neko Desktop Lite GitHub Release
     runs-on: ubuntu-latest
-    needs: [macos-dmg, windows-exe, android-tablet-apk, ipad-ipa]
+    needs: [macos-dmg, windows-exe, linux-appimage-deb, android-tablet-apk, ipad-ipa]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
@@ -202,7 +244,7 @@ jobs:
       - name: Collect artifacts & generate SHA256SUMS.txt
         run: |
           mkdir -p final-release
-          find all-artifacts -type f \( -name "*.dmg" -o -name "*.exe" -o -name "*.msi" -o -name "*.apk" -o -name "*.ipa" \) -exec cp {} final-release/ \;
+          find all-artifacts -type f \( -name "*.dmg" -o -name "*.exe" -o -name "*.msi" -o -name "*.AppImage" -o -name "*.deb" -o -name "*.apk" -o -name "*.ipa" \) -exec cp {} final-release/ \;
           cd final-release
           sha256sum * > SHA256SUMS.txt
           cat SHA256SUMS.txt

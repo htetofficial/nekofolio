@@ -1,0 +1,40 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Neko Note",
+  "version": "1.0.0",
+  "identifier": "com.nekofolio.note.ipad",
+  "build": {
+    "frontendDist": "../public/neko-note"
+  },
+  "app": {
+    "windows": [
+      {
+        "title": "Neko Note — Alpha Nightly",
+        "width": 1180,
+        "height": 820,
+        "minWidth": 390,
+        "minHeight": 560
+      }
+    ],
+    "security": {
+      "csp": "default-src 'self' tauri: asset: http://asset.localhost https://asset.localhost http://tauri.localhost https://tauri.localhost; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; object-src 'none'; base-uri 'self'; frame-ancestors 'none'"
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": "all",
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.icns",
+      "icons/icon.ico"
+    ],
+    "iOS": {
+      "minimumSystemVersion": "15.0"
+    },
+    "macOS": {
+      "minimumSystemVersion": "11.0"
+    }
+  }
+}

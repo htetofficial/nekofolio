@@ -43,6 +43,18 @@
 > 🔗 **Release Pages & Checksums:**
 > [Neko Hub `v1.1.0`](https://github.com/htetofficial/nekofolio/releases/tag/v1.1.0-hub) · [NekoMobile `v1.1.0`](https://github.com/htetofficial/nekofolio/releases/tag/v1.1.0-neko-mobile) · [Neko Keyboard `v1.2.2`](https://github.com/htetofficial/nekofolio/releases/tag/v1.2.2-neko-keyboard) · [Neko Desktop Lite `v0.3.2-lite`](https://github.com/htetofficial/nekofolio/releases/tag/v0.3.2-lite) · [Full macOS `v0.3.1`](https://github.com/htetofficial/nekofolio/releases/tag/v0.3.1) · [All Releases Archive](https://github.com/htetofficial/nekofolio/releases)
 
+### 🧪 Alpha Nightly (Experimental) Builds
+
+> [!NOTE]
+> **Alpha Nightly (Experimental)** releases deliver early native builds for testers and developers (also selectable via **🟣 Alpha Nightly** in Neko Hub). Always keep backups of important notes/documents.
+
+| Platform | App (Alpha Nightly) | Highlights | Direct Download (`Alpha Nightly`) |
+| :--- | :--- | :--- | :--- |
+| **🐧 Linux (x64)** | **🪶 Neko Desktop Lite Linux** (`v0.3.3-nightly`) | Native Linux `.AppImage` & `.deb` with all 6 Office apps + 17 Myanmar fonts | **[⬇️ `.AppImage`](https://github.com/htetofficial/nekofolio/releases/download/v0.3.3-nightly-lite/Neko-Desktop-Lite_0.3.3-nightly_Linux_x86_64.AppImage)** · **[⬇️ `.deb`](https://github.com/htetofficial/nekofolio/releases/download/v0.3.3-nightly-lite/Neko-Desktop-Lite_0.3.3-nightly_Linux_amd64.deb)** |
+| **📱 Android Phone** | **📝 Neko Note Phone** (`v1.0.0-nightly`) | Native M3 Bottom Nav · Live Styles · Sketch Canvas · `[[Wiki-Links]]` · AES-256 Lock · Zero Internet | **[⬇️ `NekoNote_1.0.0-nightly_Android-Phone.apk`](https://github.com/htetofficial/nekofolio/releases/download/v1.0.0-nightly-neko-note/NekoNote_1.0.0-nightly_Android-Phone.apk)** |
+| **📲 Android Tablet** | **📝 Neko Note Tablet** (`v1.0.0-nightly`) | Tri-Pane Master-Detail Studio · Side-by-Side Split Sketch Canvas · Keyboard Shortcuts | **[⬇️ `NekoNote_1.0.0-nightly_Android-Tablet.apk`](https://github.com/htetofficial/nekofolio/releases/download/v1.0.0-nightly-neko-note/NekoNote_1.0.0-nightly_Android-Tablet.apk)** |
+| **📲 Apple iPad** | **📝 Neko Note iPad** (`v1.0.0-nightly`) | Native iPadOS Tri-Pane Studio · Apple Pencil Pressure Sketch Pad · AES-256 Lock · Backlinks | **[⬇️ `NekoNote_1.0.0-nightly_iPad.ipa`](https://github.com/htetofficial/nekofolio/releases/download/v1.0.0-nightly-neko-note/NekoNote_1.0.0-nightly_iPad.ipa)** · **[🌐 Open Nightly Studio](https://htetofficial.github.io/nekofolio/neko-note/)** |
+
 ---
 
 ## 🧭 Simple Step-by-Step Install Guide (For Beginners)

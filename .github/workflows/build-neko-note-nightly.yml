@@ -1,0 +1,209 @@
+name: Build Neko Note App (Android Phone · Android Tablet · iPad IPA — Alpha Nightly)
+
+on:
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: "GitHub Release tag for Neko Note Alpha Nightly"
+        required: true
+        default: "v1.0.0-nightly-neko-note"
+  push:
+    tags:
+      - "v*-neko-note*"
+
+permissions:
+  contents: write
+
+jobs:
+  android-phone-apk:
+    name: Neko Note Android Phone (Signed .apk)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
+      - name: Configure Android SDK 35
+        run: |
+          SDK_DIR="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
+          echo "ANDROID_HOME=$SDK_DIR" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$SDK_DIR" >> "$GITHUB_ENV"
+          yes | "$SDK_DIR/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null 2>&1 || true
+          "$SDK_DIR/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0"
+      - name: Build Native Kotlin Neko Note Phone Release APK
+        working-directory: android-neko-note
+        run: gradle assemblePhoneRelease --no-daemon --stacktrace
+      - name: Zipalign, Sign & Verify Android Phone APK
+        run: |
+          mkdir -p release-assets
+          RAW_APK=$(find android-neko-note/app/build/outputs/apk/phone/release -name "*.apk" | sort | head -n 1)
+          echo "Found Phone APK: $RAW_APK"
+          test -n "$RAW_APK"
+          BT="$ANDROID_HOME/build-tools/35.0.0"
+          keytool -genkeypair -v -keystore /tmp/neko-note-phone.jks -storepass nekonote2026 -keypass nekonote2026 \
+            -alias nekonotephone -keyalg RSA -keysize 2048 -validity 10000 \
+            -dname "CN=Neko Note Phone, OU=NekoEcosystem, O=NekoFolio, L=Yangon, C=MM"
+          "$BT/zipalign" -f -p 4 "$RAW_APK" /tmp/neko-note-phone-aligned.apk
+          "$BT/apksigner" sign --ks /tmp/neko-note-phone.jks --ks-key-alias nekonotephone \
+            --ks-pass pass:nekonote2026 --key-pass pass:nekonote2026 \
+            --out "release-assets/NekoNote_1.0.0-nightly_Android-Phone.apk" /tmp/neko-note-phone-aligned.apk
+          "$BT/apksigner" verify --verbose "release-assets/NekoNote_1.0.0-nightly_Android-Phone.apk"
+          ls -lh release-assets/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: neko-note-android-phone
+          path: release-assets/*.apk
+
+  android-tablet-apk:
+    name: Neko Note Android Tablet (Signed .apk)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
+      - name: Configure Android SDK 35
+        run: |
+          SDK_DIR="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
+          echo "ANDROID_HOME=$SDK_DIR" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$SDK_DIR" >> "$GITHUB_ENV"
+          yes | "$SDK_DIR/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null 2>&1 || true
+          "$SDK_DIR/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0"
+      - name: Build Native Kotlin Neko Note Tablet Release APK
+        working-directory: android-neko-note
+        run: gradle assembleTabletRelease --no-daemon --stacktrace
+      - name: Zipalign, Sign & Verify Android Tablet APK
+        run: |
+          mkdir -p release-assets
+          RAW_APK=$(find android-neko-note/app/build/outputs/apk/tablet/release -name "*.apk" | sort | head -n 1)
+          echo "Found Tablet APK: $RAW_APK"
+          test -n "$RAW_APK"
+          BT="$ANDROID_HOME/build-tools/35.0.0"
+          keytool -genkeypair -v -keystore /tmp/neko-note-tablet.jks -storepass nekonote2026 -keypass nekonote2026 \
+            -alias nekonotetablet -keyalg RSA -keysize 2048 -validity 10000 \
+            -dname "CN=Neko Note Tablet, OU=NekoEcosystem, O=NekoFolio, L=Yangon, C=MM"
+          "$BT/zipalign" -f -p 4 "$RAW_APK" /tmp/neko-note-tablet-aligned.apk
+          "$BT/apksigner" sign --ks /tmp/neko-note-tablet.jks --ks-key-alias nekonotetablet \
+            --ks-pass pass:nekonote2026 --key-pass pass:nekonote2026 \
+            --out "release-assets/NekoNote_1.0.0-nightly_Android-Tablet.apk" /tmp/neko-note-tablet-aligned.apk
+          "$BT/apksigner" verify --verbose "release-assets/NekoNote_1.0.0-nightly_Android-Tablet.apk"
+          ls -lh release-assets/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: neko-note-android-tablet
+          path: release-assets/*.apk
+
+  ipad-ipa:
+    name: Neko Note iPad (.ipa)
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-ios
+      - name: Install JS dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Initialize & Build iPadOS Neko Note .app via Tauri v2
+        run: |
+          ln -sf "$(which pnpm)" /opt/homebrew/bin/pnpm || true
+          rm -rf src-tauri && mv src-tauri-note src-tauri
+          pnpm tauri icon src-tauri/icons/icon.png
+          pnpm tauri ios init --ci --skip-targets-install
+          node -e 'const fs=require("fs"),path=require("path");function walk(d){for(const e of fs.readdirSync(d,{withFileTypes:true})){const fp=path.join(d,e.name);if(e.isDirectory())walk(fp);else if(e.name==="Info.plist"){let t=fs.readFileSync(fp,"utf8");if(!t.includes("UIRequiresFullScreen")){t=t.replace("</dict>\n</plist>","  <key>UIRequiresFullScreen</key>\n  <false/>\n</dict>\n</plist>");fs.writeFileSync(fp,t);console.log("PATCHED",fp);}}}}walk("src-tauri/gen/apple");'
+          pnpm tauri ios build --ci --no-sign --archive-only --target aarch64
+      - name: Package real iPad .ipa (Payload/Neko Note.app)
+        run: |
+          mkdir -p release-assets /tmp/ipa-stage/Payload
+          EXISTING_IPA=$(find src-tauri/gen/apple -name "*.ipa" 2>/dev/null | head -n 1 || true)
+          if [ -n "$EXISTING_IPA" ]; then
+            echo "Found built IPA: $EXISTING_IPA"
+            cp "$EXISTING_IPA" "release-assets/NekoNote_1.0.0-nightly_iPad.ipa"
+          else
+            APP_BUNDLE=$(find src-tauri/gen/apple "$HOME/Library/Developer/Xcode/DerivedData" -name "*.app" -type d 2>/dev/null | grep -vi "Simulator" | head -n 1 || true)
+            echo "Found iOS .app bundle: $APP_BUNDLE"
+            test -n "$APP_BUNDLE"
+            cp -R "$APP_BUNDLE" /tmp/ipa-stage/Payload/
+            codesign --force --deep --sign - "/tmp/ipa-stage/Payload/$(basename "$APP_BUNDLE")" || true
+            (cd /tmp/ipa-stage && zip -qry "$GITHUB_WORKSPACE/release-assets/NekoNote_1.0.0-nightly_iPad.ipa" Payload)
+          fi
+          ls -lh release-assets/
+          unzip -l "release-assets/NekoNote_1.0.0-nightly_iPad.ipa" | head -n 25
+      - uses: actions/upload-artifact@v4
+        with:
+          name: neko-note-ipad-ipa
+          path: release-assets/*.ipa
+
+  publish-release:
+    name: Publish Neko Note Alpha Nightly Release
+    runs-on: ubuntu-latest
+    needs: [android-phone-apk, android-tablet-apk, ipad-ipa]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: all-artifacts
+      - name: Collect artifacts & generate SHA256SUMS.txt
+        run: |
+          mkdir -p final-release
+          find all-artifacts -type f \( -name "*.apk" -o -name "*.ipa" \) -exec cp {} final-release/ \;
+          cd final-release
+          sha256sum * > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+          ls -lh
+      - name: Create / Update Alpha Nightly GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ inputs.release_tag || github.ref_name }}
+        run: |
+          node <<'NODE_EOF'
+          const fs = require("fs");
+          const sums = fs.readFileSync("final-release/SHA256SUMS.txt", "utf8").trim();
+          const notes = [
+            "## 🧪📝 Neko Note (`v1.0.0-nightly`) — Alpha Nightly (Experimental)",
+            "**Dedicated Standalone Apps for Android Phone, Android Tablet & Apple iPad**",
+            "",
+            "> **⚠️ Alpha Nightly (Experimental):** Brand-new standalone Neko Note native builds for testing and early feedback. Please export `.nekonote.json` backups regularly while testing nightly releases!",
+            "",
+            "### ✨ Upgraded Features Beyond Web NekoNote",
+            "- **📱 Tailored Per-Device Native UI:**",
+            "  - **Android Phone (`NekoNote_1.0.0-nightly_Android-Phone.apk`):** Thumb-first Material 3 Bottom Navigation (`Notes · Tasks · Sketch · Vault`), Quick Capture FAB, Android 15 safe insets, and 2-row Live Formatting Accessory Bar right above Neko Keyboard — **zero Internet permission!**",
+            "  - **Android Tablet (`NekoNote_1.0.0-nightly_Android-Tablet.apk`):** Wide-screen **Tri-Pane Studio** (Folders/Tags Sidebar + Notes Column + Side-by-Side Live Rich Editor & Split-Screen Sketch Pad) + hardware keyboard shortcuts (`Ctrl+B/I/U/Z/S/N`).",
+            "  - **Apple iPad (`NekoNote_1.0.0-nightly_iPad.ipa`):** Native iPadOS Tri-Pane Studio with Split View / Slide Over (`UIRequiresFullScreen=false`) and pressure-aware **Apple Pencil / Touch Split Sketch Canvas**.",
+            "- **✍️ Live WYSIWYG Rich Formatting:** Bold, Italic, Underline, Strikethrough, H1/H2, Quote, Code, Text Colors, Pastel Highlights & Undo/Redo.",
+            "- **🎨 Freehand Sketch & Handwriting Canvas:** Draw diagrams, mind maps & handwritten Myanmar notes with Pen, Highlighter, Eraser, 8 ink colors & dot-grid paper — saved directly inside each note.",
+            "- **🔗 `[[Wiki-Links]]` & Automatic Backlinks:** Connect notes into a personal knowledge graph with 1-tap clickable links & Backlinks panel.",
+            "- **🔒 AES-256-GCM Per-Note PIN Lock:** Encrypt private notes locally at rest (`PBKDF2-HMAC-SHA256`) so locked previews stay hidden.",
+            "- **✅ Interactive Checklists + Live Progress Bar** · **📋 5 Smart Bilingual Templates** (Daily Journal, Cornell Study, Meeting, Book Quotes, Checklist) · **🎙️ Voice-to-Note Dictation** · **⏰ Due Dates** · **🕰️ Revision History Snapshots** · **📦 Archive & Recoverable Trash**.",
+            "- **🎀 Neko Ecosystem Sync:** 100% compatible `.nekonote.json` backup/restore with Desktop/Web `NekoNote` + 1-tap **Pin to Neko Keyboard Quick Snippets** on Android!",
+            "",
+            "### 🔒 SHA-256 Verification",
+            "```",
+            sums,
+            "```"
+          ].join("\n");
+          fs.writeFileSync("/tmp/neko-note-notes.md", notes);
+          NODE_EOF
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" final-release/* --clobber
+            gh release edit "$TAG" --prerelease --notes-file /tmp/neko-note-notes.md
+          else
+            gh release create "$TAG" final-release/* \
+              --prerelease \
+              --title "🧪 Neko Note v1.0.0-nightly (Alpha Nightly — Android Phone · Android Tablet · iPad)" \
+              --notes-file /tmp/neko-note-notes.md
+          fi

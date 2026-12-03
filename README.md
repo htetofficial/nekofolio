@@ -44,6 +44,18 @@
 > 🔗 **Release စာမျက်နှာအားလုံး (All Releases & SHA-256 Checksums):**
 > [Neko Hub `v1.1.0`](https://github.com/htetofficial/nekofolio/releases/tag/v1.1.0-hub) · [NekoMobile `v1.1.0`](https://github.com/htetofficial/nekofolio/releases/tag/v1.1.0-neko-mobile) · [Neko Keyboard `v1.2.2`](https://github.com/htetofficial/nekofolio/releases/tag/v1.2.2-neko-keyboard) · [Neko Desktop Lite `v0.3.2-lite`](https://github.com/htetofficial/nekofolio/releases/tag/v0.3.2-lite) · [Full macOS `v0.3.1`](https://github.com/htetofficial/nekofolio/releases/tag/v0.3.1) · [Archive (All Releases)](https://github.com/htetofficial/nekofolio/releases)
 
+### 🧪 Alpha Nightly (Experimental) — စမ်းသပ်ဗားရှင်းအသစ်များ
+
+> [!NOTE]
+> **Alpha Nightly (Experimental)** ဗားရှင်းများသည် အသစ်ဆုံး စမ်းသပ်တည်ဆောက်မှုများဖြစ်ပြီး Neko Hub ထဲတွင် **🟣 Alpha Nightly** Channel ပြောင်း၍လည်း ရယူနိုင်ပါသည်။ အရေးကြီးဖိုင်များကို Backup လုပ်ထားပါ။
+
+| Platform | App (Alpha Nightly) | အဓိက Feature အသစ်များ | Direct Download (`Alpha Nightly`) |
+| :--- | :--- | :--- | :--- |
+| **🐧 Linux (x64)** | **🪶 Neko Desktop Lite Linux** (`v0.3.3-nightly`) | Office App ၆ ခုလုံး + ဖောင့် ၁၇ မျိုး Native Linux Build | **[⬇️ `.AppImage`](https://github.com/htetofficial/nekofolio/releases/download/v0.3.3-nightly-lite/Neko-Desktop-Lite_0.3.3-nightly_Linux_x86_64.AppImage)** · **[⬇️ `.deb`](https://github.com/htetofficial/nekofolio/releases/download/v0.3.3-nightly-lite/Neko-Desktop-Lite_0.3.3-nightly_Linux_amd64.deb)** |
+| **📱 Android ဖုန်း** | **📝 Neko Note Phone** (`v1.0.0-nightly`) | Thumb-first M3 · Live Styles · Sketch Canvas · `[[Wiki-Links]]` · AES-256 Lock · Voice · Zero Internet | **[⬇️ `NekoNote_1.0.0-nightly_Android-Phone.apk`](https://github.com/htetofficial/nekofolio/releases/download/v1.0.0-nightly-neko-note/NekoNote_1.0.0-nightly_Android-Phone.apk)** |
+| **📲 Android Tablet** | **📝 Neko Note Tablet** (`v1.0.0-nightly`) | Tri-Pane Studio · Side-by-Side Live Editor + Split Sketch Canvas · `Ctrl+B/I/U/S` Shortcuts | **[⬇️ `NekoNote_1.0.0-nightly_Android-Tablet.apk`](https://github.com/htetofficial/nekofolio/releases/download/v1.0.0-nightly-neko-note/NekoNote_1.0.0-nightly_Android-Tablet.apk)** |
+| **📲 Apple iPad** | **📝 Neko Note iPad** (`v1.0.0-nightly`) | Tri-Pane Split View · Apple Pencil Pressure Sketch Pad · AES-256 Lock · Backlinks | **[⬇️ `NekoNote_1.0.0-nightly_iPad.ipa`](https://github.com/htetofficial/nekofolio/releases/download/v1.0.0-nightly-neko-note/NekoNote_1.0.0-nightly_iPad.ipa)** · **[🌐 Open Nightly Studio](https://htetofficial.github.io/nekofolio/neko-note/)** |
+
 ---
 
 ## 🧭 နည်းပညာသိပ်မသိသူများအတွက် အလွယ်တကူ သွင်းနည်း (Simple Step-by-Step Guide)

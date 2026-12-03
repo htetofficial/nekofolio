@@ -1,0 +1,255 @@
+<!doctype html>
+<html lang="my">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Neko Note — Alpha Nightly (iPad · Offline Bilingual Notes &amp; Sketch Studio)</title>
+  <meta name="description" content="Free, open-source, offline-first Neko Note Studio for iPad & Web — Live Rich Formatting, Apple Pencil Sketch Canvas, Interactive Checklists, [[Wiki-Links]] & Backlinks, AES-256-GCM Note Lock & Bilingual Templates." />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Neko Note" />
+  <link rel="icon" type="image/png" href="./icon-192.png" />
+  <link rel="apple-touch-icon" href="./icon-512.png" />
+  <link rel="stylesheet" href="./note.css" />
+</head>
+<body data-theme="sakura">
+  <div class="note-app" id="noteApp">
+    <!-- TOP STUDIO BAR -->
+    <header class="top-bar">
+      <div class="top-left">
+        <button type="button" id="toggleSidebarBtn" class="icon-pill" aria-label="Toggle Sidebar">☰</button>
+        <img src="./icon-192.png" alt="Neko Note" width="32" height="32" class="app-logo" />
+        <div class="brand-text">
+          <strong>Neko Note</strong>
+          <span class="nightly-pill">🧪 Alpha Nightly</span>
+        </div>
+      </div>
+
+      <div class="top-actions">
+        <button type="button" id="newNoteBtn" class="btn btn-primary">➕ New Note</button>
+        <button type="button" id="templatesBtn" class="btn btn-soft">📋 Templates</button>
+        <button type="button" id="toggleSketchBtn" class="btn btn-soft" aria-pressed="false">🎨 Split Sketch</button>
+        <button type="button" id="voiceBtn" class="btn btn-soft" title="Voice Dictation">🎙️</button>
+        <button type="button" id="settingsBtn" class="btn btn-soft" aria-label="Settings">⚙️</button>
+      </div>
+    </header>
+
+    <!-- TRI-PANE WORKSPACE -->
+    <div class="workspace-grid" id="workspaceGrid">
+      <!-- PANE 1: SIDEBAR -->
+      <aside class="sidebar-pane" id="sidebarPane" aria-label="Notebooks and Smart Views">
+        <div class="sidebar-scroll">
+          <p class="rail-heading">SMART VIEWS</p>
+          <nav class="rail-list" id="smartViewsNav"></nav>
+
+          <div class="rail-heading-row">
+            <p class="rail-heading">FOLDERS · ဖိုင်တွဲများ</p>
+            <button type="button" id="addFolderBtn" class="mini-plus" title="Add Folder">＋</button>
+          </div>
+          <nav class="rail-list" id="foldersNav"></nav>
+
+          <p class="rail-heading">TAGS · တဂ်များ</p>
+          <div class="tags-cloud" id="tagsNav"></div>
+
+          <div class="rail-footer">
+            <button type="button" id="exportVaultBtn" class="btn btn-soft btn-full">⬇️ Export .nekonote.json</button>
+            <button type="button" id="importVaultBtn" class="btn btn-soft btn-full">📥 Import Backup / .md</button>
+            <input type="file" id="importFileInput" accept=".json,.md,.txt" hidden />
+          </div>
+        </div>
+      </aside>
+
+      <!-- PANE 2: NOTES LIST / GRID -->
+      <section class="list-pane" id="listPane" aria-label="Notes List">
+        <div class="list-controls">
+          <input
+            type="search"
+            id="searchInput"
+            class="search-input"
+            placeholder="🔍 Search notes, #tags, [[links]]…"
+            aria-label="Search notes"
+          />
+          <button type="button" id="viewModeBtn" class="icon-pill" title="Toggle Grid / List">▦</button>
+        </div>
+        <div class="notes-scroll" id="notesListContainer"></div>
+      </section>
+
+      <!-- PANE 3: LIVE EDITOR + OPTIONAL SPLIT SKETCH PAD -->
+      <main class="editor-pane" id="editorPane">
+        <div class="editor-empty" id="editorEmpty" hidden>
+          <p>📝 Select a note or tap <strong>➕ New Note</strong> to begin.</p>
+          <p class="muted-small">မှတ်စုတစ်ခု ရွေးချယ်ပါ သို့မဟုတ် အသစ်ဖန်တီးပါ</p>
+        </div>
+
+        <div class="editor-active" id="editorActive">
+          <!-- Meta & Actions Bar -->
+          <div class="editor-meta-bar">
+            <div class="meta-left">
+              <button type="button" id="mobileBackBtn" class="btn btn-soft btn-sm mobile-only">← Notes</button>
+              <select id="folderSelect" class="meta-select" aria-label="Folder"></select>
+              <div class="color-dots" id="noteColorDots" role="group" aria-label="Card Color"></div>
+            </div>
+            <div class="meta-right">
+              <span id="wordCountBadge" class="meta-stat">0 words</span>
+              <input type="date" id="dueDateInput" class="meta-date" aria-label="Due Date" title="Reminder / Due Date" />
+              <button type="button" id="pinNoteBtn" class="icon-pill" title="Pin Note">📌</button>
+              <button type="button" id="lockNoteBtn" class="icon-pill" title="Lock Note (AES-256-GCM)">🔒</button>
+              <button type="button" id="historyBtn" class="icon-pill" title="Revision History">🕰️</button>
+              <button type="button" id="exportMdBtn" class="icon-pill" title="Export Markdown">⬇️</button>
+              <button type="button" id="archiveNoteBtn" class="icon-pill" title="Archive Note">📦</button>
+              <button type="button" id="trashNoteBtn" class="icon-pill" title="Move to Trash">🗑️</button>
+            </div>
+          </div>
+
+          <!-- Rich Formatting Toolbar -->
+          <div class="format-bar" role="toolbar" aria-label="Text Formatting">
+            <button type="button" class="fmt-btn" data-cmd="bold" title="Bold (⌘B)"><strong>B</strong></button>
+            <button type="button" class="fmt-btn" data-cmd="italic" title="Italic (⌘I)"><em>I</em></button>
+            <button type="button" class="fmt-btn" data-cmd="underline" title="Underline (⌘U)"><u>U</u></button>
+            <button type="button" class="fmt-btn" data-cmd="strikeThrough" title="Strikethrough"><s>S</s></button>
+            <span class="fmt-sep"></span>
+            <button type="button" class="fmt-btn" data-block="H2" title="Heading 1">H1</button>
+            <button type="button" class="fmt-btn" data-block="H3" title="Heading 2">H2</button>
+            <button type="button" class="fmt-btn" data-block="BLOCKQUOTE" title="Quote">❝</button>
+            <button type="button" class="fmt-btn" id="insertCodeBtn" title="Inline Code">&lt;/&gt;</button>
+            <span class="fmt-sep"></span>
+            <button type="button" class="fmt-btn" id="insertTaskBtn" title="Add Checklist Item">☑ Task</button>
+            <button type="button" class="fmt-btn" id="insertLinkBtn" title="Insert Wiki-Link">[[Link]]</button>
+            <button type="button" class="fmt-btn" id="highlightBtn" title="Highlight Text">🖍️</button>
+            <button type="button" class="fmt-btn" id="snapshotBtn" title="Save Revision Snapshot">💾</button>
+          </div>
+
+          <!-- Split Area: Writing Canvas + Optional Apple Pencil Sketch Canvas -->
+          <div class="editor-split" id="editorSplit">
+            <div class="writing-column">
+              <input
+                type="text"
+                id="noteTitleInput"
+                class="note-title-input"
+                placeholder="ခေါင်းစဉ် · Note Title"
+                aria-label="Note Title"
+              />
+
+              <!-- Tag Pills Bar -->
+              <div class="tags-editor-row">
+                <div id="activeNoteTags" class="inline-tags"></div>
+                <input
+                  type="text"
+                  id="tagAddInput"
+                  class="tag-add-input"
+                  placeholder="+ tag (Enter)"
+                  aria-label="Add tag"
+                />
+              </div>
+
+              <!-- Live Checklist Progress Widget -->
+              <div class="checklist-widget" id="checklistWidget" hidden>
+                <div class="checklist-head">
+                  <strong id="checklistSummary">✅ Tasks 0/0</strong>
+                  <div class="progress-bar-bg"><div id="checklistBarFill" class="progress-bar-fill"></div></div>
+                </div>
+                <div id="checklistItemsList" class="checklist-items"></div>
+              </div>
+
+              <!-- Locked Overlay when Note is AES-256-GCM Encrypted -->
+              <div class="locked-panel" id="lockedPanel" hidden>
+                <div class="locked-card">
+                  <span class="lock-icon">🔒</span>
+                  <h3>Encrypted Note · လော့ခ်ချထားသော မှတ်စု</h3>
+                  <p>Protected locally with AES-256-GCM + PBKDF2-SHA-256 (120,000 iterations).</p>
+                  <button type="button" id="unlockNowBtn" class="btn btn-primary">🔓 Enter PIN to Unlock</button>
+                </div>
+              </div>
+
+              <!-- Rich Editable Body -->
+              <div
+                id="noteBodyEditor"
+                class="note-body-editor"
+                contenteditable="true"
+                spellcheck="true"
+                data-placeholder="စာရိုက်ပါ · Write bilingual notes, - [ ] checklists, or [[Wiki-Links]]…"
+              ></div>
+
+              <!-- Attached Sketch Preview when Split Sketch is closed -->
+              <div class="sketch-thumb-card" id="sketchThumbCard" hidden>
+                <img id="sketchThumbImg" alt="Attached Note Sketch" />
+                <button type="button" id="editSketchFromThumbBtn" class="btn btn-soft btn-sm">🎨 Edit Sketch in Split View</button>
+              </div>
+
+              <!-- Wiki-Links & Backlinks Knowledge Graph -->
+              <section class="links-panel" id="linksPanel" hidden aria-label="Wiki-Links and Backlinks">
+                <h4>🔗 [[Wiki-Links]] &amp; Backlinks</h4>
+                <div id="outgoingLinksRow" class="link-chips-row"></div>
+                <div id="backlinksRow" class="link-chips-row"></div>
+              </section>
+            </div>
+
+            <!-- Live Apple Pencil / Touch Freehand Sketch Panel -->
+            <section class="sketch-column" id="sketchColumn" hidden aria-label="Apple Pencil and Touch Sketch Pad">
+              <div class="sketch-toolbar">
+                <button type="button" class="fmt-btn is-active" data-tool="pen">🖊️ Pen</button>
+                <button type="button" class="fmt-btn" data-tool="highlighter">🖍️ Hi</button>
+                <button type="button" class="fmt-btn" data-tool="eraser">🧹</button>
+                <div class="ink-palette" id="inkPalette"></div>
+                <select id="nibSizeSelect" class="meta-select" aria-label="Stroke width">
+                  <option value="3">Thin</option>
+                  <option value="6" selected>Medium</option>
+                  <option value="12">Bold</option>
+                </select>
+                <button type="button" id="sketchUndoBtn" class="fmt-btn">↩</button>
+                <button type="button" id="sketchClearBtn" class="fmt-btn">🗑️</button>
+                <button type="button" id="sketchSaveBtn" class="btn btn-primary btn-sm">💾 Save</button>
+              </div>
+              <div class="sketch-stage">
+                <canvas id="sketchCanvas"></canvas>
+              </div>
+            </section>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <!-- Toast Live Region -->
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+  <!-- MODAL: Templates Library -->
+  <dialog id="templatesDialog" class="neko-dialog" closedby="any">
+    <div class="dialog-head">
+      <h3>📋 Smart Bilingual Templates · အသင့်သုံး Template များ</h3>
+      <form method="dialog"><button type="submit" class="icon-pill">✕</button></form>
+    </div>
+    <div id="templatesList" class="dialog-list"></div>
+  </dialog>
+
+  <!-- MODAL: Revision History -->
+  <dialog id="historyDialog" class="neko-dialog" closedby="any">
+    <div class="dialog-head">
+      <h3>🕰️ Revision Snapshots · မှတ်စုသမိုင်း</h3>
+      <form method="dialog"><button type="submit" class="icon-pill">✕</button></form>
+    </div>
+    <div id="historyList" class="dialog-list"></div>
+  </dialog>
+
+  <!-- MODAL: Settings & Themes -->
+  <dialog id="settingsDialog" class="neko-dialog" closedby="any">
+    <div class="dialog-head">
+      <h3>⚙️ Neko Note Settings</h3>
+      <form method="dialog"><button type="submit" class="icon-pill">✕</button></form>
+    </div>
+    <div class="dialog-body">
+      <p class="setting-label">🎨 App Theme · အရောင်</p>
+      <div class="theme-pills" id="themePicker"></div>
+
+      <p class="setting-label">🔤 Editor Font Size: <strong id="fontSizeLabel">16px</strong></p>
+      <input type="range" id="fontSizeSlider" min="13" max="24" value="16" class="range-slider" />
+
+      <p class="muted-small" style="margin-top:1rem;">
+        🧪 Neko Note v1.0.0-nightly (Alpha Nightly Experimental) · Free · Open-source (Apache-2.0) · Offline-first · Local-first · Myanmar-first.
+      </p>
+    </div>
+  </dialog>
+
+  <script type="module" src="./note.js"></script>
+</body>
+</html>

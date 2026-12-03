@@ -1,0 +1,116 @@
+name: Build Neko Desktop Lite Linux (Alpha Nightly Experimental)
+
+on:
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: "GitHub Release tag for Neko Desktop Lite Linux Alpha Nightly"
+        required: true
+        default: "v0.3.3-nightly-lite"
+  push:
+    tags:
+      - "v*-nightly-lite"
+
+permissions:
+  contents: write
+
+jobs:
+  linux-nightly:
+    name: Linux x64 (.AppImage & .deb) — Alpha Nightly
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Linux Tauri v2 system libraries
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev build-essential curl wget file libxdo-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev patchelf
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - name: Install JS dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build Neko Desktop Lite Linux (.AppImage & .deb)
+        working-directory: src-tauri-lite
+        env:
+          APPIMAGE_EXTRACT_AND_RUN: "1"
+          NO_STRIP: "true"
+        run: |
+          ../node_modules/.bin/tauri icon icons/icon.png
+          ../node_modules/.bin/tauri build --bundles deb,appimage
+
+      - name: Collect Linux Nightly packages & generate SHA256SUMS.txt
+        run: |
+          mkdir -p final-release
+          APPIMG=$(find src-tauri-lite/target/release/bundle -name "*.AppImage" | head -n 1 || true)
+          DEB=$(find src-tauri-lite/target/release/bundle -name "*.deb" | head -n 1 || true)
+          echo "Found AppImage: $APPIMG"
+          echo "Found DEB: $DEB"
+          if [ -n "$APPIMG" ]; then cp "$APPIMG" "final-release/Neko-Desktop-Lite_0.3.3-nightly_Linux_x86_64.AppImage"; fi
+          if [ -n "$DEB" ]; then cp "$DEB" "final-release/Neko-Desktop-Lite_0.3.3-nightly_Linux_amd64.deb"; fi
+          test -n "$APPIMG" -o -n "$DEB"
+          cd final-release
+          sha256sum * > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+          ls -lh
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: neko-lite-linux-nightly
+          path: final-release/*
+
+      - name: Publish Alpha Nightly (Experimental) GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ inputs.release_tag || github.ref_name }}
+        run: |
+          node <<'NODE_EOF'
+          const fs = require("fs");
+          const sums = fs.readFileSync("final-release/SHA256SUMS.txt", "utf8").trim();
+          const notes = [
+            "## 🧪🐧 Neko Desktop Lite Linux (`v0.3.3-nightly-lite`) — Alpha Nightly (Experimental)",
+            "",
+            "> **⚠️ Alpha Nightly (Experimental):** This is an early experimental Linux native build (`.AppImage` & `.deb`) for testing and feedback. Please back up important documents before using nightly builds!",
+            "",
+            "### 📦 What's Included (~20 MB Lightweight Native Linux Suite)",
+            "- **All 6 Neko Office & Publishing Apps Built-In:** `NekoFolio`, `NekoGrid`, `NekoFrame`, `NekoPress`, `NekoReader`, and `NekoNote`.",
+            "- **17 Myanmar & Publication Fonts** + **6-Script Multilingual Keyboard** (Burmese, Shan, Sgaw Karen, Geba Karen, Mon, English).",
+            "- **On-Demand Modular Downloads (`🧩 Modules`):** Download 957K Offline Dictionaries, Myanmar+English OCR, and Local Neural AI (`SmolLM2-135M`) strictly when needed.",
+            "",
+            "### 🐧 How to Install on Linux (x86_64)",
+            "- **Universal Portable App (`.AppImage`):**",
+            "  ```bash",
+            "  chmod +x Neko-Desktop-Lite_0.3.3-nightly_Linux_x86_64.AppImage",
+            "  ./Neko-Desktop-Lite_0.3.3-nightly_Linux_x86_64.AppImage",
+            "  ```",
+            "- **Ubuntu / Debian / Linux Mint / Pop!_OS (`.deb`):**",
+            "  ```bash",
+            "  sudo apt install ./Neko-Desktop-Lite_0.3.3-nightly_Linux_amd64.deb",
+            "  ```",
+            "",
+            "### 🔒 SHA-256 Verification",
+            "```",
+            sums,
+            "```"
+          ].join("\n");
+          fs.writeFileSync("/tmp/lite-linux-notes.md", notes);
+          NODE_EOF
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" final-release/* --clobber
+            gh release edit "$TAG" --prerelease --notes-file /tmp/lite-linux-notes.md
+          else
+            gh release create "$TAG" final-release/* \
+              --prerelease \
+              --title "🧪 Neko Desktop Lite Linux v0.3.3-nightly (Alpha Nightly Experimental)" \
+              --notes-file /tmp/lite-linux-notes.md
+          fi

@@ -412,12 +412,19 @@
         },
         "alpha-nightly": {
           "version": "0.3.3-nightly",
-          "tag": "v0.3.2-lite",
+          "tag": "v0.3.3-nightly-lite",
           "date": "2026-12-03",
-          "size": "Web Live + Lite",
-          "notesEn": "Live main-branch Web Studio + latest Lite installers.",
-          "notesMy": "main branch မှ နောက်ဆုံး Web Studio နှင့် Lite Installer များ။",
+          "size": "Linux Native Nightly",
+          "notesEn": "🧪 Alpha Nightly (Experimental): Native Linux x86_64 .AppImage & .deb builds for Neko Desktop Lite + latest Lite installers!",
+          "notesMy": "🧪 Alpha Nightly (Experimental): Linux အတွက် Native .AppImage နှင့် .deb ဗားရှင်းအသစ် ထွက်ရှိပါပြီ!",
           "downloads": {
+            "linux": {
+              "file": "Neko-Desktop-Lite_0.3.3-nightly_Linux_x86_64.AppImage",
+              "url": "https://github.com/htetofficial/nekofolio/releases/download/v0.3.3-nightly-lite/Neko-Desktop-Lite_0.3.3-nightly_Linux_x86_64.AppImage",
+              "size": "Linux AppImage",
+              "secondaryUrl": "https://github.com/htetofficial/nekofolio/releases/download/v0.3.3-nightly-lite/Neko-Desktop-Lite_0.3.3-nightly_Linux_amd64.deb",
+              "secondaryLabel": "Ubuntu / Debian (.deb)"
+            },
             "windows": {
               "file": "Neko-Desktop-Lite_0.3.2_Windows_x64-setup.exe",
               "url": "https://github.com/htetofficial/nekofolio/releases/download/v0.3.2-lite/Neko-Desktop-Lite_0.3.2_Windows_x64-setup.exe",
@@ -438,6 +445,15 @@
         }
       },
       "history": [
+        {
+          "version": "0.3.3-nightly",
+          "tag": "v0.3.3-nightly-lite",
+          "channel": "alpha-nightly",
+          "date": "2026-12-03",
+          "size": "Linux .AppImage / .deb",
+          "url": "https://github.com/htetofficial/nekofolio/releases/tag/v0.3.3-nightly-lite",
+          "summary": "🧪 Alpha Nightly: First native Linux x64 (.AppImage & .deb) build of Neko Desktop Lite"
+        },
         {
           "version": "0.3.2-lite",
           "tag": "v0.3.2-lite",
@@ -834,24 +850,26 @@
     },
     {
       "id": "nekonote",
-      "name": "NekoNote",
-      "taglineEn": "Fast Bilingual Notes, Checklists, Pins & Reading Quotes Vault",
-      "taglineMy": "မြန်ဆန်သော မှတ်စု၊ Checklist နှင့် စာအုပ်ကောက်နုတ်ချက် Vault",
+      "name": "Neko Note",
+      "androidPackage": "com.nekofolio.note",
+      "taglineEn": "Rich Bilingual Notes, Sketch Canvas, [[Wiki-Links]], AES-256 Lock & Standalone Phone/Tablet/iPad Apps",
+      "taglineMy": "Rich Styles, ပုံဆွဲ Canvas, [[Wiki-Links]], AES-256 Lock ပါဝင်သော Standalone မှတ်စု App (Phone · Tablet · iPad)",
       "category": "Notes & Knowledge",
-      "logo": "./app-icons/nekonote.svg",
+      "logo": "./app-icons/neko-note.png",
       "accent": "#F59E0B",
-      "platforms": ["windows", "macos", "linux", "android-tablet", "web"],
-      "primaryAndroidMode": "tablet",
-      "webLaunchUrl": "../?app=note",
+      "platforms": ["android-phone", "android-tablet", "windows", "macos", "linux", "web"],
+      "primaryAndroidMode": "phone",
+      "tagPattern": "neko-note",
+      "webLaunchUrl": "../neko-note/",
       "features": [
-        "Instant bilingual Myanmar + English notes & daily checklists",
-        "Color-tagged cards, pinning & instant offline search",
-        "Export notes directly into NekoFolio manuscripts"
+        "Dedicated Native Android Phone APK, Tri-Pane Android Tablet APK & Apple Pencil iPad IPA (Alpha Nightly)",
+        "Live WYSIWYG Styles, Freehand Sketch Canvas, Interactive Checklists, [[Wiki-Links]] & Backlinks",
+        "AES-256-GCM Per-Note PIN Lock, 5 Bilingual Templates, Voice Dictation, Trash Recovery & Neko Keyboard Sync"
       ],
       "featuresMy": [
-        "မြန်မာ + English မှတ်စုနှင့် နေ့စဉ် Checklist များ အမြန်ရေးနိုင်",
-        "အရောင်ခွဲ Pin ထားနိုင်ပြီး Offline ချက်ချင်းရှာနိုင်",
-        "မှတ်စုများကို NekoFolio စာမူအဖြစ် တိုက်ရိုက်ပြောင်းနိုင်"
+        "Android ဖုန်း APK, Android Tablet (Tri-Pane + Split Sketch) APK နှင့် iPad IPA (Alpha Nightly)",
+        "Live Text Styles, ပုံဆွဲ/လက်ရေး Canvas, Checklist Progress, [[Wiki-Links]] & Backlinks ပါဝင်",
+        "AES-256-GCM လျှို့ဝှက်မှတ်စု Lock, Template ၅ မျိုး, အသံမှတ်စု, Trash Recovery နှင့် Neko Keyboard Sync"
       ],
       "channels": {
         "alpha-stable": {
@@ -879,17 +897,57 @@
           "downloads": { "web": { "file": "Launch NekoNote Web", "url": "../?app=note", "size": "Instant" } }
         },
         "alpha-nightly": {
-          "version": "0.3.3-nightly",
-          "tag": "v0.3.2-lite",
+          "version": "1.0.0-nightly",
+          "tag": "v1.0.0-nightly-neko-note",
           "date": "2026-12-03",
-          "size": "Live Main",
-          "notesEn": "Latest notes vault engine.",
-          "notesMy": "main branch မှ နောက်ဆုံး Notes Vault။",
-          "downloads": { "web": { "file": "Launch Nightly Note", "url": "../?app=note", "size": "Instant" } }
+          "size": "Phone APK · Tablet APK · iPad IPA",
+          "notesEn": "🧪 Alpha Nightly (Experimental): Brand-new standalone Neko Note native apps for Android Phone, Android Tablet (Tri-Pane + Split Sketch) & iPad (.ipa) with Sketch Canvas, Wiki-Links, AES-256 Lock, Templates & Voice Notes!",
+          "notesMy": "🧪 Alpha Nightly (Experimental): Android ဖုန်း APK, Android Tablet (Tri-Pane + Split Sketch) APK နှင့် iPad (.ipa) Standalone App အသစ်များ!",
+          "downloads": {
+            "android-phone": {
+              "file": "NekoNote_1.0.0-nightly_Android-Phone.apk",
+              "url": "https://github.com/htetofficial/nekofolio/releases/download/v1.0.0-nightly-neko-note/NekoNote_1.0.0-nightly_Android-Phone.apk",
+              "size": "Phone APK"
+            },
+            "android-tablet": {
+              "file": "NekoNote_1.0.0-nightly_Android-Tablet.apk",
+              "url": "https://github.com/htetofficial/nekofolio/releases/download/v1.0.0-nightly-neko-note/NekoNote_1.0.0-nightly_Android-Tablet.apk",
+              "size": "Tablet APK"
+            },
+            "ipad": {
+              "file": "NekoNote_1.0.0-nightly_iPad.ipa",
+              "url": "https://github.com/htetofficial/nekofolio/releases/download/v1.0.0-nightly-neko-note/NekoNote_1.0.0-nightly_iPad.ipa",
+              "size": "iPad IPA"
+            },
+            "web": {
+              "file": "Launch Neko Note Nightly Studio",
+              "url": "../neko-note/",
+              "size": "Instant",
+              "secondaryUrl": "https://github.com/htetofficial/nekofolio/releases/download/v1.0.0-nightly-neko-note/NekoNote_1.0.0-nightly_iPad.ipa",
+              "secondaryLabel": "iPad (.ipa)"
+            }
+          }
         }
       },
       "history": [
-        { "version": "0.3.2", "tag": "v0.3.2-lite", "channel": "alpha-stable", "date": "2026-12-02", "size": "17.7–21.9 MiB", "url": "https://github.com/htetofficial/nekofolio/releases/tag/v0.3.2-lite", "summary": "Fast Bilingual Notes & Reading Quotes Vault" }
+        {
+          "version": "1.0.0-nightly",
+          "tag": "v1.0.0-nightly-neko-note",
+          "channel": "alpha-nightly",
+          "date": "2026-12-03",
+          "size": "Phone · Tablet · iPad",
+          "url": "https://github.com/htetofficial/nekofolio/releases/tag/v1.0.0-nightly-neko-note",
+          "summary": "🧪 Alpha Nightly: Standalone Neko Note for Android Phone, Android Tablet & iPad (.ipa) with Sketch Canvas, Wiki-Links & AES-256 Lock"
+        },
+        {
+          "version": "0.3.2",
+          "tag": "v0.3.2-lite",
+          "channel": "alpha-stable",
+          "date": "2026-12-02",
+          "size": "17.7–21.9 MiB",
+          "url": "https://github.com/htetofficial/nekofolio/releases/tag/v0.3.2-lite",
+          "summary": "Fast Bilingual Notes & Reading Quotes Vault"
+        }
       ]
     }
   ]
