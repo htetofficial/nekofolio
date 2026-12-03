@@ -3,7 +3,7 @@
 **Free. Open-source. Offline-first. Local-first. Myanmar-first.**
 
 > **🌐 Interactive About & Partnership Website:** **[https://htetofficial.github.io/nekofolio/partnership/](https://htetofficial.github.io/nekofolio/partnership/)**
-> **Quick Jump:** [📜 Neko အကြောင်း (တရားဝင် မိတ်ဆက်စာ)](#-neko-အကြောင်း-official-project-introduction) · [🚀 Future Vision & 6 Upcoming Apps](#-future-vision--upcoming-ecosystem-apps) · [⚡ Short Pitch (MY / EN)](#-short-version--ready-for-dm-email-telegram--social) · [📖 Long Proposal (MY / EN)](#-long-version--official-proposal--partnership-invitation) · [🤝 Partnership Tracks](#-partnership-tracks-at-a-glance)
+> **Quick Jump:** [📜 Neko အကြောင်း](#-neko-အကြောင်း-official-project-introduction) · [📊 7 Platforms Comparison & Differences](#-currently-available-platforms-7-platforms--tables-charts--key-differences) · [🚀 Future Vision & 6 Upcoming Apps](#-future-vision--upcoming-ecosystem-apps) · [⚡ Short Pitch (MY / EN)](#-short-version--ready-for-dm-email-telegram--social) · [📖 Long Proposal (MY / EN)](#-long-version--official-proposal--partnership-invitation)
 
 ---
 
@@ -67,6 +67,75 @@ Today, technology has become a foundational necessity for education, livelihoods
 - No writer, researcher, or local community should have their creativity restricted because technology lacks support for their language.
 
 > **Neko believes that technology should not be a privilege reserved for a few — it should be a resource accessible to everyone.**
+
+---
+
+## 📊 Currently Available Platforms (7 Platforms — Tables, Charts & Key Differences)
+
+> 🌐 **Interactive Charts & Visual Graphs:** View live bar charts and responsive comparison tables at **[https://htetofficial.github.io/nekofolio/partnership/#platforms](https://htetofficial.github.io/nekofolio/partnership/#platforms)**.
+
+### 1. Platform Coverage & Installer Footprint (Visual Summary)
+
+```text
+APP COVERAGE BY PLATFORM (out of 10 shipped apps)
+📲 Android Tablet   ██████████ 10/10 Native (Lite 6 + Hub + Mobile + Keyboard)
+🍎 macOS (M1–M4)    ████████░░  8/10 Native (Full 489M + Lite + Hub)
+💻 Windows (x64)    ████████░░  8/10 Native (Lite 6 + Hub · .exe / .msi)
+📱 Android Phone    ███▓▓▓▓▓▓░  3 Native Phone Apps + 6 Offline Web PWA
+📲 Apple iPad       ███████▓░░  7 via Lite .ipa / Safari PWA + Hub Web
+🐧 Linux (x64)      █▓▓▓▓▓▓░░░  1 Native Hub (.deb / .AppImage) + 6 Offline PWA
+🌐 Web / PWA        ▓▓▓▓▓▓▓░░░  7/10 Zero-Install Offline PWA (3 No-VPN Mirrors)
+                    Legend: █ Native Installed   ▓ Offline Web / PWA
+
+INSTALLER FOOTPRINT COMPARISON (Logarithmic Visual Scale)
+🌐 Web PWA Boot      ▏  0.10 MiB (102 KB gzip initial JS · 11.66 MiB offline core)
+💻 Windows Hub       ██  2.83 MiB (.exe / .msi)
+🐧 Linux Hub         ██  3.30 MiB (.deb / .AppImage)
+📱 NekoMobile        ███  4.98 MiB (.apk)
+🐱 Android Hub M3    ███  5.28 MiB (.apk)
+🎀 Neko Keyboard     ███  5.50 MiB (.apk)
+🍎 macOS Hub         ███  5.90 MiB (.dmg)
+💻 Windows Lite      ██████  17.69 MiB (All 6 Office Apps · 95.8% smaller than Full)
+📲 iPad Lite         ██████  18.90 MiB (.ipa)
+🍎 macOS Lite        ██████  20.65 MiB (.dmg)
+📲 Android Tab Lite  ██████  21.88 MiB (.apk)
+✨ macOS Full        ████████████████████  488.62 MiB (AI 360M + 957K SQLite Dicts + Pandoc + Typst)
+```
+
+### 2. Complete 7-Platform Specification Table (`Platform ၇ မျိုး အသေးစိတ်ဇယား`)
+
+| Platform | Available Apps | Package & Size | Core Engine | Offline / Dicts / AI | Key Distinction (`အားသာချက် / ကွာခြားချက်`) |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| **📱 Android Phone** | `Neko Hub`, `NekoMobile`, `Neko Keyboard` (3 Native) + Web PWA | `.apk` (`4.98–5.50 MiB`) | Native Kotlin 2.0 · Material 3 · SDK 35 | 100% Offline · Zero-Net Keyboard · 957K Dict Packs | Thumb-first native phone UI & system Myanmar IME — NOT a shrunk desktop |
+| **📲 Android Tablet** | `Neko Desktop Lite` (6 Office) + `Hub`, `Mobile`, `Keyboard` | `.apk` ARM64 (`21.88 MiB`) | Tauri v2 Tablet Suite + Native Kotlin | All 6 Office Apps Offline · Modular Dict / OCR / AI | Wide-screen desktop-class Office suite + full Android phone companion apps |
+| **📲 Apple iPad** | All 6 Office Apps (Safari PWA / `.ipa`) + Hub Web | Safari PWA (`Instant`) / `.ipa` (`18.9 MiB`) | Audited Safari / iPadOS 15–18 WebKit | Add-to-Home-Screen Airplane-Mode PWA · Modular Packs | Zero-sideload Safari PWA is recommended; `.ipa` requires compatible signing |
+| **💻 Windows (x64)** | `Neko Hub` + `Neko Desktop Lite` (All 6 Office Apps) | `.exe` / `.msi` (`2.83` + `17.69 MiB`) | Rust / Tauri v2 + WebView2 | All 6 Apps + 17 Fonts Offline · Modular Dict / OCR / AI | Smallest native desktop installers; SmartScreen prompt until signed |
+| **🍎 macOS (M1–M4)** | `Neko Hub` + `Desktop Lite` + **`Full Offline Edition`** | `.dmg` (`5.9` / `20.65` / `488.62 MiB`) | Rust / Tauri v2 + SQLite FTS5 + `llama.cpp` | Full `.dmg` pre-bundles 957K Dicts, AI 360M, OCR, Pandoc, Typst, Apple Speech | Only platform offering BOTH ~20 MiB Lite AND all-in-one 489 MiB Full Offline |
+| **🐧 Linux (x64)** | Native `Neko Hub` + 6 Office Apps via Offline PWA | `.deb` / `.AppImage` (`3.30 MiB`) + PWA | Tauri v2 Native Hub + Offline PWA | Native Hub Auto-Updater + Full Offline Browser Suite | Native Hub today; standalone Linux Desktop Lite planned for `v0.4.0` |
+| **🌐 Web / PWA** | `Neko Hub Web` + All 6 Office Apps (Zero Install) | URL (`102 KB` boot · `11.66 MiB` core) | Smart Delta SW v2 + Web Workers + WASM | Airplane Mode Ready · ~98% Delta Savings · Web Christmas UI | Zero install, zero OS warnings, 3 No-VPN mirrors (Vercel, GitHub, Cloudflare) |
+
+### 3. 10 Live Apps × 7 Platforms Availability Matrix (`App ၁၀ ခု × Platform ၇ ခု ဇယား`)
+
+| Application | 📱 Android Phone | 📲 Android Tablet | 📲 Apple iPad | 💻 Windows | 🍎 macOS | 🐧 Linux | 🌐 Web / PWA |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **🐱 Neko Hub `v1.1.0`** | ✅ Native | ✅ Native | 🌐 Hub Web | ✅ Native | ✅ Native | ✅ Native | 🌐 Web PWA |
+| **📱 NekoMobile `v1.1.0`** | ✅ Native | ✅ Native | — | — | — | — | — |
+| **🎀 Neko Keyboard `v1.2.2`** | ✅ Native | ✅ Native | — | — | — | — | — |
+| **🪶 Neko Desktop Lite** | — | ✅ Native | 🪶 `.ipa` / PWA | ✅ Native | ✅ Native | 🌐 PWA | 🌐 Web PWA |
+| **✍️ NekoFolio** | 🌐 Web PWA | 🪶 Via Lite | 🪶 Lite / PWA | 🪶 Via Lite | ✅ Full & Lite | 🌐 PWA | 🌐 Web PWA |
+| **📊 NekoGrid** | 🌐 Web PWA | 🪶 Via Lite | 🪶 Lite / PWA | 🪶 Via Lite | ✅ Full & Lite | 🌐 PWA | 🌐 Web PWA |
+| **🎞️ NekoFrame** | 🌐 Web PWA | 🪶 Via Lite | 🪶 Lite / PWA | 🪶 Via Lite | ✅ Full & Lite | 🌐 PWA | 🌐 Web PWA |
+| **📖 NekoPress** | 🌐 Web PWA | 🪶 Via Lite | 🪶 Lite / PWA | 🪶 Via Lite | ✅ Full & Lite | 🌐 PWA | 🌐 Web PWA |
+| **📚 NekoReader** | 🌐 Web PWA | 🪶 Via Lite | 🪶 Lite / PWA | 🪶 Via Lite | ✅ Full & Lite | 🌐 PWA | 🌐 Web PWA |
+| **📝 NekoNote** | 🌐 Web PWA | 🪶 Via Lite | 🪶 Lite / PWA | 🪶 Via Lite | ✅ Full & Lite | 🌐 PWA | 🌐 Web PWA |
+
+### 4. Key Differences Between Platforms & Editions (`Platform များအကြား အဓိက မတူညီချက် ၅ ချက်`)
+
+1. **Android Phone vs Android Tablet:** Phones run purpose-built native Kotlin **`NekoMobile`** (thumb-first live keyboard styles, page-flip reader) and system **`Neko Keyboard`** (`0` internet permissions) — never a cramped shrunk desktop UI. Tablets run the full 6-app desktop-grade **`Neko Desktop Lite`** suite AND can also pair with `Neko Keyboard` and `Neko Hub`.
+2. **Full Offline macOS (`488.62 MiB`) vs Neko Desktop Lite (`17.7–21.9 MiB`):** Both ship the same 6 Office apps. Full macOS pre-bundles Rust SQLite FTS5 957K dictionaries, `SmolLM2-360M` AI, OCR, `pandoc`, `typst`, and Apple Speech in one `.dmg`. Desktop Lite cuts download size by **95.8%** across Windows, macOS, Android Tablet & iPad and downloads Dictionaries, OCR, and AI modularly only when requested.
+3. **Web / Offline PWA vs Native Desktop:** Both work offline in Airplane Mode. Web/PWA requires zero install, triggers zero OS warnings, includes the Web-only Christmas overlay, and saves ~98% bandwidth via Smart Delta updates; Native Desktop offers standalone OS windows, offline USB sharing, and deeper native acceleration.
+4. **Windows & macOS vs Linux:** Windows and macOS ship native installers for both `Neko Hub` and `Neko Desktop Lite` today; Linux currently ships native `Neko Hub` (`.deb`/`.AppImage`) while launching the 6 Office apps via Offline PWA (native Linux Lite `.AppImage`/`.deb` is scheduled for `v0.4.0`).
+5. **Android vs Apple iPadOS:** Android allows direct `.apk` installs, background `Neko Hub` update alerts, and system-wide `Neko Keyboard`; iPadOS restricts sideloading and custom IMEs outside the App Store, making **Safari → Add to Home Screen (Offline PWA)** the smoothest zero-sideload path alongside optional `.ipa` signing.
 
 ---
 

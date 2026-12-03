@@ -135,6 +135,567 @@ const APPS_DATA = [
   },
 ];
 
+const PLATFORMS_COVERAGE = [
+  {
+    nameBi: "📲 Android Tablet",
+    nameMy: "📲 Android Tablet",
+    nameEn: "📲 Android Tablet",
+    nativeCount: 10,
+    webExtra: 0,
+    noteBi: "10/10 Native (Lite 6 + Hub + Mobile + KB)",
+    noteMy: "၁၀/၁၀ Native (Lite ၆ + Hub + Mobile + KB)",
+    noteEn: "10/10 Native (Lite 6 + Hub + Mobile + KB)",
+  },
+  {
+    nameBi: "🍎 macOS (M1–M4)",
+    nameMy: "🍎 macOS (M1–M4)",
+    nameEn: "🍎 macOS (M1–M4)",
+    nativeCount: 8,
+    webExtra: 0,
+    noteBi: "8/10 Native (Full 489M + Lite + Hub)",
+    noteMy: "၈/၁၀ Native (Full 489M + Lite + Hub)",
+    noteEn: "8/10 Native (Full 489M + Lite + Hub)",
+  },
+  {
+    nameBi: "💻 Windows PC (x64)",
+    nameMy: "💻 Windows PC (x64)",
+    nameEn: "💻 Windows PC (x64)",
+    nativeCount: 8,
+    webExtra: 0,
+    noteBi: "8/10 Native (Lite 6 + Hub · .exe/.msi)",
+    noteMy: "၈/၁၀ Native (Lite ၆ + Hub · .exe/.msi)",
+    noteEn: "8/10 Native (Lite 6 + Hub · .exe/.msi)",
+  },
+  {
+    nameBi: "📱 Android Phone",
+    nameMy: "📱 Android ဖုန်း",
+    nameEn: "📱 Android Phone",
+    nativeCount: 3,
+    webExtra: 6,
+    noteBi: "3 Native Phone + 6 Web PWA",
+    noteMy: "ဖုန်း Native ၃ ခု + Web ၆ ခု",
+    noteEn: "3 Native Phone + 6 Web PWA",
+  },
+  {
+    nameBi: "📲 Apple iPad",
+    nameMy: "📲 Apple iPad",
+    nameEn: "📲 Apple iPad",
+    nativeCount: 7,
+    webExtra: 1,
+    noteBi: "7 via Lite .ipa / Safari PWA + Hub Web",
+    noteMy: "Lite .ipa / Safari PWA ၇ + Hub Web",
+    noteEn: "7 via Lite .ipa / Safari PWA + Hub Web",
+  },
+  {
+    nameBi: "🐧 Linux (x64)",
+    nameMy: "🐧 Linux (x64)",
+    nameEn: "🐧 Linux (x64)",
+    nativeCount: 1,
+    webExtra: 6,
+    noteBi: "1 Native Hub (.deb/.AppImage) + 6 PWA",
+    noteMy: "Native Hub ၁ + Offline PWA ၆ ခု",
+    noteEn: "1 Native Hub (.deb/.AppImage) + 6 PWA",
+  },
+  {
+    nameBi: "🌐 Web Browser (PWA)",
+    nameMy: "🌐 Web Browser (PWA)",
+    nameEn: "🌐 Web Browser (PWA)",
+    nativeCount: 0,
+    webExtra: 7,
+    noteBi: "7/10 Zero-Install Offline PWA",
+    noteMy: "၇/၁၀ Install မလို Offline PWA",
+    noteEn: "7/10 Zero-Install Offline PWA",
+  },
+];
+
+const INSTALLER_SIZES = [
+  { labelBi: "🌐 Web PWA First Boot (Gzip JS)", labelMy: "🌐 Web PWA စတင်ဖွင့်ချိန် (Gzip JS)", labelEn: "🌐 Web PWA Initial Boot (Gzip JS)", sizeMiB: 0.1, display: "0.10 MiB (102 KB)", tier: "tiny" },
+  { labelBi: "💻 Windows Neko Hub (.exe/.msi)", labelMy: "💻 Windows Neko Hub (.exe/.msi)", labelEn: "💻 Windows Neko Hub (.exe/.msi)", sizeMiB: 2.83, display: "2.83 MiB", tier: "tiny" },
+  { labelBi: "🐧 Linux Neko Hub (.deb / .AppImage)", labelMy: "🐧 Linux Neko Hub (.deb / .AppImage)", labelEn: "🐧 Linux Neko Hub (.deb / .AppImage)", sizeMiB: 3.30, display: "3.30 MiB", tier: "tiny" },
+  { labelBi: "📱 NekoMobile Android (.apk)", labelMy: "📱 NekoMobile Android ဖုန်း (.apk)", labelEn: "📱 NekoMobile Android (.apk)", sizeMiB: 4.98, display: "4.98 MiB", tier: "tiny" },
+  { labelBi: "🐱 Neko Hub Android M3 (.apk)", labelMy: "🐱 Neko Hub Android M3 (.apk)", labelEn: "🐱 Neko Hub Android M3 (.apk)", sizeMiB: 5.28, display: "5.28 MiB", tier: "tiny" },
+  { labelBi: "🎀 Neko Keyboard Android (.apk)", labelMy: "🎀 Neko Keyboard Android (.apk)", labelEn: "🎀 Neko Keyboard Android (.apk)", sizeMiB: 5.50, display: "5.50 MiB", tier: "tiny" },
+  { labelBi: "🍎 macOS Neko Hub (.dmg)", labelMy: "🍎 macOS Neko Hub (.dmg)", labelEn: "🍎 macOS Neko Hub (.dmg)", sizeMiB: 5.90, display: "5.90 MiB", tier: "tiny" },
+  { labelBi: "💻 Windows Desktop Lite (All 6 Apps)", labelMy: "💻 Windows Desktop Lite (App ၆ ခုလုံး)", labelEn: "💻 Windows Desktop Lite (All 6 Apps)", sizeMiB: 17.69, display: "17.69 MiB", tier: "lite" },
+  { labelBi: "📲 iPad Desktop Lite (.ipa)", labelMy: "📲 iPad Desktop Lite (.ipa)", labelEn: "📲 iPad Desktop Lite (.ipa)", sizeMiB: 18.90, display: "18.90 MiB", tier: "lite" },
+  { labelBi: "🍎 macOS Desktop Lite (All 6 Apps)", labelMy: "🍎 macOS Desktop Lite (App ၆ ခုလုံး)", labelEn: "🍎 macOS Desktop Lite (All 6 Apps)", sizeMiB: 20.65, display: "20.65 MiB", tier: "lite" },
+  { labelBi: "📲 Android Tablet Lite (.apk)", labelMy: "📲 Android Tablet Lite (.apk)", labelEn: "📲 Android Tablet Lite (.apk)", sizeMiB: 21.88, display: "21.88 MiB", tier: "lite" },
+  { labelBi: "✨ macOS Full Offline (AI 360M + Dicts + Pandoc/Typst)", labelMy: "✨ macOS Full Offline (AI + Dict ၉.၅ သိန်း + Pandoc/Typst)", labelEn: "✨ macOS Full Offline (AI 360M + 957K Dicts + Pandoc/Typst)", sizeMiB: 488.62, display: "488.62 MiB", tier: "full" },
+];
+
+const EDITION_PROFILES = [
+  {
+    icon: "🌐",
+    nameBi: "Web / Offline PWA",
+    nameMy: "Web / Offline PWA",
+    nameEn: "Web / Offline PWA",
+    size: "102 KB boot · 11.7 MiB core",
+    metrics: [
+      { labelBi: "Zero-Install Ease", labelMy: "Install မလို လွယ်ကူမှု", labelEn: "Zero-Install Ease", pct: 100 },
+      { labelBi: "Offline Readiness", labelMy: "Offline အသုံးပြုနိုင်မှု", labelEn: "Offline Readiness", pct: 92 },
+      { labelBi: "Small Footprint", labelMy: "ဖိုင်ဆိုဒ် ပေါ့ပါးမှု", labelEn: "Small Footprint", pct: 96 },
+      { labelBi: "Local AI / Dict Power", labelMy: "Local AI & အဘိဓာန်", labelEn: "Local AI / Dict Power", pct: 78 },
+    ],
+  },
+  {
+    icon: "📱",
+    nameBi: "Native Android Suite",
+    nameMy: "Native Android ဖုန်း Suite",
+    nameEn: "Native Android Suite",
+    size: "4.98–5.50 MiB / app",
+    metrics: [
+      { labelBi: "Thumb-First UX", labelMy: "ဖုန်းသီးသန့် အဆင်ပြေမှု", labelEn: "Thumb-First UX", pct: 100 },
+      { labelBi: "Offline Readiness", labelMy: "Offline အသုံးပြုနိုင်မှု", labelEn: "Offline Readiness", pct: 100 },
+      { labelBi: "Small Footprint", labelMy: "ဖိုင်ဆိုဒ် ပေါ့ပါးမှု", labelEn: "Small Footprint", pct: 95 },
+      { labelBi: "OS Keyboard & Noti", labelMy: "OS Keyboard & Noti", labelEn: "OS Keyboard & Noti", pct: 100 },
+    ],
+  },
+  {
+    icon: "🪶",
+    nameBi: "Neko Desktop Lite",
+    nameMy: "Neko Desktop Lite",
+    nameEn: "Neko Desktop Lite",
+    size: "17.7–21.9 MiB (6 Apps)",
+    metrics: [
+      { labelBi: "Cross-Platform Reach", labelMy: "စက်အမျိုးစုံ ရရှိနိုင်မှု", labelEn: "Cross-Platform Reach", pct: 95 },
+      { labelBi: "Offline Readiness", labelMy: "Offline အသုံးပြုနိုင်မှု", labelEn: "Offline Readiness", pct: 95 },
+      { labelBi: "Small Footprint", labelMy: "ဖိုင်ဆိုဒ် ပေါ့ပါးမှု", labelEn: "Small Footprint", pct: 88 },
+      { labelBi: "Modular Dict / OCR / AI", labelMy: "လိုမှဒေါင်း Dict/OCR/AI", labelEn: "Modular Dict / OCR / AI", pct: 86 },
+    ],
+  },
+  {
+    icon: "✨",
+    nameBi: "Full Offline macOS",
+    nameMy: "Full Offline macOS",
+    nameEn: "Full Offline macOS",
+    size: "488.62 MiB All-in-One",
+    metrics: [
+      { labelBi: "Out-of-Box Offline", labelMy: "တန်းသုံး ၁၀၀% Offline", labelEn: "Out-of-Box Offline", pct: 100 },
+      { labelBi: "Native SQLite / Pandoc", labelMy: "Rust SQLite / Pandoc / Typst", labelEn: "Rust SQLite / Pandoc / Typst", pct: 100 },
+      { labelBi: "Local AI (360M)", labelMy: "Local AI 360M & Speech", labelEn: "Local AI (360M & Speech)", pct: 100 },
+      { labelBi: "Small Footprint", labelMy: "ဖိုင်ဆိုဒ် ပေါ့ပါးမှု", labelEn: "Small Footprint", pct: 24 },
+    ],
+  },
+];
+
+const PLATFORM_SPEC_ROWS = [
+  {
+    platform: "📱 Android Phone",
+    appsBi: "Neko Hub, NekoMobile, Neko Keyboard (Native 3) + Web PWA",
+    appsMy: "Neko Hub, NekoMobile, Neko Keyboard (Native ၃) + Web",
+    appsEn: "Neko Hub, NekoMobile, Neko Keyboard (3 Native) + Web PWA",
+    format: ".apk (4.98 – 5.50 MiB)",
+    engineBi: "Native Kotlin 2.0 · Material Design 3 · SDK 35",
+    engineMy: "Native Kotlin 2.0 · Material Design 3 · SDK 35",
+    engineEn: "Native Kotlin 2.0 · Material Design 3 · SDK 35",
+    offlineBi: "100% Offline · Keyboard 0 Internet Perm · 957K Dict Packs",
+    offlineMy: "100% Offline · Keyboard အင်တာနက်မယူ · Dict 957K Packs",
+    offlineEn: "100% Offline · Zero-Net Keyboard · On-demand 957K Dicts",
+    bestBi: "ဖုန်းသီးသန့် စာရေး၊ မြန်မာ Keyboard နှင့် Page-Flip စာဖတ်ခြင်း",
+    bestMy: "ဖုန်းသီးသန့် စာရေး၊ မြန်မာ Keyboard နှင့် စာရွက်လှန်စာဖတ်ခြင်း",
+    bestEn: "Daily phone writing, system Myanmar IME & pocket page-flip reading",
+  },
+  {
+    platform: "📲 Android Tablet",
+    appsBi: "Neko Desktop Lite (6 Office Apps) + Hub, Mobile & Keyboard",
+    appsMy: "Desktop Lite (Office ၆ ခု) + Hub, Mobile နှင့် Keyboard",
+    appsEn: "Neko Desktop Lite (All 6 Office Apps) + Hub, Mobile & Keyboard",
+    format: ".apk ARM64 (21.88 MiB Lite)",
+    engineBi: "Tauri v2 Android WebView + Native Kotlin Companion",
+    engineMy: "Tauri v2 Tablet Suite + Native Kotlin Companion",
+    engineEn: "Tauri v2 Tablet Suite + Native Kotlin Companion",
+    offlineBi: "All 6 Office Apps Offline · On-demand Dict / OCR / AI",
+    offlineMy: "Office ၆ ခုလုံး Offline · Dict / OCR / AI လိုမှဒေါင်း",
+    offlineEn: "All 6 Office apps offline · Modular Dict / OCR / Local AI",
+    bestBi: "Tablet မျက်နှာပြင်ကျယ်ဖြင့် စာမူ၊ ဇယား၊ Slide နှင့် စာအုပ်ဖန်တီးခြင်း",
+    bestMy: "Tablet မျက်နှာပြင်ကျယ်ဖြင့် ရုံးသုံး ၆ မျိုးလုံး အသုံးပြုခြင်း",
+    bestEn: "Wide-screen tablet productivity combining Office Suite + Neko Keyboard",
+  },
+  {
+    platform: "📲 Apple iPad",
+    appsBi: "All 6 Office Apps (Safari PWA / Lite .ipa) + Hub Web",
+    appsMy: "Office App ၆ ခုလုံး (Safari PWA / Lite .ipa) + Hub Web",
+    appsEn: "All 6 Office Apps (Safari Offline PWA / .ipa) + Hub Web",
+    format: "Safari PWA (Instant) / .ipa (18.9 MiB)",
+    engineBi: "WebKit Audited (iPadOS 15–18) · Smart Delta PWA v2",
+    engineMy: "Safari / iPadOS 15–18 စစ်ဆေးပြီး Smart Delta PWA v2",
+    engineEn: "Audited for Safari / iPadOS 15–18 (25 WebKit tests)",
+    offlineBi: "Add to Home Screen Offline · IndexedDB Modular Packs",
+    offlineMy: "Home Screen ထည့်ပြီး Offline သုံးနိုင် · Modular Packs",
+    offlineEn: "Full Airplane-Mode PWA · Modular Dict / OCR / AI packs",
+    bestBi: "Sideload မလိုဘဲ Safari မှ App အစစ်လို Offline အသုံးပြုခြင်း",
+    bestMy: "App Store မလိုဘဲ Safari မှ တန်းသုံး Offline စာရေး/စာဖတ်ခြင်း",
+    bestEn: "Zero-sideload Safari Offline PWA (or .ipa for signed sideloading)",
+  },
+  {
+    platform: "💻 Windows PC (x64)",
+    appsBi: "Neko Hub + Neko Desktop Lite (All 6 Office Apps)",
+    appsMy: "Neko Hub + Neko Desktop Lite (Office App ၆ ခုလုံး)",
+    appsEn: "Neko Hub + Neko Desktop Lite (All 6 Office Apps)",
+    format: ".exe / .msi (2.83 + 17.69 MiB)",
+    engineBi: "Rust / Tauri v2 + Windows WebView2 Native Shell",
+    engineMy: "Rust / Tauri v2 + Windows WebView2 Native App",
+    engineEn: "Rust / Tauri v2 + Windows WebView2 Native Shell",
+    offlineBi: "All 6 Apps + 17 Fonts Offline · Modular Dict / OCR / AI",
+    offlineMy: "App ၆ ခု + ဖောင့် ၁၇ မျိုး Offline · Dict/OCR/AI လိုမှဒေါင်း",
+    offlineEn: "All 6 apps + 17 fonts offline · On-demand Dict / OCR / AI",
+    bestBi: "Windows ကွန်ပျူတာအားလုံးတွင် ပေါ့ပါးမြန်ဆန်စွာ ရုံးသုံး/စာရေးခြင်း",
+    bestMy: "Windows PC တွင် ဖိုင်ဆိုဒ်အသေးဆုံးဖြင့် ရုံးသုံး ၆ မျိုးသုံးခြင်း",
+    bestEn: "Smallest native desktop installers (.exe/.msi) for schools & offices",
+  },
+  {
+    platform: "🍎 macOS (M1–M4)",
+    appsBi: "Neko Hub + Desktop Lite + Full Offline Edition (6 Office Apps)",
+    appsMy: "Neko Hub + Desktop Lite + Full Offline Edition (Office ၆ ခု)",
+    appsEn: "Neko Hub + Desktop Lite + Full Offline Edition (All 6 Office Apps)",
+    format: ".dmg (5.9 / 20.65 / 488.62 MiB)",
+    engineBi: "Rust / Tauri v2 + Native SQLite FTS5 + llama.cpp + Pandoc/Typst",
+    engineMy: "Rust / Tauri v2 + Native SQLite FTS5 + llama.cpp + Pandoc/Typst",
+    engineEn: "Rust / Tauri v2 + Rust SQLite FTS5 + llama.cpp + Pandoc/Typst",
+    offlineBi: "Full Edition: 957K Dicts, AI 360M, OCR, Pandoc, Typst, Apple Speech",
+    offlineMy: "Full Edition တွင် Dict ၉.၅ သိန်း၊ AI 360M, OCR, Pandoc, Typst အကုန်ပါ",
+    offlineEn: "Full .dmg pre-bundles 957K SQLite dicts, AI 360M, OCR, Pandoc & Typst",
+    bestBi: "တစ်ခါဒေါင်းရုံဖြင့် ဘာမှထပ်မလိုသော အပြည့်စုံဆုံး Pro Offline Studio",
+    bestMy: "အင်တာနက်လုံးဝမရှိဘဲ Pro စာအုပ်ထုတ်ဝေရေးနှင့် Local AI အပြည့်အစုံသုံးခြင်း",
+    bestEn: "Most complete all-in-one offline academic & book publishing workstation",
+  },
+  {
+    platform: "🐧 Linux (x64)",
+    appsBi: "Native Neko Hub + All 6 Office Apps via Offline Web/PWA",
+    appsMy: "Native Neko Hub + Office App ၆ ခုလုံး (Offline Web/PWA)",
+    appsEn: "Native Neko Hub + All 6 Office Apps via Offline Web/PWA",
+    format: ".deb / .AppImage (3.30 MiB Hub) + PWA",
+    engineBi: "Tauri v2 GTK/WebKit (Hub) + Offline Smart Delta PWA",
+    engineMy: "Tauri v2 Native (Hub) + Offline Smart Delta PWA",
+    engineEn: "Tauri v2 Native (Hub) + Offline Smart Delta PWA (Native Lite Planned)",
+    offlineBi: "Native Hub Auto-Updater + Full Offline Browser Suite",
+    offlineMy: "Native Hub နှင့် Browser ထဲတွင် Offline အပြည့်အဝသုံးနိုင်",
+    offlineEn: "Native Hub manager + offline browser apps (native Linux Lite on roadmap)",
+    bestBi: "Ubuntu / Debian / Arch အသုံးပြုသူ Developer များနှင့် Open-Source စက်များ",
+    bestMy: "Ubuntu / Debian နှင့် Linux သုံး Developer များ",
+    bestEn: "Open-source Linux desktops using native Hub + zero-dependency PWA",
+  },
+  {
+    platform: "🌐 Web / PWA",
+    appsBi: "Neko Hub Web + All 6 Office Apps (Folio/Grid/Frame/Press/Reader/Note)",
+    appsMy: "Neko Hub Web + Office App ၆ ခုလုံး (Install လုံးဝမလို)",
+    appsEn: "Neko Hub Web + All 6 Office Apps (Zero-Install Offline PWA)",
+    format: "URL · 102 KB Boot · 11.66 MiB Core",
+    engineBi: "Smart Delta SW v2 · Web Workers · WebAssembly (wllama / OCR)",
+    engineMy: "Smart Delta SW v2 · Web Workers · WebAssembly (AI / OCR)",
+    engineEn: "Smart Delta PWA v2 · Off-Main-Thread Workers · WASM AI & OCR",
+    offlineBi: "Airplane Mode Ready · ~98% Delta Savings · Web Christmas Edition",
+    offlineMy: "တစ်ခါဖွင့်ပြီး Offline သုံးနိုင် · Update ဒေတာ 98% သက်သာ · Christmas UI",
+    offlineEn: "Works offline after first visit · 3 No-VPN Mirrors · Web Christmas UI",
+    bestBi: "ဘယ်စက်မဆို Admin ခွင့်ပြုချက်မလိုဘဲ တစ်ချက်နှိပ် တန်းစမ်းသုံးခြင်း",
+    bestMy: "Chromebook, iPhone နှင့် ကျောင်းကွန်ပျူတာများတွင် ဘာမှမသွင်းဘဲ တန်းသုံးခြင်း",
+    bestEn: "Instant zero-install access on Chromebooks, lab PCs & Myanmar No-VPN",
+  },
+];
+
+const MATRIX_ROWS = [
+  { app: "🐱 Neko Hub v1.1.0", cells: ["native", "native", "web", "native", "native", "native", "web"] },
+  { app: "📱 NekoMobile v1.1.0", cells: ["native", "native", "none", "none", "none", "none", "none"] },
+  { app: "🎀 Neko Keyboard v1.2.2", cells: ["native", "native", "none", "none", "none", "none", "none"] },
+  { app: "🪶 Neko Desktop Lite", cells: ["none", "native", "lite", "native", "native", "web", "web"] },
+  { app: "✍️ NekoFolio", cells: ["web", "lite", "lite", "lite", "native", "web", "web"] },
+  { app: "📊 NekoGrid", cells: ["web", "lite", "lite", "lite", "native", "web", "web"] },
+  { app: "🎞️ NekoFrame", cells: ["web", "lite", "lite", "lite", "native", "web", "web"] },
+  { app: "📖 NekoPress", cells: ["web", "lite", "lite", "lite", "native", "web", "web"] },
+  { app: "📚 NekoReader", cells: ["web", "lite", "lite", "lite", "native", "web", "web"] },
+  { app: "📝 NekoNote", cells: ["web", "lite", "lite", "lite", "native", "web", "web"] },
+];
+
+const PLATFORM_LIST_CARDS = [
+  {
+    name: "📱 Android Phone (Android ဖုန်း)",
+    countBi: "3 Native Phone Apps · 15.8 MiB total",
+    countMy: "ဖုန်း Native ၃ ခု · စုစုပေါင်း 15.8 MiB",
+    countEn: "3 Native Phone Apps · 15.8 MiB total",
+    summaryBi: "Desktop ကို ဖုန်းပေါ်ချုံ့တင်ထားတာ မဟုတ်ဘဲ ဖုန်းလက်မတစ်ချောင်းတည်းနဲ့ အဆင်ပြေအောင် Kotlin ဖြင့် သီးသန့်တည်ဆောက်ထားသော Suite ဖြစ်ပါသည်။",
+    summaryMy: "Desktop ကို ချုံ့ထားတာမဟုတ်ဘဲ ဖုန်းအတွက် အစမှအဆုံး Native Kotlin ဖြင့် သီးသန့်တည်ဆောက်ထားပါသည်။",
+    summaryEn: "Purpose-built native Kotlin smartphone experience — never a cramped desktop shrink-down.",
+    bulletsBi: [
+      "NekoMobile v1.1.0 (4.98 MiB): Keyboard အပေါ် Live Text Styles, 957K Desktop Dicts, Databases, File System & Page-Flip Reader",
+      "Neko Keyboard v1.2.2 (5.50 MiB): Zero Internet Permission · Gboard Default · 83K+ Words · Eng Grammar · 16 Themes",
+      "Neko Hub v1.1.0 (5.28 MiB): Native Material 3 Auto-Updater, App အသစ် Auto-Discovery & Push Notifications",
+    ],
+    bulletsMy: [
+      "NekoMobile v1.1.0 (4.98 MiB): Live Text Styles, 957K အဘိဓာန်၊ Database, File System နှင့် စာရွက်လှန် E-Book Reader",
+      "Neko Keyboard v1.2.2 (5.50 MiB): အင်တာနက်ခွင့်ပြုချက် လုံးဝမယူ · Gboard Default · 83K+ ခန့်မှန်း · Eng Grammar",
+      "Neko Hub v1.1.0 (5.28 MiB): Material 3 Auto-Updater, App အသစ် Auto-Discovery နှင့် Android Push Noti",
+    ],
+    bulletsEn: [
+      "NekoMobile v1.1.0 (4.98 MiB): Live WYSIWYG styles above keyboard, 957K offline dicts, databases & finger-drag page-flip reader",
+      "Neko Keyboard v1.2.2 (5.50 MiB): Zero network permission, 6 Myanmar layouts, 83K+ words, English grammar & 16 themes",
+      "Neko Hub v1.1.0 (5.28 MiB): Native Material 3 app manager with WorkManager background sync & push alerts",
+    ],
+    caveatBi: "⚠️ သိထားရန် — ဖုန်းတွင် .apk တိုက်ရိုက်သွင်းရန် 'Install unknown apps' ဖွင့်ပေးရပါမည် (Play Store တင်ရန် Sponsor ရှာဖွေနေဆဲ)။",
+    caveatMy: "⚠️ သိထားရန် — .apk တိုက်ရိုက်သွင်းရန် Android တွင် 'Install unknown apps' ခွင့်ပြုပေးရပါမည်။",
+    caveatEn: "⚠️ Note: Direct .apk install requires allowing 'Install unknown apps' until Google Play / F-Droid publishing is live.",
+  },
+  {
+    name: "📲 Android Tablet (Android တက်ဘလက်)",
+    countBi: "All 10 Apps Available",
+    countMy: "App ၁၀ ခုလုံး အသုံးပြုနိုင်",
+    countEn: "All 10 Apps Reachable",
+    summaryBi: "တက်ဘလက်မျက်နှာပြင်ကျယ်အတွက် Office App ၆ ခုလုံးပါသော Neko Desktop Lite APK အပြင် Android Phone App ၃ ခုလုံးကိုပါ တွဲသုံးနိုင်ပါသည်။",
+    summaryMy: "မျက်နှာပြင်ကျယ်အတွက် Office ၆ ခုလုံးပါ Neko Desktop Lite အပြင် ဖုန်း App ၃ ခုကိုပါ တွဲသုံးနိုင်ပါသည်။",
+    summaryEn: "Combines the full 6-app desktop-grade Office suite with native Neko Hub, NekoMobile & Neko Keyboard.",
+    bulletsBi: [
+      "Neko Desktop Lite v0.3.2-lite (21.88 MiB ARM64 APK): NekoFolio, NekoGrid, NekoFrame, NekoPress, NekoReader, NekoNote",
+      "17 Myanmar & publication fonts + 6-script built-in keyboard (Myanmar, Shan, Karen, Mon, English)",
+      "Pairs seamlessly with system Neko Keyboard & Neko Hub Material 3 Android mode switcher (Phone / Tablet)",
+    ],
+    bulletsMy: [
+      "Neko Desktop Lite v0.3.2-lite (21.88 MiB APK): Office App ၆ ခုလုံး တစ်စုတည်းပါဝင်",
+      "မြန်မာဖောင့် ၁၇ မျိုး + တိုင်းရင်းသား ၆ ဘာသာ Keyboard ပါဝင်",
+      "Neko Keyboard နှင့် Neko Hub (Phone / Tablet Mode) တို့နှင့် တွဲဖက်သုံးနိုင်",
+    ],
+    bulletsEn: [
+      "Neko Desktop Lite v0.3.2-lite (21.88 MiB ARM64 APK): All 6 Office & publishing apps in one lightweight bundle",
+      "Ships 17 Myanmar & publication fonts + 6-script keyboard (Burmese, Shan, Sgaw/Geba Karen, Mon, English)",
+      "Fully compatible with Neko Keyboard IME and Neko Hub's Tablet/Phone catalog switcher",
+    ],
+    caveatBi: "⚠️ သိထားရန် — Local AI, OCR နှင့် အဘိဓာန်ကြီးများကို Lite ထဲမှ လိုအပ်မှသာ သီးသန့် Download ဆွဲရပါမည်။",
+    caveatMy: "⚠️ သိထားရန် — Local AI, OCR နှင့် အဘိဓာန်ကြီးများကို လိုအပ်မှသာ App ထဲမှ ထပ်ဒေါင်းရပါမည်။",
+    caveatEn: "⚠️ Note: Large AI, OCR, and dictionary packs download modularly on demand to keep the APK compact.",
+  },
+  {
+    name: "🍎 macOS (Apple Silicon M1–M4)",
+    countBi: "Full 488.6M + Lite 20.7M + Hub 5.9M",
+    countMy: "Full 488.6M + Lite 20.7M + Hub 5.9M",
+    countEn: "Full 488.6M + Lite 20.7M + Hub 5.9M",
+    summaryBi: "လက်ရှိတွင် အပြည့်စုံဆုံး Desktop Platform ဖြစ်ပြီး Lite Edition နှင့် အကုန်ပါ Full Offline Edition နှစ်မျိုးလုံး ရွေးချယ်နိုင်ပါသည်။",
+    summaryMy: "Lite Edition ရော အကုန်ပါ Full Offline Edition ပါ နှစ်မျိုးလုံးရရှိနိုင်သော အပြည့်စုံဆုံး Desktop Platform ဖြစ်ပါသည်။",
+    summaryEn: "The richest workstation platform — the only OS shipping both compact Lite and all-in-one Full Offline editions.",
+    bulletsBi: [
+      "Full Offline macOS v0.3.1 (488.62 MiB .dmg): Rust SQLite FTS5 957K dicts, llama.cpp SmolLM2-360M, OCR, Pandoc, Typst & Apple Speech",
+      "Neko Desktop Lite v0.3.2-lite (20.65 MiB .dmg): Fast ~20 MB modular edition for smaller storage",
+      "Neko Hub v1.1.0 (5.90 MiB .dmg): Manage channels (Stable/Beta/Nightly) and versions",
+    ],
+    bulletsMy: [
+      "Full Offline macOS v0.3.1 (488.62 MiB .dmg): SQLite အဘိဓာန် ၉.၅ သိန်း၊ AI 360M, OCR, Pandoc, Typst, Apple Speech အကုန်ပါပြီး",
+      "Neko Desktop Lite v0.3.2-lite (20.65 MiB .dmg): ဖိုင်ဆိုဒ်သေးသေးလိုချင်သူများအတွက် Modular Lite",
+      "Neko Hub v1.1.0 (5.90 MiB .dmg): Channel နှင့် ဗားရှင်းစီမံခန့်ခွဲမှု",
+    ],
+    bulletsEn: [
+      "Full Offline macOS v0.3.1 (488.62 MiB .dmg): Pre-bundles Rust SQLite 957K dicts, SmolLM2-360M, OCR, Pandoc, Typst & Apple Speech",
+      "Neko Desktop Lite v0.3.2-lite (20.65 MiB .dmg): 95.8% smaller bundle with on-demand packs",
+      "Neko Hub v1.1.0 (5.90 MiB .dmg): One-place version & channel manager",
+    ],
+    caveatBi: "⚠️ သိထားရန် — Apple Silicon (aarch64) အတွက် ထုတ်ဝေထားပြီး Apple Notarization Sponsor မရမီ Gatekeeper ခွင့်ပြုချက် တစ်ကြိမ်ပေးရနိုင်ပါသည်။",
+    caveatMy: "⚠️ သိထားရန် — Apple Silicon (M1–M4) အတွက်ဖြစ်ပြီး Notarization မရမီ Gatekeeper ခွင့်ပြုချက် တစ်ကြိမ်ပေးရနိုင်ပါသည်။",
+    caveatEn: "⚠️ Note: Built for Apple Silicon (M1–M4); unsigned open-source builds require one-time Gatekeeper approval until notarization is funded.",
+  },
+  {
+    name: "💻 Windows PC (x64)",
+    countBi: "Hub 2.83M + Lite 17.69M (.exe/.msi)",
+    countMy: "Hub 2.83M + Lite 17.69M (.exe/.msi)",
+    countEn: "Hub 2.83M + Lite 17.69M (.exe/.msi)",
+    summaryBi: "Desktop Platform များအနက် ဖိုင်ဆိုဒ်အသေးဆုံး Native Installer (.exe & .msi) များဖြင့် Office App ၆ ခုလုံးကို အင်တာနက်မလို သုံးနိုင်ပါသည်။",
+    summaryMy: "ဖိုင်ဆိုဒ်အသေးဆုံး .exe / .msi Installer များဖြင့် Office App ၆ ခုလုံးကို Offline အပြည့်အဝ သုံးနိုင်ပါသည်။",
+    summaryEn: "Ultra-compact native Rust/Tauri (.exe & .msi) installers delivering all 6 Office apps plus Neko Hub.",
+    bulletsBi: [
+      "Neko Desktop Lite v0.3.2-lite: 17.69 MiB (.exe) / 18.09 MiB (.msi) — all 6 Office apps + 17 Myanmar fonts + 6-script keyboard",
+      "Neko Hub v1.1.0: 2.83 MiB (.exe / .msi) — lightweight desktop launcher & version manager",
+      "On-demand Modular Manager downloads Dictionaries (~15–23 MiB), OCR (~22 MiB) & Local AI (~128 MiB) into local storage",
+    ],
+    bulletsMy: [
+      "Neko Desktop Lite v0.3.2-lite (17.69 MiB .exe / 18.09 MiB .msi): Office ၆ ခုလုံး + မြန်မာဖောင့် ၁၇ မျိုး",
+      "Neko Hub v1.1.0 (2.83 MiB .exe / .msi): အလွန်ပေါ့ပါးသော App Manager",
+      "အဘိဓာန်၊ OCR နှင့် Local AI ကို လိုအပ်မှသာ တစ်ခုချင်း ရွေးဒေါင်းနိုင်",
+    ],
+    bulletsEn: [
+      "Neko Desktop Lite v0.3.2-lite (17.69 MiB .exe / 18.09 MiB .msi): All 6 Office apps + 17 fonts + 6-script keyboard",
+      "Neko Hub v1.1.0 (2.83 MiB .exe / .msi): Ultra-light desktop launcher & version switcher",
+      "Modular offline downloader for EN-MY/WordNet, TH/ZH/JA dicts, OCR & SmolLM2-135M AI",
+    ],
+    caveatBi: "⚠️ သိထားရန် — Self-signed Open-Source ဖြစ်၍ Windows SmartScreen ပေါ်လာလျှင် 'More info → Run anyway' နှိပ်ပါ (Full 489 MiB macOS-only bundle မဟုတ်ဘဲ Modular Lite ဖြစ်သည်)။",
+    caveatMy: "⚠️ သိထားရန် — Self-signed ဖြစ်၍ SmartScreen ပေါ်လာပါက 'More info → Run anyway' နှိပ်ရပါမည်။",
+    caveatEn: "⚠️ Note: Self-signed open-source installer triggers SmartScreen ('More info → Run anyway') until Windows Code Signing is sponsored.",
+  },
+  {
+    name: "📲 Apple iPad (iPadOS 15–18)",
+    countBi: "Safari Offline PWA + Lite .ipa (18.9M)",
+    countMy: "Safari Offline PWA + Lite .ipa (18.9M)",
+    countEn: "Safari Offline PWA + Lite .ipa (18.9M)",
+    summaryBi: "iPadOS 15–18 WebKit တွင် စမ်းသပ်စစ်ဆေးပြီးဖြစ်၍ Safari မှ 'Add to Home Screen' နှိပ်ရုံဖြင့် App အစစ်လို အင်တာနက်မလိုဘဲ သုံးနိုင်ပါသည်။",
+    summaryMy: "Safari မှ 'Add to Home Screen' လုပ်ရုံဖြင့် Sideload မလိုဘဲ Office ၆ ခုလုံး Offline အသုံးပြုနိုင်ပါသည်။",
+    summaryEn: "Audited across Safari / iPadOS 15–18 (25 WebKit tests) for seamless zero-sideload offline PWA usage.",
+    bulletsBi: [
+      "Recommended: Open Web Studio in Safari → Share → Add to Home Screen (zero sideloading, full offline Smart Delta PWA)",
+      "Optional Native iPad .ipa (18.9 MiB, v0.3.2-lite) available for developers/users with signing tools",
+      "Full 6-app Office suite + 6-script multilingual on-screen keyboard + Paged.js book preview",
+    ],
+    bulletsMy: [
+      "အလွယ်ဆုံးနည်း — Safari မှ ဖွင့်ပြီး Share → Add to Home Screen နှိပ်ရုံဖြင့် Offline App ဖြစ်သွားမည်",
+      "Sideload လုပ်တတ်သူများအတွက် Neko Desktop Lite .ipa (18.9 MiB) လည်း ထုတ်ပေးထားသည်",
+      "Office ၆ ခုလုံးနှင့် ဘာသာ ၆ မျိုး Keyboard ပါဝင်သည်",
+    ],
+    bulletsEn: [
+      "Recommended: Safari → Share → Add to Home Screen for instant offline app behavior with zero sideloading",
+      "Optional Neko Desktop Lite .ipa (18.9 MiB) provided for compatible signing/sideloading workflows",
+      "Includes all 6 Office apps, Safari-safe gzip/dialog fallbacks & 6-script keyboard",
+    ],
+    caveatBi: "⚠️ သိထားရန် — iPadOS တွင် Native NekoMobile, Neko Keyboard (OS IME) နှင့် Native Neko Hub မရှိသေးပါ (Hub Web ကိုသုံးနိုင်သည်)။",
+    caveatMy: "⚠️ သိထားရန် — iPadOS တွင် Android ဖုန်းသီးသန့် App များ (NekoMobile / Neko Keyboard) မရှိသေးပါ။",
+    caveatEn: "⚠️ Note: .ipa requires signing/sideloading (not on App Store yet); Android-only NekoMobile & Neko Keyboard are not on iOS/iPadOS.",
+  },
+  {
+    name: "🐧 Linux (x64 · Ubuntu / Debian / Any Distro)",
+    countBi: "Native Hub 3.30M + 6 Offline PWA Apps",
+    countMy: "Native Hub 3.30M + Offline PWA ၆ ခု",
+    countEn: "Native Hub 3.30M + 6 Offline PWA Apps",
+    summaryBi: "Linux အတွက် Native Neko Hub (.deb နှင့် .AppImage) ထုတ်ဝေထားပြီး Office App ၆ ခုလုံးကို Offline Web/PWA ဖြင့် ချက်ချင်းသုံးနိုင်ပါသည်။",
+    summaryMy: "Native Neko Hub (.deb / .AppImage) ရရှိပြီး Office ၆ ခုလုံးကို Offline PWA ဖြင့် ချက်ချင်းသုံးနိုင်ပါသည်။",
+    summaryEn: "Ships native .deb and portable .AppImage for Neko Hub, paired with instant offline PWA access for all 6 Office apps.",
+    bulletsBi: [
+      "Neko Hub v1.1.0: Native Debian/Ubuntu .deb & Universal .AppImage (3.30 MiB) with SHA-256 checksums",
+      "All 6 Office apps (NekoFolio, NekoGrid, NekoFrame, NekoPress, NekoReader, NekoNote) run offline in Chromium/Firefox PWA",
+      "Full source code builds natively from GitHub under Apache-2.0 (`pnpm build` + Tauri v2)",
+    ],
+    bulletsMy: [
+      "Neko Hub v1.1.0: Ubuntu/Debian (.deb) နှင့် Universal (.AppImage) — 3.30 MiB သာရှိ",
+      "Office App ၆ ခုလုံးကို Browser Offline PWA ဖြင့် အင်တာနက်မလို သုံးနိုင်",
+      "GitHub Source Code မှလည်း ကိုယ်တိုင် Build လုပ်နိုင် (Apache-2.0)",
+    ],
+    bulletsEn: [
+      "Neko Hub v1.1.0: Native .deb (Ubuntu/Debian) & portable .AppImage (3.30 MiB)",
+      "All 6 Office apps work completely offline via Smart Delta PWA in Linux browsers",
+      "Full Apache-2.0 source builds cleanly via Rust/Tauri v2 toolchains",
+    ],
+    caveatBi: "⚠️ သိထားရန် — Native Linux 'Neko Desktop Lite' (.AppImage/.deb) သည် v0.4.0 Roadmap တွင် ပါဝင်ပြီး လက်ရှိတွင် Web/PWA မှတစ်ဆင့် သုံးနိုင်ပါသည်။",
+    caveatMy: "⚠️ သိထားရန် — Native Linux Desktop Lite (.AppImage/.deb) ကို v0.4.0 တွင် ထပ်တိုးမည်ဖြစ်ပြီး လက်ရှိတွင် PWA ဖြင့် သုံးနိုင်ပါသည်။",
+    caveatEn: "⚠️ Note: Standalone native Linux Desktop Lite (.AppImage/.deb) is planned for v0.4.0; currently launches via Offline PWA.",
+  },
+  {
+    name: "🌐 Web Browser / Offline PWA (Any Device)",
+    countBi: "7/10 Apps · Zero Install · 3 Mirrors",
+    countMy: "App ၇ ခု · ဘာမှမသွင်းရ · Mirror ၃ ခု",
+    countEn: "7/10 Apps · Zero Install · 3 Mirrors",
+    summaryBi: "မည်သည့်စက်မဆို Link နှိပ်ရုံဖြင့် ချက်ချင်းပွင့်ပြီး ပထမဆုံးတစ်ကြိမ်ဖွင့်ပြီးနောက် အင်တာနက်ပိတ်ထားလည်း အပြည့်အဝ သုံးနိုင်ပါသည်။",
+    summaryMy: "ဘာမှမသွင်းဘဲ Link နှိပ်ရုံဖြင့် တန်းသုံးနိုင်ပြီး တစ်ခါဖွင့်ပြီးနောက် Airplane Mode မှာပါ Offline သုံးနိုင်ပါသည်။",
+    summaryEn: "Universal instant entry across Chromebooks, school PCs, iPhones & locked computers — zero admin rights needed.",
+    bulletsBi: [
+      "3 Resilient Mirrors: Vercel (Myanmar No-VPN Primary), GitHub Pages & Cloudflare Pages",
+      "Smart Delta PWA v2: 102 KB gzip boot, 11.66 MiB Tier-1 core, ~98% bandwidth saved on updates",
+      "Exclusive Web-Only Christmas Seasonal Overlay + Offline WebAssembly AI (SmolLM2-135M) & OCR",
+    ],
+    bulletsMy: [
+      "Mirror ၃ ခု — Vercel (မြန်မာ VPN မလို), GitHub Pages နှင့် Cloudflare Pages",
+      "Smart Delta PWA v2: 102 KB ဖြင့် အမြန်ပွင့်ပြီး Update လုပ်တိုင်း ဒေတာ 98% သက်သာ",
+      "Web သီးသန့် Christmas Edition အပြင်အဆင် + Browser WASM AI & OCR ပါဝင်",
+    ],
+    bulletsEn: [
+      "3 Resilient Mirrors: Vercel (Myanmar No-VPN primary), GitHub Pages & Cloudflare Pages",
+      "Smart Delta PWA v2: 102 KB gzip entry, 11.66 MiB offline core, ~98% delta bandwidth savings",
+      "Includes Web-only Christmas Edition overlay plus on-demand WASM AI (135M) & Tesseract OCR",
+    ],
+    caveatBi: "⚠️ သိထားရန် — Browser storage limits ကြောင့် အလွန်ကြီးမားသော AI 360M / Pandoc / Typst CLI များအတွက် Native macOS Full Edition က ပိုမိုစွမ်းဆောင်နိုင်ပါသည်။",
+    caveatMy: "⚠️ သိထားရန် — Pandoc, Typst CLI နှင့် 360M AI ကဲ့သို့ Native Tool ကြီးများကိုမူ Native macOS Full တွင်သာ တိုက်ရိုက်ပါဝင်ပါသည်။",
+    caveatEn: "⚠️ Note: Browser sandbox cannot run native OS IME keyboards or CLI binaries (Pandoc/Typst); uses WASM & IndexedDB instead.",
+  },
+];
+
+const PLATFORM_DIFFS = [
+  {
+    numBi: "DIFFERENCE 01 · PHONE VS TABLET",
+    numMy: "မတူညီချက် ၁ · ဖုန်း နှင့် တက်ဘလက်",
+    numEn: "DIFFERENCE 01 · ANDROID PHONE VS TABLET",
+    titleBi: "Android ဖုန်းနှင့် Android Tablet ဘာကြောင့် App မတူတာလဲ?",
+    titleMy: "Android ဖုန်းနှင့် Android Tablet ဘာကြောင့် App မတူတာလဲ?",
+    titleEn: "Why Android Phone and Android Tablet Run Different Apps",
+    bodyBi: "Desktop ဆော့ဖ်ဝဲကြီးကို ဖုန်းမျက်နှာပြင်သေးသေးထဲ အတင်းချုံ့ထည့်လိုက်လျှင် ခလုတ်များသေးလွန်းပြီး စာရိုက်ရခက်ပါသည်။ ထို့ကြောင့် ဖုန်းအတွက် Native Mobile-First App များ သီးသန့်တည်ဆောက်ထားပြီး Tablet မျက်နှာပြင်ကျယ်အတွက်မူ Desktop Office Suite အပြည့်အစုံကို ပေးထားပါသည်။",
+    bodyMy: "Desktop မျက်နှာပြင်ကြီးကို ဖုန်းထဲချုံ့ထည့်လျှင် သုံးရခက်သောကြောင့် ဖုန်းအတွက် Native Mobile-First App များ သီးသန့်ဖန်တီးထားပြီး Tablet အတွက်မူ Office Suite အပြည့်အစုံ ပေးထားပါသည်။",
+    bodyEn: "Shrinking a 14-tab desktop ribbon onto a 6-inch phone hurts readability and typing speed. That's why phones run ground-up native Kotlin apps while tablets unlock the full desktop-class Office suite.",
+    leftTitle: "📱 Android Phone",
+    leftBi: "NekoMobile (လက်မတစ်ချောင်းတည်းသုံး Live Styles + Page-Flip Reader) + Neko Keyboard (OS IME) + Neko Hub M3",
+    leftMy: "NekoMobile (ဖုန်းသီးသန့် Live Styles + စာရွက်လှန်ဖတ်စက်) + Neko Keyboard + Neko Hub M3",
+    leftEn: "NekoMobile (thumb-first live styles + page-flip reader) + Neko Keyboard (system IME) + Neko Hub M3",
+    rightTitle: "📲 Android Tablet",
+    rightBi: "Neko Desktop Lite (Office ၆ ခုလုံး · 14-Tab Ribbon · Spreadsheets · Slides · Book Print Proof) + Phone Apps ပါတွဲသုံးနိုင်",
+    rightMy: "Neko Desktop Lite (Office ၆ ခုလုံး · ဇယား · Slide · စာအုပ်ပုံနှိပ်) + ဖုန်း App များပါ တွဲသုံးနိုင်",
+    rightEn: "Neko Desktop Lite (all 6 wide-screen Office & publishing apps) + optional Neko Keyboard & Hub",
+  },
+  {
+    numBi: "DIFFERENCE 02 · FULL VS LITE EDITION",
+    numMy: "မတူညီချက် ၂ · FULL နှင့် LITE ဗားရှင်း",
+    numEn: "DIFFERENCE 02 · FULL OFFLINE VS DESKTOP LITE",
+    titleBi: "Full Offline macOS (488.6 MiB) နှင့် Neko Desktop Lite (~20 MiB) ဘာကွာလဲ?",
+    titleMy: "Full Offline macOS (488.6 MiB) နှင့် Neko Desktop Lite (~20 MiB) ဘာကွာလဲ?",
+    titleEn: "Full Offline macOS (488.6 MiB) vs Neko Desktop Lite (~20 MiB)",
+    bodyBi: "နှစ်ခုလုံးတွင် Office App ၆ ခုလုံး (NekoFolio, NekoGrid, NekoFrame, NekoPress, NekoReader, NekoNote) အတူတူပါဝင်ပါသည်။ အဓိကကွာခြားချက်မှာ ကြီးမားသော Offline AI/အဘိဓာန်/CLI ဖိုင်များကို တစ်ခါတည်းထည့်ပေးထားခြင်းနှင့် လိုအပ်မှ ရွေးဒေါင်းခြင်းတို့ ဖြစ်ပါသည်။",
+    bodyMy: "နှစ်ခုလုံးတွင် Office App ၆ ခုလုံး တူတူပါဝင်ပြီး အဓိကကွာခြားချက်မှာ AI, OCR နှင့် အဘိဓာန်ကြီးများ တစ်ခါတည်းပါပြီးသား နှင့် လိုမှဒေါင်းခြင်းသာ ဖြစ်ပါသည်။",
+    bodyEn: "Both editions contain the exact same 6 Office & publishing apps. The difference is bundling everything upfront versus keeping the installer 95.8% smaller with modular on-demand packs.",
+    leftTitle: "✨ Full Offline macOS (488.6 MiB)",
+    leftBi: "တစ်ခါဒေါင်းရုံဖြင့် Rust SQLite 957K အဘိဓာန်၊ SmolLM2-360M AI, OCR, Pandoc, Typst နှင့် Apple Speech အကုန်အသင့်ပါပြီး",
+    leftMy: "တစ်ခါဒေါင်းရုံဖြင့် SQLite အဘိဓာန် ၉.၅ သိန်း၊ AI 360M, OCR, Pandoc, Typst, Apple Speech အကုန်ပါပြီး",
+    leftEn: "Pre-bundles Rust SQLite FTS5 957K dicts, SmolLM2-360M AI, OCR, Pandoc, Typst & Apple Speech out of the box",
+    rightTitle: "🪶 Neko Desktop Lite (17.7–21.9 MiB)",
+    rightBi: "95.8% ပိုသေးငယ်ပြီး Windows/macOS/Tablet/iPad အားလုံးရ — Dict (~15–23M), OCR (~22M), AI (~128M) ကို လိုမှရွေးဒေါင်းနိုင်",
+    rightMy: "95.8% ပိုသေးငယ်ပြီး Windows/macOS/Tablet/iPad အကုန်ရ — Dict, OCR, AI ကို လိုအပ်မှသာ သီးသန့်ဒေါင်းနိုင်",
+    rightEn: "95.8% smaller across Windows, macOS, Android Tablet & iPad — download Dicts, OCR & AI modularly only if wanted",
+  },
+  {
+    numBi: "DIFFERENCE 03 · WEB PWA VS NATIVE DESKTOP",
+    numMy: "မတူညီချက် ၃ · WEB/PWA နှင့် NATIVE DESKTOP",
+    numEn: "DIFFERENCE 03 · WEB / PWA VS NATIVE DESKTOP",
+    titleBi: "Web App (PWA) နဲ့ Native Desktop App ဘာကွာခြားလဲ?",
+    titleMy: "Web App (PWA) နဲ့ Native Desktop App ဘာကွာခြားလဲ?",
+    titleEn: "Web / Offline PWA vs Native Desktop Installers",
+    bodyBi: "Web App သည် အင်တာနက်ရှိမှသုံးရသော သာမန် Website မဟုတ်ဘဲ Smart Delta PWA v2 ဖြင့် Offline အပြည့်အဝသုံးနိုင်ပါသည်။ သို့သော် OS အဆင့် လုပ်ဆောင်ချက်များတွင် Native Desktop နှင့် ကွာခြားချက်ရှိပါသည်။",
+    bodyMy: "Web App သည်လည်း Offline အပြည့်အဝသုံးနိုင်သော်လည်း Installer မလိုမှု၊ OS Warning နှင့် Local Native Tool များတွင် ကွာခြားပါသည်။",
+    bodyEn: "Both work completely offline in Airplane Mode — the tradeoff is zero-install convenience and zero OS warnings on Web versus deeper native OS performance and self-contained installers on Desktop.",
+    leftTitle: "🌐 Web / Offline PWA",
+    leftBi: "Install မလို · OS Warning လုံးဝမရှိ · ~98% Delta Update · Web-Only Christmas UI · Chromebook/iPhone ပါသုံးနိုင်",
+    leftMy: "Install လုံးဝမလို · OS သတိပေးချက်မရှိ · Update ဒေတာ 98% သက်သာ · Web-Only Christmas UI ပါဝင်",
+    leftEn: "Zero install, zero SmartScreen/Gatekeeper prompts, ~98% delta updates, Web-only Christmas UI & 3 No-VPN mirrors",
+    rightTitle: "💻 Native Desktop (Tauri v2)",
+    rightBi: "သီးသန့် OS App Window · USB ဖြင့် အင်တာနက်မရှိသောစက်သို့ ဖြန့်ဝေနိုင် · ပိုကြီးသော Local Storage & Native Speed",
+    rightMy: "သီးသန့် App ဖြစ်ပြီး USB ဖြင့် Offline စက်များသို့ ကူးသွင်းနိုင် · Native စွမ်းဆောင်ရည်ပိုမိုမြန်ဆန်",
+    rightEn: "Standalone OS app window, shareable via offline USB kits, deeper local storage & native Rust acceleration",
+  },
+  {
+    numBi: "DIFFERENCE 04 · WINDOWS & MACOS VS LINUX",
+    numMy: "မတူညီချက် ၄ · WINDOWS / MACOS နှင့် LINUX",
+    numEn: "DIFFERENCE 04 · WINDOWS & MACOS VS LINUX",
+    titleBi: "Windows, macOS နှင့် Linux အကြား လက်ရှိ Native ပံ့ပိုးမှု ကွာခြားချက်",
+    titleMy: "Windows, macOS နှင့် Linux အကြား လက်ရှိ Native ပံ့ပိုးမှု ကွာခြားချက်",
+    titleEn: "Current Native Packaging: Windows & macOS vs Linux",
+    bodyBi: "Platform ၃ ခုလုံးတွင် Native Neko Hub v1.1.0 နှင့် Office App ၆ ခုလုံးကို Offline သုံးနိုင်သော်လည်း လက်ရှိ Native Desktop Lite Installer ထုတ်ဝေထားမှု အဆင့်မတူသေးပါ။",
+    bodyMy: "Desktop ၃ ခုလုံးတွင် Neko Hub Native နှင့် Office ၆ ခုလုံး သုံးနိုင်သော်လည်း Linux အတွက် Native Lite Installer ကို နောက်ဗားရှင်းတွင် ထပ်တိုးမည်ဖြစ်သည်။",
+    bodyEn: "All three desktop OSes run native Neko Hub v1.1.0 and all 6 Office apps offline, while native Office installer packaging differs today.",
+    leftTitle: "💻 Windows & 🍎 macOS",
+    leftBi: "Native Neko Hub + Native Neko Desktop Lite (.exe/.msi/.dmg) + macOS Full Offline (.dmg) အပြည့်အစုံ ထုတ်ဝေပြီး",
+    leftMy: "Native Neko Hub နှင့် Native Neko Desktop Lite (.exe/.msi/.dmg) များ ထုတ်ဝေပြီးစီးထားသည်",
+    leftEn: "Ship both native Neko Hub and native Neko Desktop Lite installers today (plus Full Offline .dmg on macOS)",
+    rightTitle: "🐧 Linux (x64)",
+    rightBi: "Native Neko Hub (.deb & .AppImage) ထုတ်ဝေပြီး — Office ၆ ခုလုံးကို Offline PWA ဖြင့်သုံးနိုင် (Native Linux Lite: v0.4.0)",
+    rightMy: "Native Neko Hub (.deb / .AppImage) ထုတ်ဝေပြီး — Office ၆ ခုကို Offline PWA ဖြင့်သုံးနိုင် (Native Lite: v0.4.0)",
+    rightEn: "Ships native Neko Hub (.deb & .AppImage) today; launches all 6 Office apps via Offline PWA until v0.4.0 Linux Lite",
+  },
+  {
+    numBi: "DIFFERENCE 05 · ANDROID VS IPADOS",
+    numMy: "မတူညီချက် ၅ · ANDROID နှင့် APPLE IPAD",
+    numEn: "DIFFERENCE 05 · ANDROID VS APPLE IPADOS",
+    titleBi: "Android နှင့် Apple iPad — App သွင်းနည်းနှင့် Keyboard စနစ် ကွာခြားချက်",
+    titleMy: "Android နှင့် Apple iPad — App သွင်းနည်းနှင့် Keyboard စနစ် ကွာခြားချက်",
+    titleEn: "Android vs Apple iPad: Installation & System Keyboard Differences",
+    bodyBi: "Android သည် Open Ecosystem ဖြစ်၍ APK တိုက်ရိုက်သွင်းခြင်း၊ Neko Hub Auto-Update နှင့် System-wide မြန်မာ Keyboard သွင်းခြင်းတို့ကို အပြည့်အဝ ပံ့ပိုးပေးနိုင်ပါသည်။ iPadOS တွင် Apple ၏ စည်းမျဉ်းများကြောင့် Safari Offline PWA နည်းလမ်းက အလွယ်ဆုံးနှင့် အတည်ငြိမ်ဆုံး ဖြစ်ပါသည်။",
+    bodyMy: "Android တွင် APK တိုက်ရိုက်သွင်းပြီး System Keyboard နှင့် Auto-Update သုံးနိုင်သော်လည်း iPad တွင် Apple စည်းမျဉ်းကြောင့် Safari Offline PWA နည်းလမ်းက အဆင်အပြေဆုံး ဖြစ်ပါသည်။",
+    bodyEn: "Android permits direct .apk installation, background update alerts via Neko Hub, and zero-network system IMEs. Because iPadOS restricts sideloading and custom IMEs outside the App Store, Safari's Add-to-Home-Screen Offline PWA provides the smoothest zero-friction experience.",
+    leftTitle: "🤖 Android (Phone & Tablet)",
+    leftBi: "1-Tap APK Install (Neko Hub) · Background Push Noti · System-wide Neko Keyboard IME · NekoMobile + Tablet Lite APK",
+    leftMy: "Neko Hub မှ APK တိုက်ရိုက်သွင်း · Push Noti · System Neko Keyboard · NekoMobile နှင့် Tablet Lite APK",
+    leftEn: "Direct .apk install via Neko Hub, WorkManager push alerts, system-wide Neko Keyboard IME, NekoMobile & Tablet Lite",
+    rightTitle: "🍎 Apple iPad (iPadOS)",
+    rightBi: "Safari → Add to Home Screen (Zero-Sideload Offline PWA · 25 WebKit tests) · Optional .ipa sideloading · Built-in 6-Script In-App Keyboard",
+    rightMy: "Safari → Add to Home Screen (Sideload မလို Offline PWA) · လိုလျှင် .ipa သွင်းနိုင် · App တွင်း ဘာသာ ၆ မျိုး Keyboard",
+    rightEn: "Recommended Safari Offline PWA (25 WebKit audit tests, zero sideloading), optional .ipa, plus 6-script in-app keyboard",
+  },
+];
+
 const FUTURE_APPS_DATA = [
   {
     id: "neko-canvas",
@@ -431,8 +992,9 @@ No student should lose access to essential educational software due to subscript
 const I18N = {
   bi: {
     navAbout: "Neko အကြောင်း",
-    navApps: "App ၁၀ ခု",
-    navFuture: "Future · အနာဂတ်",
+    navPlatforms: "Platforms",
+    navApps: "Apps",
+    navFuture: "Future",
     navTracks: "Partner",
     navInquire: "Connect",
     heroEyebrow: "🐱 NEKO ECOSYSTEM · APACHE-2.0 · MADE IN MYANMAR",
@@ -455,6 +1017,36 @@ const I18N = {
     pilMm: "မြန်မာစာနှင့် တိုင်းရင်းသားဘာသာစကားများကို ဦးစားပေး",
     appsKicker: "LIVE TODAY · ထုတ်ဝေပြီး App ၁၀ ခု",
     appsTitle: "10 Real Applications Ready to Test Today",
+    platKicker: "7 LIVE PLATFORMS · လက်ရှိရနေသော Platforms ၇ မျိုး အသေးစိတ်",
+    platTitle: "Platform Coverage, Visual Charts, Comparison Tables & Key Differences",
+    platLead: "Neko Ecosystem ကို <strong>Android ဖုန်း၊ Android Tablet၊ Apple iPad၊ Windows၊ macOS၊ Linux နှင့် Web/PWA</strong> စသည့် Platform ၇ မျိုးတွင် ယနေ့တင် အသုံးပြုနိုင်ပါသည်။ စက်တစ်မျိုးချင်းစီ၏ ဖိုင်ဆိုဒ်၊ ရရှိနိုင်သော App အရေအတွက်၊ နည်းပညာဖွဲ့စည်းပုံနှင့် မတူညီချက်များကို ဂရပ်များ၊ ဇယားများ၊ စာရင်းများဖြင့် အသေးစိတ် နှိုင်းယှဉ်ဖော်ပြထားပါသည်။",
+    chart1Badge: "CHART 01 · APP COVERAGE",
+    chart1Title: "Platform အလိုက် ရရှိနိုင်သော App အရေအတွက် (Native vs Offline Web)",
+    chart1Sub: "အစိမ်းရောင် = Native Install ရသော Apps · ပန်းရောင် = Offline Web/PWA မှ တန်းသုံးနိုင်သော Apps (စုစုပေါင်း ၁၀ ခု)",
+    legNative: "Native App Installed",
+    legWeb: "Via Offline Web / PWA",
+    chart2Badge: "CHART 02 · DOWNLOAD FOOTPRINT",
+    chart2Title: "Installer ဖိုင်ဆိုဒ် နှိုင်းယှဉ်ဂရပ် (Logarithmic Visual Scale)",
+    chart2Sub: "မြန်မာနိုင်ငံ၏ အင်တာနက်နှင့် Storage အခြေအနေအတွက် Lite (~20 MiB) သည် Full Edition (488.6 MiB) ထက် 95.8% ပိုသေးငယ်ပါသည်",
+    legTiny: "Ultra-Light (< 6 MiB)",
+    legLite: "Lite Suite (18–22 MiB)",
+    legFull: "Full Offline (488.6 MiB)",
+    chart3Badge: "CHART 03 · EDITION CAPABILITY PROFILE",
+    chart3Title: "Neko ဗားရှင်းအမျိုးအစား ၄ ခု၏ စွမ်းဆောင်ရည် နှိုင်းယှဉ်ဂရပ်",
+    chart3Sub: "Web/PWA · Native Android Suite · Neko Desktop Lite · Full Offline macOS တို့၏ အားသာချက်များ နှိုင်းယှဉ်ချက်",
+    tbl1Heading: "📊 ဇယား ၁ — Platform ၇ မျိုး၏ နည်းပညာနှင့် ဖိုင်ဆိုဒ် အသေးစိတ်ဇယား",
+    tbl1Caption: "Detailed technical comparison of all 7 supported platforms across Neko Ecosystem",
+    thPlatform: "Platform",
+    thApps: "Available Apps",
+    thFormat: "Package & Size",
+    thEngine: "Engine & UI",
+    thOfflineAi: "Offline / Dicts / AI",
+    thBestFor: "Best For / Distinction",
+    tbl2Heading: "🗂️ ဇယား ၂ — App ၁၀ ခု × Platform ၇ ခု ရရှိနိုင်မှု ဇယား (App-by-Platform Matrix)",
+    tbl2Caption: "Exact availability of all 10 live Neko apps across every supported platform",
+    thApp: "Application",
+    platListHeading: "📋 စာရင်း — Platform တစ်ခုချင်းစီတွင် ဘာတွေရပြီး ဘာတွေသိထားရမလဲ",
+    diffHeading: "🔍 Platform များနှင့် ဗားရှင်းများအကြား အဓိက မတူညီချက် ၅ ချက်",
     futureKicker: "FUTURE VISION & ROADMAP · အနာဂတ်မျှော်မှန်းချက်",
     futureTitle: "Expanding the Neko Ecosystem: 6 Planned Apps, Continuous Upgrades & Resilient Access",
     futureLead: "လက်ရှိထုတ်ဝေပြီး App ၁၀ ခုကို အဆက်မပြတ် အဆင့်မြှင့်တင်သွားမည့်အပြင် ပညာရေး၊ ဘာသာစကား၊ စာကြည့်တိုက်၊ ဖန်တီးမှုနှင့် အချင်းချင်းချိတ်ဆက်မှုတို့အတွက် အနာဂတ် App ၆ ခုနှင့် နည်းပညာအစီအစဉ်များကို ဆက်လက်တည်ဆောက်သွားမည် ဖြစ်ပါသည်။",
@@ -477,6 +1069,7 @@ const I18N = {
   },
   my: {
     navAbout: "Neko အကြောင်း",
+    navPlatforms: "Platforms",
     navApps: "App ၁၀ ခု",
     navFuture: "အနာဂတ်",
     navTracks: "ပူးပေါင်းရန်",
@@ -501,6 +1094,36 @@ const I18N = {
     pilMm: "မြန်မာစာနှင့် တိုင်းရင်းသားဘာသာစကားများ ဦးစားပေး",
     appsKicker: "ထုတ်ဝေပြီး App ၁၀ ခု",
     appsTitle: "ယနေ့တင် တိုက်ရိုက်စမ်းသုံးနိုင်သော App ၁၀ ခု",
+    platKicker: "လက်ရှိရနေသော PLATFORMS ၇ မျိုး အသေးစိတ်",
+    platTitle: "Platform ၇ မျိုး အသေးစိတ် — ဂရပ်များ၊ ဇယားများ၊ စာရင်းများနှင့် မတူညီချက်များ",
+    platLead: "<strong>Android ဖုန်း၊ Android Tablet၊ Apple iPad၊ Windows၊ macOS၊ Linux နှင့် Web/PWA</strong> စသည့် Platform ၇ မျိုးတွင် မည်သည့် App များရရှိနိုင်သည်၊ ဖိုင်ဆိုဒ်မည်မျှရှိသည်နှင့် တစ်ခုနှင့်တစ်ခု ဘာတွေကွာခြားသည်ကို အသေးစိတ် ရှင်းပြထားပါသည်။",
+    chart1Badge: "ဂရပ် ၁ · APP ရရှိနိုင်မှု",
+    chart1Title: "Platform အလိုက် ရရှိနိုင်သော App အရေအတွက် (Native vs Offline Web)",
+    chart1Sub: "အစိမ်းရောင် = စက်ထဲ Native သွင်းနိုင်သော Apps · ပန်းရောင် = Offline Web/PWA မှ သုံးနိုင်သော Apps",
+    legNative: "Native App သွင်းနိုင်",
+    legWeb: "Offline Web / PWA မှသုံးနိုင်",
+    chart2Badge: "ဂရပ် ၂ · ဖိုင်ဆိုဒ် နှိုင်းယှဉ်ချက်",
+    chart2Title: "Installer ဖိုင်ဆိုဒ် နှိုင်းယှဉ်ဂရပ် (Logarithmic Scale)",
+    chart2Sub: "Lite (~20 MiB) သည် Full Offline macOS (488.6 MiB) ထက် 95.8% ပိုသေးငယ်ပြီး မြန်မာအင်တာနက်အတွက် အလွန်အဆင်ပြေပါသည်",
+    legTiny: "အလွန်ပေါ့ပါး (< 6 MiB)",
+    legLite: "Lite Suite (18–22 MiB)",
+    legFull: "Full Offline (488.6 MiB)",
+    chart3Badge: "ဂရပ် ၃ · ဗားရှင်း ၄ မျိုး နှိုင်းယှဉ်ချက်",
+    chart3Title: "Neko ဗားရှင်းအမျိုးအစား ၄ ခု၏ စွမ်းဆောင်ရည် နှိုင်းယှဉ်ဂရပ်",
+    chart3Sub: "Web/PWA · Native Android ဖုန်း · Neko Desktop Lite · Full Offline macOS တို့၏ အားသာချက် နှိုင်းယှဉ်မှု",
+    tbl1Heading: "📊 ဇယား ၁ — Platform ၇ မျိုး၏ နည်းပညာနှင့် ဖိုင်ဆိုဒ် အသေးစိတ်ဇယား",
+    tbl1Caption: "Neko Ecosystem ၏ လက်ရှိရနေသော Platform ၇ မျိုး အသေးစိတ် နှိုင်းယှဉ်ဇယား",
+    thPlatform: "Platform",
+    thApps: "ရရှိနိုင်သော Apps",
+    thFormat: "ဖိုင်အမျိုးအစားနှင့် ဆိုဒ်",
+    thEngine: "နည်းပညာ Engine",
+    thOfflineAi: "Offline / အဘိဓာန် / AI",
+    thBestFor: "အသင့်တော်ဆုံး အသုံးပြုမှု",
+    tbl2Heading: "🗂️ ဇယား ၂ — App ၁၀ ခု × Platform ၇ ခု ရရှိနိုင်မှု ဇယား",
+    tbl2Caption: "ထုတ်ဝေပြီး App ၁၀ ခုစလုံး Platform တစ်ခုချင်းစီတွင် မည်သို့ရရှိနိုင်ကြောင်း ဇယား",
+    thApp: "Application",
+    platListHeading: "📋 စာရင်း — Platform တစ်ခုချင်းစီတွင် ဘာတွေရပြီး ဘာတွေသိထားရမလဲ",
+    diffHeading: "🔍 Platform များနှင့် ဗားရှင်းများအကြား အဓိက မတူညီချက် ၅ ချက်",
     futureKicker: "အနာဂတ်မျှော်မှန်းချက်နှင့် လမ်းပြမြေပုံ",
     futureTitle: "အနာဂတ် Neko Ecosystem — App အသစ် ၆ ခု၊ လက်ရှိ App များ အဆင့်မြှင့်တင်ခြင်းနှင့် အနာဂတ်ရေးရာများ",
     futureLead: "လက်ရှိထုတ်ဝေပြီး Application ၁၀ ခုလုံးကို အဆက်မပြတ် အဆင့်မြှင့်တင်သွားမည့်အပြင် ပညာရေး၊ ဘာသာစကား၊ စာကြည့်တိုက်၊ ဖန်တီးမှုနှင့် Offline ချိတ်ဆက်မှုတို့အတွက် အနာဂတ် App ၆ ခုကို ဆက်လက်တည်ဆောက်သွားမည် ဖြစ်ပါသည်။",
@@ -522,9 +1145,10 @@ const I18N = {
     faqTitle: "မိတ်ဖက်အဖွဲ့အစည်းများ မေးလေ့ရှိသည့် အချက်များ",
   },
   en: {
-    navAbout: "About Neko",
-    navApps: "10 Live Apps",
-    navFuture: "Future Vision",
+    navAbout: "About",
+    navPlatforms: "Platforms",
+    navApps: "Apps",
+    navFuture: "Future",
     navTracks: "Partner",
     navInquire: "Connect",
     heroEyebrow: "🐱 NEKO ECOSYSTEM · APACHE-2.0 · BUILT IN MYANMAR",
@@ -547,6 +1171,36 @@ const I18N = {
     pilMm: "Built Myanmar-first for Burmese & ethnic scripts",
     appsKicker: "LIVE PRODUCT PROOF",
     appsTitle: "10 Real Applications Ready to Test Today",
+    platKicker: "7 LIVE PLATFORMS IN DETAIL",
+    platTitle: "Platform Coverage, Visual Charts, Comparison Tables & Key Differences",
+    platLead: "The Neko Ecosystem runs today across <strong>7 platforms: Android Phone, Android Tablet, Apple iPad, Windows, macOS, Linux, and Web/PWA</strong>. Explore visual charts, responsive specification tables, per-platform lists, and clear explanations of how each platform and edition differs.",
+    chart1Badge: "CHART 01 · APP COVERAGE",
+    chart1Title: "Available Apps by Platform (Native Installed vs Offline Web / PWA)",
+    chart1Sub: "Teal = Native installed applications · Rose = Instant Offline Web / PWA apps (out of 10 shipped apps)",
+    legNative: "Native App Installed",
+    legWeb: "Via Offline Web / PWA",
+    chart2Badge: "CHART 02 · DOWNLOAD FOOTPRINT",
+    chart2Title: "Installer Size Comparison (Logarithmic Visual Scale)",
+    chart2Sub: "Designed for Myanmar bandwidth & storage: Desktop Lite (~20 MiB) is 95.8% smaller than Full Offline macOS (488.6 MiB)",
+    legTiny: "Ultra-Light (< 6 MiB)",
+    legLite: "Lite Suite (18–22 MiB)",
+    legFull: "Full Offline (488.6 MiB)",
+    chart3Badge: "CHART 03 · EDITION CAPABILITY PROFILE",
+    chart3Title: "Comparing All 4 Neko Architecture Tiers",
+    chart3Sub: "Visual side-by-side strengths across Web/PWA, Native Android Suite, Neko Desktop Lite & Full Offline macOS",
+    tbl1Heading: "📊 Table 1 — Complete 7-Platform Technical & Packaging Specification",
+    tbl1Caption: "Detailed comparison of all 7 supported platforms across Neko Ecosystem",
+    thPlatform: "Platform",
+    thApps: "Available Apps",
+    thFormat: "Package & Size",
+    thEngine: "Engine & UI",
+    thOfflineAi: "Offline / Dicts / AI",
+    thBestFor: "Best For / Distinction",
+    tbl2Heading: "🗂️ Table 2 — 10 Live Apps × 7 Platforms Availability Matrix",
+    tbl2Caption: "Exact availability of all 10 live Neko apps across every supported platform",
+    thApp: "Application",
+    platListHeading: "📋 Platform-by-Platform Lists — What Works Today & Honest Notes",
+    diffHeading: "🔍 5 Key Differences Between Platforms & Editions Explained",
     futureKicker: "FUTURE VISION & ROADMAP",
     futureTitle: "Growing the Ecosystem: 6 Planned Apps, Existing-App Upgrades & Resilient Access",
     futureLead: "Alongside continuous upgrades to all 10 live applications, we are designing 6 new ecosystem apps and resilient offline-first initiatives spanning creativity, education, libraries, language, literature, and local P2P sync.",
@@ -718,8 +1372,192 @@ function applyLanguage(lang) {
 
   applyManifestoLanguage(lang === "en" ? "en" : "my");
   renderAppsGrid();
+  renderPlatformsDeepDive();
   renderFutureVision();
   requestAnimationFrame(() => syncNavLayout(true));
+}
+
+function renderPlatformsDeepDive() {
+  const dict = I18N[currentLang] || I18N.bi;
+
+  // 1. Chart 1: App Coverage by Platform (Stacked Horizontal Bars)
+  const covEl = document.getElementById("platformCoverageChart");
+  if (covEl) {
+    covEl.innerHTML = "";
+    for (const p of PLATFORMS_COVERAGE) {
+      const nativePct = Math.min(100, (p.nativeCount / 10) * 100);
+      const webPct = Math.min(100 - nativePct, (p.webExtra / 10) * 100);
+      const row = document.createElement("div");
+      row.className = "bar-row";
+      row.innerHTML = `
+        <div class="bar-row-meta">
+          <strong>${pickLocalized(p, "name")}</strong>
+          <span>${pickLocalized(p, "note")}</span>
+        </div>
+        <div class="bar-track" role="img" aria-label="${pickLocalized(p, "name")}: ${pickLocalized(p, "note")}">
+          ${nativePct > 0 ? `<div class="bar-seg bar-seg-native" style="inline-size:${nativePct}%"></div>` : ""}
+          ${webPct > 0 ? `<div class="bar-seg bar-seg-web" style="inline-size:${webPct}%"></div>` : ""}
+        </div>
+      `;
+      covEl.appendChild(row);
+    }
+  }
+
+  // 2. Chart 2: Installer Footprint Comparison (Logarithmic scale so 0.1 MiB .. 488.6 MiB are all legible)
+  const sizeEl = document.getElementById("installerSizeChart");
+  if (sizeEl) {
+    sizeEl.innerHTML = "";
+    const minLog = Math.log10(0.08);
+    const maxLog = Math.log10(550);
+    for (const item of INSTALLER_SIZES) {
+      const pct = Math.max(5, Math.min(100, ((Math.log10(item.sizeMiB) - minLog) / (maxLog - minLog)) * 100));
+      const row = document.createElement("div");
+      row.className = "bar-row";
+      row.innerHTML = `
+        <div class="bar-row-meta">
+          <strong>${pickLocalized(item, "label")}</strong>
+          <span>${item.display}</span>
+        </div>
+        <div class="bar-track" role="img" aria-label="${pickLocalized(item, "label")}: ${item.display}">
+          <div class="bar-seg bar-seg-${item.tier}" style="inline-size:${pct.toFixed(1)}%"></div>
+        </div>
+      `;
+      sizeEl.appendChild(row);
+    }
+  }
+
+  // 3. Chart 3: 4 Edition Architecture Capability Profiles
+  const profEl = document.getElementById("editionProfileChart");
+  if (profEl) {
+    profEl.innerHTML = "";
+    for (const ed of EDITION_PROFILES) {
+      const card = document.createElement("div");
+      card.className = "edition-card";
+      const metersHtml = ed.metrics
+        .map(
+          (m) => `
+          <div class="mini-meter">
+            <div class="mini-meter-top">
+              <span>${pickLocalized(m, "label")}</span>
+              <span>${m.pct}%</span>
+            </div>
+            <div class="mini-meter-track" role="img" aria-label="${pickLocalized(m, "label")}: ${m.pct}%">
+              <div class="mini-meter-fill" style="inline-size:${m.pct}%"></div>
+            </div>
+          </div>`
+        )
+        .join("");
+      card.innerHTML = `
+        <div class="edition-card-head">
+          <span aria-hidden="true">${ed.icon}</span>
+          <h4>${pickLocalized(ed, "name")}</h4>
+        </div>
+        <span class="edition-size-pill">${ed.size}</span>
+        <div class="mini-meter-list">${metersHtml}</div>
+      `;
+      profEl.appendChild(card);
+    }
+  }
+
+  // 4. Responsive Table 1: 7-Platform Specification
+  const specBody = document.getElementById("platSpecBody");
+  if (specBody) {
+    specBody.innerHTML = "";
+    for (const r of PLATFORM_SPEC_ROWS) {
+      const tr = document.createElement("tr");
+      tr.innerHTML = `
+        <th scope="row">${r.platform}</th>
+        <td data-label="${dict.thApps}"><span>${pickLocalized(r, "apps")}</span></td>
+        <td data-label="${dict.thFormat}"><strong>${r.format}</strong></td>
+        <td data-label="${dict.thEngine}"><span>${pickLocalized(r, "engine")}</span></td>
+        <td data-label="${dict.thOfflineAi}"><span>${pickLocalized(r, "offline")}</span></td>
+        <td data-label="${dict.thBestFor}"><span>${pickLocalized(r, "best")}</span></td>
+      `;
+      specBody.appendChild(tr);
+    }
+  }
+
+  // 5. Responsive Table 2: 10 Apps x 7 Platforms Availability Matrix
+  const matrixBody = document.getElementById("platMatrixBody");
+  if (matrixBody) {
+    matrixBody.innerHTML = "";
+    const colLabels = [
+      "📱 Android Phone",
+      "📲 Android Tablet",
+      "📲 Apple iPad",
+      "💻 Windows",
+      "🍎 macOS",
+      "🐧 Linux",
+      "🌐 Web / PWA",
+    ];
+    const badgeMap = {
+      native: { cls: "cb-native", textBi: "✅ Native", textMy: "✅ Native", textEn: "✅ Native" },
+      lite: { cls: "cb-lite", textBi: "🪶 Lite / PWA", textMy: "🪶 Lite / PWA", textEn: "🪶 Via Lite" },
+      web: { cls: "cb-web", textBi: "🌐 Web PWA", textMy: "🌐 Web PWA", textEn: "🌐 Web PWA" },
+      none: { cls: "cb-none", textBi: "—", textMy: "—", textEn: "—" },
+    };
+    for (const row of MATRIX_ROWS) {
+      const tr = document.createElement("tr");
+      const cellsHtml = row.cells
+        .map((code, idx) => {
+          const b = badgeMap[code] || badgeMap.none;
+          const lbl = currentLang === "my" ? b.textMy : currentLang === "en" ? b.textEn : b.textBi;
+          return `<td data-label="${colLabels[idx]}"><span class="cell-badge ${b.cls}">${lbl}</span></td>`;
+        })
+        .join("");
+      tr.innerHTML = `<th scope="row">${row.app}</th>${cellsHtml}`;
+      matrixBody.appendChild(tr);
+    }
+  }
+
+  // 6. Platform-by-Platform Lists
+  const listEl = document.getElementById("platformListsGrid");
+  if (listEl) {
+    listEl.innerHTML = "";
+    for (const cardData of PLATFORM_LIST_CARDS) {
+      const bullets = pickLocalized(cardData, "bullets") || [];
+      const card = document.createElement("article");
+      card.className = "plat-list-card";
+      card.innerHTML = `
+        <div class="plat-list-head">
+          <h4>${cardData.name}</h4>
+          <span class="plat-count-pill">${pickLocalized(cardData, "count")}</span>
+        </div>
+        <p class="plat-summary">${pickLocalized(cardData, "summary")}</p>
+        <ul class="plat-bullets">
+          ${bullets.map((b) => `<li>${b}</li>`).join("")}
+        </ul>
+        <p class="plat-caveat">${pickLocalized(cardData, "caveat")}</p>
+      `;
+      listEl.appendChild(card);
+    }
+  }
+
+  // 7. 5 Key Differences Explained
+  const diffsEl = document.getElementById("platformDiffsGrid");
+  if (diffsEl) {
+    diffsEl.innerHTML = "";
+    for (const d of PLATFORM_DIFFS) {
+      const card = document.createElement("article");
+      card.className = "diff-card";
+      card.innerHTML = `
+        <span class="diff-num">${pickLocalized(d, "num")}</span>
+        <h4>${pickLocalized(d, "title")}</h4>
+        <p>${pickLocalized(d, "body")}</p>
+        <div class="diff-compare-pills">
+          <div class="diff-side">
+            <strong>${d.leftTitle}</strong>
+            ${pickLocalized(d, "left")}
+          </div>
+          <div class="diff-side">
+            <strong>${d.rightTitle}</strong>
+            ${pickLocalized(d, "right")}
+          </div>
+        </div>
+      `;
+      diffsEl.appendChild(card);
+    }
+  }
 }
 
 function renderAppsGrid() {

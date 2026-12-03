@@ -43,8 +43,9 @@
 
         <ul id="site-menu" class="site-menu" popover="auto">
           <li><a href="#about-neko" data-i18n="navAbout">Neko အကြောင်း</a></li>
-          <li><a href="#ecosystem" data-i18n="navApps">App ၁၀ ခု</a></li>
-          <li><a href="#future" data-i18n="navFuture">Future · အနာဂတ်</a></li>
+          <li><a href="#platforms" data-i18n="navPlatforms">Platforms</a></li>
+          <li><a href="#ecosystem" data-i18n="navApps">Apps</a></li>
+          <li><a href="#future" data-i18n="navFuture">Future</a></li>
           <li><a href="#tracks" data-i18n="navTracks">Partner</a></li>
           <li><a href="#inquire" data-i18n="navInquire">Connect</a></li>
           <li><a href="../hub/" class="nav-pill-link">🐱 Hub</a></li>
@@ -301,6 +302,113 @@
       </div>
 
       <div id="ecosystemGrid" class="apps-grid"></div>
+    </section>
+
+    <!-- 3.5. PLATFORMS DEEP-DIVE: CHARTS, RESPONSIVE TABLES, LISTS & DIFFERENCES -->
+    <section id="platforms" class="content-section reveal-block" aria-labelledby="platformsHeading">
+      <div class="section-head">
+        <span class="section-kicker" data-i18n="platKicker">7 LIVE PLATFORMS · လက်ရှိရနေသော Platforms ၇ မျိုး အသေးစိတ်</span>
+        <h2 id="platformsHeading" data-i18n="platTitle">Platform Coverage, Visual Charts, Comparison Tables &amp; Key Differences</h2>
+        <p class="section-lead" data-i18n="platLead">
+          Neko Ecosystem ကို <strong>Android ဖုန်း၊ Android Tablet၊ Apple iPad၊ Windows၊ macOS၊ Linux နှင့် Web/PWA</strong> စသည့် Platform ၇ မျိုးတွင် ယနေ့တင် အသုံးပြုနိုင်ပါသည်။ စက်တစ်မျိုးချင်းစီ၏ ဖိုင်ဆိုဒ်၊ ရရှိနိုင်သော App အရေအတွက်၊ နည်းပညာဖွဲ့စည်းပုံနှင့် မတူညီချက်များကို ဂရပ်များ၊ ဇယားများ၊ စာရင်းများဖြင့် အသေးစိတ် နှိုင်းယှဉ်ဖော်ပြထားပါသည်။
+        </p>
+      </div>
+
+      <!-- 3.5A. VISUAL CHARTS & GRAPHS -->
+      <div class="charts-grid" aria-label="Platform Visual Analytics Charts">
+        <figure class="chart-card">
+          <figcaption class="chart-head">
+            <span class="chart-badge" data-i18n="chart1Badge">CHART 01 · APP COVERAGE</span>
+            <h3 data-i18n="chart1Title">Platform အလိုက် ရရှိနိုင်သော App အရေအတွက် (Native vs Offline Web)</h3>
+            <p class="chart-sub" data-i18n="chart1Sub">အစိမ်းရောင် = Native Install ရသော Apps · ပန်းရောင် = Offline Web/PWA မှ တန်းသုံးနိုင်သော Apps (စုစုပေါင်း ၁၀ ခု)</p>
+          </figcaption>
+          <div id="platformCoverageChart" class="chart-canvas"></div>
+          <div class="chart-legend" aria-hidden="true">
+            <span><i class="swatch swatch-native"></i> <span data-i18n="legNative">Native App Installed</span></span>
+            <span><i class="swatch swatch-web"></i> <span data-i18n="legWeb">Via Offline Web / PWA</span></span>
+          </div>
+        </figure>
+
+        <figure class="chart-card">
+          <figcaption class="chart-head">
+            <span class="chart-badge" data-i18n="chart2Badge">CHART 02 · DOWNLOAD FOOTPRINT</span>
+            <h3 data-i18n="chart2Title">Installer ဖိုင်ဆိုဒ် နှိုင်းယှဉ်ဂရပ် (Logarithmic Visual Scale)</h3>
+            <p class="chart-sub" data-i18n="chart2Sub">မြန်မာနိုင်ငံ၏ အင်တာနက်နှင့် Storage အခြေအနေအတွက် Lite (~20 MiB) သည် Full Edition (488.6 MiB) ထက် 95.8% ပိုသေးငယ်ပါသည်</p>
+          </figcaption>
+          <div id="installerSizeChart" class="chart-canvas"></div>
+          <div class="chart-legend" aria-hidden="true">
+            <span><i class="swatch swatch-tiny"></i> <span data-i18n="legTiny">Ultra-Light (&lt; 6 MiB)</span></span>
+            <span><i class="swatch swatch-lite"></i> <span data-i18n="legLite">Lite Suite (18–22 MiB)</span></span>
+            <span><i class="swatch swatch-full"></i> <span data-i18n="legFull">Full Offline (488.6 MiB)</span></span>
+          </div>
+        </figure>
+      </div>
+
+      <!-- 3.5B. EDITION ARCHITECTURE COMPARISON GRAPH (4 TIERS) -->
+      <figure class="chart-card chart-card-wide">
+        <figcaption class="chart-head">
+          <span class="chart-badge" data-i18n="chart3Badge">CHART 03 · EDITION CAPABILITY PROFILE</span>
+          <h3 data-i18n="chart3Title">Neko ဗားရှင်းအမျိုးအစား ၄ ခု၏ စွမ်းဆောင်ရည် နှိုင်းယှဉ်ဂရပ်</h3>
+          <p class="chart-sub" data-i18n="chart3Sub">Native Android Suite · Neko Desktop Lite · Full Offline macOS · Web/PWA တို့၏ အားသာချက် ၄ မျိုးကို နှိုင်းယှဉ်ကြည့်ရှုနိုင်ပါသည်</p>
+        </figcaption>
+        <div id="editionProfileChart" class="edition-profile-grid"></div>
+      </figure>
+
+      <!-- 3.5C. RESPONSIVE DATA TABLE 1: COMPLETE 7-PLATFORM SPECIFICATION -->
+      <div class="future-subhead future-subhead-spaced">
+        <h3 data-i18n="tbl1Heading">📊 ဇယား ၁ — Platform ၇ မျိုး၏ နည်းပညာနှင့် ဖိုင်ဆိုဒ် အသေးစိတ်ဇယား</h3>
+      </div>
+      <div tabindex="0" role="region" aria-labelledby="platSpecCaption" class="table-wrapper">
+        <table id="platSpecTable" class="responsive-data-table">
+          <caption id="platSpecCaption" data-i18n="tbl1Caption">Detailed comparison of all 7 supported platforms across Neko Ecosystem</caption>
+          <thead>
+            <tr>
+              <th scope="col" data-i18n="thPlatform">Platform</th>
+              <th scope="col" data-i18n="thApps">Available Apps</th>
+              <th scope="col" data-i18n="thFormat">Package &amp; Size</th>
+              <th scope="col" data-i18n="thEngine">Engine &amp; UI</th>
+              <th scope="col" data-i18n="thOfflineAi">Offline / Dicts / AI</th>
+              <th scope="col" data-i18n="thBestFor">Best For / Distinction</th>
+            </tr>
+          </thead>
+          <tbody id="platSpecBody"></tbody>
+        </table>
+      </div>
+
+      <!-- 3.5D. RESPONSIVE DATA TABLE 2: 10 APPS x 7 PLATFORMS AVAILABILITY MATRIX -->
+      <div class="future-subhead future-subhead-spaced">
+        <h3 data-i18n="tbl2Heading">🗂️ ဇယား ၂ — App ၁၀ ခု × Platform ၇ ခု ရရှိနိုင်မှု ဇယား (App-by-Platform Matrix)</h3>
+      </div>
+      <div tabindex="0" role="region" aria-labelledby="platMatrixCaption" class="table-wrapper">
+        <table id="platMatrixTable" class="responsive-data-table matrix-table">
+          <caption id="platMatrixCaption" data-i18n="tbl2Caption">Exact availability of all 10 live Neko apps across every supported platform</caption>
+          <thead>
+            <tr>
+              <th scope="col" data-i18n="thApp">Application</th>
+              <th scope="col">📱 Android Phone</th>
+              <th scope="col">📲 Android Tablet</th>
+              <th scope="col">📲 Apple iPad</th>
+              <th scope="col">💻 Windows</th>
+              <th scope="col">🍎 macOS</th>
+              <th scope="col">🐧 Linux</th>
+              <th scope="col">🌐 Web / PWA</th>
+            </tr>
+          </thead>
+          <tbody id="platMatrixBody"></tbody>
+        </table>
+      </div>
+
+      <!-- 3.5E. DETAILED PLATFORM-BY-PLATFORM LISTS (7 CARDS WITH PROS & LIMITATIONS) -->
+      <div class="future-subhead future-subhead-spaced">
+        <h3 data-i18n="platListHeading">📋 စာရင်း — Platform တစ်ခုချင်းစီတွင် ဘာတွေရပြီး ဘာတွေကန့်သတ်ချက်ရှိလဲ</h3>
+      </div>
+      <div id="platformListsGrid" class="platform-lists-grid"></div>
+
+      <!-- 3.5F. CLEAR EXPLANATION OF KEY DIFFERENCES ("မတူတာတွေ ရှင်းပြချက်") -->
+      <div class="future-subhead future-subhead-spaced">
+        <h3 data-i18n="diffHeading">🔍 Platform များနှင့် ဗားရှင်းများအကြား အဓိက မတူညီချက် ၅ ချက်</h3>
+      </div>
+      <div id="platformDiffsGrid" class="diffs-grid"></div>
     </section>
 
     <!-- 4. FUTURE VISION, 6 UPCOMING APPS, EXISTING APP UPGRADES & FUTURE INITIATIVES -->
@@ -606,6 +714,7 @@
       </p>
       <div class="footer-links">
         <a href="#about-neko">Neko အကြောင်း</a>
+        <a href="#platforms">Platforms</a>
         <a href="#future">Future Vision</a>
         <a href="../hub/">Neko Hub</a>
         <a href="../">Web Studio</a>
