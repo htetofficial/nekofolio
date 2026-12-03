@@ -1578,9 +1578,9 @@ class MainActivity : AppCompatActivity() {
 
         lateinit var topOverlay: LinearLayout
         lateinit var bottomOverlay: LinearLayout
-        lateinit var pageLabel: TextView
-        lateinit var pageSeek: SeekBar
-        lateinit var bmBtn: TextView
+        var pageLabel: TextView? = null
+        var pageSeek: SeekBar? = null
+        var bmBtn: TextView? = null
         var activeSheetOverlay: View? = null
 
         fun closeSheetOverlay(): Boolean {
@@ -1612,16 +1612,12 @@ class MainActivity : AppCompatActivity() {
                         vault.saveBooks(books)
                         val isBm = book.bookmarks.any { it.chapterIdx == book.currentChapter && it.pageIdx == pageIndex }
                         setBookmarked(isBm)
-                        if (::pageLabel.isInitialized) {
-                            pageLabel.text = "Ch ${book.currentChapter + 1}/${book.chapters.size} · Page ${pageIndex + 1}/$totalPages"
+                        pageLabel?.text = "Ch ${book.currentChapter + 1}/${book.chapters.size} · Page ${pageIndex + 1}/$totalPages"
+                        pageSeek?.let { sk ->
+                            sk.max = (totalPages - 1).coerceAtLeast(1)
+                            sk.progress = pageIndex
                         }
-                        if (::pageSeek.isInitialized) {
-                            pageSeek.max = (totalPages - 1).coerceAtLeast(1)
-                            pageSeek.progress = pageIndex
-                        }
-                        if (::bmBtn.isInitialized) {
-                            bmBtn.text = if (isBm) "🔖 Saved" else "🔖 Mark"
-                        }
+                        bmBtn?.text = if (isBm) "🔖 Saved" else "🔖 Mark"
                     }
 
                     override fun onRequestNextChapter() {
@@ -1714,7 +1710,7 @@ class MainActivity : AppCompatActivity() {
             setPadding(dp(10f), 0, dp(8f), 0)
             layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
         })
-        bmBtn = TextView(this).apply {
+        val bmButtonView = TextView(this).apply {
             val isBm = book.bookmarks.any { it.chapterIdx == chIdx && it.pageIdx == book.currentPage }
             text = if (isBm) "🔖 Saved" else "🔖 Mark"
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f)
@@ -1740,7 +1736,8 @@ class MainActivity : AppCompatActivity() {
                 text = if (nowBm) "🔖 Saved" else "🔖 Mark"
             }
         }
-        topOverlay.addView(bmBtn)
+        bmBtn = bmButtonView
+        topOverlay.addView(bmButtonView)
         topOverlay.addView(TextView(this).apply {
             text = "📖 Dict"
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f)
@@ -1767,14 +1764,15 @@ class MainActivity : AppCompatActivity() {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
         }
-        pageLabel = TextView(this).apply {
+        val pageLabelView = TextView(this).apply {
             text = "Ch ${chIdx + 1}/${book.chapters.size} · ${if (settings.readerPageFlipMode) "Page Flip" else "Scroll"}"
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
             setTextColor(rTheme.muted)
             typeface = myanmarTypeface
             layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
         }
-        progRow.addView(pageLabel)
+        pageLabel = pageLabelView
+        progRow.addView(pageLabelView)
         progRow.addView(TextView(this).apply {
             text = "‹ Prev"
             setTextColor(rTheme.accent)
@@ -1801,7 +1799,7 @@ class MainActivity : AppCompatActivity() {
         })
         bottomOverlay.addView(progRow)
 
-        pageSeek = SeekBar(this).apply {
+        val pageSeekView = SeekBar(this).apply {
             max = (pageFlipView?.getTotalPages() ?: 1).coerceAtLeast(1)
             progress = book.currentPage
             visibility = if (settings.readerPageFlipMode) View.VISIBLE else View.GONE
@@ -1813,7 +1811,8 @@ class MainActivity : AppCompatActivity() {
                 override fun onStopTrackingTouch(sb: SeekBar?) = Unit
             })
         }
-        bottomOverlay.addView(pageSeek)
+        pageSeek = pageSeekView
+        bottomOverlay.addView(pageSeekView)
 
         // Bottom Reader Utility Row (TOC, Theme/Aa Appearance, Quote to Note, Mode Flip/Scroll)
         val utilRow = LinearLayout(this).apply {
