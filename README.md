@@ -270,6 +270,7 @@ pnpm tauri build --bundles dmg,app                   # Full macOS NekoFolio .dmg
 | **[ROADMAP.md](./ROADMAP.md)** | Shipped milestones & future roadmap (English + မြန်မာ, including decentralized P2P/IPFS vision) |
 | **[PRIVACY.md](./PRIVACY.md)** | 100% Local-First Privacy Policy & transparent table of optional network endpoints |
 | **[SECURITY.md](./SECURITY.md)** | Supported versions, security architecture boundaries & private vulnerability reporting |
+| **[PARTNERSHIP.md](./PARTNERSHIP.md)** | Project Introduction & Partnership Invitation (Short & Long versions · [Live Partnership Website](https://htetofficial.github.io/nekofolio/partnership/)) |
 | **[CONTRIBUTING.md](./CONTRIBUTING.md)** | Developer setup (Web, Rust, Android Kotlin), coding guidelines, Myanmar NLP rules & PR checklist |
 | **[THIRD_PARTY_NOTICES.md](./THIRD_PARTY_NOTICES.md)** | Complete open-source license audit & attributions for fonts, dictionaries, binaries & models |
 | **[LICENSE](./LICENSE)** | Apache License 2.0 |

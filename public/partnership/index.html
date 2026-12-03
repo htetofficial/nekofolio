@@ -1,0 +1,494 @@
+<!doctype html>
+<html lang="my">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Partner With Neko Ecosystem — Project Introduction &amp; Partnership Portal</title>
+  <meta name="description" content="Official Project Introduction & Partnership Portal for NekoFolio & the 10-App Neko Ecosystem: free, open-source (Apache-2.0), offline-first Myanmar & English software across Android, Windows, macOS, Linux, iPad & Web." />
+  <meta name="color-scheme" content="light dark" />
+  <script>
+    try {
+      var s = localStorage.getItem("neko-partner-scheme");
+      document.querySelector('meta[name="color-scheme"]').content = s || "light dark";
+    } catch (_) {}
+  </script>
+  <link rel="icon" type="image/png" href="../hub/icon-192.png" />
+  <link rel="stylesheet" href="./partnership.css" />
+</head>
+<body data-lang="bi">
+  <a href="#mainContent" class="skip-link">Skip to main content</a>
+
+  <!-- Responsive Single-Tree Header Navigation (Modern Web Guidance Navbar Pattern) -->
+  <header class="site-header" id="siteHeader">
+    <div class="header-inner" id="headerInner">
+      <a class="site-brand" href="./" aria-current="page">
+        <img src="../hub/app-icons/neko-hub.png" alt="" width="38" height="38" class="brand-logo" />
+        <span class="brand-copy">
+          <strong>Neko Ecosystem</strong>
+          <small>Partnership Portal</small>
+        </span>
+      </a>
+
+      <nav class="site-nav" aria-label="Primary">
+        <button
+          type="button"
+          class="menu-button"
+          popovertarget="site-menu"
+          popovertargetaction="toggle"
+          aria-controls="site-menu"
+        >
+          <span class="menu-icon" aria-hidden="true">☰</span>
+          <span>Menu</span>
+        </button>
+
+        <ul id="site-menu" class="site-menu" popover="auto">
+          <li><a href="#mission" data-i18n="navMission">Mission · ရည်မှန်းချက်</a></li>
+          <li><a href="#ecosystem" data-i18n="navApps">10 Live Apps</a></li>
+          <li><a href="#tracks" data-i18n="navTracks">Partnership Tracks</a></li>
+          <li><a href="#inquire" data-i18n="navInquire">Connect · ဆက်သွယ်ရန်</a></li>
+          <li><a href="../hub/" class="nav-pill-link">🐱 Neko Hub</a></li>
+        </ul>
+      </nav>
+
+      <div class="header-tools">
+        <div class="lang-switch" role="group" aria-label="Language">
+          <button type="button" class="lang-btn" data-lang-pick="bi" aria-pressed="true">မြန်+EN</button>
+          <button type="button" class="lang-btn" data-lang-pick="my" aria-pressed="false">မြန်မာ</button>
+          <button type="button" class="lang-btn" data-lang-pick="en" aria-pressed="false">EN</button>
+        </div>
+        <button type="button" id="openPrefsBtn" class="icon-btn" aria-label="Display Preferences">⚙️</button>
+      </div>
+    </div>
+  </header>
+
+  <main id="mainContent" class="page-main">
+    <!-- 1. HERO SECTION -->
+    <section class="hero-section">
+      <div class="hero-grid">
+        <div class="hero-copy">
+          <p class="eyebrow-pill" data-i18n="heroEyebrow">
+            🤝 OPEN-SOURCE PARTNERSHIP INVITATION · APACHE-2.0 · MADE IN MYANMAR
+          </p>
+          <h1 class="hero-title" data-i18n="heroTitle">
+            မြန်မာနှင့် ကမ္ဘာအတွက် အခမဲ့၊ အင်တာနက်မလို Open-Source ဆော့ဖ်ဝဲများကို အတူတကွ တည်ဆောက်ကြပါစို့
+          </h1>
+          <p class="hero-sub" data-i18n="heroSub">
+            Building free, privacy-first, offline-ready Myanmar &amp; English productivity software across <strong>10 shipped apps</strong> and <strong>7 platforms</strong> — zero login, zero ads, zero tracking. We invite engineers, linguists, educators, publishers &amp; sponsors to partner with us.
+          </p>
+          <div class="hero-actions">
+            <a href="#inquire" class="btn btn-primary" data-i18n="heroCtaPrimary">🤝 Start a Partnership</a>
+            <button type="button" id="openPitchBtn" class="btn btn-secondary" data-i18n="heroCtaPitch">📋 Copy Short / Long Pitch</button>
+            <a href="https://github.com/htetofficial/nekofolio/blob/main/PARTNERSHIP.md" target="_blank" rel="noopener noreferrer" class="btn btn-ghost">
+              📄 PARTNERSHIP.md
+            </a>
+          </div>
+        </div>
+
+        <aside class="hero-proof-card" aria-label="Verified Ecosystem Metrics">
+          <div class="proof-head">
+            <span class="live-dot" aria-hidden="true"></span>
+            <strong data-i18n="proofHead">Already Built, Open-Source &amp; Live</strong>
+          </div>
+          <dl class="metrics-grid">
+            <div class="metric-box">
+              <dt data-i18n="mApps">Shipped Apps</dt>
+              <dd>10</dd>
+            </div>
+            <div class="metric-box">
+              <dt data-i18n="mPlatforms">Platforms</dt>
+              <dd>7</dd>
+            </div>
+            <div class="metric-box">
+              <dt data-i18n="mDict">Offline Dict Entries</dt>
+              <dd>957K+</dd>
+            </div>
+            <div class="metric-box">
+              <dt data-i18n="mCost">User Cost / Ads</dt>
+              <dd>$0</dd>
+            </div>
+          </dl>
+          <ul class="proof-links">
+            <li><a href="../hub/">🐱 Neko Hub (All Installers &amp; Auto-Updater) →</a></li>
+            <li><a href="https://inkwell-studio-ten.vercel.app" target="_blank" rel="noopener noreferrer">✨ Live Web Studio (Myanmar No-VPN) →</a></li>
+            <li><a href="https://github.com/htetofficial/nekofolio" target="_blank" rel="noopener noreferrer">💻 GitHub Source Code (Apache-2.0) →</a></li>
+          </ul>
+        </aside>
+      </div>
+    </section>
+
+    <!-- 2. MISSION & PROBLEM-SOLUTION -->
+    <section id="mission" class="content-section reveal-block">
+      <div class="section-head">
+        <span class="section-kicker" data-i18n="missionKicker">WHY WE BUILD · ဘာကြောင့် တည်ဆောက်ရတာလဲ</span>
+        <h2 data-i18n="missionTitle">Digital Independence for Myanmar Writers, Students &amp; Communities</h2>
+      </div>
+
+      <div class="two-col-grid">
+        <article class="info-card challenge-card">
+          <h3 data-i18n="chalTitle">⚠️ The Real-World Barrier</h3>
+          <ul class="clean-list" data-i18n-list="chalList">
+            <li>Expensive monthly office subscriptions push students and writers toward unsafe cracked software.</li>
+            <li>Unreliable internet and VPN restrictions break cloud-only editors, notes, and sync tools.</li>
+            <li>Myanmar Unicode spellcheck, ethnic scripts (Shan, Karen, Mon), and book print/EPUB workflows are underserved in mainstream suites.</li>
+          </ul>
+        </article>
+
+        <article class="info-card promise-card">
+          <h3 data-i18n="promTitle">✨ The Neko Ecosystem Promise</h3>
+          <ul class="clean-list" data-i18n-list="promList">
+            <li><strong>100% Free &amp; Open Source (Apache-2.0):</strong> No subscriptions, no ads, no accounts required — ever.</li>
+            <li><strong>True Local-First &amp; Offline-First:</strong> Works completely in Airplane Mode across Android, Windows, macOS, Linux, iPad &amp; Web.</li>
+            <li><strong>Privacy &amp; Verification:</strong> Zero analytics/telemetry, AES-256-GCM local vault, zero-internet Android Keyboard &amp; public SHA-256 checksums.</li>
+          </ul>
+        </article>
+      </div>
+    </section>
+
+    <!-- 3. LIVE 10-APP ECOSYSTEM SHOWCASE -->
+    <section id="ecosystem" class="content-section reveal-block">
+      <div class="section-head head-with-filter">
+        <div>
+          <span class="section-kicker" data-i18n="appsKicker">LIVE PRODUCT PROOF · ထုတ်ဝေပြီး App ၁၀ ခု</span>
+          <h2 data-i18n="appsTitle">10 Real Applications Ready to Test Today</h2>
+        </div>
+        <div class="filter-pills" role="group" aria-label="Filter Apps">
+          <button type="button" class="filter-pill is-active" data-app-filter="all" aria-pressed="true">All (10)</button>
+          <button type="button" class="filter-pill" data-app-filter="mobile" aria-pressed="false">📱 Mobile &amp; Hub</button>
+          <button type="button" class="filter-pill" data-app-filter="office" aria-pressed="false">💻 Desktop &amp; Web Suite</button>
+        </div>
+      </div>
+
+      <div id="ecosystemGrid" class="apps-grid"></div>
+    </section>
+
+    <!-- 4. FOUR PARTNERSHIP TRACKS -->
+    <section id="tracks" class="content-section reveal-block">
+      <div class="section-head">
+        <span class="section-kicker" data-i18n="tracksKicker">WAYS TO COLLABORATE · ပူးပေါင်းဆောင်ရွက်နိုင်မည့် ကဏ္ဍ ၄ ခု</span>
+        <h2 data-i18n="tracksTitle">How Your Organization or Team Can Partner With Us</h2>
+      </div>
+
+      <div class="tracks-grid" id="tracksGrid">
+        <article class="track-card">
+          <div class="track-icon" aria-hidden="true">🛠️</div>
+          <h3 data-i18n="tr1Title">Engineering &amp; QA Partners</h3>
+          <p data-i18n="tr1Desc">Co-build React/TypeScript, Rust (Tauri v2), and Android Kotlin (Material 3 / IME) features, strengthen `.docx`/`.xlsx`/`.pptx` fidelity, and expand device QA across low-RAM phones &amp; tablets.</p>
+          <ul class="track-tags">
+            <li>TypeScript / ProseMirror</li>
+            <li>Rust / Tauri v2</li>
+            <li>Kotlin / Android SDK 35</li>
+          </ul>
+          <button type="button" class="btn btn-secondary btn-sm pick-track-btn" data-track="Engineering & QA Collaboration">
+            Select This Track →
+          </button>
+        </article>
+
+        <article class="track-card">
+          <div class="track-icon" aria-hidden="true">🇲🇲</div>
+          <h3 data-i18n="tr2Title">Linguistics, NLP &amp; Ethnic Scripts</h3>
+          <p data-i18n="tr2Desc">Partner with Myanmar &amp; ethnic-language researchers (Burmese, Shan, Sgaw/Geba Karen, Mon &amp; more) to grow open dictionaries, spellcheck lexicons, grammar corpora, and Unicode fonts.</p>
+          <ul class="track-tags">
+            <li>Open Dictionaries</li>
+            <li>Myanmar &amp; Ethnic NLP</li>
+            <li>SIL OFL Typography</li>
+          </ul>
+          <button type="button" class="btn btn-secondary btn-sm pick-track-btn" data-track="Linguistics, NLP & Ethnic Scripts">
+            Select This Track →
+          </button>
+        </article>
+
+        <article class="track-card">
+          <div class="track-icon" aria-hidden="true">🎓</div>
+          <h3 data-i18n="tr3Title">Education, Publishing &amp; Community</h3>
+          <p data-i18n="tr3Desc">Schools, universities, book publishers, literary circles &amp; digital-inclusion NGOs: co-design free academic/book templates, run workshops, and distribute offline USB/LAN installer kits.</p>
+          <ul class="track-tags">
+            <li>Book Publishing Templates</li>
+            <li>Offline Campus Kits</li>
+            <li>Digital Literacy</li>
+          </ul>
+          <button type="button" class="btn btn-secondary btn-sm pick-track-btn" data-track="Education, Publishing & Community">
+            Select This Track →
+          </button>
+        </article>
+
+        <article class="track-card">
+          <div class="track-icon" aria-hidden="true">💖</div>
+          <h3 data-i18n="tr4Title">Grants, Signing &amp; Infrastructure</h3>
+          <p data-i18n="tr4Desc">Help eliminate OS installation warnings and keep Myanmar No-VPN mirrors fast by sponsoring Apple Developer Notarization, Google Play Console, Windows Code Signing, CDN bandwidth &amp; test hardware.</p>
+          <ul class="track-tags">
+            <li>Code Signing &amp; Stores</li>
+            <li>No-VPN Mirrors</li>
+            <li>Open-Source Grants</li>
+          </ul>
+          <button type="button" class="btn btn-secondary btn-sm pick-track-btn" data-track="Grants, Code Signing & Infrastructure">
+            Select This Track →
+          </button>
+        </article>
+      </div>
+    </section>
+
+    <!-- 5. TRANSPARENT IMPACT ROADMAP -->
+    <section class="content-section reveal-block">
+      <div class="section-head">
+        <span class="section-kicker" data-i18n="impactKicker">100% TRANSPARENCY · ပွင့်လင်းမြင်သာသော ရည်မှန်းချက်</span>
+        <h2 data-i18n="impactTitle">What Partnership &amp; Sponsorship Directly Unlocks</h2>
+      </div>
+
+      <div class="impact-table-wrap">
+        <table class="impact-table">
+          <thead>
+            <tr>
+              <th scope="col">Milestone / Resource</th>
+              <th scope="col">Direct User Benefit</th>
+              <th scope="col">Current Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Apple Developer &amp; Windows Code Signing</strong></td>
+              <td>Zero Gatekeeper / SmartScreen warnings on macOS &amp; Windows installers</td>
+              <td><span class="status-pill pill-seeking">Seeking Sponsor ($99+/yr)</span></td>
+            </tr>
+            <tr>
+              <td><strong>Google Play &amp; F-Droid Publishing</strong></td>
+              <td>1-tap official store installation for Neko Hub, NekoMobile &amp; Neko Keyboard</td>
+              <td><span class="status-pill pill-seeking">Seeking Partner ($25+)</span></td>
+            </tr>
+            <tr>
+              <td><strong>Resilient Myanmar No-VPN Mirrors &amp; P2P</strong></td>
+              <td>Fast offline dictionary/AI/APK downloads even during network disruptions</td>
+              <td><span class="status-pill pill-active">Vercel + GH Pages Live</span></td>
+            </tr>
+            <tr>
+              <td><strong>Myanmar &amp; Ethnic Script Corpora</strong></td>
+              <td>Richer offline spellcheck, grammar &amp; dictionaries for Shan, Karen, Mon &amp; Burmese</td>
+              <td><span class="status-pill pill-active">6 Scripts · 957K Entries Live</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 6. INTERACTIVE PARTNERSHIP INQUIRY BUILDER -->
+    <section id="inquire" class="content-section reveal-block">
+      <div class="inquire-shell">
+        <div class="inquire-intro">
+          <span class="section-kicker" data-i18n="inqKicker">GET IN TOUCH · တိုက်ရိုက်ဆက်သွယ်ရန်</span>
+          <h2 data-i18n="inqTitle">Let's Start a Conversation</h2>
+          <p data-i18n="inqDesc">
+            Fill out this quick inquiry builder to generate a structured email ready for your mail client — or copy it with 1 click to send via email, LinkedIn, or Telegram. No backend tracking; everything stays in your browser.
+          </p>
+
+          <div class="founder-card">
+            <img src="../hub/app-icons/neko-hub.png" alt="Neko Ecosystem Emblem" width="48" height="48" />
+            <div>
+              <strong>Htet (She/Her)</strong>
+              <p>Founder &amp; Lead Maintainer · Myanmar</p>
+              <a href="mailto:htethtet2025ideahub@gmail.com">htethtet2025ideahub@gmail.com</a>
+            </div>
+          </div>
+
+          <button type="button" id="openPitchBtn2" class="btn btn-secondary">
+            📋 Open Copyable Short &amp; Long Pitch Kit
+          </button>
+        </div>
+
+        <form id="partnerForm" class="partner-form" novalidate>
+          <div class="form-field">
+            <label for="partnerTrack">Partnership Track · ပူးပေါင်းလိုသည့် ကဏ္ဍ</label>
+            <span id="track-hint" class="field-hint">Choose the area closest to your work</span>
+            <select id="partnerTrack" name="track" required aria-describedby="track-hint" data-error="track-error">
+              <option value="">-- Select a track --</option>
+              <option value="Engineering & QA Collaboration">🛠️ Engineering &amp; QA Collaboration</option>
+              <option value="Linguistics, NLP & Ethnic Scripts">🇲🇲 Linguistics, NLP &amp; Ethnic Scripts</option>
+              <option value="Education, Publishing & Community">🎓 Education, Publishing &amp; Community</option>
+              <option value="Grants, Code Signing & Infrastructure">💖 Grants, Code Signing &amp; Infrastructure</option>
+              <option value="General Introduction / Media">✨ General Introduction / Media</option>
+            </select>
+            <div id="track-error" class="error-msg">
+              <span role="img" aria-label="Error">❌</span> Please select a partnership track.
+            </div>
+          </div>
+
+          <div class="form-row-2">
+            <div class="form-field">
+              <label for="partnerName">Your Name · အမည်</label>
+              <span id="name-hint" class="field-hint">How should we address you?</span>
+              <input
+                type="text"
+                id="partnerName"
+                name="name"
+                required
+                minlength="2"
+                autocomplete="name"
+                aria-describedby="name-hint"
+                data-error="name-error"
+              />
+              <div id="name-error" class="error-msg">
+                <span role="img" aria-label="Error">❌</span> Please enter your name (at least 2 characters).
+              </div>
+            </div>
+
+            <div class="form-field">
+              <label for="partnerOrg">Organization / Role · အဖွဲ့အစည်း</label>
+              <span id="org-hint" class="field-hint">Company, school, NGO, or independent</span>
+              <input
+                type="text"
+                id="partnerOrg"
+                name="organization"
+                autocomplete="organization"
+                aria-describedby="org-hint"
+              />
+            </div>
+          </div>
+
+          <div class="form-field">
+            <label for="partnerEmail">Email Address · အီးမေးလ်</label>
+            <span id="email-hint" class="field-hint">Format: you@organization.org</span>
+            <input
+              type="email"
+              id="partnerEmail"
+              name="email"
+              required
+              autocomplete="email"
+              aria-describedby="email-hint"
+              data-error="email-error"
+            />
+            <div id="email-error" class="error-msg">
+              <span role="img" aria-label="Error">❌</span> Enter a valid email address in the format you@example.com.
+            </div>
+          </div>
+
+          <div class="form-field">
+            <label for="partnerMsg">How would you like to collaborate? · ဆွေးနွေးလိုသည့်အကြောင်းအရာ</label>
+            <span id="msg-hint" class="field-hint">A brief note in English or Myanmar is great</span>
+            <textarea
+              id="partnerMsg"
+              name="message"
+              rows="4"
+              required
+              minlength="10"
+              aria-describedby="msg-hint"
+              data-error="msg-error"
+            ></textarea>
+            <div id="msg-error" class="error-msg">
+              <span role="img" aria-label="Error">❌</span> Please share at least a short sentence (10+ characters).
+            </div>
+          </div>
+
+          <div class="form-actions">
+            <button type="submit" class="btn btn-primary">✉️ Open Email Client</button>
+            <button type="button" id="copyFormMsgBtn" class="btn btn-secondary">📋 Copy Proposal Text</button>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <!-- 7. ACCESSIBLE NATIVE FAQ ACCORDION -->
+    <section class="content-section accordion reveal-block" aria-labelledby="faqHeading">
+      <div class="section-head">
+        <span class="section-kicker" data-i18n="faqKicker">PARTNER FAQ · မေးလေ့ရှိသော မေးခွန်းများ</span>
+        <h2 id="faqHeading" data-i18n="faqTitle">Common Questions From Prospective Partners</h2>
+      </div>
+
+      <details>
+        <summary>What license is NekoFolio &amp; the Neko Ecosystem released under? (လိုင်စင်က ဘာလဲ?)</summary>
+        <p>All original source code across Web, Desktop (Tauri/Rust), and Native Android (Kotlin) is licensed under <strong>Apache License 2.0</strong>. Third-party fonts (SIL OFL), dictionaries (CC BY / CC BY-SA), and open-source tools are transparently documented in <code>THIRD_PARTY_NOTICES.md</code>.</p>
+      </details>
+
+      <details>
+        <summary>Will core Neko apps ever become paid, ad-supported, or require login? (နောက်ပိုင်း ပိုက်ဆံကောက်မှာလား?)</summary>
+        <p>No. Our core promise is permanent: core writing, office, reading, notes, and Myanmar keyboard tools stay <strong>100% free, ad-free, zero-login, and offline-first</strong>. Voluntary donations, grants, and sponsorships fund infrastructure and official OS code signing.</p>
+      </details>
+
+      <details>
+        <summary>Can schools, publishers, or NGOs distribute offline installer kits? (ကျောင်း/အဖွဲ့အစည်းတွေ Offline ဖြန့်ဝေနိုင်လား?)</summary>
+        <p>Yes! Under Apache-2.0 you are welcome to mirror or distribute verified installers via USB/LAN for classrooms and communities — and we are happy to help verify <code>SHA256SUMS.txt</code> hashes or create tailored book/academic templates together.</p>
+      </details>
+
+      <details>
+        <summary>How does Neko Hub automatically notify users when new apps launch? (App အသစ်ထွက်ရင် ဘယ်လိုသိလဲ?)</summary>
+        <p>Neko Hub (Android Material 3, Desktop &amp; Web) combines an automated GitHub Release catalog sync workflow with live GitHub Releases discovery and Android <code>WorkManager</code> background checks, notifying users automatically whenever a new app or update ships.</p>
+      </details>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <p>
+        <strong>🐱 NekoFolio &amp; Neko Ecosystem</strong> · Built independently in Myanmar by Htet (She/Her) · Apache-2.0 Open Source
+      </p>
+      <div class="footer-links">
+        <a href="../hub/">Neko Hub</a>
+        <a href="../">Web Studio</a>
+        <a href="https://github.com/htetofficial/nekofolio" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a href="https://github.com/htetofficial/nekofolio/blob/main/PARTNERSHIP.md" target="_blank" rel="noopener noreferrer">PARTNERSHIP.md</a>
+        <a href="mailto:htethtet2025ideahub@gmail.com">Email</a>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Toast Live Region -->
+  <div id="toastBanner" class="toast-banner" role="status" aria-live="polite" hidden></div>
+
+  <!-- MODAL 1: Copyable Short & Long Pitch Kit Dialog (Light-Dismiss + Safari Fallback) -->
+  <dialog id="pitchDialog" class="neko-dialog" closedby="any" aria-labelledby="pitchDialogTitle">
+    <div class="dialog-shell">
+      <header class="dialog-head">
+        <div>
+          <h2 id="pitchDialogTitle">📋 Copyable Partnership Pitch Kit</h2>
+          <p class="dialog-sub">Ready to paste into Email, Telegram, LinkedIn, Messenger or Grant Applications</p>
+        </div>
+        <form method="dialog">
+          <button type="submit" class="dialog-close" aria-label="Close">✕</button>
+        </form>
+      </header>
+      <div class="dialog-body">
+        <div class="pitch-tabs" role="group" aria-label="Choose Pitch Version">
+          <button type="button" class="filter-pill is-active" data-pitch-key="shortMy" aria-pressed="true">⚡ Short (မြန်မာ)</button>
+          <button type="button" class="filter-pill" data-pitch-key="shortEn" aria-pressed="false">⚡ Short (English)</button>
+          <button type="button" class="filter-pill" data-pitch-key="longMy" aria-pressed="false">📖 Long (မြန်မာ)</button>
+          <button type="button" class="filter-pill" data-pitch-key="longEn" aria-pressed="false">📖 Long (English)</button>
+        </div>
+        <textarea id="pitchPreviewBox" class="pitch-textarea" readonly rows="13" aria-label="Selected pitch letter text"></textarea>
+      </div>
+      <footer class="dialog-foot">
+        <button type="button" id="copyPitchNowBtn" class="btn btn-primary">📋 Copy Text</button>
+        <form method="dialog">
+          <button type="submit" class="btn btn-ghost">Close</button>
+        </form>
+      </footer>
+    </div>
+  </dialog>
+
+  <!-- MODAL 2: Display Preferences Dialog (3-State Color Scheme Override per Modern Web Guidance) -->
+  <dialog id="prefsDialog" class="neko-dialog dialog-compact" closedby="any" aria-labelledby="prefsDialogTitle">
+    <div class="dialog-shell">
+      <header class="dialog-head">
+        <div>
+          <h2 id="prefsDialogTitle">⚙️ Display Preferences</h2>
+          <p class="dialog-sub">Follows your OS theme by default unless pinned here</p>
+        </div>
+        <form method="dialog">
+          <button type="submit" class="dialog-close" aria-label="Close">✕</button>
+        </form>
+      </header>
+      <div class="dialog-body">
+        <p class="pref-label"><strong>Color Scheme · အလင်း / အမှောင်</strong></p>
+        <div class="scheme-group" role="group" aria-label="Color Scheme">
+          <button type="button" class="scheme-btn" data-scheme-pick="light dark">💻 System</button>
+          <button type="button" class="scheme-btn" data-scheme-pick="light">☀️ Light</button>
+          <button type="button" class="scheme-btn" data-scheme-pick="dark">🌙 Dark</button>
+        </div>
+      </div>
+      <footer class="dialog-foot">
+        <form method="dialog">
+          <button type="submit" class="btn btn-primary">Done</button>
+        </form>
+      </footer>
+    </div>
+  </dialog>
+
+  <script type="module" src="./partnership.js"></script>
+</body>
+</html>
