@@ -1,0 +1,108 @@
+name: Build NekoMobile Android App (.apk)
+
+on:
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: "GitHub Release tag for NekoMobile Android Phone APK"
+        required: true
+        default: "v1.0.0-neko-mobile"
+  push:
+    tags:
+      - "v*-neko-mobile"
+
+permissions:
+  contents: write
+
+jobs:
+  build-nekomobile-apk:
+    name: Build & Sign NekoMobile Android Phone APK
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
+
+      - name: Configure Android SDK 35
+        run: |
+          SDK_DIR="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
+          echo "ANDROID_HOME=$SDK_DIR" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$SDK_DIR" >> "$GITHUB_ENV"
+          yes | "$SDK_DIR/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null 2>&1 || true
+          "$SDK_DIR/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0"
+
+      - name: Build Native Kotlin NekoMobile Release APK
+        working-directory: android-neko-mobile
+        run: gradle assembleRelease --no-daemon --stacktrace
+
+      - name: Zipalign, Sign & Verify NekoMobile APK
+        run: |
+          mkdir -p release-assets
+          RAW_APK=$(find android-neko-mobile/app/build/outputs/apk/release -name "*.apk" | sort | head -n 1)
+          echo "Built raw NekoMobile APK: $RAW_APK"
+          test -n "$RAW_APK"
+          BT="$ANDROID_HOME/build-tools/35.0.0"
+          keytool -genkeypair -v -keystore /tmp/neko-mobile.jks -storepass nekomob2026 -keypass nekomob2026 \
+            -alias nekomob -keyalg RSA -keysize 2048 -validity 10000 \
+            -dname "CN=NekoMobile, OU=NekoEcosystem, O=NekoFolio, L=Yangon, C=MM"
+          "$BT/zipalign" -f -p 4 "$RAW_APK" /tmp/neko-mobile-aligned.apk
+          "$BT/apksigner" sign --ks /tmp/neko-mobile.jks --ks-key-alias nekomob \
+            --ks-pass pass:nekomob2026 --key-pass pass:nekomob2026 \
+            --out "release-assets/NekoMobile_1.0.0_Android.apk" /tmp/neko-mobile-aligned.apk
+          "$BT/apksigner" verify --verbose "release-assets/NekoMobile_1.0.0_Android.apk"
+          cd release-assets
+          sha256sum NekoMobile_1.0.0_Android.apk > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+          ls -lh
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nekomobile-android-apk
+          path: release-assets/*
+
+      - name: Publish NekoMobile GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ inputs.release_tag || github.ref_name }}
+        run: |
+          node -e '
+          const fs = require("fs");
+          const sums = fs.readFileSync("release-assets/SHA256SUMS.txt", "utf8").trim();
+          const notes = [
+            "## 📱🐱 NekoMobile (`v1.0.0`) — True Mobile-First App for Android Phones (Connected with Neko Keyboard)",
+            "",
+            "Built from the ground up as a **native Kotlin Android smartphone app** — NOT a shrunken desktop or tablet interface! Designed for effortless **1-thumb mobile writing, sticky notes, checklists, pocket book reading, and live 2-way sync with Neko Keyboard**.",
+            "",
+            "### ✨ Mobile-First Features",
+            "- **🏠 Home Dashboard:** Seasonal greeting, daily writing progress, Quick Capture box & live Neko Keyboard status pill.",
+            "- **✍️ Mobile Writer:** Distraction-free bilingual Myanmar (Pyidaungsu) + English story/doc studio with a **floating thumb-zone Format Pill Bar** sitting right above Neko Keyboard (`H1`, `H2`, `Bold`, `Italic`, `• List`, `☐ Todo`, `Quote`, `🎀 Pin to KB`, `📤 Share`) + instant auto-save.",
+            "- **📝 Sticky Notes & Live Checklists:** 2-column pastel card grid with tappable checklists right on cards, 6 soft colors, incoming Share receiver, and 1-tap **Pin to Neko Keyboard Snippets**.",
+            "- **📚 Pocket Mobile Reader:** Open `.epub`, `.txt`, and `.md` books right from your phone with Paper / Sepia / Rose / Night themes, `A-`/`A+` font size, chapter nav, and 1-tap **Save Quote to Notes**.",
+            "- **⌨️ Live Neko Keyboard Bridge (`com.nekofolio.keyboard`):**",
+            "  - Real-time detection (Installed / Enabled / Active Default ✓) + 1-tap setup/switch.",
+            "  - **🎨 Live Theme Sync:** Switch among 8 pastel/dark themes and BOTH NekoMobile and Neko Keyboard update together!",
+            "  - **🇲🇲 Live 6-Layout Sync:** Switch Neko Keyboard between Gboard Myanmar Default, Neko Smart, Frozen, Zawgyi→Uni, Phonetic ABC & Big Cozy right inside NekoMobile!",
+            "  - **🎀 Pin to Quick Snippets:** Send any note, quote, or draft phrase straight into Neko Keyboard'\''s `📋` Quick Snippets tray!",
+            "",
+            "### 🔒 SHA-256 Verification",
+            "```",
+            sums,
+            "```"
+          ].join("\n");
+          fs.writeFileSync("/tmp/neko-mobile-notes.md", notes);
+          '
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" release-assets/* --clobber
+            gh release edit "$TAG" --notes-file /tmp/neko-mobile-notes.md
+          else
+            gh release create "$TAG" release-assets/* \
+              --title "NekoMobile v1.0.0 — Mobile-First Writing, Notes & Reader (Connected with Neko Keyboard)" \
+              --notes-file /tmp/neko-mobile-notes.md
+          fi

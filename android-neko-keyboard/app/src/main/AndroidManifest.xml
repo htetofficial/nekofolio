@@ -34,5 +34,13 @@
                 android:resource="@xml/method" />
         </service>
 
+        <receiver
+            android:name=".bridge.NekoMobileBridgeReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="com.nekofolio.keyboard.ACTION_NEKO_SYNC" />
+            </intent-filter>
+        </receiver>
+
     </application>
 </manifest>

@@ -95,6 +95,91 @@
   },
   "apps": [
     {
+      "id": "neko-mobile",
+      "name": "NekoMobile",
+      "taglineEn": "True Mobile-First Writer, Sticky Notes, Pocket Reader & Live Neko Keyboard Bridge",
+      "taglineMy": "ဖုန်းအတွက် သီးသန့် Mobile-First စာရေး၊ မှတ်စု၊ စာအုပ်ဖတ် + Neko Keyboard ချိတ်ဆက် App",
+      "category": "Mobile-First Phone Suite",
+      "logo": "./app-icons/nekomobile.png",
+      "accent": "#F43F5E",
+      "platforms": ["android-phone", "android-tablet"],
+      "primaryAndroidMode": "phone",
+      "tagPattern": "neko-mobile",
+      "features": [
+        "100% Native 1-Thumb Phone UI (Home · Write · Notes · Read · Neko KB)",
+        "Live Neko Keyboard Sync: 1-tap Theme Sync, 6-Layout Sync & Pin to Quick Snippets",
+        "Distraction-free Mobile Writer, Pastel Checklists & Pocket EPUB/MD/TXT Reader"
+      ],
+      "featuresMy": [
+        "Desktop ကို ချုံ့ထားတာမဟုတ်ဘဲ ဖုန်းလက်တစ်ဖက်အတွက် သီးသန့် Mobile-First UI",
+        "Neko Keyboard နှင့် တိုက်ရိုက်ချိတ်ဆက် (Theme Sync · Layout Sync · Pin to Snippets)",
+        "Auto-Save စာရေးစက်၊ Checklist မှတ်စုနှင့် EPUB/TXT/MD စာအုပ်ဖတ်စက် အစုံပါဝင်"
+      ],
+      "channels": {
+        "alpha-stable": {
+          "version": "1.0.0",
+          "tag": "v1.0.0-neko-mobile",
+          "date": "2026-12-03",
+          "size": "~5.0 MiB",
+          "notesEn": "Initial native Android Phone launch — Mobile-First Writer, Notes, Pocket Reader & live Neko Keyboard bridge!",
+          "notesMy": "ပထမဆုံး NekoMobile Native Android ဖုန်း App — Neko Keyboard နှင့် တိုက်ရိုက်ချိတ်ဆက်သုံးနိုင်။",
+          "downloads": {
+            "android-phone": {
+              "file": "NekoMobile_1.0.0_Android.apk",
+              "url": "https://github.com/htetofficial/nekofolio/releases/download/v1.0.0-neko-mobile/NekoMobile_1.0.0_Android.apk",
+              "size": "APK"
+            },
+            "android-tablet": {
+              "file": "NekoMobile_1.0.0_Android.apk",
+              "url": "https://github.com/htetofficial/nekofolio/releases/download/v1.0.0-neko-mobile/NekoMobile_1.0.0_Android.apk",
+              "size": "APK"
+            }
+          }
+        },
+        "alpha-beta": {
+          "version": "1.0.0",
+          "tag": "v1.0.0-neko-mobile",
+          "date": "2026-12-03",
+          "size": "~5.0 MiB",
+          "notesEn": "Synced with v1.0.0 Alpha Stable.",
+          "notesMy": "v1.0.0 Alpha Stable နှင့် ချိတ်ဆက်ထားသည်။",
+          "downloads": {
+            "android-phone": {
+              "file": "NekoMobile_1.0.0_Android.apk",
+              "url": "https://github.com/htetofficial/nekofolio/releases/download/v1.0.0-neko-mobile/NekoMobile_1.0.0_Android.apk",
+              "size": "APK"
+            }
+          }
+        },
+        "alpha-nightly": {
+          "version": "1.0.0-nightly",
+          "tag": "v1.0.0-neko-mobile",
+          "date": "2026-12-03",
+          "size": "~5.0 MiB",
+          "notesEn": "Latest main branch Android phone builds.",
+          "notesMy": "main branch မှ နောက်ဆုံး NekoMobile တည်ဆောက်မှု။",
+          "downloads": {
+            "android-phone": {
+              "file": "NekoMobile_1.0.0_Android.apk",
+              "url": "https://github.com/htetofficial/nekofolio/releases/download/v1.0.0-neko-mobile/NekoMobile_1.0.0_Android.apk",
+              "size": "APK"
+            }
+          }
+        }
+      },
+      "history": [
+        {
+          "version": "1.0.0",
+          "tag": "v1.0.0-neko-mobile",
+          "channel": "alpha-stable",
+          "date": "2026-12-03",
+          "size": "APK",
+          "url": "https://github.com/htetofficial/nekofolio/releases/download/v1.0.0-neko-mobile/NekoMobile_1.0.0_Android.apk",
+          "summary": "Mobile-First Writer, Notes, EPUB Reader & Live Neko Keyboard Sync"
+        }
+      ]
+    },
+    {
       "id": "neko-keyboard",
       "name": "Neko Keyboard",
       "taglineEn": "Cute Pastel Myanmar + English Android Keyboard",
@@ -118,23 +203,22 @@
       ],
       "channels": {
         "alpha-stable": {
-          "version": "1.2.0",
-          "tag": "v1.2.0-neko-keyboard",
+          "version": "1.2.1",
+          "tag": "v1.2.1-neko-keyboard",
           "date": "2026-12-03",
-          "size": "5.50 MiB",
-          "sha256": "7e655c4fce7f05beed04a1157befd2be7c0304bb064564ad6f93156a5aecbd4b",
-          "notesEn": "Fixed ပ+ါ+ေ+စ=ပါစေ reordering, Gboard Myanmar default layout, continuous Burmese prediction & offline English Grammar Engine.",
-          "notesMy": "ပ+ါ+ေ+စ=ပါစေ ပြင်ပြီး · Gboard မြန်မာ Default · ဆက်တိုက်ခန့်မှန်းစနစ်နှင့် English Grammar Rules ပါဝင်။",
+          "size": "5.5 MiB",
+          "notesEn": "Added live NekoMobile sync bridge (Theme Sync, Layout Sync & Pin to Snippets) + all v1.2.0 Gboard Myanmar Default, ပါစေ fix & Eng Grammar.",
+          "notesMy": "NekoMobile နှင့် တိုက်ရိုက်ချိတ်ဆက်မှု (Theme Sync · Layout Sync · Pin Snippets) + Gboard Default + Eng Grammar ပါဝင်။",
           "downloads": {
             "android-phone": {
-              "file": "Neko-Keyboard_1.2.0_Android.apk",
-              "url": "https://github.com/htetofficial/nekofolio/releases/download/v1.2.0-neko-keyboard/Neko-Keyboard_1.2.0_Android.apk",
-              "size": "5.50 MiB"
+              "file": "Neko-Keyboard_1.2.1_Android.apk",
+              "url": "https://github.com/htetofficial/nekofolio/releases/download/v1.2.1-neko-keyboard/Neko-Keyboard_1.2.1_Android.apk",
+              "size": "5.5 MiB"
             },
             "android-tablet": {
-              "file": "Neko-Keyboard_1.2.0_Android.apk",
-              "url": "https://github.com/htetofficial/nekofolio/releases/download/v1.2.0-neko-keyboard/Neko-Keyboard_1.2.0_Android.apk",
-              "size": "5.50 MiB"
+              "file": "Neko-Keyboard_1.2.1_Android.apk",
+              "url": "https://github.com/htetofficial/nekofolio/releases/download/v1.2.1-neko-keyboard/Neko-Keyboard_1.2.1_Android.apk",
+              "size": "5.5 MiB"
             }
           }
         },
@@ -177,6 +261,15 @@
         }
       },
       "history": [
+        {
+          "version": "1.2.1",
+          "tag": "v1.2.1-neko-keyboard",
+          "channel": "alpha-stable",
+          "date": "2026-12-03",
+          "size": "5.5 MiB",
+          "url": "https://github.com/htetofficial/nekofolio/releases/download/v1.2.1-neko-keyboard/Neko-Keyboard_1.2.1_Android.apk",
+          "summary": "Live NekoMobile Sync Bridge (Theme, Layout & Quick Snippets)"
+        },
         {
           "version": "1.2.0",
           "tag": "v1.2.0-neko-keyboard",

@@ -33,6 +33,9 @@ src-tauri-hub/gen/
 android-neko-keyboard/.gradle/
 android-neko-keyboard/app/build/
 android-neko-keyboard/build/
+android-neko-mobile/.gradle/
+android-neko-mobile/app/build/
+android-neko-mobile/build/
 *.dmg
 *.app
 *.msi

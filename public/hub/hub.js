@@ -98,7 +98,8 @@ const ALL_LOGOS = [
   { name: "NekoReader", role: "E-Book Library", src: "./app-icons/nekoreader.svg" },
   { name: "NekoNote", role: "Notes & Vault", src: "./app-icons/nekonote.svg" },
   { name: "Neko Lite", role: "Modular Suite", src: "./app-icons/neko-lite.svg" },
-  { name: "Neko Keyboard", role: "Android Phone", src: "./app-icons/neko-keyboard.jpg" },
+  { name: "NekoMobile", role: "Mobile-First Phone", src: "./app-icons/nekomobile.png" },
+  { name: "Neko Keyboard", role: "Android Phone IME", src: "./app-icons/neko-keyboard.jpg" },
 ];
 
 const state = {
@@ -268,6 +269,7 @@ function mergeLiveReleasesIntoCatalog() {
     const matched = state.liveReleases.filter((rel) => {
       const tag = (rel.tag_name || "").toLowerCase();
       if (app.id === "neko-keyboard") return tag.includes("neko-keyboard");
+      if (app.id === "neko-mobile") return tag.includes("neko-mobile");
       if (app.id === "neko-lite") return tag.includes("-lite");
       if (app.id === "nekofolio") return /^v\d+\.\d+\.\d+/.test(tag) && !tag.includes("lite") && !tag.includes("keyboard") && !tag.includes("hub");
       return false;
@@ -558,9 +560,9 @@ function renderPlatformTabs() {
     if (noteEl) {
       noteEl.innerHTML = state.androidMode === "phone"
         ? t(
-            "📱 <strong>Android Phone Mode:</strong> ဖုန်းအတွက် လောလောဆယ် <strong>Neko Keyboard</strong> ၁ ခုတည်းသာ ထုတ်လုပ်ထားပါသေးသည်။ နောက်ထပ် Phone App အသစ်များကို မကြာမီ ထပ်တိုးပေးသွားပါမည်။",
-            "📱 <strong>ဖုန်းအတွက် Mode:</strong> လောလောဆယ် Neko Keyboard ၁ ခုတည်းသာ ရှိပါသေးသည်။",
-            "📱 <strong>Android Phone Mode:</strong> Currently featuring <strong>Neko Keyboard</strong> (our native Myanmar + English Android IME). More mobile phone apps are on the roadmap!"
+            "📱 <strong>Android Phone Mode:</strong> ဖုန်းအတွက် သီးသန့် Mobile-First <strong>NekoMobile (v1.0.0)</strong> နှင့် တိုက်ရိုက်ချိတ်ဆက်သုံးနိုင်သော <strong>Neko Keyboard (v1.2.1)</strong> ၂ ခုကို တွဲဖက်တပ်ဆင်နိုင်ပါသည်။",
+            "📱 <strong>ဖုန်းအတွက် Mode:</strong> Mobile-First NekoMobile နှင့် Neko Keyboard ၂ ခုလုံး ချိတ်ဆက်သုံးနိုင်ပါသည်။",
+            "📱 <strong>Android Phone Mode:</strong> Featuring true mobile-first <strong>NekoMobile (v1.0.0)</strong> paired live with <strong>Neko Keyboard (v1.2.1)</strong>!"
           )
         : t(
             "📲 <strong>Android Tablet Mode:</strong> မျက်နှာပြင်ကျယ် Tablet များအတွက် <strong>Neko Desktop Lite (ARM64 APK)</strong> နှင့် Office App ၆ ခုလုံး + Neko Keyboard ကို တပ်ဆင်နိုင်ပါသည်။",
@@ -629,7 +631,7 @@ function renderAppsGrid() {
   const platKey = effectivePlatformKey();
   const visibleApps = state.catalog.apps.filter((app) => {
     if (platKey === "android-phone") {
-      return app.id === "neko-keyboard";
+      return app.id === "neko-mobile" || app.id === "neko-keyboard";
     }
     return app.platforms.includes(platKey);
   });
@@ -691,22 +693,22 @@ function renderAppsGrid() {
     grid.appendChild(card);
   }
 
-  // On Android Phone mode, also display a clean Coming-Soon card showing roadmap transparency
+  // On Android Phone mode, keep a clean helper button to peek at Tablet Mode apps too
   if (platKey === "android-phone") {
     const soon = document.createElement("article");
     soon.className = "app-card coming-soon-card";
     soon.innerHTML = `
       <header class="app-card-header">
-        <img src="./app-icons/nekonote.svg" alt="NekoNote Mobile Logo" class="app-card-logo" width="58" height="58" />
+        <img src="./app-icons/neko-lite.svg" alt="Android Tablet Suite" class="app-card-logo" width="58" height="58" />
         <div class="app-card-meta">
           <div class="app-card-title-row">
-            <h3>NekoNote Mobile</h3>
-            <span class="app-ver-tag">Coming Soon</span>
+            <h3>Android Tablet Suite (6 Apps)</h3>
+            <span class="app-ver-tag">Tablet Mode</span>
           </div>
-          <p class="app-tagline">${t("ဖုန်းအတွက် မကြာမီ ထပ်တိုးပေးမည့် မှတ်စု App · Coming soon for Android Phones", "ဖုန်းအတွက် မကြာမီထွက်မည့် မှတ်စု App", "Upcoming companion mobile notes app for Android Phones.")}</p>
+          <p class="app-tagline">${t("တက်ဘလက် မျက်နှာပြင်ကျယ်အတွက် Neko Desktop Lite နှင့် Office App ၆ ခုလုံး · Full Tablet Workspace", "Tablet အတွက် Office App ၆ ခုလုံး", "Full 6-app Office workspace designed for large-screen Android Tablets.")}</p>
         </div>
       </header>
-      <p class="app-notes">${t("လောလောဆယ် ဖုန်းအတွက် Neko Keyboard ၁ ခုတည်းသာ ထုတ်လုပ်ထားပြီး Tablet App များကြည့်လိုပါက အပေါ်မှ Android Tablet Mode သို့ ပြောင်းကြည့်နိုင်ပါသည်။", "Tablet App ၆ ခုလုံးကို Tablet Mode တွင် ကြည့်နိုင်ပါသည်။", "Switch to Android Tablet Mode above to browse Neko Desktop Lite & all 6 full-screen Office apps.")}</p>
+      <p class="app-notes">${t("ဖုန်းအတွက် NekoMobile + Neko Keyboard ကို တွဲသုံးနိုင်ပြီး Android Tablet သုံးနေပါက Tablet Mode သို့ ပြောင်း၍ Office App ၆ ခုလုံး ရယူနိုင်ပါသည်။", "Tablet App ၆ ခုလုံးကို Tablet Mode တွင် ကြည့်နိုင်ပါသည်။", "Switch to Android Tablet Mode above to browse Neko Desktop Lite & all 6 full-screen Office apps.")}</p>
       <footer>
         <button type="button" class="hub-btn hub-btn-ghost switch-tablet-btn">📲 Switch to Android Tablet Mode</button>
       </footer>

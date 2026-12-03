@@ -127,7 +127,7 @@ class MainActivity : AppCompatActivity() {
         // 9. FOOTER
         rootContainer.addView(
             TextView(this).apply {
-                text = "🎀 Neko Keyboard v1.2.0 · Gboard Default · 83,000+ Words · Eng Grammar AI\n100% Offline & Private · Crafted with love in Myanmar 🐱✨"
+                text = "🎀 Neko Keyboard v1.2.1 · NekoMobile Sync · Gboard Default · Eng Grammar AI\n100% Offline & Private · Crafted with love in Myanmar 🐱✨"
                 setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f)
                 setTextColor(t.hintText)
                 typeface = myanmarTypeface
@@ -172,7 +172,7 @@ class MainActivity : AppCompatActivity() {
         )
         col.addView(
             TextView(this).apply {
-                text = "v1.2.0 · Gboard Default + Eng Grammar + Theme ၁၆ မျိုး"
+                text = "v1.2.1 · NekoMobile Connected + Gboard Default + Theme ၁၆ မျိုး"
                 setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
                 setTextColor(t.hintText)
                 typeface = myanmarTypeface
