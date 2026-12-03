@@ -72,7 +72,7 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAG: ${{ inputs.release_tag || github.ref_name }}
         run: |
-          node -e '
+          node <<'NODE_EOF'
           const fs = require("fs");
           const sums = fs.readFileSync("release-assets/SHA256SUMS.txt", "utf8").trim();
           const notes = [
@@ -87,17 +87,17 @@ jobs:
             "- **✨ Gboard Myanmar Standard as #1 Default Layout:** Exact Gboard Android Myanmar muscle-memory layout (`ဆ တ န မ အ ပ က င သ စ ဟ` + `ေ ျ ိ ် ါ ့ ြ ု ူ း` + `ဖ ထ ခ လ ဘ ည ာ ရ`, with `Shift+တ=ဝ`, `Shift+ဘ=ယ`, `Shift+စ=ဏ`, `Shift+ဟ=ဩ`) with **0 missing Myanmar characters**, plus 5 additional selectable layouts (`Neko Smart`, `Frozen Phone`, `Zawgyi→Unicode`, `Phonetic ABC`, `Big Cozy`)!",
             "- **🧠 Supercharged Continuous Burmese Predictive Engine:** Multi-window suffix scanner across **65,000 Myanmar words + 4,500 bigrams + everyday Burmese chat phrases** predicts accurately *while typing continuously without spaces* (e.g., `မနက်ဖြန်သွားမ → သွားမယ်`) with exact character replacement and personal bigram learning!",
             "- **📚 Real Offline English Grammar Engine (`EnglishGrammarEngine`):**",
-            "  - **Subject–Verb Agreement:** `He are → ✨ is`, `She don → ✨ doesn'\''t`, `I is → ✨ am`, `They was → ✨ were`",
+            "  - **Subject–Verb Agreement:** `He are → ✨ is`, `She don → ✨ doesn't`, `I is → ✨ am`, `They was → ✨ were`",
             "  - **Phonetic Article Rule (`a` vs `an`):** `a apple → ✨ an apple`, `an book → ✨ a book` (handles `hour`/`honest` vs `university`/`user`/`one`!)",
             "  - **Progressive `-ing` & Perfect `V3`:** `I am work → working`, `I have go → gone`, `have went → ✨ gone`",
-            "  - **Modals & `didn'\''t` + Bare Infinitive:** `didn'\''t went → ✨ go`, `can/will/should + V1`",
+            "  - **Modals & `didn't` + Bare Infinitive:** `didn't went → ✨ go`, `can/will/should + V1`",
             "  - **Preposition + Gerund/Object Pronoun:** `for help → helping`, `for I → ✨ me`",
-            "  - **Plural Quantifiers, Contractions, Auto `i → I` & 1-Edit Fuzzy Typo Recovery** (`helo → hello`, `thnak → thank`, `dont → don'\''t`)!",
+            "  - **Plural Quantifiers, Contractions, Auto `i → I` & 1-Edit Fuzzy Typo Recovery** (`helo → hello`, `thnak → thank`, `dont → don't`)!",
             "- **🎀 All Kawaii Features Included:** 16 Girly Pastel Themes, Animated Mini Neko Mascot, Floating Heart Bursts, Continuous Height/Font/Cushion Sliders (`📏`), Multi-Touch 2-Thumb Rollover, Swipe-Up Shift, Cursor Pad (`✥`), Fancy English Fonts (`𝒜`), Mini Calculator (`🧮`), and 1-Tap Zawgyi → Unicode Paste (`📋`)!",
             "",
             "### 📲 How to Install / Update on Android Phone",
-            "1. If upgrading from an earlier Neko Keyboard APK, uninstall the old version first, then install `Neko-Keyboard_1.2.0_Android.apk`.",
-            "2. Open **Neko Keyboard 🐱🎀** → Enable & Switch → Enjoy Gboard Myanmar Default + Smart Grammar Predictions!",
+            "1. If upgrading from an earlier Neko Keyboard APK, uninstall the old version first, then install `Neko-Keyboard_1.2.1_Android.apk`.",
+            "2. Open **Neko Keyboard 🐱🎀** → Enable & Switch → Enjoy Gboard Myanmar Default + Smart Grammar + Live NekoMobile Sync!",
             "",
             "### 🔒 SHA-256 Verification",
             "```",
@@ -105,7 +105,7 @@ jobs:
             "```"
           ].join("\n");
           fs.writeFileSync("/tmp/neko-kb-notes.md", notes);
-          '
+          NODE_EOF
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" release-assets/* --clobber
             gh release edit "$TAG" --notes-file /tmp/neko-kb-notes.md
