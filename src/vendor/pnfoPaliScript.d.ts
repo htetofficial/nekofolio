@@ -1,0 +1,30 @@
+export declare const Script: {
+  readonly SI: string;
+  readonly HI: string;
+  readonly RO: string;
+  readonly THAI: string;
+  readonly LAOS: string;
+  readonly MY: string;
+  readonly KM: string;
+  readonly BENG: string;
+  readonly GURM: string;
+  readonly THAM: string;
+  readonly GUJA: string;
+  readonly TELU: string;
+  readonly KANN: string;
+  readonly MALA: string;
+  readonly BRAH: string;
+  readonly TIBT: string;
+  readonly CYRL: string;
+};
+export declare function convert(input: string, fromScript: string, toScript: string): string;
+export declare function convertAny(input: string, toScript: string): string;
+export declare const TextProcessor: {
+  convertFromSinh(input: string, script: string): string;
+  convertToSinh(input: string, script: string): string;
+  convertAnyToSinh(input: string): string;
+  beautify(input: string, script: string, rendType?: string): string;
+};
+export declare function getScriptForCode(charCode: number): string;
+export declare const PaliScriptInfo: Map<string, any>;
+export declare const ScriptIndex: Record<string, number>;

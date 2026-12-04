@@ -61,6 +61,12 @@ class LexicalSuggestionEngine(
     @Volatile
     private var loaded = false
 
+    @Volatile
+    private var paliRomanWords: List<String> = emptyList()
+
+    @Volatile
+    private var paliMyanmarWords: List<String> = emptyList()
+
     fun preloadAsync(onReady: (() -> Unit)? = null) {
         if (loaded) {
             onReady?.invoke()
@@ -68,9 +74,11 @@ class LexicalSuggestionEngine(
         }
         executor.execute {
             try {
+                PaliUniversalEngine.ensureUnicodeLoaded(context)
                 loadEnglishModel("keyboard-models/english.json.gz")
                 loadMyanmar65kModel("keyboard-models/myanmar_65k.json.gz")
                 mergeExtraJsonModel("dictionaries/myanmar3.json.gz")
+                loadPaliWords("dictionaries/pali-words.tsv.gz")
                 offlineDict.ensureLoaded()
                 mergeEnglishHeadwords(offlineDict.getAllEnglishHeadwords())
                 dictionaryEntryCount = offlineDict.totalEntryCount
@@ -79,6 +87,45 @@ class LexicalSuggestionEngine(
                 // Fallback gracefully to starter lists & curated grammar/phrase tables
             }
             onReady?.invoke()
+        }
+    }
+
+    private fun loadPaliWords(assetPath: String) {
+        try {
+            val roList = ArrayList<String>(12000)
+            val mmList = ArrayList<String>(12000)
+            context.assets.open(assetPath).use { raw ->
+                GZIPInputStream(raw).use { gz ->
+                    BufferedReader(InputStreamReader(gz, Charsets.UTF_8)).use { br ->
+                        br.forEachLine { line ->
+                            val parts = line.split('\t')
+                            if (parts.size < 2) return@forEachLine
+                            val ro = parts[0].trim()
+                            val mm = parts[1].trim()
+                            if (ro.isNotEmpty()) roList.add(ro)
+                            if (mm.isNotEmpty()) mmList.add(mm)
+                        }
+                    }
+                }
+            }
+            paliRomanWords = roList
+            paliMyanmarWords = mmList
+            if (mmList.isNotEmpty()) {
+                val nextBuckets = HashMap<Char, ArrayList<String>>(64)
+                val nextVocab = HashSet<String>(myVocabSet.size + mmList.size)
+                for ((k, v) in myBuckets) nextBuckets[k] = ArrayList(v)
+                nextVocab.addAll(myVocabSet)
+                for (w in mmList) {
+                    if (nextVocab.add(w)) {
+                        nextBuckets.getOrPut(w[0]) { ArrayList(600) }.add(w)
+                    }
+                }
+                myBuckets = nextBuckets
+                myVocabSet = nextVocab
+                myanmarWordCount = nextVocab.size
+            }
+        } catch (_: Exception) {
+            // optional pali lexicon fallback
         }
     }
 
@@ -250,7 +297,7 @@ class LexicalSuggestionEngine(
             return items
         }
 
-        // Case A2: Roman Pali mode -> instant Myanmar Pali transliteration suggestion!
+        // Case A2: Roman Pali mode -> instant Myanmar Pali transliteration + 12,000 Tipitaka Roman Pali matches!
         if (prefs.myanmarLayout == MyanmarLayoutType.ROMAN_PALI) {
             val romanTok = extractCurrentToken(beforeCursor, isMyanmar = false)
             if (romanTok.length >= 2) {
@@ -258,8 +305,15 @@ class LexicalSuggestionEngine(
                 if (mmPali.isNotBlank() && mmPali != romanTok) {
                     add(mmPali, romanTok.length, display = "☸ $mmPali", autoCorrect = false)
                 }
+                val lowTok = PaliUniversalEngine.applyVelthuisConversion(romanTok).lowercase()
+                for (pw in paliRomanWords) {
+                    if (items.size >= maxResults) break
+                    if (pw.lowercase().startsWith(lowTok) && pw.lowercase() != lowTok) {
+                        add(pw, romanTok.length)
+                    }
+                }
                 PaliUniversalEngine.ROMAN_PALI_STARTERS
-                    .filter { it.lowercase().startsWith(romanTok.lowercase()) }
+                    .filter { it.lowercase().startsWith(lowTok) }
                     .forEach { add(it, romanTok.length) }
             } else {
                 PaliUniversalEngine.ROMAN_PALI_STARTERS.take(6).forEach { add(it, 0) }

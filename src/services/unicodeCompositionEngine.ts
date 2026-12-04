@@ -256,6 +256,26 @@ export function composeKeystroke(
     }
   }
 
+  // --- STAGE 2B: SIL MYANMAR3 CANONICAL LIGATURES (sil_myanmar_my3.kmn lines 123-124) ---
+  // 1) သ + ြ + ေ + ာ + ် -> ဪ (\u102A)
+  if (char === "\u103A" && trailingContext.endsWith("\u101E\u103C\u1031\u102C")) {
+    return {
+      emit: "\u102A",
+      replacePrevChars: 4,
+      nextState: { preBase: "" },
+      normalized: true,
+    };
+  }
+  // 2) ဥ + ီ -> ဦ (\u1026)
+  if (char === "\u102E" && trailingContext.endsWith("\u1025")) {
+    return {
+      emit: "\u1026",
+      replacePrevChars: 1,
+      nextState: { preBase: "" },
+      normalized: true,
+    };
+  }
+
   // --- STAGE 3: LIVE UTN #11 COMBINING MARK REORDERING FOR MYANMAR SYLLABLES ---
   if (MY_COMBINING_RE.test(char) && trailingContext.length > 0) {
     const m = trailingContext.match(

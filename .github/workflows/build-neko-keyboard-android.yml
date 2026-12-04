@@ -6,7 +6,7 @@ on:
       release_tag:
         description: "GitHub Release tag for Neko Keyboard Android APK"
         required: true
-        default: "v1.3.0-neko-keyboard"
+        default: "v1.3.1-neko-keyboard"
   push:
     tags:
       - "v*-neko-keyboard"
@@ -49,7 +49,7 @@ jobs:
           mkdir -p release-assets
           VER="${TAG#v}"
           VER="${VER%-neko-keyboard}"
-          test -n "$VER" || VER="1.3.0"
+          test -n "$VER" || VER="1.3.1"
           APK_NAME="Neko-Keyboard_${VER}_Android.apk"
           RAW_APK=$(find android-neko-keyboard/app/build/outputs/apk/release -name "*.apk" | sort | head -n 1)
           echo "Built raw APK: $RAW_APK -> $APK_NAME"
@@ -80,8 +80,8 @@ jobs:
         run: |
           node <<'NODE_EOF'
           const fs = require("fs");
-          const tag = process.env.TAG || "v1.3.0-neko-keyboard";
-          const ver = tag.replace(/^v/, "").replace(/-neko-keyboard$/, "") || "1.3.0";
+          const tag = process.env.TAG || "v1.3.1-neko-keyboard";
+          const ver = tag.replace(/^v/, "").replace(/-neko-keyboard$/, "") || "1.3.1";
           const apkName = `Neko-Keyboard_${ver}_Android.apk`;
           const sums = fs.readFileSync("release-assets/SHA256SUMS.txt", "utf8").trim();
           const notes = [
@@ -109,6 +109,6 @@ jobs:
             gh release edit "$TAG" --notes-file /tmp/neko-kb-notes.md
           else
             gh release create "$TAG" release-assets/* \
-              --title "Neko Keyboard v1.3.0 — Universal Myanmar & Pāḷi · Offline Dictionary · Liquid Glass" \
+              --title "Neko Keyboard v${TAG#v} — PNFO Pāḷi · Unicode UCD · Yuttadhammo 12k · Ornagai · Liquid Glass" \
               --notes-file /tmp/neko-kb-notes.md
           fi

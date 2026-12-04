@@ -110,7 +110,7 @@ let personalEntriesCache: Array<{ lang: LangId; word: string; freq: number }> = 
 
 function insertTrie(root: TrieNode, lang: LangId, word: string, weight: number, isPersonal = false): void {
   if (!word) return;
-  const key = lang === "english" ? word.toLowerCase() : word;
+  const key = lang === "english" || lang === "roman-pali" ? word.toLowerCase() : word;
   let node = root;
   for (let i = 0; i < key.length; i++) {
     const ch = key[i];
@@ -177,6 +177,35 @@ async function ensureModelLoaded(lang: LangId, baseUrl: string): Promise<void> {
       if (!freqMap.has(normKey)) freqMap.set(normKey, weight);
     }
 
+    if (lang === "pali" || lang === "roman-pali" || lang === "myanmar3") {
+      try {
+        const paliResp = await fetch(`${cleanBase}offline-data/dictionaries/pali-words.json.gz`);
+        if (paliResp.ok) {
+          const paliBuf = await paliResp.arrayBuffer();
+          const paliJson = await decompressGzipToUtf8(paliBuf);
+          const paliRows = JSON.parse(paliJson) as Array<[string, string]>;
+          const total = paliRows.length;
+          for (let j = 0; j < total; j++) {
+            const [roWord, mmWord] = paliRows[j];
+            const rankBoost = total - j;
+            if (lang === "roman-pali" && roWord) {
+              const weight = 250000 + rankBoost * 60;
+              insertTrie(trie, lang, roWord, weight, false);
+              vocabSet.add(roWord.toLowerCase());
+              if (!freqMap.has(roWord.toLowerCase())) freqMap.set(roWord.toLowerCase(), weight);
+            } else if ((lang === "pali" || lang === "myanmar3") && mmWord) {
+              const weight = lang === "pali" ? 250000 + rankBoost * 60 : 8000 + rankBoost * 2;
+              insertTrie(trie, lang, mmWord, weight, false);
+              vocabSet.add(mmWord);
+              if (!freqMap.has(mmWord)) freqMap.set(mmWord, weight);
+            }
+          }
+        }
+      } catch {
+        // fallback to built-in Pāli lexicon below
+      }
+    }
+
     if (lang === "myanmar3" || lang === "pali") {
       for (const [pw, pf] of PALI_BUILTIN_SUGGESTIONS) {
         const weight = lang === "pali" ? pf * 5000 : pf * 20;
@@ -239,7 +268,7 @@ function searchPrefix(
 ): Array<{ word: string; weight: number; isPersonal: boolean }> {
   const st = stores[lang];
   if (!st.loaded || !prefix) return [];
-  const key = lang === "english" ? prefix.toLowerCase() : prefix;
+  const key = lang === "english" || lang === "roman-pali" ? prefix.toLowerCase() : prefix;
   let node: TrieNode | undefined = st.trie;
   for (let i = 0; i < key.length; i++) {
     node = node.children.get(key[i]);

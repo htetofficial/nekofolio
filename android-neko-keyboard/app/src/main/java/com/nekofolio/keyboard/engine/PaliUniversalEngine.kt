@@ -1,16 +1,31 @@
 package com.nekofolio.keyboard.engine
 
+import android.content.Context
+import java.io.BufferedReader
+import java.io.InputStreamReader
+import java.util.zip.GZIPInputStream
+
 /**
- * Universal Myanmar Script, Monastic Pāḷi/Sanskrit, Roman Pāḷi, Velthuis,
- * Categorized Symbols, Ethnic Script Extensions, and Full Unicode Myanmar Explorer Engine.
+ * Universal Myanmar Script, Monastic Pāḷi/Sanskrit, Roman Pāḷi, Multi-Script PNFO Converter,
+ * Ethnic Script Extensions, and Official Unicode Character Database Explorer Engine.
  */
 object PaliUniversalEngine {
 
     const val KINZI_SEQ = "\u1004\u103A\u1039" // င်္
     const val VIRAMA_MARK = "\u1039" // ◌္
 
+    enum class PaliTargetScript(val label: String) {
+        MYANMAR("🇲🇲 မြန်မာ"),
+        ROMAN("🔤 Roman"),
+        DEVANAGARI("🇮🇳 Devanagari"),
+        SINHALA("🇱🇰 Sinhala"),
+        THAI("🇹🇭 Thai"),
+        KHMER("🇰🇭 Khmer"),
+    }
+
     data class UnicodeBlockMeta(
         val id: String,
+        val ucdBlock: String,
         val title: String,
         val rangeLabel: String,
         val start: Int,
@@ -22,6 +37,8 @@ object PaliUniversalEngine {
         val hex: String,
         val char: String,
         val display: String,
+        val name: String = "",
+        val category: String = "",
     )
 
     data class SanskritSpec(
@@ -50,11 +67,54 @@ object PaliUniversalEngine {
     )
 
     val MYANMAR_UNICODE_BLOCKS: List<UnicodeBlockMeta> = listOf(
-        UnicodeBlockMeta("myanmar", "Myanmar Core", "U+1000–109F", 0x1000, 0x109F),
-        UnicodeBlockMeta("ext-a", "Extended-A", "U+AA60–AA7F", 0xAA60, 0xAA7F),
-        UnicodeBlockMeta("ext-b", "Extended-B", "U+A9E0–A9FF", 0xA9E0, 0xA9FF),
-        UnicodeBlockMeta("ext-c", "Extended-C", "U+116D0–116FF", 0x116D0, 0x116FF),
+        UnicodeBlockMeta("myanmar", "core", "Myanmar Core", "U+1000–109F", 0x1000, 0x109F),
+        UnicodeBlockMeta("ext-a", "ext-a", "Extended-A", "U+AA60–AA7F", 0xAA60, 0xAA7F),
+        UnicodeBlockMeta("ext-b", "ext-b", "Extended-B", "U+A9E0–A9FE", 0xA9E0, 0xA9FE),
+        UnicodeBlockMeta("ext-c", "ext-c", "Extended-C", "U+116D0–116E3", 0x116D0, 0x116E3),
     )
+
+    @Volatile
+    private var ucdEntriesByBlock: Map<String, List<UnicodeCharEntry>> = emptyMap()
+
+    fun ensureUnicodeLoaded(context: Context) {
+        if (ucdEntriesByBlock.isNotEmpty()) return
+        synchronized(this) {
+            if (ucdEntriesByBlock.isNotEmpty()) return
+            try {
+                val map = HashMap<String, ArrayList<UnicodeCharEntry>>(4)
+                context.assets.open("dictionaries/myanmar_ucd.tsv.gz").use { raw ->
+                    GZIPInputStream(raw).use { gz ->
+                        BufferedReader(InputStreamReader(gz, Charsets.UTF_8)).use { br ->
+                            br.forEachLine { line ->
+                                val parts = line.split('\t')
+                                if (parts.size < 4) return@forEachLine
+                                val hex = parts[0]
+                                val name = parts[1]
+                                val cat = parts[2]
+                                val block = parts[3]
+                                val cp = hex.toIntOrNull(16) ?: return@forEachLine
+                                val ch = String(Character.toChars(cp))
+                                val isMark = cat == "Mn" || cat == "Mc" || isCombiningCodepoint(cp)
+                                map.getOrPut(block) { ArrayList(64) }.add(
+                                    UnicodeCharEntry(
+                                        cp = cp,
+                                        hex = "U+$hex",
+                                        char = ch,
+                                        display = if (isMark) "\u25CC$ch" else ch,
+                                        name = name,
+                                        category = cat,
+                                    )
+                                )
+                            }
+                        }
+                    }
+                }
+                if (map.isNotEmpty()) ucdEntriesByBlock = map
+            } catch (_: Exception) {
+                // fallback to algorithmic codepoint generation below
+            }
+        }
+    }
 
     private fun isCombiningCodepoint(cp: Int): Boolean =
         (cp in 0x102B..0x103E) ||
@@ -77,6 +137,7 @@ object PaliUniversalEngine {
             (cp in 0x116D0..0x116E3)
 
     fun getUnicodeBlockChars(block: UnicodeBlockMeta): List<UnicodeCharEntry> {
+        ucdEntriesByBlock[block.ucdBlock]?.let { if (it.isNotEmpty()) return it }
         val out = ArrayList<UnicodeCharEntry>()
         for (cp in block.start..block.end) {
             if (!isAssignedCodepoint(cp)) continue
@@ -238,140 +299,181 @@ object PaliUniversalEngine {
         return out
     }
 
-    private val EXACT_PALI_MAP = mapOf(
-        "buddha" to "ဗုဒ္ဓ",
-        "buddho" to "ဗုဒ္ဓေါ",
-        "dhamma" to "ဓမ္မ",
-        "dhammo" to "ဓမ္မော",
-        "sangha" to "သံဃ",
-        "saṅgha" to "သံဃ",
-        "bhikkhu" to "ဘိက္ခု",
-        "panna" to "ပညာ",
-        "paññā" to "ပညာ",
-        "pañña" to "ပညာ",
-        "metta" to "မေတ္တာ",
-        "mettā" to "မေတ္တာ",
-        "nibbana" to "နိဗ္ဗာန",
-        "nibbāna" to "နိဗ္ဗာန",
-        "tipitaka" to "တိပိဋက",
-        "tipiṭaka" to "တိပိဋက",
-        "anicca" to "အနိစ္စ",
-        "dukkha" to "ဒုက္ခ",
-        "anatta" to "အနတ္တ",
-        "anattā" to "အနတ္တ",
-        "namo" to "နမော",
-        "tassa" to "တဿ",
-        "bhagavato" to "ဘဂဝတော",
-        "arahato" to "အရဟတော",
-        "sammasambuddhassa" to "သမ္မာသမ္ဗုဒ္ဓဿ",
-        "sammāsambuddhassa" to "သမ္မာသမ္ဗုဒ္ဓဿ",
-        "karuna" to "ကရုဏာ",
-        "karuṇā" to "ကရုဏာ",
-        "mudita" to "မုဒိတာ",
-        "muditā" to "မုဒိတာ",
-        "upekkha" to "ဥပေက္ခာ",
-        "upekkhā" to "ဥပေက္ခာ",
-        "sadhu" to "သာဓု",
-        "sādhu" to "သာဓု",
+    private val PNFO_CONSONANTS = listOf(
+        // [roman, myanmar, devanagari, sinhala, thai, khmer]
+        listOf("kh", "ခ", "ख", "ඛ", "ข", "ខ"),
+        listOf("gh", "ဃ", "घ", "ඝ", "ฆ", "ឃ"),
+        listOf("ch", "ဆ", "छ", "ඡ", "ฉ", "ឆ"),
+        listOf("jh", "ဈ", "झ", "ඣ", "ฌ", "ឈ"),
+        listOf("ṭh", "ဌ", "ठ", "ඨ", "ฐ", "ឋ"),
+        listOf("ḍh", "ဎ", "ढ", "ඪ", "ฒ", "ឍ"),
+        listOf("th", "ထ", "थ", "ථ", "ถ", "ថ"),
+        listOf("dh", "ဓ", "ध", "ධ", "ธ", "ធ"),
+        listOf("ph", "ဖ", "फ", "ඵ", "ผ", "ផ"),
+        listOf("bh", "ဘ", "भ", "භ", "ภ", "ភ"),
+        listOf("k", "က", "क", "ක", "ก", "ក"),
+        listOf("g", "ဂ", "ग", "ග", "ค", "គ"),
+        listOf("ṅ", "င", "ङ", "ඞ", "ง", "ង"),
+        listOf("c", "စ", "च", "ච", "จ", "ច"),
+        listOf("j", "ဇ", "ज", "ජ", "ช", "ជ"),
+        listOf("ñ", "ဉ", "ञ", "ඤ", "ญ", "ញ"),
+        listOf("ṭ", "ဋ", "ट", "ට", "ฏ", "ដ"),
+        listOf("ḍ", "ဍ", "ड", "ඩ", "ฑ", "ឌ"),
+        listOf("ṇ", "ဏ", "ण", "ණ", "ณ", "ណ"),
+        listOf("t", "တ", "त", "ත", "ต", "ត"),
+        listOf("d", "ဒ", "द", "ද", "ท", "ទ"),
+        listOf("n", "န", "न", "න", "น", "ន"),
+        listOf("p", "ပ", "प", "ප", "ป", "ប"),
+        listOf("b", "ဗ", "ब", "බ", "พ", "ព"),
+        listOf("m", "မ", "म", "ම", "ม", "ម"),
+        listOf("y", "ယ", "य", "ය", "ย", "យ"),
+        listOf("r", "ရ", "र", "ර", "ร", "រ"),
+        listOf("l", "လ", "ल", "ල", "ล", "ល"),
+        listOf("ḷ", "ဠ", "ळ", "ළ", "ฬ", "ឡ"),
+        listOf("v", "ဝ", "व", "ව", "ว", "វ"),
+        listOf("w", "ဝ", "व", "ව", "ว", "វ"),
+        listOf("s", "သ", "स", "ස", "ส", "ស"),
+        listOf("h", "ဟ", "ह", "හ", "ห", "ហ"),
     )
 
-    private val CONS_LIST = listOf(
-        "kh" to "ခ", "gh" to "ဃ", "ch" to "ဆ", "jh" to "ဈ",
-        "ṭh" to "ဌ", "ḍh" to "ဎ", "th" to "ထ", "dh" to "ဓ",
-        "ph" to "ဖ", "bh" to "ဘ",
-        "ṅ" to "င", "ñ" to "ဉ", "ṭ" to "ဋ", "ḍ" to "ဍ",
-        "ṇ" to "ဏ", "ḷ" to "ဠ", "ś" to "ၐ", "ṣ" to "ၑ",
-        "k" to "က", "g" to "ဂ", "c" to "စ", "j" to "ဇ",
-        "t" to "တ", "d" to "ဒ", "n" to "န",
-        "p" to "ပ", "b" to "ဗ", "m" to "မ",
-        "y" to "ယ", "r" to "ရ", "l" to "လ", "v" to "ဝ", "w" to "ဝ",
-        "s" to "သ", "h" to "ဟ",
+    private val PNFO_INDEP_VOWELS = listOf(
+        // [roman, myanmar, devanagari, sinhala, thai, khmer]
+        listOf("ā", "အာ", "आ", "ආ", "อา", "អា"),
+        listOf("ī", "ဤ", "ई", "ඊ", "อี", "ឦ"),
+        listOf("ū", "ဦ", "ऊ", "ඌ", "อู", "ឩ"),
+        listOf("a", "အ", "अ", "අ", "อ", "អ"),
+        listOf("i", "ဣ", "इ", "ඉ", "อิ", "ឥ"),
+        listOf("u", "ဥ", "उ", "උ", "อุ", "ឧ"),
+        listOf("e", "ဧ", "ए", "එ", "อเ", "ឯ"),
+        listOf("o", "ဩ", "ओ", "ඔ", "อโ", "ឱ"),
     )
 
-    private val INDEP_VOWELS = listOf(
-        "ā" to "အာ", "ī" to "ဤ", "ū" to "ဦ", "a" to "အ",
-        "i" to "ဣ", "u" to "ဥ", "e" to "ဧ", "o" to "ဩ",
+    private val PNFO_DEP_VOWELS = listOf(
+        // [roman, myanmar, devanagari, sinhala, thai_pre_swap, khmer]
+        listOf("ā", "ာ", "ा", "ා", "า", "ា"),
+        listOf("ī", "ီ", "ी", "ී", "\u0E35", "ី"),
+        listOf("ū", "ူ", "ू", "ූ", "\u0E39", "ូ"),
+        listOf("a", "", "", "", "", ""),
+        listOf("i", "ိ", "ि", "ි", "\u0E34", "ិ"),
+        listOf("u", "ု", "ु", "ු", "\u0E38", "ុ"),
+        listOf("e", "ေ", "े", "ෙ", "เ", "េ"),
+        listOf("o", "ော", "ो", "ො", "โ", "ោ"),
     )
 
-    private val DEP_VOWELS = listOf(
-        "ā" to "ာ", "ī" to "ီ", "ū" to "ူ", "a" to "",
-        "i" to "ိ", "u" to "ု", "e" to "ေ", "o" to "ော",
-    )
+    private fun targetScriptCol(target: PaliTargetScript): Int = when (target) {
+        PaliTargetScript.MYANMAR -> 1
+        PaliTargetScript.DEVANAGARI -> 2
+        PaliTargetScript.SINHALA -> 3
+        PaliTargetScript.THAI -> 4
+        PaliTargetScript.KHMER -> 5
+        PaliTargetScript.ROMAN -> 0
+    }
 
-    private val TALL_AA_BASES = setOf('ခ', 'ဂ', 'င', 'ဒ', 'ပ', 'ဝ')
+    private fun viramaForTarget(target: PaliTargetScript): String = when (target) {
+        PaliTargetScript.MYANMAR -> "\u1039"
+        PaliTargetScript.DEVANAGARI -> "्"
+        PaliTargetScript.SINHALA -> "්"
+        PaliTargetScript.THAI -> "\u0E3A"
+        PaliTargetScript.KHMER -> "្"
+        PaliTargetScript.ROMAN -> ""
+    }
 
-    fun convertRomanPaliToMyanmar(raw: String): String {
+    private fun nigghahitaForTarget(target: PaliTargetScript): String = when (target) {
+        PaliTargetScript.MYANMAR -> "\u1036"
+        PaliTargetScript.DEVANAGARI -> "ं"
+        PaliTargetScript.SINHALA -> "ං"
+        PaliTargetScript.THAI -> "\u0E4D"
+        PaliTargetScript.KHMER -> "ំ"
+        PaliTargetScript.ROMAN -> "ṃ"
+    }
+
+    /** Path Nirvana Foundation UTN #11 beautify_mymr with fixed `$1$2\u102b` (so buddho -> ဗုဒ္ဓေါ!). */
+    private fun beautifyMyanmarPali(input: String): String {
+        var text = input
+        text = text.replace(Regex("[,;]"), "၊")
+        text = text.replace(Regex("[\u2026\u0964\u0965]+"), "။")
+        text = text.replace("ဉ\u1039ဉ", "ည")
+        text = text.replace("သ\u1039သ", "ဿ")
+        text = text.replace(Regex("င\u1039([\u1000-\u1020])"), "င\u103A\u1039$1")
+        text = text.replace("\u1039ယ", "ျ")
+        text = text.replace("\u1039ရ", "ြ")
+        text = text.replace("\u1039ဝ", "ွ")
+        text = text.replace("\u1039ဟ", "ှ")
+        text = text.replace(Regex("([ခဂငဒပဝ]ေ?)\u102c"), "$1\u102b")
+        text = text.replace(Regex("(က္ခ|န္ဒ|ပ္ပ|မ္ပ)(ေ?)\u102b"), "$1$2\u102c")
+        text = text.replace(Regex("(ဒ္ဓ|ဒွ)(ေ?)\u102c"), "$1$2\u102b")
+        return text
+    }
+
+    fun convertPaliScript(raw: String, target: PaliTargetScript): String {
+        val velthuis = applyVelthuisConversion(raw)
+        if (target == PaliTargetScript.ROMAN) return velthuis
+        val col = targetScriptCol(target)
+        val virama = viramaForTarget(target)
+        val nig = nigghahitaForTarget(target)
         val sb = StringBuilder()
-        val words = Regex("\\s+|[.,;!?()]+").splitToTokens(raw)
+        val words = Regex("\\s+|[.,;!?()]+").splitToTokens(velthuis)
         for (tok in words) {
-            if (tok.isBlank() || tok.length == 1 && !tok[0].isLetter()) {
+            if (tok.isBlank() || (tok.length == 1 && !tok[0].isLetter())) {
                 sb.append(tok)
                 continue
             }
-            val lower = applyVelthuisConversion(tok).lowercase()
-            val exact = EXACT_PALI_MAP[lower]
-            if (exact != null) {
-                sb.append(exact)
-                continue
-            }
+            val lower = tok.lowercase()
             val out = StringBuilder()
             var i = 0
             var prevWasCons = false
             while (i < lower.length) {
                 val ch = lower[i]
                 if (ch == 'ṃ' || ch == 'ṁ') {
-                    out.append('\u1036')
+                    out.append(nig)
                     prevWasCons = false
                     i++
                     continue
                 }
-                val cons = CONS_LIST.firstOrNull { lower.startsWith(it.first, i) }
+                val cons = PNFO_CONSONANTS.firstOrNull { lower.startsWith(it[0], i) }
                 if (cons != null) {
-                    if (prevWasCons) {
-                        if (out.isNotEmpty() && out.last() == 'ဉ' && cons.second == "ဉ") {
-                            out.setCharAt(out.length - 1, 'ည')
-                            i += cons.first.length
-                            prevWasCons = true
-                            continue
-                        }
-                        out.append('\u1039')
-                    }
-                    out.append(cons.second)
-                    i += cons.first.length
+                    if (prevWasCons) out.append(virama)
+                    out.append(cons[col])
+                    i += cons[0].length
                     prevWasCons = true
                     continue
                 }
                 if (prevWasCons) {
-                    val dv = DEP_VOWELS.firstOrNull { lower.startsWith(it.first, i) }
+                    val dv = PNFO_DEP_VOWELS.firstOrNull { lower.startsWith(it[0], i) }
                     if (dv != null) {
-                        val lastC = out.lastOrNull()
-                        val useTall = lastC != null && lastC in TALL_AA_BASES
-                        when (dv.second) {
-                            "ာ" -> out.append(if (useTall) "ါ" else "ာ")
-                            "ော" -> out.append(if (useTall) "ေါ" else "ော")
-                            else -> out.append(dv.second)
-                        }
-                        i += dv.first.length
+                        out.append(dv[col])
+                        i += dv[0].length
                         prevWasCons = false
                         continue
                     }
                 } else {
-                    val iv = INDEP_VOWELS.firstOrNull { lower.startsWith(it.first, i) }
+                    val iv = PNFO_INDEP_VOWELS.firstOrNull { lower.startsWith(it[0], i) }
                     if (iv != null) {
-                        out.append(iv.second)
-                        i += iv.first.length
+                        out.append(iv[col])
+                        i += iv[0].length
                         prevWasCons = false
                         continue
                     }
                 }
+                if (prevWasCons && !ch.isLetter()) out.append(virama)
                 out.append(tok.getOrNull(i) ?: ch)
                 prevWasCons = false
                 i++
             }
+            if (prevWasCons) out.append(virama)
             sb.append(out.toString())
         }
-        return sb.toString()
+        var res = sb.toString()
+        if (target == PaliTargetScript.MYANMAR) {
+            res = beautifyMyanmarPali(res)
+        } else if (target == PaliTargetScript.THAI) {
+            res = res.replace(Regex("([\u0E01-\u0E2E])([\u0E40\u0E42])"), "$2$1")
+                .replace("\u0E34\u0E4D", "\u0E36")
+        }
+        return res
     }
+
+    fun convertRomanPaliToMyanmar(raw: String): String = convertPaliScript(raw, PaliTargetScript.MYANMAR)
 
     private fun Regex.splitToTokens(input: String): List<String> {
         val result = ArrayList<String>()

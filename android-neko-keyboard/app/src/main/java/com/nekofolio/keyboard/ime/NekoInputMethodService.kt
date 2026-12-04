@@ -90,6 +90,8 @@ class NekoInputMethodService : InputMethodService(), NekoKeyboardView.Listener {
     private var activeEmojiTab: Int = 0
     private var activeUniversalTab: Int = 0
     private var activeUnicodeBlockIdx: Int = 0
+    private var activePaliTargetIdx: Int = 0
+    private var lastSelectedUnicodeInfo: String = ""
     private var universalConverterInput: String = ""
     private var dictFilterPrefix: String = ""
     private var isPasswordField: Boolean = false
@@ -667,11 +669,39 @@ class NekoInputMethodService : InputMethodService(), NekoKeyboardView.Listener {
                     }
                 )
 
+                val targetEnum = PaliUniversalEngine.PaliTargetScript.entries.getOrElse(activePaliTargetIdx) {
+                    PaliUniversalEngine.PaliTargetScript.MYANMAR
+                }
+                val targetScriptBar = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+                PaliUniversalEngine.PaliTargetScript.entries.forEachIndexed { idx, scriptOpt ->
+                    val act = idx == activePaliTargetIdx
+                    targetScriptBar.addView(
+                        makeChipButton(
+                            scriptOpt.label,
+                            if (act) t.accentBg else t.keyBg,
+                            if (act) t.accentText else t.keyText,
+                        ) {
+                            activePaliTargetIdx = idx
+                            showSubPanel(SubPanel.UNIVERSAL)
+                        }
+                    )
+                }
+                body.addView(
+                    HorizontalScrollView(this).apply {
+                        isHorizontalScrollBarEnabled = false
+                        layoutParams = LinearLayout.LayoutParams(
+                            ViewGroup.LayoutParams.MATCH_PARENT,
+                            ViewGroup.LayoutParams.WRAP_CONTENT,
+                        ).apply { bottomMargin = dp(4f) }
+                        addView(targetScriptBar)
+                    }
+                )
+
                 val before = currentInputConnection?.getTextBeforeCursor(40, 0)?.toString().orEmpty()
                 val cursorRoman = lexicalEngine.extractCurrentToken(before, isMyanmar = false)
                 val targetRoman = if (cursorRoman.isNotEmpty()) cursorRoman else universalConverterInput
                 val convertedMm = if (targetRoman.isNotEmpty()) {
-                    PaliUniversalEngine.convertRomanPaliToMyanmar(targetRoman)
+                    PaliUniversalEngine.convertPaliScript(targetRoman, targetEnum)
                 } else ""
 
                 val convBar = LinearLayout(this).apply {
@@ -796,15 +826,51 @@ class NekoInputMethodService : InputMethodService(), NekoKeyboardView.Listener {
                         addView(blockBar)
                     }
                 )
+                PaliUniversalEngine.ensureUnicodeLoaded(this)
                 val block = PaliUniversalEngine.MYANMAR_UNICODE_BLOCKS.getOrElse(activeUnicodeBlockIdx) {
                     PaliUniversalEngine.MYANMAR_UNICODE_BLOCKS.first()
                 }
                 val entries = PaliUniversalEngine.getUnicodeBlockChars(block)
-                body.addView(makeSectionLabel("${block.title} · ${entries.size} codepoints", t))
-                addChipFlowGrid(
-                    entries.map { "${it.display}\n${it.hex.removePrefix("U+")}" to it.char },
-                    columns = 6,
-                )
+                val headerLabel = if (lastSelectedUnicodeInfo.isNotEmpty()) {
+                    "${block.title} · ${entries.size} · $lastSelectedUnicodeInfo"
+                } else {
+                    "${block.title} · ${entries.size} Unicode chars (UCD)"
+                }
+                body.addView(makeSectionLabel(headerLabel, t))
+                val grid = GridLayout(this).apply {
+                    columnCount = 6
+                    layoutParams = LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT,
+                        ViewGroup.LayoutParams.WRAP_CONTENT,
+                    ).apply { bottomMargin = dp(6f) }
+                }
+                for (entry in entries) {
+                    val cell = TextView(this).apply {
+                        text = "${entry.display}\n${entry.hex.removePrefix("U+")}"
+                        setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.2f)
+                        setTextColor(t.keyText)
+                        typeface = myanmarTypeface
+                        gravity = Gravity.CENTER
+                        maxLines = 2
+                        setPadding(dp(4f), dp(6f), dp(4f), dp(6f))
+                        background = pillDrawable(t.keyBg, dp(8f).toFloat(), t.keyBorder)
+                        layoutParams = GridLayout.LayoutParams().apply {
+                            width = 0
+                            height = ViewGroup.LayoutParams.WRAP_CONTENT
+                            columnSpec = GridLayout.spec(GridLayout.UNDEFINED, 1f)
+                            setMargins(dp(2f), dp(2f), dp(2f), dp(2f))
+                        }
+                        setOnClickListener {
+                            playFeedback(isSpecial = false)
+                            mascotView?.pulseHappy()
+                            currentInputConnection?.commitText(entry.char, 1)
+                            lastSelectedUnicodeInfo = "${entry.hex} ${entry.name}"
+                            showSubPanel(SubPanel.UNIVERSAL)
+                        }
+                    }
+                    grid.addView(cell)
+                }
+                body.addView(grid)
             }
         }
 

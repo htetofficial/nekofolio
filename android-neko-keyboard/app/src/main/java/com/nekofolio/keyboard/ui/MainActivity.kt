@@ -55,7 +55,7 @@ import com.nekofolio.keyboard.model.SoundStyle
 import java.util.concurrent.Executors
 
 /**
- * Apple Design + Liquid Glass + Material 3 Companion App for Neko Keyboard v1.3.0 🐱🎀
+ * Apple Design + Liquid Glass + Material 3 Companion App for Neko Keyboard v1.3.1 🐱🎀
  * Features:
  * - Frosted translucent Liquid Glass surfaces with 1dp specular rims & ambient blurred radial glow orbs
  * - Apple iOS Inset Grouped settings rows with rounded-square icon badges & continuous sliders
@@ -82,7 +82,9 @@ class MainActivity : AppCompatActivity() {
     private var dictResults: List<OfflineDictEntry> = emptyList()
     private var dictLoadedCount: Int = 0
     private var dictResultsContainer: LinearLayout? = null
-    private var paliScratchInput: String = "Nibbāna"
+    private var paliScratchInput: String = "Buddho dhammo saṅgho"
+    private var paliTargetScript: PaliUniversalEngine.PaliTargetScript =
+        PaliUniversalEngine.PaliTargetScript.MYANMAR
 
     private var insetTopPx: Int = 0
     private var insetBottomPx: Int = 0
@@ -246,7 +248,7 @@ class MainActivity : AppCompatActivity() {
 
         rootContainer.addView(
             TextView(this).apply {
-                text = "🎀 Neko Keyboard v1.3.0 · Apple Liquid Glass + Material 3\n100% Offline & Private · Crafted with love in Myanmar 🐱✨"
+                text = "🎀 Neko Keyboard v1.3.1 · Apple Liquid Glass + Material 3\n100% Offline & Private · Crafted with love in Myanmar 🐱✨"
                 setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f)
                 setTextColor(t.hintText)
                 typeface = myanmarTypeface
@@ -304,7 +306,7 @@ class MainActivity : AppCompatActivity() {
         )
         col.addView(
             TextView(this).apply {
-                text = "v1.3.0 · Pāḷi + Ornagai Dictionary + Autocorrect + Liquid Glass"
+                text = "v1.3.1 · PNFO Multi-Script Pāḷi + UCD + Yuttadhammo 12k + Ornagai + Liquid Glass"
                 setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.8f)
                 setTextColor(t.hintText)
                 typeface = myanmarTypeface
@@ -451,9 +453,41 @@ class MainActivity : AppCompatActivity() {
     private fun renderDictionaryTab(t: KeyboardTheme) {
         // 1. Live Roman Pali -> Myanmar Converter Card
         val convCard = makeGlassCard(t)
-        convCard.addView(makeAppleSectionHeader("☸", "Roman Pāḷi → မြန်မာပါဠိ Converter", t))
+        convCard.addView(makeAppleSectionHeader("☸", "Multi-Script Pāḷi Converter (PNFO + UTN #11)", t))
+        val targetRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            setPadding(0, 0, 0, dp(8f))
+        }
+        for (tgt in PaliUniversalEngine.PaliTargetScript.entries) {
+            val active = tgt == paliTargetScript
+            targetRow.addView(
+                TextView(this).apply {
+                    text = tgt.label
+                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.2f)
+                    setTextColor(if (active) t.accentText else t.keyText)
+                    paint.isFakeBoldText = active
+                    setPadding(dp(10f), dp(5f), dp(10f), dp(5f))
+                    background = roundedBg(if (active) t.accentBg else t.specialKeyBg, 99f)
+                    layoutParams = LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.WRAP_CONTENT,
+                        ViewGroup.LayoutParams.WRAP_CONTENT,
+                    ).apply { marginEnd = dp(6f) }
+                    setOnClickListener {
+                        paliTargetScript = tgt
+                        renderAll()
+                    }
+                }
+            )
+        }
+        convCard.addView(
+            HorizontalScrollView(this).apply {
+                isHorizontalScrollBarEnabled = false
+                addView(targetRow)
+            }
+        )
+
         val previewOut = TextView(this).apply {
-            text = PaliUniversalEngine.convertRomanPaliToMyanmar(paliScratchInput)
+            text = PaliUniversalEngine.convertPaliScript(paliScratchInput, paliTargetScript)
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 17f)
             setTextColor(t.accentBg)
             typeface = myanmarTypeface
@@ -467,7 +501,7 @@ class MainActivity : AppCompatActivity() {
         }
         val scratchEdit = EditText(this).apply {
             setText(paliScratchInput)
-            hint = "Type Roman Pāḷi (e.g. Buddhassa, Dhamma, Sa.ngha, Nibbaana)…"
+            hint = "Type Roman Pāḷi / Velthuis (e.g. Buddhassa, Dhamma, Sa.ngha, Buddho)…"
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f)
             setTextColor(t.keyText)
             setHintTextColor(t.hintText)
@@ -478,7 +512,7 @@ class MainActivity : AppCompatActivity() {
                 override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) = Unit
                 override fun afterTextChanged(s: Editable?) {
                     paliScratchInput = s?.toString().orEmpty()
-                    val conv = PaliUniversalEngine.convertRomanPaliToMyanmar(paliScratchInput)
+                    val conv = PaliUniversalEngine.convertPaliScript(paliScratchInput, paliTargetScript)
                     previewOut.text = conv.ifEmpty { "—" }
                 }
             })

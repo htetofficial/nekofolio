@@ -1,19 +1,22 @@
 /**
  * Universal Myanmar Script, Monastic Pāḷi/Sanskrit, Roman Pāḷi & Ethnic Explorer Data + Transliteration Engine
  *
- * Designed for everyday writers, monks (ရဟန်းသံဃာတော်များ), Pāḷi/Sanskrit researchers,
- * manuscript editors, and ethnic script communities across Myanmar Unicode 18.0 blocks:
- *   - Myanmar (U+1000–U+109F)
- *   - Myanmar Extended-A (U+AA60–U+AA7F)
- *   - Myanmar Extended-B (U+A9E0–U+A9FF)
- *   - Myanmar Extended-C (U+116D0–U+116FF)
+ * Powered by authentic open-source & standards datasets:
+ *   - Official Unicode Character Database (UnicodeData.txt) for Myanmar Core (U+1000–109F),
+ *     Extended-A (U+AA60–AA7F), Extended-B (U+A9E0–A9FE), Extended-C (U+116D0–116E3)
+ *   - Path Nirvana Foundation Pāḷi Script Converter (`pnfo/pali-script-converter`) across 17+ scripts
+ *   - Ven. Yuttadhammo `ask-pali-keyboard` Tipiṭaka Pāḷi lexicon + Digital Pāli Reader Velthuis rules
  */
+
+import ucdRaw from "../assets/myanmar-unicode-ucd.json";
+import { convert as pnfoConvert, convertAny as pnfoConvertAny, Script as PnfoScript } from "../vendor/pnfoPaliScript";
 
 export const KINZI_SEQ = "\u1004\u103A\u1039"; // င်္ (င + ် + ္)
 export const VIRAMA_MARK = "\u1039"; // ◌္ (Stacking key)
 
 export interface UnicodeBlockMeta {
   id: "myanmar" | "ext-a" | "ext-b" | "ext-c";
+  ucdBlock: "core" | "ext-a" | "ext-b" | "ext-c";
   title: string;
   rangeLabel: string;
   start: number;
@@ -21,10 +24,10 @@ export interface UnicodeBlockMeta {
 }
 
 export const MYANMAR_UNICODE_BLOCKS: UnicodeBlockMeta[] = [
-  { id: "myanmar", title: "Myanmar Core", rangeLabel: "U+1000–109F", start: 0x1000, end: 0x109f },
-  { id: "ext-a", title: "Myanmar Extended-A", rangeLabel: "U+AA60–AA7F", start: 0xaa60, end: 0xaa7f },
-  { id: "ext-b", title: "Myanmar Extended-B", rangeLabel: "U+A9E0–A9FF", start: 0xa9e0, end: 0xa9ff },
-  { id: "ext-c", title: "Myanmar Extended-C", rangeLabel: "U+116D0–116FF", start: 0x116d0, end: 0x116ff },
+  { id: "myanmar", ucdBlock: "core", title: "Myanmar Core", rangeLabel: "U+1000–109F", start: 0x1000, end: 0x109f },
+  { id: "ext-a", ucdBlock: "ext-a", title: "Myanmar Extended-A", rangeLabel: "U+AA60–AA7F", start: 0xaa60, end: 0xaa7f },
+  { id: "ext-b", ucdBlock: "ext-b", title: "Myanmar Extended-B", rangeLabel: "U+A9E0–A9FE", start: 0xa9e0, end: 0xa9fe },
+  { id: "ext-c", ucdBlock: "ext-c", title: "Myanmar Extended-C", rangeLabel: "U+116D0–116E3", start: 0x116d0, end: 0x116e3 },
 ];
 
 export interface UnicodeCharEntry {
@@ -33,51 +36,29 @@ export interface UnicodeCharEntry {
   char: string;
   display: string;
   isMark: boolean;
+  name: string;
+  category: string;
 }
 
-function isMyanmarCombiningCodepoint(cp: number): boolean {
-  return (
-    (cp >= 0x102b && cp <= 0x103e) ||
-    (cp >= 0x1056 && cp <= 0x1059) ||
-    (cp >= 0x105e && cp <= 0x1060) ||
-    (cp >= 0x1062 && cp <= 0x1064) ||
-    (cp >= 0x1067 && cp <= 0x106d) ||
-    (cp >= 0x1071 && cp <= 0x1074) ||
-    (cp >= 0x1082 && cp <= 0x108d) ||
-    cp === 0x108f ||
-    (cp >= 0x109a && cp <= 0x109d) ||
-    cp === 0xaa7c ||
-    cp === 0xa9e5 ||
-    cp === 0xa9fc ||
-    cp === 0xa9fd ||
-    cp === 0xa9fe
-  );
-}
-
-// Unassigned holes inside Unicode 16/17/18 Myanmar blocks so Explorer renders only real characters
-function isAssignedMyanmarCodepoint(cp: number): boolean {
-  if (cp >= 0x1000 && cp <= 0x109f) return true;
-  if (cp >= 0xaa60 && cp <= 0xaa7f) return true;
-  if (cp >= 0xa9e0 && cp <= 0xa9fe) return true;
-  if (cp >= 0x116d0 && cp <= 0x116e3) return true;
-  return false;
-}
+type RawUcdRow = { hex: string; cp: number; name: string; cat: string; block: string };
+const UCD_ROWS = ucdRaw as RawUcdRow[];
 
 export function getUnicodeBlockChars(block: UnicodeBlockMeta): UnicodeCharEntry[] {
-  const out: UnicodeCharEntry[] = [];
-  for (let cp = block.start; cp <= block.end; cp++) {
-    if (!isAssignedMyanmarCodepoint(cp)) continue;
-    const ch = String.fromCodePoint(cp);
-    const isMark = isMyanmarCombiningCodepoint(cp);
-    out.push({
-      cp,
-      hex: `U+${cp.toString(16).toUpperCase().padStart(4, "0")}`,
-      char: ch,
-      display: isMark ? `\u25CC${ch}` : ch,
-      isMark,
+  return UCD_ROWS
+    .filter((row) => row.block === block.ucdBlock)
+    .map((row) => {
+      const ch = String.fromCodePoint(row.cp);
+      const isMark = row.cat === "Mn" || row.cat === "Mc";
+      return {
+        cp: row.cp,
+        hex: `U+${row.hex}`,
+        char: ch,
+        display: isMark ? `\u25CC${ch}` : ch,
+        isMark,
+        name: row.name,
+        category: row.cat,
+      };
     });
-  }
-  return out;
 }
 
 export const PALI_IMPORTANT_CONSONANTS = [
@@ -321,83 +302,110 @@ function startsWithAny(s: string, i: number, entries: Array<[string, string]>): 
   return null;
 }
 
+export const PALI_CONVERSION_TARGETS: Array<{ code: string; label: string }> = [
+  { code: PnfoScript.MY, label: "🇲🇲 မြန်မာ" },
+  { code: PnfoScript.RO, label: "🔤 Roman IAST" },
+  { code: PnfoScript.HI, label: "🇮🇳 Devanagari" },
+  { code: PnfoScript.SI, label: "🇱🇰 Sinhala" },
+  { code: PnfoScript.THAI, label: "🇹🇭 Thai" },
+  { code: PnfoScript.KM, label: "🇰🇭 Khmer" },
+  { code: PnfoScript.THAM, label: "☸ Tai Tham" },
+  { code: PnfoScript.TIBT, label: "🏔️ Tibetan" },
+  { code: PnfoScript.BRAH, label: "📜 Brahmi" },
+];
+
 /**
- * Converts Roman Pāḷi (or Velthuis ASCII Pāḷi) to canonical Myanmar Pāḷi Unicode.
+ * Converts Pāḷi text from any supported script (or Velthuis ASCII) to any target script
+ * using the bundled Path Nirvana Foundation engine (pnfo/pali-script-converter).
+ */
+export function convertPaliAnyScript(raw: string, toScript: string = PnfoScript.MY): string {
+  if (!raw.trim()) return "";
+  const velthuisApplied = applyVelthuisConversion(raw);
+  try {
+    return pnfoConvertAny(velthuisApplied, toScript).trim();
+  } catch {
+    return pnfoConvert(velthuisApplied, PnfoScript.RO, toScript);
+  }
+}
+
+/**
+ * Converts Roman Pāḷi (or Velthuis ASCII Pāḷi) to canonical Myanmar Pāḷi Unicode
+ * via the Path Nirvana Foundation converter (with UTN #11 -ddho -> -ဒ္ဓေါ fix).
  */
 export function convertRomanPaliToMyanmar(raw: string): string {
-  const tokens = raw.split(/(\s+|[.,;!?()\[\]"']+)/);
-  return tokens
-    .map((tok) => {
-      if (!tok || /^\s+$/.test(tok)) return tok;
-      const lower = applyVelthuisConversion(tok).toLowerCase();
-      if (EXACT_ROMAN_PALI_TO_MYANMAR[lower]) return EXACT_ROMAN_PALI_TO_MYANMAR[lower];
-      if (!/[a-zāīūṅñṭḍṇḷṃṁśṣḥṛṝḹ]/i.test(lower)) return tok;
+  if (!raw.trim()) return "";
+  const velthuisApplied = applyVelthuisConversion(raw);
+  try {
+    return pnfoConvert(velthuisApplied, PnfoScript.RO, PnfoScript.MY);
+  } catch {
+    const tokens = raw.split(/(\s+|[.,;!?()\[\]"']+)/);
+    return tokens
+      .map((tok) => {
+        if (!tok || /^\s+$/.test(tok)) return tok;
+        const lower = applyVelthuisConversion(tok).toLowerCase();
+        if (EXACT_ROMAN_PALI_TO_MYANMAR[lower]) return EXACT_ROMAN_PALI_TO_MYANMAR[lower];
+        if (!/[a-zāīūṅñṭḍṇḷṃṁśṣḥṛṝḹ]/i.test(lower)) return tok;
 
-      let out = "";
-      let i = 0;
-      let prevWasConsonant = false;
-      while (i < lower.length) {
-        const ch = lower[i];
-        if (ch === "ṃ" || ch === "ṁ") {
-          out += "\u1036";
-          prevWasConsonant = false;
-          i++;
-          continue;
-        }
-        const cons = startsWithAny(lower, i, ROMAN_PALI_CONSONANTS);
-        if (cons) {
-          const [pat, myC] = cons;
-          // Geminate / conjunct when two consonants are adjacent with no intervening vowel
+        let out = "";
+        let i = 0;
+        let prevWasConsonant = false;
+        while (i < lower.length) {
+          const ch = lower[i];
+          if (ch === "ṃ" || ch === "ṁ") {
+            out += "\u1036";
+            prevWasConsonant = false;
+            i++;
+            continue;
+          }
+          const cons = startsWithAny(lower, i, ROMAN_PALI_CONSONANTS);
+          if (cons) {
+            const [pat, myC] = cons;
+            if (prevWasConsonant) {
+              if (out.endsWith("ဉ") && myC === "ဉ") {
+                out = out.slice(0, -1) + "ည";
+                i += pat.length;
+                prevWasConsonant = true;
+                continue;
+              }
+              out += "\u1039";
+            }
+            out += myC;
+            i += pat.length;
+            prevWasConsonant = true;
+            continue;
+          }
           if (prevWasConsonant) {
-            // ဉ + ဉ conjunct becomes ည္ည or ည in Pāḷi compounds like Paññā
-            if (out.endsWith("ဉ") && myC === "ဉ") {
-              out = out.slice(0, -1) + "ည";
-              i += pat.length;
-              prevWasConsonant = true;
+            const dv = startsWithAny(lower, i, ROMAN_PALI_DEP_VOWELS);
+            if (dv) {
+              const [vPat, myV] = dv;
+              if (myV === "ာ" && out.length >= 1 && /[ခဂငဒပဝ]$/.test(out)) {
+                out += "ါ";
+              } else if (myV === "ော" && out.length >= 1 && /[ခဂငဒပဝ]$/.test(out)) {
+                out += "ေါ";
+              } else {
+                out += myV;
+              }
+              i += vPat.length;
+              prevWasConsonant = false;
               continue;
             }
-            out += "\u1039";
-          }
-          out += myC;
-          i += pat.length;
-          prevWasConsonant = true;
-          continue;
-        }
-        if (prevWasConsonant) {
-          const dv = startsWithAny(lower, i, ROMAN_PALI_DEP_VOWELS);
-          if (dv) {
-            const [vPat, myV] = dv;
-            // Tall AA for ခ ဂ င ဒ ပ ဝ when needed (e.g. ဝါ/ဓမ္မော) -> standard tall-aa rules: ော -> ေါ after ခ ဂ င ဒ ပ ဝ
-            if (myV === "ာ" && out.length >= 1 && /[ခဂငဒပဝ]$/.test(out)) {
-              out += "ါ";
-            } else if (myV === "ော" && out.length >= 1 && /[ခဂငဒပဝ]$/.test(out)) {
-              out += "ေါ";
-            } else {
-              out += myV;
+          } else {
+            const iv = startsWithAny(lower, i, ROMAN_PALI_INDEP_VOWELS);
+            if (iv) {
+              out += iv[1];
+              i += iv[0].length;
+              prevWasConsonant = false;
+              continue;
             }
-            i += vPat.length;
-            prevWasConsonant = false;
-            continue;
           }
-        } else {
-          const iv = startsWithAny(lower, i, ROMAN_PALI_INDEP_VOWELS);
-          if (iv) {
-            out += iv[1];
-            i += iv[0].length;
-            prevWasConsonant = false;
-            continue;
-          }
+          out += tok[i] || ch;
+          prevWasConsonant = false;
+          i++;
         }
-        out += tok[i] || ch;
-        prevWasConsonant = false;
-        i++;
-      }
-      if (prevWasConsonant && out.length > 0 && !out.endsWith("\u103A")) {
-        // Final consonant at end of Pāḷi word without vowel gets asat (်) only when preceded by another consonant-vowel syllable
-      }
-      return out;
-    })
-    .join("");
+        return out;
+      })
+      .join("");
+  }
 }
 
 export const PALI_BUILTIN_SUGGESTIONS: Array<[string, number]> = [

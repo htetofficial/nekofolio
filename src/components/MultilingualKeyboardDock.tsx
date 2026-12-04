@@ -48,12 +48,14 @@ import {
   applyVelthuisConversion,
   CATEGORIZED_SYMBOLS,
   CONTROL_FORMAT_KEYS,
+  convertPaliAnyScript,
   convertRomanPaliToMyanmar,
   ETHNIC_EXTENSION_GROUPS,
   getUnicodeBlockChars,
   KINZI_SEQ,
   MYANMAR_UNICODE_BLOCKS,
   PALI_CONJUNCTS,
+  PALI_CONVERSION_TARGETS,
   PALI_IMPORTANT_CONSONANTS,
   PALI_KINZI_COMBOS,
   PALI_VOWELS,
@@ -360,9 +362,9 @@ export const MULTILINGUAL_KEYBOARDS: KeyboardLayoutDef[] = [
     id: "roman-pali",
     shortTag: "Pāḷi EN",
     name: "Roman Pāḷi / IAST",
-    nativeLabel: "Roman Pāḷi + Velthuis + MM Converter",
+    nativeLabel: "Roman Pāḷi + Yuttadhammo + PNFO Converter",
     scriptBadge: "pi-Latn",
-    credit: "Tipitaka.org + Digital Pāli Reader Velthuis",
+    credit: "Yuttadhammo ask-pali + SIL Indic + PNFO Converter",
     rows: [
       [
         { code: "1", base: "ā", shift: "Ā", alts: ["1", "ā", "Ā", "!", "ṛ", "Ṛ"] },
@@ -379,21 +381,21 @@ export const MULTILINGUAL_KEYBOARDS: KeyboardLayoutDef[] = [
       [
         { code: "q", base: "q", shift: "Q", alts: ["ś", "Ś"] },
         { code: "w", base: "w", shift: "W" },
-        { code: "e", base: "e", shift: "E", alts: ["é", "è", "ē"] },
+        { code: "e", base: "e", shift: "E", alts: ["ē", "Ē", "é", "è"] },
         { code: "r", base: "r", shift: "R", alts: ["ṛ", "ṝ", "Ṛ", "Ṝ"] },
         { code: "t", base: "t", shift: "T", alts: ["ṭ", "Ṭ"] },
-        { code: "y", base: "y", shift: "Y" },
+        { code: "y", base: "y", shift: "Y", alts: ["ñ", "Ñ", "ṅ", "Ṅ"] },
         { code: "u", base: "u", shift: "U", alts: ["ū", "Ū"] },
         { code: "i", base: "i", shift: "I", alts: ["ī", "Ī"] },
-        { code: "o", base: "o", shift: "O" },
+        { code: "o", base: "o", shift: "O", alts: ["ō", "Ō"] },
         { code: "p", base: "p", shift: "P" },
       ],
       [
         { code: "a", base: "a", shift: "A", alts: ["ā", "Ā"] },
-        { code: "s", base: "s", shift: "S", alts: ["ś", "ṣ", "Ś", "Ṣ"] },
+        { code: "s", base: "s", shift: "S", alts: ["ṣ", "ś", "Ṣ", "Ś"] },
         { code: "d", base: "d", shift: "D", alts: ["ḍ", "Ḍ"] },
         { code: "f", base: "f", shift: "F" },
-        { code: "g", base: "g", shift: "G" },
+        { code: "g", base: "g", shift: "G", alts: ["ṅ", "Ṅ"] },
         { code: "h", base: "h", shift: "H", alts: ["ḥ", "Ḥ"] },
         { code: "j", base: "j", shift: "J" },
         { code: "k", base: "k", shift: "K" },
@@ -402,11 +404,11 @@ export const MULTILINGUAL_KEYBOARDS: KeyboardLayoutDef[] = [
       ],
       [
         { code: "z", base: "z", shift: "Z" },
-        { code: "x", base: "x", shift: "X" },
+        { code: "x", base: "x", shift: "X", alts: ["ś", "Ś"] },
         { code: "c", base: "c", shift: "C" },
         { code: "v", base: "v", shift: "V" },
         { code: "b", base: "b", shift: "B" },
-        { code: "n", base: "n", shift: "N", alts: ["ṅ", "ñ", "ṇ", "Ṅ", "Ñ", "Ṇ"] },
+        { code: "n", base: "n", shift: "N", alts: ["ṇ", "ñ", "ṅ", "Ṇ", "Ñ", "Ṅ"] },
         { code: "m", base: "m", shift: "M", alts: ["ṃ", "ṁ", "Ṃ", "Ṁ"] },
         { code: ",", base: ",", shift: "?", alts: ["!", "‘", "’"] },
         { code: ".", base: ".", shift: "/", alts: ["…", "☸", "“", "”"] },
@@ -730,6 +732,7 @@ export function MultilingualKeyboardDock({
   const [unicodeBlockIdx, setUnicodeBlockIdx] = useState(0);
   const [unicodeSearch, setUnicodeSearch] = useState("");
   const [romanPaliInput, setRomanPaliInput] = useState("");
+  const [paliTargetScript, setPaliTargetScript] = useState(PALI_CONVERSION_TARGETS[0].code);
   const [symbolCatIdx, setSymbolCatIdx] = useState(0);
   const [clipboardItems, setClipboardItems] = useState<ClipboardClipRecord[]>([]);
   const [externalClipBanner, setExternalClipBanner] = useState<string | null>(null);
@@ -2808,28 +2811,42 @@ export function MultilingualKeyboardDock({
 
           {universalTab === "pali" && (
             <div className="nf-kbd-uni-body">
-              {/* Live Roman Pāḷi -> Myanmar Pāḷi Converter */}
+              {/* Multi-Script Pāḷi Transliteration Converter (Path Nirvana Foundation Engine) */}
+              <div className="nf-kbd-uni-cats" style={{ marginBottom: 4 }}>
+                {PALI_CONVERSION_TARGETS.map((tgt) => (
+                  <button
+                    key={tgt.code}
+                    type="button"
+                    className={`nf-kbd-mini-btn ${paliTargetScript === tgt.code ? "active" : ""}`}
+                    onClick={() => setPaliTargetScript(tgt.code)}
+                  >
+                    {tgt.label}
+                  </button>
+                ))}
+              </div>
               <div className="nf-kbd-pali-conv">
                 <input
                   value={romanPaliInput}
                   onChange={(e) => setRomanPaliInput(e.target.value)}
-                  placeholder="Roman Pāḷi → Myanmar Pāḷi (e.g. Buddha, Dhamma, Sangha, Paññā, Namo tassa)…"
+                  placeholder="Any Pāḷi Script / Velthuis → Convert (e.g. Buddho, Dhamma, နမော တဿ)…"
                 />
                 <span className="nf-kbd-pali-preview">
-                  {romanPaliInput ? convertRomanPaliToMyanmar(romanPaliInput) : "ဗုဒ္ဓ · ဓမ္မ · သံဃ · နိဗ္ဗာန"}
+                  {romanPaliInput
+                    ? convertPaliAnyScript(romanPaliInput, paliTargetScript)
+                    : convertPaliAnyScript("Buddho dhammo saṅgho nibbāna", paliTargetScript)}
                 </span>
                 <button
                   type="button"
                   className="nf-dd-btn primary"
                   disabled={!romanPaliInput.trim()}
                   onClick={() => {
-                    const out = convertRomanPaliToMyanmar(romanPaliInput);
+                    const out = convertPaliAnyScript(romanPaliInput, paliTargetScript);
                     replaceInTarget(0, out);
                     setRomanPaliInput("");
-                    emitCuteToast("success", `Inserted Myanmar Pāḷi: ${out}`);
+                    emitCuteToast("success", `Inserted Converted Pāḷi: ${out}`);
                   }}
                 >
-                  Insert MM
+                  Insert
                 </button>
                 <button
                   type="button"
@@ -2841,7 +2858,7 @@ export function MultilingualKeyboardDock({
                     setRomanPaliInput("");
                   }}
                 >
-                  Insert Roman
+                  Velthuis RO
                 </button>
               </div>
 
@@ -3007,7 +3024,11 @@ export function MultilingualKeyboardDock({
                   .filter((entry) => {
                     const q = unicodeSearch.trim().toLowerCase();
                     if (!q) return true;
-                    return entry.hex.toLowerCase().includes(q) || entry.char.includes(q);
+                    return (
+                      entry.hex.toLowerCase().includes(q) ||
+                      entry.char.includes(q) ||
+                      entry.name.toLowerCase().includes(q)
+                    );
                   })
                   .map((entry) => (
                     <button
@@ -3017,8 +3038,9 @@ export function MultilingualKeyboardDock({
                       onClick={() => {
                         emitComposedChar(entry.char, "char");
                         navigator.clipboard?.writeText(entry.char).catch(() => undefined);
+                        emitCuteToast("info", `${entry.hex} · ${entry.name}`);
                       }}
-                      title={`${entry.hex} — Click to Insert & Copy`}
+                      title={`${entry.hex} · ${entry.name} (${entry.category})`}
                     >
                       <strong>{entry.display}</strong>
                       <span>{entry.hex.replace("U+", "")}</span>

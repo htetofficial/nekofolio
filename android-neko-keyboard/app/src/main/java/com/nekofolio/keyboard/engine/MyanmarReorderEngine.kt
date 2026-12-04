@@ -62,6 +62,16 @@ object MyanmarReorderEngine {
         if (incoming.length == 1) {
             val ch = incoming[0]
 
+            // SIL Myanmar3 Canonical Ligatures (sil_myanmar_my3.kmn lines 123-124):
+            // 1) သြော + ် -> ဪ (\u102A)
+            if (ch == ASAT && beforeCursor.endsWith("\u101E\u103C\u1031\u102C")) {
+                return CommitEdit(4, "\u102A")
+            }
+            // 2) ဥ + ီ -> ဦ (\u1026)
+            if (ch == '\u102E' && beforeCursor.endsWith("\u1025")) {
+                return CommitEdit(1, "\u1026")
+            }
+
             // Case 1: Consonant typed right after leading visual ေ, ြ, ေြ, or ြေ!
             // Example: ပါ + ေ + စ => ပါစေ, လာ + ြ + ပ + ီ => လာပြီ, ပါ + ေ + ြ + ပ + ာ => ပါပြော
             if (isConsonant(ch)) {

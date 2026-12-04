@@ -536,42 +536,42 @@ object KeyboardLayouts {
     )
 
     /**
-     * Layout 8: 🕉️ Roman Pāḷi / IAST + Velthuis Scholarly Latin
-     * Every letter carries its IAST diacritic on long-press (ā ī ū ṅ ñ ṭ ḍ ṇ ḷ ṃ ṁ + Sanskrit ṛ ś ṣ ḥ),
+     * Layout 8: 🕉️ Roman Pāḷi / IAST + Yuttadhammo ask-pali + Velthuis Scholarly Latin
+     * Aligned with `yuttadhammo/ask-pali-keyboard/res/xml/pali.xml` & `SIL Indic Roman`
      * while typing ASCII Velthuis combos (aa -> ā, "n -> ṅ, ~n -> ñ, .t -> ṭ) converts automatically!
      */
     private fun romanPaliRows(): List<List<KeySpec>> = listOf(
         listOf(
-            KeySpec("q", "q", "Q", "Q", listOf("1", "@"), hint = "1"),
+            KeySpec("q", "q", "Q", "Q", listOf("1", "@", "ś"), hint = "1"),
             KeySpec("w", "w", "W", "W", listOf("2", "ṁ"), hint = "2"),
-            KeySpec("e", "e", "E", "E", listOf("3", "ē", "é", "è"), hint = "3"),
+            KeySpec("e", "e", "E", "E", listOf("ē", "Ē", "3", "é", "è"), hint = "ē"),
             KeySpec("r", "r", "R", "R", listOf("ṛ", "ṝ", "Ṛ", "4"), hint = "ṛ"),
             KeySpec("t", "t", "T", "T", listOf("ṭ", "Ṭ", "5"), hint = "ṭ"),
-            KeySpec("y", "y", "Y", "Y", listOf("6", "ṃ", "ṁ"), hint = "6"),
+            KeySpec("y", "y", "Y", "Y", listOf("ñ", "Ñ", "ṅ", "6"), hint = "ñ"),
             KeySpec("u", "u", "U", "U", listOf("ū", "Ū", "7"), hint = "ū"),
             KeySpec("i", "i", "I", "I", listOf("ī", "Ī", "8"), hint = "ī"),
-            KeySpec("o", "o", "O", "O", listOf("ō", "9", "☸"), hint = "9"),
+            KeySpec("o", "o", "O", "O", listOf("ō", "Ō", "9", "☸"), hint = "ō"),
             KeySpec("p", "p", "P", "P", listOf("0", "π"), hint = "0"),
         ),
         listOf(
             KeySpec("a", "a", "A", "A", listOf("ā", "Ā", "ă", "@"), hint = "ā"),
-            KeySpec("s", "s", "S", "S", listOf("ś", "ṣ", "Ś", "Ṣ"), hint = "ś"),
+            KeySpec("s", "s", "S", "S", listOf("ṣ", "ś", "Ṣ", "Ś"), hint = "ṣ"),
             KeySpec("d", "d", "D", "D", listOf("ḍ", "Ḍ", "dh"), hint = "ḍ"),
             KeySpec("f", "f", "F", "F", listOf("ṁ", "ṃ"), hint = "ṁ"),
-            KeySpec("g", "g", "G", "G", listOf("ṅ", "gh"), hint = "ṅ"),
+            KeySpec("g", "g", "G", "G", listOf("ṅ", "Ṅ", "gh"), hint = "ṅ"),
             KeySpec("h", "h", "H", "H", listOf("ḥ", "Ḥ", "ॐ"), hint = "ḥ"),
-            KeySpec("j", "j", "J", "J", listOf("ñ", "jh"), hint = "ñ"),
-            KeySpec("k", "k", "K", "K", listOf("kh", "☸"), hint = ";"),
+            KeySpec("j", "j", "J", "J", listOf("ñ", "jh"), hint = ";"),
+            KeySpec("k", "k", "K", "K", listOf("kh", "☸"), hint = ":"),
             KeySpec("l", "l", "L", "L", listOf("ḷ", "ḹ", "Ḷ"), hint = "ḷ"),
         ),
         listOf(
             KeySpec("⇧", action = KeyAction.SHIFT, weight = 1.4f, isSpecial = true),
             KeySpec("z", "z", "Z", "Z", listOf("~", "☸")),
-            KeySpec("x", "x", "X", "X", listOf("×", "ṃ")),
+            KeySpec("x", "x", "X", "X", listOf("ś", "Ś", "×"), hint = "ś"),
             KeySpec("c", "c", "C", "C", listOf("ch", "©")),
             KeySpec("v", "v", "V", "V", listOf("ṅ", "✓")),
             KeySpec("b", "b", "B", "B", listOf("bh", "•")),
-            KeySpec("n", "n", "N", "N", listOf("ṅ", "ñ", "ṇ", "Ṅ", "Ñ", "Ṇ"), hint = "ṇ"),
+            KeySpec("n", "n", "N", "N", listOf("ṇ", "ñ", "ṅ", "Ṇ", "Ñ", "Ṅ"), hint = "ṇ"),
             KeySpec("m", "m", "M", "M", listOf("ṃ", "ṁ", "Ṃ", "Ṁ", "?", "!"), hint = "ṃ"),
             KeySpec("⌫", action = KeyAction.BACKSPACE, weight = 1.4f, isSpecial = true),
         ),
