@@ -30,7 +30,7 @@
 | **🌐 Web (Any Device)** | **NekoFolio Web App** | All 6 Office apps right in your browser (Offline PWA) | **[✨ Open Web App (Vercel)](https://inkwell-studio-ten.vercel.app)** · [GitHub Pages](https://htetofficial.github.io/nekofolio/) · [Cloudflare](https://nekofolio.pages.dev) | Instant |
 | **📱 Android Phone** | **🐱 Neko Hub** *(Install First)* | Native Material 3 App Manager · New-App Push Alerts · Auto-Updater | **[⬇️ Download `Neko-Hub_1.1.0_Android.apk`](https://github.com/htetofficial/nekofolio/releases/download/v1.1.0-hub/Neko-Hub_1.1.0_Android.apk)** | `5.28 MiB` |
 | **📱 Android Phone** | **📱 NekoMobile** | Native Mobile-First Writer (Live Styles), Notes, Dictionary, Databases & Page-Flip E-Book Reader | **[⬇️ Download `NekoMobile_1.1.0_Android.apk`](https://github.com/htetofficial/nekofolio/releases/download/v1.1.0-neko-mobile/NekoMobile_1.1.0_Android.apk)** | `4.98 MiB` |
-| **📱 Android Phone** | **🎀 Neko Keyboard** | Cute Pastel Myanmar + English Keyboard (Gboard Default · 83K Words · English Grammar · 16 Themes) | **[⬇️ Download `Neko-Keyboard_1.2.2_Android.apk`](https://github.com/htetofficial/nekofolio/releases/download/v1.2.2-neko-keyboard/Neko-Keyboard_1.2.2_Android.apk)** | `5.50 MiB` |
+| **📱 Android Phone** | **🎀 Neko Keyboard** | Universal Myanmar + Pāḷi + English Keyboard (Offline Ornagai/WordNet · Autocorrect · Liquid Glass UI · 8 Layouts) | **[⬇️ Download `Neko-Keyboard_1.3.0_Android.apk`](https://github.com/htetofficial/nekofolio/releases/download/v1.3.0-neko-keyboard/Neko-Keyboard_1.3.0_Android.apk)** | `21.26 MiB` |
 | **📲 Android Tablet** | **🪶 Neko Desktop Lite** | Full 6-app Office workspace sized for large Android tablets | **[⬇️ Download Tablet APK (`v0.3.2-lite`)](https://github.com/htetofficial/nekofolio/releases/download/v0.3.2-lite/Neko-Desktop-Lite_0.3.2_Android-Tablet_arm64.apk)** | `21.88 MiB` |
 | **📲 Apple iPad** | **🐱 Neko Hub** | iPad / iOS App Manager *(⚠️ `.ipa` is NOT for everyday users — Sideload/Pro only)* | **[⬇️ Download iPad `.ipa` (`v1.1.0`)](https://github.com/htetofficial/nekofolio/releases/download/v1.1.0-hub/Neko-Hub_1.1.0_iPad.ipa)** *(Everyday users: use Safari PWA)* | `2.74 MiB` |
 | **📲 Apple iPad** | **🪶 Neko Desktop Lite** | 6-app Office workspace *(⚠️ `.ipa` is NOT for everyday users — Sideload/Pro only)* | **[⬇️ Download iPad `.ipa` (`v0.3.2-lite`)](https://github.com/htetofficial/nekofolio/releases/download/v0.3.2-lite/Neko-Desktop-Lite_0.3.2_iPad.ipa)** *(Everyday users: add Web App in Safari)* | `18.9 MB` |
@@ -167,7 +167,7 @@ ba29ca514e24c803852a038e550c2905b983748f7571200dc4961ae971df7601  Neko-Hub_1.1.0
 72f5ccac4acd3b8757347b57c9b9f67af0b6a8f7e7915d2c70f14cc3ecc1262c  Neko-Hub_1.1.0_Linux_x86_64.AppImage
 
 # Neko Keyboard v1.2.2 (v1.2.2-neko-keyboard)
-94701301554b792ace6227467d7f3e31fa983f5fbcc43446250bf477109550b9  Neko-Keyboard_1.2.2_Android.apk
+65af057800619d1a12e4a99607d0935318c55bd3b56e53d9a57163531ea6c61c  Neko-Keyboard_1.3.0_Android.apk
 
 # Neko Desktop Lite Linux v0.3.3-nightly (Alpha Nightly Experimental — v0.3.3-nightly-lite)
 94d3ec3f375ed9cd62bf26d1f174f51b95188dec3d562dbfebd612f13e6bb7ea  Neko-Desktop-Lite_0.3.3-nightly_Linux_amd64.deb

@@ -226,73 +226,82 @@
       "primaryAndroidMode": "phone",
       "tagPattern": "neko-keyboard",
       "features": [
-        "Gboard Myanmar Default + 6 Complete Layouts (0 missing chars)",
-        "83,000+ Offline Words + English Grammar Engine",
-        "16 Girly Pastel Themes · Live Resize Sliders · Mini Neko Mascot"
+        "Gboard Myanmar Default + 8 Complete Layouts (Monastic Pāḷi ☸ & Roman Pāḷi IAST)",
+        "100% Offline Ornagai EN↔MY + WordNet Dictionary · Real-time Autocorrect",
+        "Apple Liquid Glass + Material 3 UI · Long-Press Hints · Elderly Large Mode · Key Remapper"
       ],
       "featuresMy": [
-        "Gboard မြန်မာ Default + Layout ၆ မျိုး (ဟ ရ ဝ ယ အပြည့်)",
-        "စကားလုံး ၈၃,၀၀၀+ Offline ခန့်မှန်း + Eng Grammar Rules",
-        "ချစ်စရာ Theme ၁၆ မျိုး · အရွယ်အစား Slider · Mini Neko Mascot"
+        "Gboard Default + Layout ၈ မျိုး (ပါဠိ Monastic ☸ & Roman Pāḷi + ပါဌ်ဆင့် ၃၇ မျိုး)",
+        "အင်တာနက်မလို Ornagai EN↔MY + WordNet အဘိဓာန် · Spacebar Autocorrect",
+        "Apple Liquid Glass UI · ဖိနှိပ်အက္ခရာပြ · ခလုတ်ကြီးစနစ် · Custom Key Remapper"
       ],
       "channels": {
         "alpha-stable": {
-          "version": "1.2.2",
-          "tag": "v1.2.2-neko-keyboard",
-          "date": "2026-12-03",
-          "size": "5.5 MiB",
-          "notesEn": "Fixed Android 15 edge-to-edge status/nav bar insets + live NekoMobile sync bridge (Theme, Layout, Snippets, Personal Words) + Gboard Myanmar Default & Eng Grammar.",
-          "notesMy": "Android 15 Status/Nav Bar မထပ်အောင်ပြင်ဆင် + NekoMobile တိုက်ရိုက်ချိတ်ဆက်မှု + Gboard Default + Eng Grammar ပါဝင်။",
+          "version": "1.3.0",
+          "tag": "v1.3.0-neko-keyboard",
+          "date": "2026-12-04",
+          "size": "21.26 MiB",
+          "notesEn": "Universal Myanmar & Monastic Pāḷi (◌္, င်္, 37 conjuncts, Roman Pāḷi IAST+Velthuis, 4-Block Unicode Explorer, 9 Ethnic kits), bundled Offline Ornagai+WordNet Dictionary, Autocorrect, Long-Press Hints, Elderly Large Mode, Key Remapper & Apple Liquid Glass UI.",
+          "notesMy": "မြန်မာ+ပါဠိ Monastic & Roman Pāḷi Layout၊ ပါဌ်ဆင့် ၃၇ မျိုး၊ တိုင်းရင်းသားဘာသာစုံ၊ Offline Ornagai+WordNet အဘိဓာန်၊ Autocorrect နှင့် Apple Liquid Glass UI အသစ်။",
           "downloads": {
             "android-phone": {
-              "file": "Neko-Keyboard_1.2.2_Android.apk",
-              "url": "https://github.com/htetofficial/nekofolio/releases/download/v1.2.2-neko-keyboard/Neko-Keyboard_1.2.2_Android.apk",
-              "size": "5.5 MiB"
+              "file": "Neko-Keyboard_1.3.0_Android.apk",
+              "url": "https://github.com/htetofficial/nekofolio/releases/download/v1.3.0-neko-keyboard/Neko-Keyboard_1.3.0_Android.apk",
+              "size": "21.26 MiB"
             },
             "android-tablet": {
-              "file": "Neko-Keyboard_1.2.2_Android.apk",
-              "url": "https://github.com/htetofficial/nekofolio/releases/download/v1.2.2-neko-keyboard/Neko-Keyboard_1.2.2_Android.apk",
-              "size": "5.5 MiB"
+              "file": "Neko-Keyboard_1.3.0_Android.apk",
+              "url": "https://github.com/htetofficial/nekofolio/releases/download/v1.3.0-neko-keyboard/Neko-Keyboard_1.3.0_Android.apk",
+              "size": "21.26 MiB"
             }
           }
         },
         "alpha-beta": {
-          "version": "1.2.2",
-          "tag": "v1.2.2-neko-keyboard",
-          "date": "2026-12-03",
-          "size": "5.50 MiB",
-          "notesEn": "Synced with v1.2.2 (fixed Android 15 safe insets & live NekoMobile sync).",
-          "notesMy": "v1.2.2 နှင့် ချိတ်ဆက်ထားပြီး Android 15 Nav Bar မထပ်အောင် ပြင်ဆင်ပြီးသားဖြစ်သည်။",
+          "version": "1.3.0",
+          "tag": "v1.3.0-neko-keyboard",
+          "date": "2026-12-04",
+          "size": "21.26 MiB",
+          "notesEn": "Synced with v1.3.0 (Universal Pāḷi, Offline Ornagai+WordNet Dictionary & Liquid Glass UI).",
+          "notesMy": "v1.3.0 နှင့် ချိတ်ဆက်ထားပြီး ပါဠိ/တိုင်းရင်းသားအစုံ + Offline အဘိဓာန် ပါဝင်သည်။",
           "downloads": {
             "android-phone": {
-              "file": "Neko-Keyboard_1.2.2_Android.apk",
-              "url": "https://github.com/htetofficial/nekofolio/releases/download/v1.2.2-neko-keyboard/Neko-Keyboard_1.2.2_Android.apk",
-              "size": "5.50 MiB"
+              "file": "Neko-Keyboard_1.3.0_Android.apk",
+              "url": "https://github.com/htetofficial/nekofolio/releases/download/v1.3.0-neko-keyboard/Neko-Keyboard_1.3.0_Android.apk",
+              "size": "21.26 MiB"
             },
             "android-tablet": {
-              "file": "Neko-Keyboard_1.2.2_Android.apk",
-              "url": "https://github.com/htetofficial/nekofolio/releases/download/v1.2.2-neko-keyboard/Neko-Keyboard_1.2.2_Android.apk",
-              "size": "5.50 MiB"
+              "file": "Neko-Keyboard_1.3.0_Android.apk",
+              "url": "https://github.com/htetofficial/nekofolio/releases/download/v1.3.0-neko-keyboard/Neko-Keyboard_1.3.0_Android.apk",
+              "size": "21.26 MiB"
             }
           }
         },
         "alpha-nightly": {
-          "version": "1.2.2",
-          "tag": "v1.2.2-neko-keyboard",
-          "date": "2026-12-03",
-          "size": "5.50 MiB",
-          "notesEn": "Tracks latest fixed Android IME release (Kotlin 2.0 + SDK 35 safe insets).",
-          "notesMy": "Android 15 Inset ပြင်ဆင်ပြီးသား နောက်ဆုံး Keyboard တည်ဆောက်မှု။",
+          "version": "1.3.0",
+          "tag": "v1.3.0-neko-keyboard",
+          "date": "2026-12-04",
+          "size": "21.26 MiB",
+          "notesEn": "Universal Myanmar/Pāḷi + Offline Ornagai/WordNet + Liquid Glass UI release.",
+          "notesMy": "Universal Myanmar/Pāḷi + Offline Ornagai/WordNet + Liquid Glass UI နောက်ဆုံးဗားရှင်း။",
           "downloads": {
             "android-phone": {
-              "file": "Neko-Keyboard_1.2.2_Android.apk",
-              "url": "https://github.com/htetofficial/nekofolio/releases/download/v1.2.2-neko-keyboard/Neko-Keyboard_1.2.2_Android.apk",
-              "size": "5.50 MiB"
+              "file": "Neko-Keyboard_1.3.0_Android.apk",
+              "url": "https://github.com/htetofficial/nekofolio/releases/download/v1.3.0-neko-keyboard/Neko-Keyboard_1.3.0_Android.apk",
+              "size": "21.26 MiB"
             }
           }
         }
       },
       "history": [
+        {
+          "version": "1.3.0",
+          "tag": "v1.3.0-neko-keyboard",
+          "channel": "alpha-stable",
+          "date": "2026-12-04",
+          "size": "21.26 MiB",
+          "url": "https://github.com/htetofficial/nekofolio/releases/download/v1.3.0-neko-keyboard/Neko-Keyboard_1.3.0_Android.apk",
+          "summary": "Universal Myanmar & Pāḷi + Offline Ornagai/WordNet Dictionary + Autocorrect + Liquid Glass UI"
+        },
         {
           "version": "1.2.2",
           "tag": "v1.2.2-neko-keyboard",
