@@ -237,62 +237,71 @@
       ],
       "channels": {
         "alpha-stable": {
-          "version": "1.3.0",
-          "tag": "v1.3.0-neko-keyboard",
+          "version": "1.3.1",
+          "tag": "v1.3.1-neko-keyboard",
           "date": "2026-12-04",
-          "size": "21.26 MiB",
-          "notesEn": "Universal Myanmar & Monastic Pāḷi (◌္, င်္, 37 conjuncts, Roman Pāḷi IAST+Velthuis, 4-Block Unicode Explorer, 9 Ethnic kits), bundled Offline Ornagai+WordNet Dictionary, Autocorrect, Long-Press Hints, Elderly Large Mode, Key Remapper & Apple Liquid Glass UI.",
-          "notesMy": "မြန်မာ+ပါဠိ Monastic & Roman Pāḷi Layout၊ ပါဌ်ဆင့် ၃၇ မျိုး၊ တိုင်းရင်းသားဘာသာစုံ၊ Offline Ornagai+WordNet အဘိဓာန်၊ Autocorrect နှင့် Apple Liquid Glass UI အသစ်။",
+          "size": "21.37 MiB",
+          "notesEn": "Authentic open-source integrations: Official Unicode Character Database (331 codepoints), Path Nirvana Foundation 17-script Pāḷi Converter (with UTN#11 ဗုဒ္ဓေါ fix), SIL Myanmar3 ligatures, Yuttadhammo 12k Tipiṭaka Pāḷi lexicon, Offline Ornagai+WordNet Dictionary, Autocorrect & Apple Liquid Glass UI.",
+          "notesMy": "Link များမှ Official Unicode UCD 331 codepoints၊ PNFO Pāḷi ဘာသာစုံပြောင်းစနစ် (ဗုဒ္ဓေါ fix)၊ SIL Myanmar3 ဥ+ီ→ဦ/သြော+်→ဪ၊ Yuttadhammo ပါဠိ ၁၂,၀၀၀ နှင့် Ornagai+WordNet အဘိဓာန် + Liquid Glass UI။",
           "downloads": {
             "android-phone": {
-              "file": "Neko-Keyboard_1.3.0_Android.apk",
-              "url": "https://github.com/htetofficial/nekofolio/releases/download/v1.3.0-neko-keyboard/Neko-Keyboard_1.3.0_Android.apk",
-              "size": "21.26 MiB"
+              "file": "Neko-Keyboard_1.3.1_Android.apk",
+              "url": "https://github.com/htetofficial/nekofolio/releases/download/v1.3.1-neko-keyboard/Neko-Keyboard_1.3.1_Android.apk",
+              "size": "21.37 MiB"
             },
             "android-tablet": {
-              "file": "Neko-Keyboard_1.3.0_Android.apk",
-              "url": "https://github.com/htetofficial/nekofolio/releases/download/v1.3.0-neko-keyboard/Neko-Keyboard_1.3.0_Android.apk",
-              "size": "21.26 MiB"
+              "file": "Neko-Keyboard_1.3.1_Android.apk",
+              "url": "https://github.com/htetofficial/nekofolio/releases/download/v1.3.1-neko-keyboard/Neko-Keyboard_1.3.1_Android.apk",
+              "size": "21.37 MiB"
             }
           }
         },
         "alpha-beta": {
-          "version": "1.3.0",
-          "tag": "v1.3.0-neko-keyboard",
+          "version": "1.3.1",
+          "tag": "v1.3.1-neko-keyboard",
           "date": "2026-12-04",
-          "size": "21.26 MiB",
-          "notesEn": "Synced with v1.3.0 (Universal Pāḷi, Offline Ornagai+WordNet Dictionary & Liquid Glass UI).",
-          "notesMy": "v1.3.0 နှင့် ချိတ်ဆက်ထားပြီး ပါဠိ/တိုင်းရင်းသားအစုံ + Offline အဘိဓာန် ပါဝင်သည်။",
+          "size": "21.37 MiB",
+          "notesEn": "Synced with v1.3.1 (PNFO Pāḷi Converter, Unicode UCD, Yuttadhammo 12k, Ornagai+WordNet & Liquid Glass UI).",
+          "notesMy": "v1.3.1 နှင့် ချိတ်ဆက်ထားပြီး PNFO Pāḷi, Unicode UCD, ပါဠိ ၁၂,၀၀၀, Offline အဘိဓာန် ပါဝင်သည်။",
           "downloads": {
             "android-phone": {
-              "file": "Neko-Keyboard_1.3.0_Android.apk",
-              "url": "https://github.com/htetofficial/nekofolio/releases/download/v1.3.0-neko-keyboard/Neko-Keyboard_1.3.0_Android.apk",
-              "size": "21.26 MiB"
+              "file": "Neko-Keyboard_1.3.1_Android.apk",
+              "url": "https://github.com/htetofficial/nekofolio/releases/download/v1.3.1-neko-keyboard/Neko-Keyboard_1.3.1_Android.apk",
+              "size": "21.37 MiB"
             },
             "android-tablet": {
-              "file": "Neko-Keyboard_1.3.0_Android.apk",
-              "url": "https://github.com/htetofficial/nekofolio/releases/download/v1.3.0-neko-keyboard/Neko-Keyboard_1.3.0_Android.apk",
-              "size": "21.26 MiB"
+              "file": "Neko-Keyboard_1.3.1_Android.apk",
+              "url": "https://github.com/htetofficial/nekofolio/releases/download/v1.3.1-neko-keyboard/Neko-Keyboard_1.3.1_Android.apk",
+              "size": "21.37 MiB"
             }
           }
         },
         "alpha-nightly": {
-          "version": "1.3.0",
-          "tag": "v1.3.0-neko-keyboard",
+          "version": "1.3.1",
+          "tag": "v1.3.1-neko-keyboard",
           "date": "2026-12-04",
-          "size": "21.26 MiB",
-          "notesEn": "Universal Myanmar/Pāḷi + Offline Ornagai/WordNet + Liquid Glass UI release.",
-          "notesMy": "Universal Myanmar/Pāḷi + Offline Ornagai/WordNet + Liquid Glass UI နောက်ဆုံးဗားရှင်း။",
+          "size": "21.37 MiB",
+          "notesEn": "Universal Myanmar/Pāḷi + PNFO + Unicode UCD + Yuttadhammo 12k + Ornagai/WordNet + Liquid Glass UI release.",
+          "notesMy": "Universal Myanmar/Pāḷi + PNFO + Unicode UCD + ပါဠိ ၁၂,၀၀၀ + Offline Ornagai/WordNet + Liquid Glass UI။",
           "downloads": {
             "android-phone": {
-              "file": "Neko-Keyboard_1.3.0_Android.apk",
-              "url": "https://github.com/htetofficial/nekofolio/releases/download/v1.3.0-neko-keyboard/Neko-Keyboard_1.3.0_Android.apk",
-              "size": "21.26 MiB"
+              "file": "Neko-Keyboard_1.3.1_Android.apk",
+              "url": "https://github.com/htetofficial/nekofolio/releases/download/v1.3.1-neko-keyboard/Neko-Keyboard_1.3.1_Android.apk",
+              "size": "21.37 MiB"
             }
           }
         }
       },
       "history": [
+        {
+          "version": "1.3.1",
+          "tag": "v1.3.1-neko-keyboard",
+          "channel": "alpha-stable",
+          "date": "2026-12-04",
+          "size": "21.37 MiB",
+          "url": "https://github.com/htetofficial/nekofolio/releases/download/v1.3.1-neko-keyboard/Neko-Keyboard_1.3.1_Android.apk",
+          "summary": "PNFO Multi-Script Pāḷi Converter + Official Unicode UCD (331) + SIL Myanmar3 + Yuttadhammo 12k Pāḷi Lexicon"
+        },
         {
           "version": "1.3.0",
           "tag": "v1.3.0-neko-keyboard",

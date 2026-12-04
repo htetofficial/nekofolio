@@ -31,7 +31,7 @@
 | **🌐 Web (မည်သည့်စက်မဆို)** | **NekoFolio Web App** | Office App ၆ ခုလုံး Browser မှာတန်းသုံး (Offline PWA) | **[🇲🇲 Open Web App (Vercel No-VPN)](https://inkwell-studio-ten.vercel.app)** · [GitHub Mirror](https://htetofficial.github.io/nekofolio/) · [Cloudflare](https://nekofolio.pages.dev) | Instant |
 | **📱 Android ဖုန်း** | **🐱 Neko Hub** *(အရင်သွင်းရန်)* | Native Material 3 App Manager · App အသစ် Noti · Auto-Update | **[⬇️ Download `Neko-Hub_1.1.0_Android.apk`](https://github.com/htetofficial/nekofolio/releases/download/v1.1.0-hub/Neko-Hub_1.1.0_Android.apk)** | `5.28 MiB` |
 | **📱 Android ဖုန်း** | **📱 NekoMobile** | ဖုန်းသီးသန့် စာရေး (Live Styles) · မှတ်စု · အဘိဓာန် · Database · စာရွက်လှန် Ebook Reader | **[⬇️ Download `NekoMobile_1.1.0_Android.apk`](https://github.com/htetofficial/nekofolio/releases/download/v1.1.0-neko-mobile/NekoMobile_1.1.0_Android.apk)** | `4.98 MiB` |
-| **📱 Android ဖုန်း** | **🎀 Neko Keyboard** | မြန်မာ + ပါဠိ + English Keyboard (Offline Ornagai/WordNet · Autocorrect · Liquid Glass UI · Layout ၈ မျိုး) | **[⬇️ Download `Neko-Keyboard_1.3.0_Android.apk`](https://github.com/htetofficial/nekofolio/releases/download/v1.3.0-neko-keyboard/Neko-Keyboard_1.3.0_Android.apk)** | `21.26 MiB` |
+| **📱 Android ဖုန်း** | **🎀 Neko Keyboard** | မြန်မာ + ပါဠိ + English Keyboard (PNFO 17-Script Pāḷi · Unicode UCD · ပါဠိ ၁၂,၀၀၀ · Ornagai/WordNet · Liquid Glass) | **[⬇️ Download `Neko-Keyboard_1.3.1_Android.apk`](https://github.com/htetofficial/nekofolio/releases/download/v1.3.1-neko-keyboard/Neko-Keyboard_1.3.1_Android.apk)** | `21.37 MiB` |
 | **📲 Android Tablet** | **🪶 Neko Desktop Lite** | Tablet မျက်နှာပြင်ကျယ်အတွက် Office App ၆ ခုလုံးပါ | **[⬇️ Download Tablet APK (`v0.3.2-lite`)](https://github.com/htetofficial/nekofolio/releases/download/v0.3.2-lite/Neko-Desktop-Lite_0.3.2_Android-Tablet_arm64.apk)** | `21.88 MiB` |
 | **📲 Apple iPad** | **🐱 Neko Hub** | iPad / iOS App Manager *(⚠️ `.ipa` သည် လူတိုင်းအတွက်မဟုတ် — Sideload/Pro သီးသန့်)* | **[⬇️ Download iPad `.ipa` (`v1.1.0`)](https://github.com/htetofficial/nekofolio/releases/download/v1.1.0-hub/Neko-Hub_1.1.0_iPad.ipa)** *(သာမန် User များ Safari PWA သုံးပါ)* | `2.74 MiB` |
 | **📲 Apple iPad** | **🪶 Neko Desktop Lite** | iPad Office App ၆ ခုလုံး *(⚠️ `.ipa` သည် လူတိုင်းအတွက်မဟုတ် — Sideload/Pro သီးသန့်)* | **[⬇️ Download iPad `.ipa` (`v0.3.2-lite`)](https://github.com/htetofficial/nekofolio/releases/download/v0.3.2-lite/Neko-Desktop-Lite_0.3.2_iPad.ipa)** *(သာမန် User များ Safari မှ Web App သုံးပါ)* | `18.9 MB` |
@@ -182,7 +182,7 @@ ba29ca514e24c803852a038e550c2905b983748f7571200dc4961ae971df7601  Neko-Hub_1.1.0
 72f5ccac4acd3b8757347b57c9b9f67af0b6a8f7e7915d2c70f14cc3ecc1262c  Neko-Hub_1.1.0_Linux_x86_64.AppImage
 
 # Neko Keyboard v1.2.2 (v1.2.2-neko-keyboard)
-65af057800619d1a12e4a99607d0935318c55bd3b56e53d9a57163531ea6c61c  Neko-Keyboard_1.3.0_Android.apk
+b86e1dbd10d8e8a312c24ab677f37d3fc98622ac39afb62ec51542e8f8ead25d  Neko-Keyboard_1.3.1_Android.apk
 
 # Neko Desktop Lite Linux v0.3.3-nightly (Alpha Nightly Experimental — v0.3.3-nightly-lite)
 94d3ec3f375ed9cd62bf26d1f174f51b95188dec3d562dbfebd612f13e6bb7ea  Neko-Desktop-Lite_0.3.3-nightly_Linux_amd64.deb
