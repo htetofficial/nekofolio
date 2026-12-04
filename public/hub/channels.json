@@ -113,7 +113,10 @@
       "category": "Mobile-First Phone Suite",
       "logo": "./app-icons/nekomobile.png",
       "accent": "#F43F5E",
-      "platforms": ["android-phone", "android-tablet"],
+      "platforms": [
+        "android-phone",
+        "android-tablet"
+      ],
       "primaryAndroidMode": "phone",
       "tagPattern": "neko-mobile",
       "features": [
@@ -210,7 +213,10 @@
       "logo": "./app-icons/neko-keyboard.jpg",
       "logoSvg": "./app-icons/neko-keyboard.svg",
       "accent": "#EC4899",
-      "platforms": ["android-phone", "android-tablet"],
+      "platforms": [
+        "android-phone",
+        "android-tablet"
+      ],
       "primaryAndroidMode": "phone",
       "tagPattern": "neko-keyboard",
       "features": [
@@ -341,7 +347,13 @@
       "category": "All-in-One Modular Suite",
       "logo": "./app-icons/neko-lite.svg",
       "accent": "#0EA5E9",
-      "platforms": ["windows", "macos", "linux", "android-tablet", "web"],
+      "platforms": [
+        "windows",
+        "macos",
+        "linux",
+        "android-tablet",
+        "web"
+      ],
       "primaryAndroidMode": "tablet",
       "tagPattern": "-lite",
       "webLaunchUrl": "../",
@@ -417,7 +429,11 @@
               "url": "https://github.com/htetofficial/nekofolio/releases/download/v0.3.2-lite/Neko-Desktop-Lite_0.3.2_Android-Tablet_arm64.apk",
               "size": "21.88 MiB"
             },
-            "web": { "file": "Launch Offline PWA", "url": "../", "size": "Instant" }
+            "web": {
+              "file": "Launch Offline PWA",
+              "url": "../",
+              "size": "Instant"
+            }
           }
         },
         "alpha-nightly": {
@@ -452,7 +468,11 @@
               "url": "https://github.com/htetofficial/nekofolio/releases/download/v0.3.2-lite/Neko-Desktop-Lite_0.3.2_Android-Tablet_arm64.apk",
               "size": "21.88 MiB"
             },
-            "web": { "file": "Launch Nightly Web", "url": "../", "size": "Instant" }
+            "web": {
+              "file": "Launch Nightly Web",
+              "url": "../",
+              "size": "Instant"
+            }
           }
         }
       },
@@ -485,7 +505,13 @@
       "category": "Writing & Documents",
       "logo": "./app-icons/nekofolio.svg",
       "accent": "#10B981",
-      "platforms": ["macos", "windows", "linux", "android-tablet", "web"],
+      "platforms": [
+        "macos",
+        "windows",
+        "linux",
+        "android-tablet",
+        "web"
+      ],
       "primaryAndroidMode": "tablet",
       "tagPattern": "nekofolio-core",
       "webLaunchUrl": "../?app=folio",
@@ -531,7 +557,11 @@
               "url": "https://github.com/htetofficial/nekofolio/releases/download/v0.3.2-lite/Neko-Desktop-Lite_0.3.2_Android-Tablet_arm64.apk",
               "size": "21.88 MiB (Tablet)"
             },
-            "web": { "file": "Open NekoFolio Web", "url": "../?app=folio", "size": "Instant" }
+            "web": {
+              "file": "Open NekoFolio Web",
+              "url": "../?app=folio",
+              "size": "Instant"
+            }
           }
         },
         "alpha-beta": {
@@ -557,7 +587,11 @@
               "url": "https://github.com/htetofficial/nekofolio/releases/download/v0.3.2-lite/Neko-Desktop-Lite_0.3.2_Android-Tablet_arm64.apk",
               "size": "21.88 MiB"
             },
-            "web": { "file": "Open Beta Web", "url": "../?app=folio", "size": "Instant" }
+            "web": {
+              "file": "Open Beta Web",
+              "url": "../?app=folio",
+              "size": "Instant"
+            }
           }
         },
         "alpha-nightly": {
@@ -568,7 +602,11 @@
           "notesEn": "Includes Christmas Web Overlay + latest editor builds from main.",
           "notesMy": "main မှ နောက်ဆုံး Web App Christmas Overlay နှင့် Editor Update များပါဝင်။",
           "downloads": {
-            "web": { "file": "Open Nightly Web", "url": "../?app=folio", "size": "Instant" },
+            "web": {
+              "file": "Open Nightly Web",
+              "url": "../?app=folio",
+              "size": "Instant"
+            },
             "macos": {
               "file": "NekoFolio_0.3.1_aarch64.dmg",
               "url": "https://github.com/htetofficial/nekofolio/releases/download/v0.3.1/NekoFolio_0.3.1_aarch64.dmg",
@@ -624,7 +662,13 @@
       "category": "Spreadsheets & Data",
       "logo": "./app-icons/nekogrid.svg",
       "accent": "#0EA5E9",
-      "platforms": ["windows", "macos", "linux", "android-tablet", "web"],
+      "platforms": [
+        "windows",
+        "macos",
+        "linux",
+        "android-tablet",
+        "web"
+      ],
       "primaryAndroidMode": "tablet",
       "webLaunchUrl": "../?app=grid",
       "features": [
@@ -646,11 +690,32 @@
           "notesEn": "Included in Neko Desktop Lite & NekoFolio Suite + instant Web App.",
           "notesMy": "Neko Desktop Lite နှင့် Web App တွင် အသင့်ပါဝင်သည်။",
           "downloads": {
-            "web": { "file": "Launch NekoGrid Web", "url": "../?app=grid", "size": "Instant" },
-            "windows": { "file": "Via Neko Desktop Lite (.exe)", "url": "https://github.com/htetofficial/nekofolio/releases/download/v0.3.2-lite/Neko-Desktop-Lite_0.3.2_Windows_x64-setup.exe", "size": "17.69 MiB" },
-            "macos": { "file": "Via Neko Desktop Lite (.dmg)", "url": "https://github.com/htetofficial/nekofolio/releases/download/v0.3.2-lite/Neko-Desktop-Lite_0.3.2_macOS_aarch64.dmg", "size": "20.65 MiB" },
-            "linux": { "file": "Launch Web / PWA", "url": "../?app=grid", "size": "Instant", "isWebFallback": true },
-            "android-tablet": { "file": "Via Neko Desktop Lite Tablet (.apk)", "url": "https://github.com/htetofficial/nekofolio/releases/download/v0.3.2-lite/Neko-Desktop-Lite_0.3.2_Android-Tablet_arm64.apk", "size": "21.88 MiB" }
+            "web": {
+              "file": "Launch NekoGrid Web",
+              "url": "../?app=grid",
+              "size": "Instant"
+            },
+            "windows": {
+              "file": "Via Neko Desktop Lite (.exe)",
+              "url": "https://github.com/htetofficial/nekofolio/releases/download/v0.3.2-lite/Neko-Desktop-Lite_0.3.2_Windows_x64-setup.exe",
+              "size": "17.69 MiB"
+            },
+            "macos": {
+              "file": "Via Neko Desktop Lite (.dmg)",
+              "url": "https://github.com/htetofficial/nekofolio/releases/download/v0.3.2-lite/Neko-Desktop-Lite_0.3.2_macOS_aarch64.dmg",
+              "size": "20.65 MiB"
+            },
+            "linux": {
+              "file": "Launch Web / PWA",
+              "url": "../?app=grid",
+              "size": "Instant",
+              "isWebFallback": true
+            },
+            "android-tablet": {
+              "file": "Via Neko Desktop Lite Tablet (.apk)",
+              "url": "https://github.com/htetofficial/nekofolio/releases/download/v0.3.2-lite/Neko-Desktop-Lite_0.3.2_Android-Tablet_arm64.apk",
+              "size": "21.88 MiB"
+            }
           }
         },
         "alpha-beta": {
@@ -661,7 +726,11 @@
           "notesEn": "Synced with v0.3.2-lite.",
           "notesMy": "v0.3.2-lite နှင့် ချိတ်ဆက်ထားသည်။",
           "downloads": {
-            "web": { "file": "Launch NekoGrid Web", "url": "../?app=grid", "size": "Instant" }
+            "web": {
+              "file": "Launch NekoGrid Web",
+              "url": "../?app=grid",
+              "size": "Instant"
+            }
           }
         },
         "alpha-nightly": {
@@ -672,12 +741,24 @@
           "notesEn": "Latest main branch spreadsheet engine.",
           "notesMy": "main branch မှ နောက်ဆုံး Spreadsheet Engine။",
           "downloads": {
-            "web": { "file": "Launch Nightly Grid", "url": "../?app=grid", "size": "Instant" }
+            "web": {
+              "file": "Launch Nightly Grid",
+              "url": "../?app=grid",
+              "size": "Instant"
+            }
           }
         }
       },
       "history": [
-        { "version": "0.3.2", "tag": "v0.3.2-lite", "channel": "alpha-stable", "date": "2026-12-02", "size": "17.7–21.9 MiB", "url": "https://github.com/htetofficial/nekofolio/releases/tag/v0.3.2-lite", "summary": "Charts, Formula Engine & Lossless XLSX" }
+        {
+          "version": "0.3.2",
+          "tag": "v0.3.2-lite",
+          "channel": "alpha-stable",
+          "date": "2026-12-02",
+          "size": "17.7–21.9 MiB",
+          "url": "https://github.com/htetofficial/nekofolio/releases/tag/v0.3.2-lite",
+          "summary": "Charts, Formula Engine & Lossless XLSX"
+        }
       ]
     },
     {
@@ -688,7 +769,13 @@
       "category": "Presentations",
       "logo": "./app-icons/nekoframe.svg",
       "accent": "#F97316",
-      "platforms": ["windows", "macos", "linux", "android-tablet", "web"],
+      "platforms": [
+        "windows",
+        "macos",
+        "linux",
+        "android-tablet",
+        "web"
+      ],
       "primaryAndroidMode": "tablet",
       "webLaunchUrl": "../?app=frame",
       "features": [
@@ -710,11 +797,32 @@
           "notesEn": "Full Slide Master, Layers, Icons, Gradient Backgrounds & PPTX preservation.",
           "notesMy": "Slide Master, Layers, Gradient နောက်ခံနှင့် PPTX ထုတ်ယူမှု အပြည့်အစုံပါဝင်။",
           "downloads": {
-            "web": { "file": "Launch NekoFrame Web", "url": "../?app=frame", "size": "Instant" },
-            "windows": { "file": "Via Neko Desktop Lite (.exe)", "url": "https://github.com/htetofficial/nekofolio/releases/download/v0.3.2-lite/Neko-Desktop-Lite_0.3.2_Windows_x64-setup.exe", "size": "17.69 MiB" },
-            "macos": { "file": "Via Neko Desktop Lite (.dmg)", "url": "https://github.com/htetofficial/nekofolio/releases/download/v0.3.2-lite/Neko-Desktop-Lite_0.3.2_macOS_aarch64.dmg", "size": "20.65 MiB" },
-            "linux": { "file": "Launch Web / PWA", "url": "../?app=frame", "size": "Instant", "isWebFallback": true },
-            "android-tablet": { "file": "Via Neko Desktop Lite Tablet (.apk)", "url": "https://github.com/htetofficial/nekofolio/releases/download/v0.3.2-lite/Neko-Desktop-Lite_0.3.2_Android-Tablet_arm64.apk", "size": "21.88 MiB" }
+            "web": {
+              "file": "Launch NekoFrame Web",
+              "url": "../?app=frame",
+              "size": "Instant"
+            },
+            "windows": {
+              "file": "Via Neko Desktop Lite (.exe)",
+              "url": "https://github.com/htetofficial/nekofolio/releases/download/v0.3.2-lite/Neko-Desktop-Lite_0.3.2_Windows_x64-setup.exe",
+              "size": "17.69 MiB"
+            },
+            "macos": {
+              "file": "Via Neko Desktop Lite (.dmg)",
+              "url": "https://github.com/htetofficial/nekofolio/releases/download/v0.3.2-lite/Neko-Desktop-Lite_0.3.2_macOS_aarch64.dmg",
+              "size": "20.65 MiB"
+            },
+            "linux": {
+              "file": "Launch Web / PWA",
+              "url": "../?app=frame",
+              "size": "Instant",
+              "isWebFallback": true
+            },
+            "android-tablet": {
+              "file": "Via Neko Desktop Lite Tablet (.apk)",
+              "url": "https://github.com/htetofficial/nekofolio/releases/download/v0.3.2-lite/Neko-Desktop-Lite_0.3.2_Android-Tablet_arm64.apk",
+              "size": "21.88 MiB"
+            }
           }
         },
         "alpha-beta": {
@@ -724,7 +832,13 @@
           "size": "Suite / Web",
           "notesEn": "Synced with v0.3.2-lite.",
           "notesMy": "v0.3.2-lite နှင့် ချိတ်ဆက်ထားသည်။",
-          "downloads": { "web": { "file": "Launch NekoFrame Web", "url": "../?app=frame", "size": "Instant" } }
+          "downloads": {
+            "web": {
+              "file": "Launch NekoFrame Web",
+              "url": "../?app=frame",
+              "size": "Instant"
+            }
+          }
         },
         "alpha-nightly": {
           "version": "0.3.3-nightly",
@@ -733,11 +847,25 @@
           "size": "Live Main",
           "notesEn": "Latest main branch slide studio.",
           "notesMy": "main branch မှ နောက်ဆုံး Slide Studio။",
-          "downloads": { "web": { "file": "Launch Nightly Frame", "url": "../?app=frame", "size": "Instant" } }
+          "downloads": {
+            "web": {
+              "file": "Launch Nightly Frame",
+              "url": "../?app=frame",
+              "size": "Instant"
+            }
+          }
         }
       },
       "history": [
-        { "version": "0.3.2", "tag": "v0.3.2-lite", "channel": "alpha-stable", "date": "2026-12-02", "size": "17.7–21.9 MiB", "url": "https://github.com/htetofficial/nekofolio/releases/tag/v0.3.2-lite", "summary": "Slide Master, Layers, Presenter View & PPTX Export" }
+        {
+          "version": "0.3.2",
+          "tag": "v0.3.2-lite",
+          "channel": "alpha-stable",
+          "date": "2026-12-02",
+          "size": "17.7–21.9 MiB",
+          "url": "https://github.com/htetofficial/nekofolio/releases/tag/v0.3.2-lite",
+          "summary": "Slide Master, Layers, Presenter View & PPTX Export"
+        }
       ]
     },
     {
@@ -748,7 +876,13 @@
       "category": "Publishing & Print",
       "logo": "./app-icons/nekopress.svg",
       "accent": "#9F1239",
-      "platforms": ["windows", "macos", "linux", "android-tablet", "web"],
+      "platforms": [
+        "windows",
+        "macos",
+        "linux",
+        "android-tablet",
+        "web"
+      ],
       "primaryAndroidMode": "tablet",
       "webLaunchUrl": "../?app=press",
       "features": [
@@ -770,11 +904,32 @@
           "notesEn": "Standalone NekoPress typesetting engine with safe stylesheet isolation.",
           "notesMy": "သီးခြား NekoPress စာအုပ်ထုတ်ဝေရေး App။",
           "downloads": {
-            "web": { "file": "Launch NekoPress Web", "url": "../?app=press", "size": "Instant" },
-            "windows": { "file": "Via Neko Desktop Lite (.exe)", "url": "https://github.com/htetofficial/nekofolio/releases/download/v0.3.2-lite/Neko-Desktop-Lite_0.3.2_Windows_x64-setup.exe", "size": "17.69 MiB" },
-            "macos": { "file": "Via Neko Desktop Lite (.dmg)", "url": "https://github.com/htetofficial/nekofolio/releases/download/v0.3.2-lite/Neko-Desktop-Lite_0.3.2_macOS_aarch64.dmg", "size": "20.65 MiB" },
-            "linux": { "file": "Launch Web / PWA", "url": "../?app=press", "size": "Instant", "isWebFallback": true },
-            "android-tablet": { "file": "Via Neko Desktop Lite Tablet (.apk)", "url": "https://github.com/htetofficial/nekofolio/releases/download/v0.3.2-lite/Neko-Desktop-Lite_0.3.2_Android-Tablet_arm64.apk", "size": "21.88 MiB" }
+            "web": {
+              "file": "Launch NekoPress Web",
+              "url": "../?app=press",
+              "size": "Instant"
+            },
+            "windows": {
+              "file": "Via Neko Desktop Lite (.exe)",
+              "url": "https://github.com/htetofficial/nekofolio/releases/download/v0.3.2-lite/Neko-Desktop-Lite_0.3.2_Windows_x64-setup.exe",
+              "size": "17.69 MiB"
+            },
+            "macos": {
+              "file": "Via Neko Desktop Lite (.dmg)",
+              "url": "https://github.com/htetofficial/nekofolio/releases/download/v0.3.2-lite/Neko-Desktop-Lite_0.3.2_macOS_aarch64.dmg",
+              "size": "20.65 MiB"
+            },
+            "linux": {
+              "file": "Launch Web / PWA",
+              "url": "../?app=press",
+              "size": "Instant",
+              "isWebFallback": true
+            },
+            "android-tablet": {
+              "file": "Via Neko Desktop Lite Tablet (.apk)",
+              "url": "https://github.com/htetofficial/nekofolio/releases/download/v0.3.2-lite/Neko-Desktop-Lite_0.3.2_Android-Tablet_arm64.apk",
+              "size": "21.88 MiB"
+            }
           }
         },
         "alpha-beta": {
@@ -784,7 +939,13 @@
           "size": "Suite / Web",
           "notesEn": "Synced with v0.3.2-lite.",
           "notesMy": "v0.3.2-lite နှင့် ချိတ်ဆက်ထားသည်။",
-          "downloads": { "web": { "file": "Launch NekoPress Web", "url": "../?app=press", "size": "Instant" } }
+          "downloads": {
+            "web": {
+              "file": "Launch NekoPress Web",
+              "url": "../?app=press",
+              "size": "Instant"
+            }
+          }
         },
         "alpha-nightly": {
           "version": "0.3.3-nightly",
@@ -793,11 +954,25 @@
           "size": "Live Main",
           "notesEn": "Latest publishing engine.",
           "notesMy": "main branch မှ နောက်ဆုံး Publishing Engine။",
-          "downloads": { "web": { "file": "Launch Nightly Press", "url": "../?app=press", "size": "Instant" } }
+          "downloads": {
+            "web": {
+              "file": "Launch Nightly Press",
+              "url": "../?app=press",
+              "size": "Instant"
+            }
+          }
         }
       },
       "history": [
-        { "version": "0.3.2", "tag": "v0.3.2-lite", "channel": "alpha-stable", "date": "2026-12-02", "size": "17.7–21.9 MiB", "url": "https://github.com/htetofficial/nekofolio/releases/tag/v0.3.2-lite", "summary": "Standalone NekoPress Book Print Proof & EPUB Studio" }
+        {
+          "version": "0.3.2",
+          "tag": "v0.3.2-lite",
+          "channel": "alpha-stable",
+          "date": "2026-12-02",
+          "size": "17.7–21.9 MiB",
+          "url": "https://github.com/htetofficial/nekofolio/releases/tag/v0.3.2-lite",
+          "summary": "Standalone NekoPress Book Print Proof & EPUB Studio"
+        }
       ]
     },
     {
@@ -808,7 +983,13 @@
       "category": "Reading & Library",
       "logo": "./app-icons/nekoreader.svg",
       "accent": "#6366F1",
-      "platforms": ["windows", "macos", "linux", "android-tablet", "web"],
+      "platforms": [
+        "windows",
+        "macos",
+        "linux",
+        "android-tablet",
+        "web"
+      ],
       "primaryAndroidMode": "tablet",
       "webLaunchUrl": "../?app=reader",
       "features": [
@@ -830,11 +1011,32 @@
           "notesEn": "Dedicated NekoReader app with TOC navigation & zero-NaN progress.",
           "notesMy": "TOC မာတိကာနှင့် စာဖတ်ရာခိုင်နှုန်းတိကျသော NekoReader App။",
           "downloads": {
-            "web": { "file": "Launch NekoReader Web", "url": "../?app=reader", "size": "Instant" },
-            "windows": { "file": "Via Neko Desktop Lite (.exe)", "url": "https://github.com/htetofficial/nekofolio/releases/download/v0.3.2-lite/Neko-Desktop-Lite_0.3.2_Windows_x64-setup.exe", "size": "17.69 MiB" },
-            "macos": { "file": "Via Neko Desktop Lite (.dmg)", "url": "https://github.com/htetofficial/nekofolio/releases/download/v0.3.2-lite/Neko-Desktop-Lite_0.3.2_macOS_aarch64.dmg", "size": "20.65 MiB" },
-            "linux": { "file": "Launch Web / PWA", "url": "../?app=reader", "size": "Instant", "isWebFallback": true },
-            "android-tablet": { "file": "Via Neko Desktop Lite Tablet (.apk)", "url": "https://github.com/htetofficial/nekofolio/releases/download/v0.3.2-lite/Neko-Desktop-Lite_0.3.2_Android-Tablet_arm64.apk", "size": "21.88 MiB" }
+            "web": {
+              "file": "Launch NekoReader Web",
+              "url": "../?app=reader",
+              "size": "Instant"
+            },
+            "windows": {
+              "file": "Via Neko Desktop Lite (.exe)",
+              "url": "https://github.com/htetofficial/nekofolio/releases/download/v0.3.2-lite/Neko-Desktop-Lite_0.3.2_Windows_x64-setup.exe",
+              "size": "17.69 MiB"
+            },
+            "macos": {
+              "file": "Via Neko Desktop Lite (.dmg)",
+              "url": "https://github.com/htetofficial/nekofolio/releases/download/v0.3.2-lite/Neko-Desktop-Lite_0.3.2_macOS_aarch64.dmg",
+              "size": "20.65 MiB"
+            },
+            "linux": {
+              "file": "Launch Web / PWA",
+              "url": "../?app=reader",
+              "size": "Instant",
+              "isWebFallback": true
+            },
+            "android-tablet": {
+              "file": "Via Neko Desktop Lite Tablet (.apk)",
+              "url": "https://github.com/htetofficial/nekofolio/releases/download/v0.3.2-lite/Neko-Desktop-Lite_0.3.2_Android-Tablet_arm64.apk",
+              "size": "21.88 MiB"
+            }
           }
         },
         "alpha-beta": {
@@ -844,7 +1046,13 @@
           "size": "Suite / Web",
           "notesEn": "Synced with v0.3.2-lite.",
           "notesMy": "v0.3.2-lite နှင့် ချိတ်ဆက်ထားသည်။",
-          "downloads": { "web": { "file": "Launch NekoReader Web", "url": "../?app=reader", "size": "Instant" } }
+          "downloads": {
+            "web": {
+              "file": "Launch NekoReader Web",
+              "url": "../?app=reader",
+              "size": "Instant"
+            }
+          }
         },
         "alpha-nightly": {
           "version": "0.3.3-nightly",
@@ -853,11 +1061,25 @@
           "size": "Live Main",
           "notesEn": "Latest reader engine.",
           "notesMy": "main branch မှ နောက်ဆုံး Reader Engine။",
-          "downloads": { "web": { "file": "Launch Nightly Reader", "url": "../?app=reader", "size": "Instant" } }
+          "downloads": {
+            "web": {
+              "file": "Launch Nightly Reader",
+              "url": "../?app=reader",
+              "size": "Instant"
+            }
+          }
         }
       },
       "history": [
-        { "version": "0.3.2", "tag": "v0.3.2-lite", "channel": "alpha-stable", "date": "2026-12-02", "size": "17.7–21.9 MiB", "url": "https://github.com/htetofficial/nekofolio/releases/tag/v0.3.2-lite", "summary": "Standalone NekoReader E-Book Library" }
+        {
+          "version": "0.3.2",
+          "tag": "v0.3.2-lite",
+          "channel": "alpha-stable",
+          "date": "2026-12-02",
+          "size": "17.7–21.9 MiB",
+          "url": "https://github.com/htetofficial/nekofolio/releases/tag/v0.3.2-lite",
+          "summary": "Standalone NekoReader E-Book Library"
+        }
       ]
     },
     {
@@ -869,7 +1091,14 @@
       "category": "Notes & Knowledge",
       "logo": "./app-icons/neko-note.png",
       "accent": "#F59E0B",
-      "platforms": ["android-phone", "android-tablet", "windows", "macos", "linux", "web"],
+      "platforms": [
+        "android-phone",
+        "android-tablet",
+        "windows",
+        "macos",
+        "linux",
+        "web"
+      ],
       "primaryAndroidMode": "phone",
       "tagPattern": "neko-note",
       "webLaunchUrl": "../neko-note/",
@@ -892,11 +1121,32 @@
           "notesEn": "Integrated with NekoReader quotes & NekoFolio export.",
           "notesMy": "NekoReader နှင့် NekoFolio တို့နှင့် ချိတ်ဆက်ပြီးသား မှတ်စု App။",
           "downloads": {
-            "web": { "file": "Launch NekoNote Web", "url": "../?app=note", "size": "Instant" },
-            "windows": { "file": "Via Neko Desktop Lite (.exe)", "url": "https://github.com/htetofficial/nekofolio/releases/download/v0.3.2-lite/Neko-Desktop-Lite_0.3.2_Windows_x64-setup.exe", "size": "17.69 MiB" },
-            "macos": { "file": "Via Neko Desktop Lite (.dmg)", "url": "https://github.com/htetofficial/nekofolio/releases/download/v0.3.2-lite/Neko-Desktop-Lite_0.3.2_macOS_aarch64.dmg", "size": "20.65 MiB" },
-            "linux": { "file": "Launch Web / PWA", "url": "../?app=note", "size": "Instant", "isWebFallback": true },
-            "android-tablet": { "file": "Via Neko Desktop Lite Tablet (.apk)", "url": "https://github.com/htetofficial/nekofolio/releases/download/v0.3.2-lite/Neko-Desktop-Lite_0.3.2_Android-Tablet_arm64.apk", "size": "21.88 MiB" }
+            "web": {
+              "file": "Launch NekoNote Web",
+              "url": "../?app=note",
+              "size": "Instant"
+            },
+            "windows": {
+              "file": "Via Neko Desktop Lite (.exe)",
+              "url": "https://github.com/htetofficial/nekofolio/releases/download/v0.3.2-lite/Neko-Desktop-Lite_0.3.2_Windows_x64-setup.exe",
+              "size": "17.69 MiB"
+            },
+            "macos": {
+              "file": "Via Neko Desktop Lite (.dmg)",
+              "url": "https://github.com/htetofficial/nekofolio/releases/download/v0.3.2-lite/Neko-Desktop-Lite_0.3.2_macOS_aarch64.dmg",
+              "size": "20.65 MiB"
+            },
+            "linux": {
+              "file": "Launch Web / PWA",
+              "url": "../?app=note",
+              "size": "Instant",
+              "isWebFallback": true
+            },
+            "android-tablet": {
+              "file": "Via Neko Desktop Lite Tablet (.apk)",
+              "url": "https://github.com/htetofficial/nekofolio/releases/download/v0.3.2-lite/Neko-Desktop-Lite_0.3.2_Android-Tablet_arm64.apk",
+              "size": "21.88 MiB"
+            }
           }
         },
         "alpha-beta": {
@@ -906,7 +1156,13 @@
           "size": "Suite / Web",
           "notesEn": "Synced with v0.3.2-lite.",
           "notesMy": "v0.3.2-lite နှင့် ချိတ်ဆက်ထားသည်။",
-          "downloads": { "web": { "file": "Launch NekoNote Web", "url": "../?app=note", "size": "Instant" } }
+          "downloads": {
+            "web": {
+              "file": "Launch NekoNote Web",
+              "url": "../?app=note",
+              "size": "Instant"
+            }
+          }
         },
         "alpha-nightly": {
           "version": "1.0.0-nightly",
@@ -968,76 +1224,175 @@
     {
       "id": "neko-connect",
       "name": "Neko Connect",
-      "taglineEn": "Cross-Platform Device Ecosystem: Share, Clipboard Guard, Handoff, Sync, Remote, Notifications, Screen, AES-256 Backup & Library Sync",
-      "taglineMy": "macOS, iPadOS/iOS, Android, Windows, Linux နှင့် Web တို့ကို Cloud မလိုဘဲ ချိတ်ဆက်ပေးသည့် Neko Connect စနစ်",
+      "taglineEn": "Native Cross-Platform Device Ecosystem: Camera QR Pair, Local Wi-Fi + Distant E2E Relay, File Share, Clipboard & Remote (macOS · Windows · Linux · Android · Web)",
+      "taglineMy": "macOS, Windows, Linux, Android (Native) နှင့် Web တို့ကို Camera QR နှင့် 6-Digit Code ဖြင့် နီးနီး/ဝေးဝေး ချိတ်ဆက်ပေးသည့် Neko Connect v0.2",
       "category": "Device Continuity & P2P",
       "logo": "./app-icons/neko-connect.png",
-      "accent": "#0F766E",
-      "platforms": ["web", "macos", "windows", "linux", "android-phone", "android-tablet", "ipad"],
+      "accent": "#007AFF",
+      "platforms": [
+        "web",
+        "macos",
+        "windows",
+        "linux",
+        "android-phone",
+        "android-tablet"
+      ],
       "primaryAndroidMode": "phone",
       "webLaunchUrl": "../connect/",
       "features": [
-        "10 Unified Modules: Neko Share, Clipboard (+ Privacy Guard), Handoff, CRDT Sync Queue, Remote, Notifications, Screen (+ scrcpy), Backup & Library Sync",
-        "Zero-Internet Local Wi-Fi UDP Discovery & LAN Relay + Serverless WebRTC P2P QR Pairing + ECDSA P-256 Device Identity",
-        "Native Rust Tauri v2 Core (arboard OS Clipboard & LAN Sockets) + Bilingual Offline Web PWA"
+        "Native UIs: Material Design 3 + CameraX Android App, Sealed macOS/Windows/Linux Tauri Apps & Native-Styled Web PWA",
+        "Camera QR Scanning + 6-Digit Code Works Locally (UDP/TCP Wi-Fi) AND Across Distance (AES-256-GCM E2E WSS Relay + WebRTC STUN P2P)",
+        "AirDrop-Style File Share (SHA-256 Verified), Shared Clipboard with OTP/Password Privacy Guard, Handoff SDK, Slide Remote & Screen Share"
       ],
       "featuresMy": [
-        "Module ၁၀ ခုစုံ: AirDrop ပုံစံ Neko Share, Clipboard Guard, Handoff, Offline Queue, Presentation Remote, Screen Share နှင့် AES-256 Backup",
-        "အင်တာနက်မလို Local Wi-Fi UDP Discovery, WebRTC P2P QR Pairing နှင့် Device Trust/Revocation လုံခြုံရေးစနစ်",
-        "Native Rust Tauri v2 Core (Windows, macOS, Linux, Android, iPad) နှင့် Instant Offline Web PWA"
+        "Native UI အစစ်: Android Material 3 (CameraX QR) + macOS/Windows/Linux Native App + Clean Web PWA",
+        "ကင်မရာဖွင့်ပြီး QR Scan ဖတ်ရုံ/Code ၆ လုံးရိုက်ရုံဖြင့် Local Wi-Fi မှာရော Device ဝေးဝေးမှာပါ E2E Encrypted ချိတ်ဆက်နိုင်",
+        "File Share (SHA-256), Clipboard (+ OTP/Password Privacy Guard), Handoff, Presentation Remote & Screen Share"
       ],
       "channels": {
         "alpha-stable": {
-          "version": "0.1.0-nightly",
-          "tag": "v0.1.0-nightly-neko-connect",
+          "version": "0.2.0-nightly",
+          "tag": "v0.2.0-nightly-neko-connect",
           "date": "2026-12-04",
-          "size": "1.48–76.87 MiB · Instant Web",
-          "notesEn": "🧪 New Alpha Nightly release! Use instant Offline Web PWA right now in any browser, or install Neko Connect Native across macOS, Windows, Linux, Android & iPad (.ipa).",
-          "notesMy": "🧪 Alpha Nightly အသစ် — Web PWA ဖြင့် ချက်ချင်းစတင်အသုံးပြုနိုင်ပြီး macOS, Windows, Linux, Android နှင့် iPad Installer များပါ ရယူနိုင်ပါပြီ။",
+          "size": "Native Desktop · Material 3 Android · Web",
+          "notesEn": "🧪 v0.2.0-nightly Upgrade: Fixed macOS bundle signing, Native Kotlin Material 3 Android app (CameraX QR), distant E2E WSS/WebRTC P2P & clean Native UI.",
+          "notesMy": "🧪 v0.2.0-nightly: macOS App Signature ပြင်ပြီး · Android Material 3 CameraX QR · Device ဝေးဝေးပါ E2E Encrypted ချိတ်နိုင်!",
           "downloads": {
-            "web": { "file": "Launch Neko Connect Studio", "url": "../connect/", "size": "Instant" },
-            "macos": { "file": "Neko-Connect_0.1.0-nightly_macOS_aarch64.dmg", "url": "https://github.com/htetofficial/nekofolio/releases/download/v0.1.0-nightly-neko-connect/Neko-Connect_0.1.0-nightly_macOS_aarch64.dmg", "size": "4.36 MiB" },
-            "windows": { "file": "Neko-Connect_0.1.0-nightly_Windows_x64-setup.exe", "url": "https://github.com/htetofficial/nekofolio/releases/download/v0.1.0-nightly-neko-connect/Neko-Connect_0.1.0-nightly_Windows_x64-setup.exe", "size": "1.48 MiB", "secondaryUrl": "https://github.com/htetofficial/nekofolio/releases/download/v0.1.0-nightly-neko-connect/Neko-Connect_0.1.0-nightly_Windows_x64.msi", "secondaryLabel": "MSI (2.04 MiB)" },
-            "linux": { "file": "Neko-Connect_0.1.0-nightly_Linux_x86_64.AppImage", "url": "https://github.com/htetofficial/nekofolio/releases/download/v0.1.0-nightly-neko-connect/Neko-Connect_0.1.0-nightly_Linux_x86_64.AppImage", "size": "76.87 MiB", "secondaryUrl": "https://github.com/htetofficial/nekofolio/releases/download/v0.1.0-nightly-neko-connect/Neko-Connect_0.1.0-nightly_Linux_amd64.deb", "secondaryLabel": "DEB (1.87 MiB)" },
-            "android-phone": { "file": "Neko-Connect_0.1.0-nightly_Android_arm64.apk", "url": "https://github.com/htetofficial/nekofolio/releases/download/v0.1.0-nightly-neko-connect/Neko-Connect_0.1.0-nightly_Android_arm64.apk", "size": "5.78 MiB" },
-            "android-tablet": { "file": "Neko-Connect_0.1.0-nightly_Android_arm64.apk", "url": "https://github.com/htetofficial/nekofolio/releases/download/v0.1.0-nightly-neko-connect/Neko-Connect_0.1.0-nightly_Android_arm64.apk", "size": "5.78 MiB" },
-            "ipad": { "file": "Neko-Connect_0.1.0-nightly_iPad.ipa", "url": "https://github.com/htetofficial/nekofolio/releases/download/v0.1.0-nightly-neko-connect/Neko-Connect_0.1.0-nightly_iPad.ipa", "size": "1.78 MiB", "secondaryUrl": "../connect/", "secondaryLabel": "Safari Web PWA (Recommended)" }
+            "web": {
+              "file": "Launch Neko Connect Web",
+              "url": "../connect/",
+              "size": "Instant"
+            },
+            "macos": {
+              "file": "Neko-Connect_0.2.0-nightly_macOS_aarch64.dmg",
+              "url": "https://github.com/htetofficial/nekofolio/releases/download/v0.2.0-nightly-neko-connect/Neko-Connect_0.2.0-nightly_macOS_aarch64.dmg",
+              "size": "Sealed DMG"
+            },
+            "windows": {
+              "file": "Neko-Connect_0.2.0-nightly_Windows_x64-setup.exe",
+              "url": "https://github.com/htetofficial/nekofolio/releases/download/v0.2.0-nightly-neko-connect/Neko-Connect_0.2.0-nightly_Windows_x64-setup.exe",
+              "size": "NSIS",
+              "secondaryUrl": "https://github.com/htetofficial/nekofolio/releases/download/v0.2.0-nightly-neko-connect/Neko-Connect_0.2.0-nightly_Windows_x64.msi",
+              "secondaryLabel": "MSI"
+            },
+            "linux": {
+              "file": "Neko-Connect_0.2.0-nightly_Linux_x86_64.AppImage",
+              "url": "https://github.com/htetofficial/nekofolio/releases/download/v0.2.0-nightly-neko-connect/Neko-Connect_0.2.0-nightly_Linux_x86_64.AppImage",
+              "size": "AppImage",
+              "secondaryUrl": "https://github.com/htetofficial/nekofolio/releases/download/v0.2.0-nightly-neko-connect/Neko-Connect_0.2.0-nightly_Linux_amd64.deb",
+              "secondaryLabel": "DEB"
+            },
+            "android-phone": {
+              "file": "Neko-Connect_0.2.0-nightly_Android.apk",
+              "url": "https://github.com/htetofficial/nekofolio/releases/download/v0.2.0-nightly-neko-connect/Neko-Connect_0.2.0-nightly_Android.apk",
+              "size": "Native M3 APK"
+            },
+            "android-tablet": {
+              "file": "Neko-Connect_0.2.0-nightly_Android.apk",
+              "url": "https://github.com/htetofficial/nekofolio/releases/download/v0.2.0-nightly-neko-connect/Neko-Connect_0.2.0-nightly_Android.apk",
+              "size": "Native M3 APK"
+            }
           }
         },
         "alpha-beta": {
-          "version": "0.1.0-nightly",
-          "tag": "v0.1.0-nightly-neko-connect",
+          "version": "0.2.0-nightly",
+          "tag": "v0.2.0-nightly-neko-connect",
           "date": "2026-12-04",
-          "size": "Web PWA · Multi-OS",
-          "notesEn": "Cross-Platform Neko Connect Alpha Nightly Studio.",
-          "notesMy": "Neko Connect Alpha Nightly Studio။",
+          "size": "Native · Web",
+          "notesEn": "Cross-Platform Neko Connect v0.2.0-nightly.",
+          "notesMy": "Neko Connect v0.2.0-nightly။",
           "downloads": {
-            "web": { "file": "Launch Neko Connect Studio", "url": "../connect/", "size": "Instant" },
-            "macos": { "file": "Neko-Connect_0.1.0-nightly_macOS_aarch64.dmg", "url": "https://github.com/htetofficial/nekofolio/releases/download/v0.1.0-nightly-neko-connect/Neko-Connect_0.1.0-nightly_macOS_aarch64.dmg", "size": "4.36 MiB" },
-            "windows": { "file": "Neko-Connect_0.1.0-nightly_Windows_x64-setup.exe", "url": "https://github.com/htetofficial/nekofolio/releases/download/v0.1.0-nightly-neko-connect/Neko-Connect_0.1.0-nightly_Windows_x64-setup.exe", "size": "1.48 MiB" },
-            "linux": { "file": "Neko-Connect_0.1.0-nightly_Linux_amd64.deb", "url": "https://github.com/htetofficial/nekofolio/releases/download/v0.1.0-nightly-neko-connect/Neko-Connect_0.1.0-nightly_Linux_amd64.deb", "size": "1.87 MiB" },
-            "android-phone": { "file": "Neko-Connect_0.1.0-nightly_Android_arm64.apk", "url": "https://github.com/htetofficial/nekofolio/releases/download/v0.1.0-nightly-neko-connect/Neko-Connect_0.1.0-nightly_Android_arm64.apk", "size": "5.78 MiB" }
+            "web": {
+              "file": "Launch Neko Connect Web",
+              "url": "../connect/",
+              "size": "Instant"
+            },
+            "macos": {
+              "file": "Neko-Connect_0.2.0-nightly_macOS_aarch64.dmg",
+              "url": "https://github.com/htetofficial/nekofolio/releases/download/v0.2.0-nightly-neko-connect/Neko-Connect_0.2.0-nightly_macOS_aarch64.dmg",
+              "size": "Sealed DMG"
+            },
+            "windows": {
+              "file": "Neko-Connect_0.2.0-nightly_Windows_x64-setup.exe",
+              "url": "https://github.com/htetofficial/nekofolio/releases/download/v0.2.0-nightly-neko-connect/Neko-Connect_0.2.0-nightly_Windows_x64-setup.exe",
+              "size": "NSIS",
+              "secondaryUrl": "https://github.com/htetofficial/nekofolio/releases/download/v0.2.0-nightly-neko-connect/Neko-Connect_0.2.0-nightly_Windows_x64.msi",
+              "secondaryLabel": "MSI"
+            },
+            "linux": {
+              "file": "Neko-Connect_0.2.0-nightly_Linux_x86_64.AppImage",
+              "url": "https://github.com/htetofficial/nekofolio/releases/download/v0.2.0-nightly-neko-connect/Neko-Connect_0.2.0-nightly_Linux_x86_64.AppImage",
+              "size": "AppImage",
+              "secondaryUrl": "https://github.com/htetofficial/nekofolio/releases/download/v0.2.0-nightly-neko-connect/Neko-Connect_0.2.0-nightly_Linux_amd64.deb",
+              "secondaryLabel": "DEB"
+            },
+            "android-phone": {
+              "file": "Neko-Connect_0.2.0-nightly_Android.apk",
+              "url": "https://github.com/htetofficial/nekofolio/releases/download/v0.2.0-nightly-neko-connect/Neko-Connect_0.2.0-nightly_Android.apk",
+              "size": "Native M3 APK"
+            },
+            "android-tablet": {
+              "file": "Neko-Connect_0.2.0-nightly_Android.apk",
+              "url": "https://github.com/htetofficial/nekofolio/releases/download/v0.2.0-nightly-neko-connect/Neko-Connect_0.2.0-nightly_Android.apk",
+              "size": "Native M3 APK"
+            }
           }
         },
         "alpha-nightly": {
-          "version": "0.1.0-nightly",
-          "tag": "v0.1.0-nightly-neko-connect",
+          "version": "0.2.0-nightly",
+          "tag": "v0.2.0-nightly-neko-connect",
           "date": "2026-12-04",
-          "size": "1.48–76.87 MiB · Instant Web",
-          "notesEn": "🧪 Alpha Nightly (Experimental): Cross-platform Neko Connect (Web PWA + Rust Tauri v2 LAN Bridge, WebRTC QR Pair, Clipboard Privacy Guard, Handoff SDK, Remote, Screen & AES-256 Backup).",
-          "notesMy": "🧪 Alpha Nightly (Experimental): ဖုန်း/Tablet/iPad နှင့် ကွန်ပျူတာများကို Cloud မလိုဘဲ ချိတ်ဆက်ပေးသည့် Neko Connect!",
+          "size": "Native Desktop · Material 3 Android · Web",
+          "notesEn": "🧪 v0.2.0-nightly: Fixed macOS bundle signing, Native Kotlin Material 3 Android app (CameraX QR), distant E2E WSS/WebRTC P2P & clean Native UI.",
+          "notesMy": "🧪 v0.2.0-nightly: macOS App Signature ပြင်ပြီး · Android Material 3 CameraX QR · Device ဝေးဝေးပါ E2E Encrypted ချိတ်နိုင်!",
           "downloads": {
-            "web": { "file": "Launch Neko Connect Studio", "url": "../connect/", "size": "Instant" },
-            "macos": { "file": "Neko-Connect_0.1.0-nightly_macOS_aarch64.dmg", "url": "https://github.com/htetofficial/nekofolio/releases/download/v0.1.0-nightly-neko-connect/Neko-Connect_0.1.0-nightly_macOS_aarch64.dmg", "size": "4.36 MiB" },
-            "windows": { "file": "Neko-Connect_0.1.0-nightly_Windows_x64-setup.exe", "url": "https://github.com/htetofficial/nekofolio/releases/download/v0.1.0-nightly-neko-connect/Neko-Connect_0.1.0-nightly_Windows_x64-setup.exe", "size": "1.48 MiB", "secondaryUrl": "https://github.com/htetofficial/nekofolio/releases/download/v0.1.0-nightly-neko-connect/Neko-Connect_0.1.0-nightly_Windows_x64.msi", "secondaryLabel": "MSI (2.04 MiB)" },
-            "linux": { "file": "Neko-Connect_0.1.0-nightly_Linux_x86_64.AppImage", "url": "https://github.com/htetofficial/nekofolio/releases/download/v0.1.0-nightly-neko-connect/Neko-Connect_0.1.0-nightly_Linux_x86_64.AppImage", "size": "76.87 MiB", "secondaryUrl": "https://github.com/htetofficial/nekofolio/releases/download/v0.1.0-nightly-neko-connect/Neko-Connect_0.1.0-nightly_Linux_amd64.deb", "secondaryLabel": "DEB (1.87 MiB)" },
-            "android-phone": { "file": "Neko-Connect_0.1.0-nightly_Android_arm64.apk", "url": "https://github.com/htetofficial/nekofolio/releases/download/v0.1.0-nightly-neko-connect/Neko-Connect_0.1.0-nightly_Android_arm64.apk", "size": "5.78 MiB" },
-            "android-tablet": { "file": "Neko-Connect_0.1.0-nightly_Android_arm64.apk", "url": "https://github.com/htetofficial/nekofolio/releases/download/v0.1.0-nightly-neko-connect/Neko-Connect_0.1.0-nightly_Android_arm64.apk", "size": "5.78 MiB" },
-            "ipad": { "file": "Neko-Connect_0.1.0-nightly_iPad.ipa", "url": "https://github.com/htetofficial/nekofolio/releases/download/v0.1.0-nightly-neko-connect/Neko-Connect_0.1.0-nightly_iPad.ipa", "size": "1.78 MiB", "secondaryUrl": "../connect/", "secondaryLabel": "Safari Web PWA (Recommended)" }
+            "web": {
+              "file": "Launch Neko Connect Web",
+              "url": "../connect/",
+              "size": "Instant"
+            },
+            "macos": {
+              "file": "Neko-Connect_0.2.0-nightly_macOS_aarch64.dmg",
+              "url": "https://github.com/htetofficial/nekofolio/releases/download/v0.2.0-nightly-neko-connect/Neko-Connect_0.2.0-nightly_macOS_aarch64.dmg",
+              "size": "Sealed DMG"
+            },
+            "windows": {
+              "file": "Neko-Connect_0.2.0-nightly_Windows_x64-setup.exe",
+              "url": "https://github.com/htetofficial/nekofolio/releases/download/v0.2.0-nightly-neko-connect/Neko-Connect_0.2.0-nightly_Windows_x64-setup.exe",
+              "size": "NSIS",
+              "secondaryUrl": "https://github.com/htetofficial/nekofolio/releases/download/v0.2.0-nightly-neko-connect/Neko-Connect_0.2.0-nightly_Windows_x64.msi",
+              "secondaryLabel": "MSI"
+            },
+            "linux": {
+              "file": "Neko-Connect_0.2.0-nightly_Linux_x86_64.AppImage",
+              "url": "https://github.com/htetofficial/nekofolio/releases/download/v0.2.0-nightly-neko-connect/Neko-Connect_0.2.0-nightly_Linux_x86_64.AppImage",
+              "size": "AppImage",
+              "secondaryUrl": "https://github.com/htetofficial/nekofolio/releases/download/v0.2.0-nightly-neko-connect/Neko-Connect_0.2.0-nightly_Linux_amd64.deb",
+              "secondaryLabel": "DEB"
+            },
+            "android-phone": {
+              "file": "Neko-Connect_0.2.0-nightly_Android.apk",
+              "url": "https://github.com/htetofficial/nekofolio/releases/download/v0.2.0-nightly-neko-connect/Neko-Connect_0.2.0-nightly_Android.apk",
+              "size": "Native M3 APK"
+            },
+            "android-tablet": {
+              "file": "Neko-Connect_0.2.0-nightly_Android.apk",
+              "url": "https://github.com/htetofficial/nekofolio/releases/download/v0.2.0-nightly-neko-connect/Neko-Connect_0.2.0-nightly_Android.apk",
+              "size": "Native M3 APK"
+            }
           }
         }
       },
       "history": [
+        {
+          "version": "0.2.0-nightly",
+          "tag": "v0.2.0-nightly-neko-connect",
+          "channel": "alpha-nightly",
+          "date": "2026-12-04",
+          "size": "Native Desktop · Material 3 Android · Web",
+          "url": "https://github.com/htetofficial/nekofolio/releases/tag/v0.2.0-nightly-neko-connect",
+          "summary": "🧪 v0.2.0-nightly: Fixed macOS bundle signing, Native Kotlin Material 3 Android (CameraX QR), Distant E2E WSS + WebRTC P2P & Clean Native UI"
+        },
         {
           "version": "0.1.0-nightly",
           "tag": "v0.1.0-nightly-neko-connect",
@@ -1045,7 +1400,7 @@
           "date": "2026-12-04",
           "size": "Web · Multi-OS",
           "url": "https://htetofficial.github.io/nekofolio/connect/",
-          "summary": "🧪 Initial Neko Connect Alpha Nightly: 10 Unified Continuity Modules + Rust LAN Core + Neko App SDK"
+          "summary": "Initial Neko Connect Alpha Nightly"
         }
       ]
     }

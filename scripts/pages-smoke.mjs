@@ -35,7 +35,7 @@ try {
   const connectUrl = new URL("connect/", base).href;
   const connectRes = await page.goto(connectUrl, { waitUntil: "domcontentloaded", timeout: 45000 });
   if (!connectRes?.ok()) throw new Error("Neko Connect HTTP response: " + connectRes?.status());
-  await page.locator("#moduleTablist").waitFor({ state: "visible", timeout: 25000 });
+  await page.locator("#myRoomQrBox svg").waitFor({ state: "visible", timeout: 25000 });
   if (errors.length) throw new Error(errors.join("\n"));
   console.log("Pages portal, Studio, Neko Hub & Neko Connect passed:", target, manifest.version);
 } finally {

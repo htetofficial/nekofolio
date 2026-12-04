@@ -5,8 +5,9 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc && vite build",
-    "build:lite": "tsc && vite build --mode lite",
+    "build": "pnpm run build:connect && tsc && vite build",
+    "build:connect": "node scripts/build-connect.mjs",
+    "build:lite": "pnpm run build:connect && tsc && vite build --mode lite",
     "preview": "vite preview",
     "test:webkit": "playwright test --config=playwright.config.ts",
     "tauri": "tauri"
@@ -73,6 +74,7 @@
     "@types/react": "^18.3.12",
     "@types/react-dom": "^18.3.1",
     "@vitejs/plugin-react": "^4.3.4",
+    "jsqr": "^1.4.0",
     "typescript": "^5.6.3",
     "vite": "^6.0.1"
   }

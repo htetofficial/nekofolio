@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>NSCameraUsageDescription</key>
+  <string>Neko Connect uses the camera to scan pairing QR codes from nearby and distant devices.</string>
+  <key>NSMicrophoneUsageDescription</key>
+  <string>Neko Connect may request microphone access during live screen or media sharing sessions.</string>
+  <key>NSLocalNetworkUsageDescription</key>
+  <string>Neko Connect discovers nearby devices over Local Wi-Fi and Hotspot without requiring internet access.</string>
+  <key>NSBonjourServices</key>
+  <array>
+    <string>_nekoconnect._tcp</string>
+    <string>_nekoconnect._udp</string>
+  </array>
+  <key>NSHighResolutionCapable</key>
+  <true/>
+</dict>
+</plist>

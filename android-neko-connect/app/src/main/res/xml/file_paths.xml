@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths>
+    <external-path name="downloads" path="Download/" />
+    <files-path name="connect_files" path="." />
+    <cache-path name="connect_cache" path="." />
+</paths>

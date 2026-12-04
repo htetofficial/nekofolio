@@ -110,7 +110,6 @@ fn detect_lan_ip() -> String {
     #[cfg(not(any(target_os = "android", target_os = "ios")))]
     {
         if let Ok(sock) = std::net::UdpSocket::bind("0.0.0.0:0") {
-            // Non-sending UDP connect lets the OS routing table reveal the active LAN interface IP offline.
             if sock.connect("192.0.2.1:80").is_ok() {
                 if let Ok(addr) = sock.local_addr() {
                     let ip = addr.ip().to_string();
@@ -124,11 +123,34 @@ fn detect_lan_ip() -> String {
     "127.0.0.1".to_string()
 }
 
+fn decode_base64_simple(input: &str) -> Result<Vec<u8>, String> {
+    let mut out = Vec::with_capacity((input.len() * 3) / 4);
+    let mut buf: u32 = 0;
+    let mut bits: u8 = 0;
+    for b in input.bytes() {
+        let val = match b {
+            b'A'..=b'Z' => b - b'A',
+            b'a'..=b'z' => b - b'a' + 26,
+            b'0'..=b'9' => b - b'0' + 52,
+            b'+' => 62,
+            b'/' => 63,
+            b'=' | b'\n' | b'\r' | b' ' | b'\t' => continue,
+            _ => return Err("Invalid base64 character".into()),
+        };
+        buf = (buf << 6) | (val as u32);
+        bits += 6;
+        if bits >= 8 {
+            bits -= 8;
+            out.push(((buf >> bits) & 0xFF) as u8);
+        }
+    }
+    Ok(out)
+}
+
 #[tauri::command]
 fn get_connect_device_info() -> ConnectDeviceInfo {
     let guard = runtime_state().lock().unwrap_or_else(|e| e.into_inner());
-    let native_clipboard = cfg!(not(any(target_os = "android", target_os = "ios")));
-    let lan_socket = cfg!(not(any(target_os = "android", target_os = "ios")));
+    let desktop = cfg!(not(any(target_os = "android", target_os = "ios")));
     ConnectDeviceInfo {
         app: "Neko Connect",
         channel: "alpha-nightly",
@@ -141,8 +163,8 @@ fn get_connect_device_info() -> ConnectDeviceInfo {
         http_port: 47321,
         udp_port: 47320,
         bridge_running: guard.bridge_started,
-        native_clipboard_supported: native_clipboard,
-        lan_socket_supported: lan_socket,
+        native_clipboard_supported: desktop,
+        lan_socket_supported: desktop,
     }
 }
 
@@ -160,7 +182,7 @@ fn read_system_clipboard() -> Result<String, String> {
     }
     #[cfg(any(target_os = "android", target_os = "ios"))]
     {
-        Err("Use in-app Web/Share clipboard on iPadOS/iOS or Neko Keyboard IME on Android".into())
+        Err("Use native Android Clipboard or in-app paste on mobile".into())
     }
 }
 
@@ -174,7 +196,7 @@ fn write_system_clipboard(text: String) -> Result<(), String> {
     #[cfg(any(target_os = "android", target_os = "ios"))]
     {
         let _ = text;
-        Err("System background clipboard writes require foreground paste on mobile".into())
+        Err("Use native Android Clipboard or in-app paste on mobile".into())
     }
 }
 
@@ -195,6 +217,86 @@ fn drain_lan_events(since_ms: u64) -> Vec<LanRelayEvent> {
         .filter(|ev| ev.received_at_ms > since_ms)
         .cloned()
         .collect()
+}
+
+#[tauri::command]
+fn relay_to_lan_peer(lan_ip: String, http_port: u16, packet_json: String) -> Result<String, String> {
+    #[cfg(not(any(target_os = "android", target_os = "ios")))]
+    {
+        use std::io::{Read, Write};
+        use std::net::{SocketAddr, TcpStream};
+        use std::time::Duration;
+
+        let port = if http_port == 0 { 47321 } else { http_port };
+        let addr_str = format!("{lan_ip}:{port}");
+        let addr: SocketAddr = addr_str.parse().map_err(|_| "Invalid LAN IP address".to_string())?;
+        let mut stream = TcpStream::connect_timeout(&addr, Duration::from_secs(3))
+            .map_err(|e| format!("LAN connect failed ({addr_str}): {e}"))?;
+        let _ = stream.set_read_timeout(Some(Duration::from_secs(4)));
+        let _ = stream.set_write_timeout(Some(Duration::from_secs(4)));
+
+        let body = packet_json.as_bytes();
+        let req = format!(
+            "POST /api/relay HTTP/1.1\r\nHost: {addr_str}\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
+            body.len()
+        );
+        stream.write_all(req.as_bytes()).map_err(|e| e.to_string())?;
+        stream.write_all(body).map_err(|e| e.to_string())?;
+
+        let mut resp = String::new();
+        let _ = stream.read_to_string(&mut resp);
+        if resp.contains("200 OK") {
+            return Ok(resp);
+        }
+        return Err(format!("Peer responded unexpectedly: {}", resp.lines().next().unwrap_or("")));
+    }
+    #[cfg(any(target_os = "android", target_os = "ios"))]
+    {
+        let _ = (lan_ip, http_port, packet_json);
+        Err("Handled natively on Android or via WSS Relay".into())
+    }
+}
+
+#[tauri::command]
+fn probe_lan_peer(lan_ip: String, http_port: u16) -> Result<LanPeer, String> {
+    #[cfg(not(any(target_os = "android", target_os = "ios")))]
+    {
+        use std::io::{Read, Write};
+        use std::net::{SocketAddr, TcpStream};
+        use std::time::Duration;
+
+        let port = if http_port == 0 { 47321 } else { http_port };
+        let addr_str = format!("{lan_ip}:{port}");
+        let addr: SocketAddr = addr_str.parse().map_err(|_| "Invalid LAN IP".to_string())?;
+        let mut stream = TcpStream::connect_timeout(&addr, Duration::from_secs(2))
+            .map_err(|e| format!("Unreachable ({addr_str}): {e}"))?;
+        let _ = stream.set_read_timeout(Some(Duration::from_secs(3)));
+
+        let req = format!("GET /api/info HTTP/1.1\r\nHost: {addr_str}\r\nConnection: close\r\n\r\n");
+        stream.write_all(req.as_bytes()).map_err(|e| e.to_string())?;
+        let mut resp = String::new();
+        stream.read_to_string(&mut resp).map_err(|e| e.to_string())?;
+        let json_part = resp.split("\r\n\r\n").nth(1).unwrap_or("").trim();
+        let val: serde_json::Value = serde_json::from_str(json_part).map_err(|e| e.to_string())?;
+        let peer = LanPeer {
+            device_id: val.get("deviceId").and_then(|v| v.as_str()).unwrap_or(&addr_str).to_string(),
+            device_name: val.get("hostname").and_then(|v| v.as_str()).unwrap_or("LAN Device").to_string(),
+            os: val.get("os").and_then(|v| v.as_str()).unwrap_or("Desktop").to_string(),
+            arch: val.get("arch").and_then(|v| v.as_str()).unwrap_or("").to_string(),
+            fingerprint: val.get("deviceId").and_then(|v| v.as_str()).unwrap_or("").to_string(),
+            lan_ip: lan_ip.clone(),
+            http_port: port,
+            last_seen_ms: now_ms(),
+        };
+        let mut guard = runtime_state().lock().unwrap_or_else(|e| e.into_inner());
+        guard.lan_peers.insert(peer.device_id.clone(), peer.clone());
+        return Ok(peer);
+    }
+    #[cfg(any(target_os = "android", target_os = "ios"))]
+    {
+        let _ = (lan_ip, http_port);
+        Err("Handled natively on Android".into())
+    }
 }
 
 #[tauri::command]
@@ -235,6 +337,44 @@ fn save_connect_backup(filename: String, json_data: String) -> Result<BackupSave
     }
 }
 
+#[tauri::command]
+fn save_received_file(filename: String, base64_data: String) -> Result<BackupSaveResult, String> {
+    #[cfg(not(any(target_os = "android", target_os = "ios")))]
+    {
+        use std::fs;
+        use std::path::Path;
+
+        let safe_name = Path::new(&filename)
+            .file_name()
+            .and_then(|s| s.to_str())
+            .filter(|s| !s.is_empty() && !s.contains(".."))
+            .ok_or_else(|| "Invalid filename".to_string())?
+            .to_string();
+
+        let base_dir = dirs::download_dir()
+            .or_else(dirs::home_dir)
+            .ok_or_else(|| "Could not resolve Downloads directory".to_string())?
+            .join("NekoConnect-Received");
+        fs::create_dir_all(&base_dir).map_err(|e| e.to_string())?;
+
+        let dest = base_dir.join(safe_name);
+        let bytes = decode_base64_simple(&base64_data)?;
+        let sha = sha256_hex_bytes(&bytes);
+        fs::write(&dest, &bytes).map_err(|e| e.to_string())?;
+
+        return Ok(BackupSaveResult {
+            saved_path: dest.to_string_lossy().to_string(),
+            sha256: sha,
+            bytes: bytes.len(),
+        });
+    }
+    #[cfg(any(target_os = "android", target_os = "ios"))]
+    {
+        let _ = (filename, base64_data);
+        Err("Handled natively on mobile".into())
+    }
+}
+
 #[cfg(not(any(target_os = "android", target_os = "ios")))]
 fn push_inbox_event(ev: LanRelayEvent) {
     let mut guard = runtime_state().lock().unwrap_or_else(|e| e.into_inner());
@@ -248,9 +388,9 @@ fn push_inbox_event(ev: LanRelayEvent) {
 fn handle_http_client(mut stream: std::net::TcpStream) {
     use std::io::{Read, Write};
 
-    let _ = stream.set_read_timeout(Some(std::time::Duration::from_secs(3)));
-    let mut buf = Vec::with_capacity(8192);
-    let mut chunk = [0u8; 4096];
+    let _ = stream.set_read_timeout(Some(std::time::Duration::from_secs(5)));
+    let mut buf = Vec::with_capacity(16384);
+    let mut chunk = [0u8; 8192];
     let mut header_end = None;
     let mut content_length = 0usize;
 
@@ -258,7 +398,7 @@ fn handle_http_client(mut stream: std::net::TcpStream) {
         match stream.read(&mut chunk) {
             Ok(0) => break,
             Ok(n) => {
-                if buf.len() + n > 2_097_152 {
+                if buf.len() + n > 20_971_520 {
                     let _ = stream.write_all(b"HTTP/1.1 413 Payload Too Large\r\nConnection: close\r\n\r\n");
                     return;
                 }
@@ -307,7 +447,13 @@ fn handle_http_client(mut stream: std::net::TcpStream) {
         let peers = discover_lan_peers();
         ("200 OK", serde_json::to_string(&peers).unwrap_or_else(|_| "[]".into()))
     } else if method == "GET" && target.starts_with("/api/events") {
-        let events = drain_lan_events(0);
+        let since = target
+            .split("since=")
+            .nth(1)
+            .and_then(|s| s.split('&').next())
+            .and_then(|s| s.parse::<u64>().ok())
+            .unwrap_or(0);
+        let events = drain_lan_events(since);
         ("200 OK", serde_json::to_string(&events).unwrap_or_else(|_| "[]".into()))
     } else if method == "POST" && target.starts_with("/api/relay") {
         let raw = String::from_utf8_lossy(body_bytes).to_string();
@@ -375,7 +521,6 @@ fn start_lan_bridge(device_name: String, fingerprint: String) -> Result<ConnectD
             };
             let fp = fingerprint;
 
-            // Thread 1: Local Wi-Fi / Hotspot HTTP Bridge (:47321)
             std::thread::spawn(|| {
                 if let Ok(listener) = std::net::TcpListener::bind("0.0.0.0:47321") {
                     for stream in listener.incoming().flatten() {
@@ -384,7 +529,6 @@ fn start_lan_bridge(device_name: String, fingerprint: String) -> Result<ConnectD
                 }
             });
 
-            // Thread 2: Zero-internet UDP LAN Discovery Listener (:47320)
             let my_id_rx = my_id.clone();
             std::thread::spawn(move || {
                 if let Ok(sock) = std::net::UdpSocket::bind("0.0.0.0:47320") {
@@ -403,7 +547,6 @@ fn start_lan_bridge(device_name: String, fingerprint: String) -> Result<ConnectD
                 }
             });
 
-            // Thread 3: UDP LAN Discovery Beacon (every 5 seconds)
             std::thread::spawn(move || {
                 if let Ok(sock) = std::net::UdpSocket::bind("0.0.0.0:0") {
                     let _ = sock.set_broadcast(true);
@@ -421,7 +564,7 @@ fn start_lan_bridge(device_name: String, fingerprint: String) -> Result<ConnectD
                         if let Ok(bytes) = serde_json::to_vec(&beacon) {
                             let _ = sock.send_to(&bytes, "255.255.255.255:47320");
                         }
-                        std::thread::sleep(std::time::Duration::from_secs(5));
+                        std::thread::sleep(std::time::Duration::from_secs(4));
                     }
                 }
             });
@@ -445,7 +588,10 @@ pub fn run() {
             write_system_clipboard,
             discover_lan_peers,
             drain_lan_events,
+            relay_to_lan_peer,
+            probe_lan_peer,
             save_connect_backup,
+            save_received_file,
             start_lan_bridge
         ])
         .run(tauri::generate_context!())

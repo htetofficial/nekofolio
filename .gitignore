@@ -59,3 +59,6 @@ src-tauri/resources/dicts/
 android-neko-hub/.gradle/
 android-neko-hub/app/build/
 android-neko-hub/build/
+android-neko-connect/.gradle/
+android-neko-connect/app/build/
+android-neko-connect/build/
