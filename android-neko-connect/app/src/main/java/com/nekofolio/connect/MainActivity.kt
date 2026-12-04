@@ -7,6 +7,7 @@ import android.content.ContentValues
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.content.res.ColorStateList
 import android.graphics.Color
 import android.graphics.Typeface
 import android.net.Uri
@@ -202,7 +203,7 @@ class MainActivity : AppCompatActivity() {
         titleCol.addView(titleTv)
         titleCol.addView(statusLineView)
 
-        val scanTopBtn = MaterialButton(this, null, com.google.android.material.R.attr.materialButtonTonalStyle).apply {
+        val scanTopBtn = makeTonalButton().apply {
             text = "📷 Scan"
             setOnClickListener { openCameraWithPermission() }
         }
@@ -260,6 +261,15 @@ class MainActivity : AppCompatActivity() {
         setPadding(dp(16), dp(16), dp(16), dp(16))
     }
 
+    private fun makeTonalButton(): MaterialButton = MaterialButton(this).apply {
+        backgroundTintList = ColorStateList.valueOf(
+            MaterialColors.getColor(this@MainActivity, com.google.android.material.R.attr.colorSecondaryContainer, Color.LTGRAY)
+        )
+        setTextColor(
+            MaterialColors.getColor(this@MainActivity, com.google.android.material.R.attr.colorOnSecondaryContainer, Color.BLACK)
+        )
+    }
+
     private fun renderActiveTab() {
         statusLineView.text = "$wssStatusText · ${peers.size} peer(s)"
         contentContainer.removeAllViews()
@@ -301,7 +311,7 @@ class MainActivity : AppCompatActivity() {
         val codeEt = TextInputEditText(this)
         til.addView(codeEt)
         joinBox.addView(til)
-        joinBox.addView(MaterialButton(this, null, com.google.android.material.R.attr.materialButtonTonalStyle).apply {
+        joinBox.addView(makeTonalButton().apply {
             text = "Connect with Code"
             layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
                 topMargin = dp(8)
@@ -373,7 +383,7 @@ class MainActivity : AppCompatActivity() {
                     textSize = 13f
                     layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
                 }
-                val pingBtn = MaterialButton(this, null, com.google.android.material.R.attr.materialButtonTonalStyle).apply {
+                val pingBtn = makeTonalButton().apply {
                     text = "Ping"
                     setOnClickListener {
                         sendPacket(JSONObject().put("kind", "share-text").put("text", "👋 Ping from $deviceName"))
@@ -413,7 +423,7 @@ class MainActivity : AppCompatActivity() {
         val textEt = TextInputEditText(this)
         til.addView(textEt)
         box.addView(til)
-        box.addView(MaterialButton(this, null, com.google.android.material.R.attr.materialButtonTonalStyle).apply {
+        box.addView(makeTonalButton().apply {
             text = "Send Text"
             layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
                 topMargin = dp(8)
@@ -488,7 +498,7 @@ class MainActivity : AppCompatActivity() {
             orientation = LinearLayout.HORIZONTAL
             setPadding(0, dp(8), 0, 0)
         }
-        btnRow.addView(MaterialButton(this, null, com.google.android.material.R.attr.materialButtonTonalStyle).apply {
+        btnRow.addView(makeTonalButton().apply {
             text = "Read Clipboard"
             layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { marginEnd = dp(6) }
             setOnClickListener {
@@ -555,7 +565,7 @@ class MainActivity : AppCompatActivity() {
             setTypeface(null, Typeface.BOLD)
         })
         val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; setPadding(0, dp(10), 0, dp(10)) }
-        row.addView(MaterialButton(this, null, com.google.android.material.R.attr.materialButtonTonalStyle).apply {
+        row.addView(makeTonalButton().apply {
             text = "⬅️ Prev Slide"
             layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { marginEnd = dp(8) }
             setOnClickListener {
