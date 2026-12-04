@@ -1,8 +1,24 @@
 {
   "schemaVersion": 3,
-  "generatedAt": "2026-12-03T14:00:00+06:30",
+  "generatedAt": "2026-12-04T17:55:00+06:30",
   "repo": "htetofficial/nekofolio",
   "hubLatestVersion": "1.1.0",
+  "excludedTags": [
+    "v0.1.0-nightly-neko-connect",
+    "v1.0.0-neko-keyboard",
+    "v1.1.0-neko-keyboard",
+    "v1.2.0-neko-keyboard",
+    "v1.2.1-neko-keyboard",
+    "v1.0.0-neko-mobile",
+    "v1.0.0-hub",
+    "v1.1.0-hub-ipa",
+    "v0.1.0",
+    "v0.2.0",
+    "v0.2.1",
+    "v0.2.2",
+    "v0.2.9",
+    "v0.3.0"
+  ],
   "channels": [
     {
       "id": "alpha-stable",
@@ -187,19 +203,9 @@
           "tag": "v1.1.0-neko-mobile",
           "channel": "alpha-stable",
           "date": "2026-12-03",
-          "size": "APK",
+          "size": "4.98 MiB",
           "url": "https://github.com/htetofficial/nekofolio/releases/download/v1.1.0-neko-mobile/NekoMobile_1.1.0_Android.apk",
           "summary": "Safe Insets · Live WYSIWYG Styles · Desktop Dictionary & DB · Page-Flip Reader · Settings"
-        },
-        {
-          "version": "1.0.0",
-          "tag": "v1.0.0-neko-mobile",
-          "channel": "alpha-stable",
-          "date": "2026-12-03",
-          "size": "4.87 MiB",
-          "sha256": "799c090e8e9e429ba2cd1b3fe0e6bfccc3fcbe3638d89b78a6834305016b919e",
-          "url": "https://github.com/htetofficial/nekofolio/releases/download/v1.0.0-neko-mobile/NekoMobile_1.0.0_Android.apk",
-          "summary": "Initial Mobile-First Writer, Notes, EPUB Reader & Live Neko Keyboard Sync"
         }
       ]
     },
@@ -251,38 +257,36 @@
           }
         },
         "alpha-beta": {
-          "version": "1.2.0",
-          "tag": "v1.2.0-neko-keyboard",
+          "version": "1.2.2",
+          "tag": "v1.2.2-neko-keyboard",
           "date": "2026-12-03",
           "size": "5.50 MiB",
-          "sha256": "7e655c4fce7f05beed04a1157befd2be7c0304bb064564ad6f93156a5aecbd4b",
-          "notesEn": "Synced with v1.2.0 Alpha Stable; next beta (v1.3.0-beta) will add theme editor & custom background photo.",
-          "notesMy": "v1.2.0 နှင့် ချိတ်ဆက်ထားပြီး နောက် Beta တွင် ကိုယ်ပိုင်ပုံနောက်ခံ Theme Editor ပါဝင်မည်။",
+          "notesEn": "Synced with v1.2.2 (fixed Android 15 safe insets & live NekoMobile sync).",
+          "notesMy": "v1.2.2 နှင့် ချိတ်ဆက်ထားပြီး Android 15 Nav Bar မထပ်အောင် ပြင်ဆင်ပြီးသားဖြစ်သည်။",
           "downloads": {
             "android-phone": {
-              "file": "Neko-Keyboard_1.2.0_Android.apk",
-              "url": "https://github.com/htetofficial/nekofolio/releases/download/v1.2.0-neko-keyboard/Neko-Keyboard_1.2.0_Android.apk",
+              "file": "Neko-Keyboard_1.2.2_Android.apk",
+              "url": "https://github.com/htetofficial/nekofolio/releases/download/v1.2.2-neko-keyboard/Neko-Keyboard_1.2.2_Android.apk",
               "size": "5.50 MiB"
             },
             "android-tablet": {
-              "file": "Neko-Keyboard_1.2.0_Android.apk",
-              "url": "https://github.com/htetofficial/nekofolio/releases/download/v1.2.0-neko-keyboard/Neko-Keyboard_1.2.0_Android.apk",
+              "file": "Neko-Keyboard_1.2.2_Android.apk",
+              "url": "https://github.com/htetofficial/nekofolio/releases/download/v1.2.2-neko-keyboard/Neko-Keyboard_1.2.2_Android.apk",
               "size": "5.50 MiB"
             }
           }
         },
         "alpha-nightly": {
-          "version": "1.2.0-nightly",
-          "tag": "v1.2.0-neko-keyboard",
+          "version": "1.2.2",
+          "tag": "v1.2.2-neko-keyboard",
           "date": "2026-12-03",
           "size": "5.50 MiB",
-          "sha256": "7e655c4fce7f05beed04a1157befd2be7c0304bb064564ad6f93156a5aecbd4b",
-          "notesEn": "Tracks latest Android IME commits on main (Kotlin 2.0 + SDK 35).",
-          "notesMy": "main branch မှ နောက်ဆုံး Android IME တည်ဆောက်မှုများကို လိုက်မီသည်။",
+          "notesEn": "Tracks latest fixed Android IME release (Kotlin 2.0 + SDK 35 safe insets).",
+          "notesMy": "Android 15 Inset ပြင်ဆင်ပြီးသား နောက်ဆုံး Keyboard တည်ဆောက်မှု။",
           "downloads": {
             "android-phone": {
-              "file": "Neko-Keyboard_1.2.0_Android.apk",
-              "url": "https://github.com/htetofficial/nekofolio/releases/download/v1.2.0-neko-keyboard/Neko-Keyboard_1.2.0_Android.apk",
+              "file": "Neko-Keyboard_1.2.2_Android.apk",
+              "url": "https://github.com/htetofficial/nekofolio/releases/download/v1.2.2-neko-keyboard/Neko-Keyboard_1.2.2_Android.apk",
               "size": "5.50 MiB"
             }
           }
@@ -294,48 +298,9 @@
           "tag": "v1.2.2-neko-keyboard",
           "channel": "alpha-stable",
           "date": "2026-12-03",
-          "size": "5.5 MiB",
+          "size": "5.50 MiB",
           "url": "https://github.com/htetofficial/nekofolio/releases/download/v1.2.2-neko-keyboard/Neko-Keyboard_1.2.2_Android.apk",
-          "summary": "Android 15 Edge-to-Edge Safe Insets + Live NekoMobile Sync Bridge"
-        },
-        {
-          "version": "1.2.1",
-          "tag": "v1.2.1-neko-keyboard",
-          "channel": "alpha-stable",
-          "date": "2026-12-03",
-          "size": "5.50 MiB",
-          "sha256": "03e96496220d0428f93e59270bc9ab64725feb4bbd6607c047bf87e6e7a83d0c",
-          "url": "https://github.com/htetofficial/nekofolio/releases/download/v1.2.1-neko-keyboard/Neko-Keyboard_1.2.1_Android.apk",
-          "summary": "Live NekoMobile Sync Bridge (Theme, Layout & Quick Snippets)"
-        },
-        {
-          "version": "1.2.0",
-          "tag": "v1.2.0-neko-keyboard",
-          "channel": "alpha-stable",
-          "date": "2026-12-03",
-          "size": "5.50 MiB",
-          "sha256": "7e655c4fce7f05beed04a1157befd2be7c0304bb064564ad6f93156a5aecbd4b",
-          "url": "https://github.com/htetofficial/nekofolio/releases/download/v1.2.0-neko-keyboard/Neko-Keyboard_1.2.0_Android.apk",
-          "summary": "ပါစေ fix · Gboard Myanmar Default · Continuous Predict · Eng Grammar"
-        },
-        {
-          "version": "1.1.0",
-          "tag": "v1.1.0-neko-keyboard",
-          "channel": "alpha-stable",
-          "date": "2026-12-03",
-          "size": "5.48 MiB",
-          "sha256": "b994e367b924c6e277fe348578d53a97929784f1843b07d79361683ca8645322",
-          "url": "https://github.com/htetofficial/nekofolio/releases/download/v1.1.0-neko-keyboard/Neko-Keyboard_1.1.0_Android.apk",
-          "summary": "6 Myanmar layouts · 65K+ words · Live resize sliders · 16 themes"
-        },
-        {
-          "version": "1.0.0",
-          "tag": "v1.0.0-neko-keyboard",
-          "channel": "alpha-beta",
-          "date": "2026-12-03",
-          "size": "5.26 MiB",
-          "url": "https://github.com/htetofficial/nekofolio/releases/download/v1.0.0-neko-keyboard/Neko-Keyboard_1.0.0_Android.apk",
-          "summary": "Initial Cute Pastel Myanmar + English Android Keyboard release"
+          "summary": "Android 15 Edge-to-Edge Safe Insets + Live NekoMobile Sync Bridge + ပါစေ Fix"
         }
       ]
     },
@@ -389,8 +354,8 @@
               "size": "20.65 MiB"
             },
             "linux": {
-              "file": "Neko-Hub_1.0.0_Linux_x86_64.AppImage",
-              "url": "https://htetofficial.github.io/nekofolio/",
+              "file": "Launch Web / PWA",
+              "url": "../",
               "size": "Web / PWA Ready",
               "isWebFallback": true
             },
@@ -565,12 +530,12 @@
           }
         },
         "alpha-beta": {
-          "version": "0.2.9-alpha",
-          "tag": "v0.2.9",
-          "date": "2026-12-01",
-          "size": "Web Preview",
-          "notesEn": "Office Suite & OS-Class Multilingual Keyboard preview branch.",
-          "notesMy": "Office Suite နှင့် OS-Class Keyboard ကြိုတင်စမ်းသပ် ဗားရှင်း။",
+          "version": "0.3.1",
+          "tag": "v0.3.1",
+          "date": "2026-12-02",
+          "size": "488.62 MiB (Full macOS) / 20 MiB (Lite)",
+          "notesEn": "Synced with verified v0.3.1 Release & hardened Suite.",
+          "notesMy": "စစ်ဆေးပြီးသား v0.3.1 နှင့် ချိတ်ဆက်ထားသည်။",
           "downloads": {
             "macos": {
               "file": "NekoFolio_0.3.1_aarch64.dmg",
@@ -595,12 +560,12 @@
           }
         },
         "alpha-nightly": {
-          "version": "0.3.3-nightly",
+          "version": "0.3.1",
           "tag": "v0.3.1",
           "date": "2026-12-03",
           "size": "Live Main",
-          "notesEn": "Includes Christmas Web Overlay + latest editor builds from main.",
-          "notesMy": "main မှ နောက်ဆုံး Web App Christmas Overlay နှင့် Editor Update များပါဝင်။",
+          "notesEn": "Includes Christmas Web Overlay + latest verified v0.3.1 desktop/web studio.",
+          "notesMy": "main မှ နောက်ဆုံး Web App Overlay နှင့် v0.3.1 တည်ဆောက်မှု။",
           "downloads": {
             "web": {
               "file": "Open Nightly Web",
@@ -624,33 +589,6 @@
           "size": "488.62 MiB",
           "url": "https://github.com/htetofficial/nekofolio/releases/download/v0.3.1/NekoFolio_0.3.1_aarch64.dmg",
           "summary": "Neko Ecosystem (6 Apps: Folio, Grid, Frame, Press, Reader, Note)"
-        },
-        {
-          "version": "0.3.0",
-          "tag": "v0.3.0",
-          "channel": "alpha-stable",
-          "date": "2026-12-02",
-          "size": "488.62 MiB",
-          "url": "https://github.com/htetofficial/nekofolio/releases/download/v0.3.0/NekoFolio_0.3.0_aarch64.dmg",
-          "summary": "Publishing Suite, Pro Office & Security Hardening"
-        },
-        {
-          "version": "0.2.0-alpha",
-          "tag": "v0.2.0",
-          "channel": "alpha-beta",
-          "date": "2026-11-30",
-          "size": "486.00 MiB",
-          "url": "https://github.com/htetofficial/nekofolio/releases/download/v0.2.0/NekoFolio_0.2.0_aarch64.dmg",
-          "summary": "Smart Offline, WordNet Sense Disambiguation & 10-Category Settings"
-        },
-        {
-          "version": "0.1.0-alpha",
-          "tag": "v0.1.0",
-          "channel": "alpha-nightly",
-          "date": "2026-11-28",
-          "size": "473.30 MiB",
-          "url": "https://github.com/htetofficial/nekofolio/releases/download/v0.1.0/NekoFolio_0.1.0_aarch64.dmg",
-          "summary": "First Alpha Preview — Offline Web App & macOS Desktop"
         }
       ]
     },
@@ -734,7 +672,7 @@
           }
         },
         "alpha-nightly": {
-          "version": "0.3.3-nightly",
+          "version": "0.3.2",
           "tag": "v0.3.2-lite",
           "date": "2026-12-03",
           "size": "Live Main",
@@ -841,7 +779,7 @@
           }
         },
         "alpha-nightly": {
-          "version": "0.3.3-nightly",
+          "version": "0.3.2",
           "tag": "v0.3.2-lite",
           "date": "2026-12-03",
           "size": "Live Main",
@@ -948,7 +886,7 @@
           }
         },
         "alpha-nightly": {
-          "version": "0.3.3-nightly",
+          "version": "0.3.2",
           "tag": "v0.3.2-lite",
           "date": "2026-12-03",
           "size": "Live Main",
@@ -1055,7 +993,7 @@
           }
         },
         "alpha-nightly": {
-          "version": "0.3.3-nightly",
+          "version": "0.3.2",
           "tag": "v0.3.2-lite",
           "date": "2026-12-03",
           "size": "Live Main",
@@ -1238,6 +1176,7 @@
         "android-tablet"
       ],
       "primaryAndroidMode": "phone",
+      "tagPattern": "neko-connect",
       "webLaunchUrl": "../connect/",
       "features": [
         "Native UIs: Material Design 3 + CameraX Android App, Sealed macOS/Windows/Linux Tauri Apps & Native-Styled Web PWA",
@@ -1392,15 +1331,6 @@
           "size": "Native Desktop · Material 3 Android · Web",
           "url": "https://github.com/htetofficial/nekofolio/releases/tag/v0.2.0-nightly-neko-connect",
           "summary": "🧪 v0.2.0-nightly: Fixed macOS bundle signing, Native Kotlin Material 3 Android (CameraX QR), Distant E2E WSS + WebRTC P2P & Clean Native UI"
-        },
-        {
-          "version": "0.1.0-nightly",
-          "tag": "v0.1.0-nightly-neko-connect",
-          "channel": "alpha-nightly",
-          "date": "2026-12-04",
-          "size": "Web · Multi-OS",
-          "url": "https://htetofficial.github.io/nekofolio/connect/",
-          "summary": "Initial Neko Connect Alpha Nightly"
         }
       ]
     }

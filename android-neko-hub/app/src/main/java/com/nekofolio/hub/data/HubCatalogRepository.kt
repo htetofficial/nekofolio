@@ -135,6 +135,22 @@ class HubCatalogRepository(private val context: Context) {
         val releasesArr = try { JSONArray(releasesText) } catch (_: Exception) { JSONArray() }
 
         val appsMap = LinkedHashMap<String, HubAppItem>()
+        val excludedTags = mutableSetOf(
+            "v0.1.0-nightly-neko-connect",
+            "v1.0.0-neko-keyboard",
+            "v1.1.0-neko-keyboard",
+            "v1.2.0-neko-keyboard",
+            "v1.2.1-neko-keyboard",
+            "v1.0.0-neko-mobile",
+            "v1.0.0-hub",
+            "v1.1.0-hub-ipa",
+            "v0.1.0",
+            "v0.2.0",
+            "v0.2.1",
+            "v0.2.2",
+            "v0.2.9",
+            "v0.3.0",
+        )
         var hubLatestVer = getCurrentHubVersion()
         var hubLatestApk = "https://github.com/htetofficial/nekofolio/releases/download/v1.1.0-hub/Neko-Hub_1.1.0_Android.apk"
 
@@ -142,13 +158,19 @@ class HubCatalogRepository(private val context: Context) {
         if (catalogText != null) {
             try {
                 val root = JSONObject(catalogText)
+                val exArr = root.optJSONArray("excludedTags")
+                if (exArr != null) {
+                    for (i in 0 until exArr.length()) {
+                        exArr.optString(i).takeIf { it.isNotBlank() }?.let { excludedTags.add(it) }
+                    }
+                }
                 hubLatestVer = root.optString("hubLatestVersion", hubLatestVer)
                 root.optJSONObject("hubDownloads")?.optJSONObject("android")?.optString("url")?.takeIf { it.isNotBlank() }?.let {
                     hubLatestApk = it
                 }
                 val appsArr = root.optJSONArray("apps") ?: JSONArray()
                 for (i in 0 until appsArr.length()) {
-                    val item = parseCatalogApp(appsArr.getJSONObject(i))
+                    val item = parseCatalogApp(appsArr.getJSONObject(i), excludedTags)
                     appsMap[item.id] = item
                 }
             } catch (_: Exception) {
@@ -159,7 +181,7 @@ class HubCatalogRepository(private val context: Context) {
         // 2. AUTO-DISCOVERY ENGINE: Scan ALL live GitHub Releases!
         // - Updates existing apps if a newer GitHub Release exists than channels.json!
         // - AUTOMATICALLY ADDS any brand-new Neko App release family not yet listed in channels.json!
-        val discoveredFromReleases = discoverAppsFromReleases(releasesArr, appsMap)
+        val discoveredFromReleases = discoverAppsFromReleases(releasesArr, appsMap, excludedTags)
         discoveredFromReleases.forEach { (id, app) -> appsMap[id] = app }
 
         // Check if a newer Neko Hub release exists on GitHub Releases
@@ -285,7 +307,7 @@ class HubCatalogRepository(private val context: Context) {
         )
     }
 
-    private fun parseCatalogApp(o: JSONObject): HubAppItem {
+    private fun parseCatalogApp(o: JSONObject, excludedTags: Set<String> = emptySet()): HubAppItem {
         val id = o.optString("id")
         val platformsArr = o.optJSONArray("platforms") ?: JSONArray()
         val plats = List(platformsArr.length()) { platformsArr.optString(it) }
@@ -319,7 +341,7 @@ class HubCatalogRepository(private val context: Context) {
                 summary = h.optString("summary"),
                 sha256 = h.optString("sha256"),
             )
-        }
+        }.filter { it.tag.isNotBlank() && !excludedTags.contains(it.tag) }
 
         val logoRaw = o.optString("logo")
         val resolvedLogo = when {
@@ -370,6 +392,7 @@ class HubCatalogRepository(private val context: Context) {
     private fun discoverAppsFromReleases(
         releasesArr: JSONArray,
         existingApps: Map<String, HubAppItem>,
+        excludedTags: Set<String> = emptySet(),
     ): Map<String, HubAppItem> {
         val result = LinkedHashMap<String, HubAppItem>()
         val dynamicGroups = LinkedHashMap<String, MutableList<JSONObject>>()
@@ -378,7 +401,7 @@ class HubCatalogRepository(private val context: Context) {
             val rel = releasesArr.optJSONObject(i) ?: continue
             if (rel.optBoolean("draft", false)) continue
             val tag = rel.optString("tag_name")
-            if (tag.isBlank() || tag.endsWith("-hub")) continue
+            if (tag.isBlank() || excludedTags.contains(tag) || tag.endsWith("-hub") || tag.endsWith("-hub-ipa")) continue
 
             val apkInfo = findApkAsset(rel.optJSONArray("assets"))
 
@@ -386,6 +409,8 @@ class HubCatalogRepository(private val context: Context) {
             val matchedId = when {
                 tag.contains("neko-mobile", ignoreCase = true) -> "neko-mobile"
                 tag.contains("neko-keyboard", ignoreCase = true) -> "neko-keyboard"
+                tag.contains("neko-note", ignoreCase = true) -> "nekonote"
+                tag.contains("neko-connect", ignoreCase = true) -> "neko-connect"
                 tag.contains("-lite", ignoreCase = true) -> "neko-lite"
                 Regex("^v\\d+\\.\\d+\\.\\d+$").matches(tag) -> "nekofolio"
                 else -> {

@@ -284,14 +284,56 @@ function classifyReleaseChannel(rel) {
   return "alpha-stable";
 }
 
+const DEFAULT_EXCLUDED_TAGS = new Set([
+  "v0.1.0-nightly-neko-connect",
+  "v1.0.0-neko-keyboard",
+  "v1.1.0-neko-keyboard",
+  "v1.2.0-neko-keyboard",
+  "v1.2.1-neko-keyboard",
+  "v1.0.0-neko-mobile",
+  "v1.0.0-hub",
+  "v1.1.0-hub-ipa",
+  "v0.1.0",
+  "v0.2.0",
+  "v0.2.1",
+  "v0.2.2",
+  "v0.2.9",
+  "v0.3.0",
+]);
+
+function getExcludedTags() {
+  const set = new Set(DEFAULT_EXCLUDED_TAGS);
+  for (const tag of state.catalog?.excludedTags || []) {
+    if (tag) set.add(tag);
+  }
+  return set;
+}
+
 function mergeLiveReleasesIntoCatalog() {
-  if (!state.catalog || !state.liveReleases.length) return;
-  const knownIds = new Set(state.catalog.apps.map((a) => a.id));
+  if (!state.catalog) return;
+  const excludedTags = getExcludedTags();
+
+  // Purge any excluded/error history items from cached or static catalog
+  for (const app of state.catalog.apps) {
+    app.history = (app.history || []).filter((h) => h.tag && !excludedTags.has(h.tag));
+  }
+  if (!state.liveReleases.length) return;
+
+  const knownIds = new Set();
+  for (const a of state.catalog.apps) {
+    knownIds.add(a.id.toLowerCase());
+    knownIds.add(a.id.toLowerCase().replace(/-/g, ""));
+    if (a.tagPattern) knownIds.add(a.tagPattern.toLowerCase());
+  }
 
   for (const app of state.catalog.apps) {
     const matched = state.liveReleases.filter((rel) => {
       if (rel.draft) return false;
-      const tag = (rel.tag_name || "").toLowerCase();
+      const rawTag = rel.tag_name || "";
+      if (excludedTags.has(rawTag)) return false;
+      const hasBinary = (rel.assets || []).some((a) => /\.(apk|dmg|exe|msi|AppImage|deb|ipa)$/i.test(a.name));
+      if (!hasBinary) return false;
+      const tag = rawTag.toLowerCase();
       if (app.id === "neko-keyboard") return tag.includes("neko-keyboard");
       if (app.id === "neko-mobile") return tag.includes("neko-mobile");
       if (app.id === "neko-lite") return tag.includes("-lite");
@@ -356,13 +398,15 @@ function mergeLiveReleasesIntoCatalog() {
   for (const rel of state.liveReleases) {
     if (rel.draft) continue;
     const tag = rel.tag_name || "";
-    if (!tag || tag.endsWith("-hub") || tag.includes("neko-keyboard") || tag.includes("neko-mobile") || tag.includes("-lite") || /^v\d+\.\d+\.\d+$/.test(tag)) {
+    if (!tag || excludedTags.has(tag) || tag.endsWith("-hub") || tag.endsWith("-hub-ipa") || tag.includes("neko-keyboard") || tag.includes("neko-mobile") || tag.includes("-lite") || /^v\d+\.\d+\.\d+$/.test(tag)) {
       continue;
     }
+    const hasBinary = (rel.assets || []).some((a) => /\.(apk|dmg|exe|msi|AppImage|deb)$/i.test(a.name));
+    if (!hasBinary) continue;
     const m = tag.match(/^v[\d.]+(?:-[a-zA-Z0-9]+)?-([a-zA-Z][a-zA-Z0-9-]+)$/);
     if (!m) continue;
     const slug = m[1].toLowerCase();
-    if (knownIds.has(slug)) continue;
+    if (knownIds.has(slug) || knownIds.has(slug.replace(/-/g, ""))) continue;
     if (!discoveredGroups.has(slug)) discoveredGroups.set(slug, []);
     discoveredGroups.get(slug).push(rel);
   }
