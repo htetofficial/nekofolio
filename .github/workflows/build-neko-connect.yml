@@ -1,0 +1,276 @@
+name: Build Neko Connect (macOS · Windows · Linux · Android · iPad IPA — Alpha Nightly)
+
+on:
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: "GitHub Release tag for Neko Connect Alpha Nightly"
+        required: true
+        default: "v0.1.0-nightly-neko-connect"
+  push:
+    tags:
+      - "v*-neko-connect*"
+
+permissions:
+  contents: write
+
+jobs:
+  macos-dmg:
+    name: macOS Apple Silicon (.dmg)
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-darwin
+      - name: Install JS dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Build Neko Connect macOS .dmg
+        working-directory: src-tauri-connect
+        run: |
+          ../node_modules/.bin/tauri icon icons/icon.png
+          ../node_modules/.bin/tauri build --bundles app,dmg --target aarch64-apple-darwin
+      - name: Collect macOS .dmg
+        run: |
+          mkdir -p release-assets
+          DMG=$(find src-tauri-connect/target -name "*.dmg" | head -n 1)
+          test -n "$DMG"
+          cp "$DMG" "release-assets/Neko-Connect_0.1.0-nightly_macOS_aarch64.dmg"
+          ls -lh release-assets/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: connect-macos-dmg
+          path: release-assets/*.dmg
+
+  windows-exe:
+    name: Windows x64 (.exe & .msi)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-pc-windows-msvc
+      - name: Install JS dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Build Neko Connect Windows installers
+        working-directory: src-tauri-connect
+        run: |
+          ..\node_modules\.bin\tauri icon icons/icon.png
+          ..\node_modules\.bin\tauri build --bundles nsis,msi
+      - name: Collect Windows installers
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path release-assets | Out-Null
+          $exe = Get-ChildItem -Path "src-tauri-connect/target/release/bundle/nsis" -Filter "*.exe" -ErrorAction SilentlyContinue | Select-Object -First 1
+          $msi = Get-ChildItem -Path "src-tauri-connect/target/release/bundle/msi" -Filter "*.msi" -ErrorAction SilentlyContinue | Select-Object -First 1
+          if ($exe) { Copy-Item $exe.FullName "release-assets/Neko-Connect_0.1.0-nightly_Windows_x64-setup.exe" }
+          if ($msi) { Copy-Item $msi.FullName "release-assets/Neko-Connect_0.1.0-nightly_Windows_x64.msi" }
+          if (-not $exe -and -not $msi) { throw "No Windows installer produced" }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: connect-windows-exe
+          path: release-assets/*
+
+  linux-appimage-deb:
+    name: Linux x64 (.AppImage & .deb)
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Linux Tauri v2 dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev build-essential curl wget file libxdo-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev patchelf
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Install JS dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Build Neko Connect Linux .AppImage & .deb
+        working-directory: src-tauri-connect
+        env:
+          APPIMAGE_EXTRACT_AND_RUN: "1"
+          NO_STRIP: "true"
+        run: |
+          ../node_modules/.bin/tauri icon icons/icon.png
+          ../node_modules/.bin/tauri build --bundles deb,appimage
+      - name: Collect Linux packages
+        run: |
+          mkdir -p release-assets
+          APPIMG=$(find src-tauri-connect/target/release/bundle -name "*.AppImage" | head -n 1 || true)
+          DEB=$(find src-tauri-connect/target/release/bundle -name "*.deb" | head -n 1 || true)
+          if [ -n "$APPIMG" ]; then cp "$APPIMG" "release-assets/Neko-Connect_0.1.0-nightly_Linux_x86_64.AppImage"; fi
+          if [ -n "$DEB" ]; then cp "$DEB" "release-assets/Neko-Connect_0.1.0-nightly_Linux_amd64.deb"; fi
+          test -n "$APPIMG" -o -n "$DEB"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: connect-linux-packages
+          path: release-assets/*
+
+  android-apk:
+    name: Android Phone & Tablet (Signed .apk)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android,armv7-linux-androideabi
+      - name: Configure Android SDK & NDK
+        run: |
+          SDK_DIR="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
+          echo "ANDROID_HOME=$SDK_DIR" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$SDK_DIR" >> "$GITHUB_ENV"
+          yes | "$SDK_DIR/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null 2>&1 || true
+          "$SDK_DIR/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0" "ndk;27.0.12077973"
+          echo "NDK_HOME=$SDK_DIR/ndk/27.0.12077973" >> "$GITHUB_ENV"
+          echo "ANDROID_NDK_HOME=$SDK_DIR/ndk/27.0.12077973" >> "$GITHUB_ENV"
+      - name: Install JS dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Initialize & Build Android Neko Connect APK
+        run: |
+          rm -rf src-tauri && mv src-tauri-connect src-tauri
+          pnpm tauri icon src-tauri/icons/icon.png
+          pnpm tauri android init --ci --skip-targets-install
+          node -e 'const fs=require("fs"),p="src-tauri/gen/android/app/src/main/AndroidManifest.xml";let t=fs.readFileSync(p,"utf8");const perms=["android.permission.ACCESS_NETWORK_STATE","android.permission.ACCESS_WIFI_STATE","android.permission.CHANGE_WIFI_MULTICAST_STATE"].map(x=>`<uses-permission android:name="${x}"/>`).join("\n    ");t=t.replace("<application",`${perms}\n    <application android:resizeableActivity="true"`);fs.writeFileSync(p,t);console.log("PATCHED_MANIFEST");'
+          pnpm tauri android build --apk --target aarch64 --ci
+      - name: Zipalign & Sign Android APK
+        run: |
+          mkdir -p release-assets
+          RAW_APK=$(find src-tauri/gen/android/app/build/outputs/apk -name "*.apk" | sort | head -n 1)
+          test -n "$RAW_APK"
+          BT="$ANDROID_HOME/build-tools/35.0.0"
+          keytool -genkeypair -v -keystore /tmp/neko-connect.jks -storepass nekoconnect2026 -keypass nekoconnect2026 \
+            -alias nekoconnect -keyalg RSA -keysize 2048 -validity 10000 \
+            -dname "CN=Neko Connect, OU=NekoEcosystem, O=NekoFolio, L=Yangon, C=MM"
+          "$BT/zipalign" -f -p 4 "$RAW_APK" /tmp/neko-connect-aligned.apk
+          "$BT/apksigner" sign --ks /tmp/neko-connect.jks --ks-key-alias nekoconnect \
+            --ks-pass pass:nekoconnect2026 --key-pass pass:nekoconnect2026 \
+            --out "release-assets/Neko-Connect_0.1.0-nightly_Android_arm64.apk" /tmp/neko-connect-aligned.apk
+          "$BT/apksigner" verify "release-assets/Neko-Connect_0.1.0-nightly_Android_arm64.apk"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: connect-android-apk
+          path: release-assets/*.apk
+
+  ipad-ipa:
+    name: iPad / iOS (.ipa)
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-ios
+      - name: Install JS dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Initialize & Build iPadOS/iOS Neko Connect .app via Tauri v2
+        run: |
+          ln -sf "$(which pnpm)" /opt/homebrew/bin/pnpm || true
+          rm -rf src-tauri && mv src-tauri-connect src-tauri
+          pnpm tauri icon src-tauri/icons/icon.png
+          pnpm tauri ios init --ci --skip-targets-install
+          node -e 'const fs=require("fs"),path=require("path");function walk(d){for(const e of fs.readdirSync(d,{withFileTypes:true})){const fp=path.join(d,e.name);if(e.isDirectory())walk(fp);else if(e.name==="Info.plist"){let t=fs.readFileSync(fp,"utf8");if(!t.includes("UIRequiresFullScreen")){t=t.replace("</dict>\n</plist>","  <key>UIRequiresFullScreen</key>\n  <false/>\n</dict>\n</plist>");fs.writeFileSync(fp,t);}}}}walk("src-tauri/gen/apple");'
+          pnpm tauri ios build --ci --no-sign --archive-only --target aarch64
+      - name: Package Neko Connect .ipa (Payload/Neko Connect.app)
+        run: |
+          mkdir -p release-assets /tmp/ipa-stage/Payload
+          EXISTING_IPA=$(find src-tauri/gen/apple -name "*.ipa" 2>/dev/null | head -n 1 || true)
+          if [ -n "$EXISTING_IPA" ]; then
+            cp "$EXISTING_IPA" "release-assets/Neko-Connect_0.1.0-nightly_iPad.ipa"
+          else
+            APP_BUNDLE=$(find src-tauri/gen/apple "$HOME/Library/Developer/Xcode/DerivedData" -name "*.app" -type d 2>/dev/null | grep -vi "Simulator" | head -n 1 || true)
+            test -n "$APP_BUNDLE"
+            cp -R "$APP_BUNDLE" /tmp/ipa-stage/Payload/
+            codesign --force --deep --sign - "/tmp/ipa-stage/Payload/$(basename "$APP_BUNDLE")" || true
+            (cd /tmp/ipa-stage && zip -qry "$GITHUB_WORKSPACE/release-assets/Neko-Connect_0.1.0-nightly_iPad.ipa" Payload)
+          fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: connect-ipad-ipa
+          path: release-assets/*.ipa
+
+  publish-release:
+    name: Publish Neko Connect Alpha Nightly Release
+    runs-on: ubuntu-latest
+    needs: [macos-dmg, windows-exe, linux-appimage-deb, android-apk, ipad-ipa]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: all-artifacts
+      - name: Collect artifacts & generate SHA256SUMS.txt
+        run: |
+          mkdir -p final-release
+          find all-artifacts -type f \( -name "*.dmg" -o -name "*.exe" -o -name "*.msi" -o -name "*.AppImage" -o -name "*.deb" -o -name "*.apk" -o -name "*.ipa" \) -exec cp {} final-release/ \;
+          cd final-release
+          sha256sum * > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+          ls -lh
+      - name: Create / Update Alpha Nightly Pre-Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ inputs.release_tag || github.ref_name }}
+        run: |
+          node <<'NODE_EOF'
+          const fs = require("fs");
+          const sums = fs.readFileSync("final-release/SHA256SUMS.txt", "utf8").trim();
+          const notes = [
+            "## 🔗 Neko Connect `v0.1.0-nightly` (Alpha Nightly Experimental) — Cross-Platform Device Ecosystem",
+            "",
+            "Connecting **macOS, Windows, Linux, Android, iPadOS/iOS & Web** without cloud lock-in:",
+            "- **10 Integrated Modules:** Neko Share, Neko Clipboard (+ Privacy Guard), Neko Handoff, Neko Sync (Offline Queue + CRDT Merge), Neko Remote, Neko Notifications, Neko Screen (+ scrcpy guide), Neko Backup (AES-256-GCM + SHA-256), Neko Devices (QR Pairing + Revocation) & Neko Library Sync.",
+            "- **Live Web PWA:** https://htetofficial.github.io/nekofolio/connect/",
+            "- **Native Rust Core (`src-tauri-connect`):** Local Wi-Fi UDP discovery (:47320) + HTTP LAN relay (:47321) + native `arboard` system clipboard + SHA-256 verification.",
+            "- **iPad / iOS `.ipa` Note:** Unsigned `.ipa` requires AltStore/SideStore/Xcode sideloading; everyday Apple users should use Safari Offline PWA (`Add to Home Screen`).",
+            "",
+            "### 🔒 SHA-256 Checksums",
+            "```",
+            sums,
+            "```"
+          ].join("\n");
+          fs.writeFileSync("/tmp/neko-connect-notes.md", notes);
+          NODE_EOF
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" final-release/* --clobber
+            gh release edit "$TAG" --prerelease --notes-file /tmp/neko-connect-notes.md
+          else
+            gh release create "$TAG" final-release/* \
+              --prerelease \
+              --title "🧪 Neko Connect v0.1.0-nightly (Alpha Nightly Experimental)" \
+              --notes-file /tmp/neko-connect-notes.md
+          fi

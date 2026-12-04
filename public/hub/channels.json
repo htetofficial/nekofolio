@@ -964,6 +964,84 @@
           "summary": "Fast Bilingual Notes & Reading Quotes Vault"
         }
       ]
+    },
+    {
+      "id": "neko-connect",
+      "name": "Neko Connect",
+      "taglineEn": "Cross-Platform Device Ecosystem: Share, Clipboard Guard, Handoff, Sync, Remote, Notifications, Screen, AES-256 Backup & Library Sync",
+      "taglineMy": "macOS, iPadOS/iOS, Android, Windows, Linux နှင့် Web တို့ကို Cloud မလိုဘဲ ချိတ်ဆက်ပေးသည့် Neko Connect စနစ်",
+      "category": "Device Continuity & P2P",
+      "logo": "./app-icons/neko-connect.png",
+      "accent": "#0F766E",
+      "platforms": ["web", "macos", "windows", "linux", "android-phone", "android-tablet", "ipad"],
+      "primaryAndroidMode": "phone",
+      "webLaunchUrl": "../connect/",
+      "features": [
+        "10 Unified Modules: Neko Share, Clipboard (+ Privacy Guard), Handoff, CRDT Sync Queue, Remote, Notifications, Screen (+ scrcpy), Backup & Library Sync",
+        "Zero-Internet Local Wi-Fi UDP Discovery & LAN Relay + Serverless WebRTC P2P QR Pairing + ECDSA P-256 Device Identity",
+        "Native Rust Tauri v2 Core (arboard OS Clipboard & LAN Sockets) + Bilingual Offline Web PWA"
+      ],
+      "featuresMy": [
+        "Module ၁၀ ခုစုံ: AirDrop ပုံစံ Neko Share, Clipboard Guard, Handoff, Offline Queue, Presentation Remote, Screen Share နှင့် AES-256 Backup",
+        "အင်တာနက်မလို Local Wi-Fi UDP Discovery, WebRTC P2P QR Pairing နှင့် Device Trust/Revocation လုံခြုံရေးစနစ်",
+        "Native Rust Tauri v2 Core (Windows, macOS, Linux, Android, iPad) နှင့် Instant Offline Web PWA"
+      ],
+      "channels": {
+        "alpha-stable": {
+          "version": "0.1.0-nightly",
+          "tag": "v0.1.0-nightly-neko-connect",
+          "date": "2026-12-04",
+          "size": "Instant Web PWA · 🧪 Nightly Native CI",
+          "notesEn": "🧪 New Alpha Nightly release! Use instant Offline Web PWA right now in any browser, or run Neko Connect Native (CI building macOS, Windows, Linux, Android & iPad).",
+          "notesMy": "🧪 Alpha Nightly အသစ် — Web PWA ဖြင့် ချက်ချင်းစတင်အသုံးပြုနိုင်ပြီး Native Installer များ CI မှ တည်ဆောက်ပေးနေပါသည်။",
+          "downloads": {
+            "web": { "file": "Launch Neko Connect Studio", "url": "../connect/", "size": "Instant" },
+            "macos": { "file": "Neko Connect Nightly Release", "url": "https://github.com/htetofficial/nekofolio/releases/tag/v0.1.0-nightly-neko-connect", "size": "CI Build" },
+            "windows": { "file": "Neko Connect Nightly Release", "url": "https://github.com/htetofficial/nekofolio/releases/tag/v0.1.0-nightly-neko-connect", "size": "CI Build" },
+            "linux": { "file": "Neko Connect Nightly Release", "url": "https://github.com/htetofficial/nekofolio/releases/tag/v0.1.0-nightly-neko-connect", "size": "CI Build" },
+            "android-phone": { "file": "Neko Connect Nightly Release", "url": "https://github.com/htetofficial/nekofolio/releases/tag/v0.1.0-nightly-neko-connect", "size": "CI Build" },
+            "android-tablet": { "file": "Neko Connect Nightly Release", "url": "https://github.com/htetofficial/nekofolio/releases/tag/v0.1.0-nightly-neko-connect", "size": "CI Build" },
+            "ipad": { "file": "Safari Web PWA / Nightly .ipa", "url": "../connect/", "size": "Instant" }
+          }
+        },
+        "alpha-beta": {
+          "version": "0.1.0-nightly",
+          "tag": "v0.1.0-nightly-neko-connect",
+          "date": "2026-12-04",
+          "size": "Web PWA",
+          "notesEn": "Cross-Platform Neko Connect Alpha Nightly Studio.",
+          "notesMy": "Neko Connect Alpha Nightly Studio။",
+          "downloads": { "web": { "file": "Launch Neko Connect Studio", "url": "../connect/", "size": "Instant" } }
+        },
+        "alpha-nightly": {
+          "version": "0.1.0-nightly",
+          "tag": "v0.1.0-nightly-neko-connect",
+          "date": "2026-12-04",
+          "size": "Instant Web · Multi-OS Native",
+          "notesEn": "🧪 Alpha Nightly (Experimental): Cross-platform Neko Connect (Web PWA + Rust Tauri v2 LAN Bridge, WebRTC QR Pair, Clipboard Privacy Guard, Handoff SDK, Remote, Screen & AES-256 Backup).",
+          "notesMy": "🧪 Alpha Nightly (Experimental): ဖုန်း/Tablet/iPad နှင့် ကွန်ပျူတာများကို Cloud မလိုဘဲ ချိတ်ဆက်ပေးသည့် Neko Connect!",
+          "downloads": {
+            "web": { "file": "Launch Neko Connect Studio", "url": "../connect/", "size": "Instant" },
+            "macos": { "file": "Neko Connect Release Page", "url": "https://github.com/htetofficial/nekofolio/releases/tag/v0.1.0-nightly-neko-connect", "size": "Nightly" },
+            "windows": { "file": "Neko Connect Release Page", "url": "https://github.com/htetofficial/nekofolio/releases/tag/v0.1.0-nightly-neko-connect", "size": "Nightly" },
+            "linux": { "file": "Neko Connect Release Page", "url": "https://github.com/htetofficial/nekofolio/releases/tag/v0.1.0-nightly-neko-connect", "size": "Nightly" },
+            "android-phone": { "file": "Neko Connect Release Page", "url": "https://github.com/htetofficial/nekofolio/releases/tag/v0.1.0-nightly-neko-connect", "size": "Nightly" },
+            "android-tablet": { "file": "Neko Connect Release Page", "url": "https://github.com/htetofficial/nekofolio/releases/tag/v0.1.0-nightly-neko-connect", "size": "Nightly" },
+            "ipad": { "file": "Safari Web PWA / Nightly .ipa", "url": "../connect/", "size": "Instant" }
+          }
+        }
+      },
+      "history": [
+        {
+          "version": "0.1.0-nightly",
+          "tag": "v0.1.0-nightly-neko-connect",
+          "channel": "alpha-nightly",
+          "date": "2026-12-04",
+          "size": "Web · Multi-OS",
+          "url": "https://htetofficial.github.io/nekofolio/connect/",
+          "summary": "🧪 Initial Neko Connect Alpha Nightly: 10 Unified Continuity Modules + Rust LAN Core + Neko App SDK"
+        }
+      ]
     }
   ]
 }

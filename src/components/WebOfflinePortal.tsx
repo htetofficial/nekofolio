@@ -1186,6 +1186,20 @@ export function WebOfflinePortal({
           >
             {lang === "my" ? "🐱 Neko Hub (Launcher)" : "🐱 Neko Hub"}
           </a>
+          <a
+            href={withBase("connect/")}
+            style={{
+              textDecoration: "none",
+              fontWeight: 800,
+              color: "inherit",
+              padding: "6px 11px",
+              borderRadius: "999px",
+              background: "rgba(13, 148, 136, 0.14)",
+              border: "1px solid rgba(13, 148, 136, 0.32)",
+            }}
+          >
+            {lang === "my" ? "🔗 Neko Connect" : "🔗 Neko Connect"}
+          </a>
           <button type="button" onClick={() => scrollTo("wop-lite-downloads")}>
             {lang === "my" ? "🎁 Desktop Lite" : "🎁 Desktop Lite"}
           </button>

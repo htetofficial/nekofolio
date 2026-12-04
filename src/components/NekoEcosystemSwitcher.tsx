@@ -15,6 +15,7 @@ import {
   getNekoAppMeta,
   type NekoAppId,
 } from "../services/nekoEcosystem";
+import { getNekoConnectUrl } from "../services/nekoConnectSdk";
 
 interface NekoEcosystemSwitcherProps {
   activeApp: NekoAppId;
@@ -155,6 +156,28 @@ export function NekoEcosystemSwitcher({
                   </button>
                 );
               })}
+            </div>
+            <div style={{ marginTop: 8, paddingTop: 8, borderTop: "1px solid rgba(148,163,184,0.22)", display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
+              <a
+                href={getNekoConnectUrl()}
+                onClick={() => setOpenApps(false)}
+                style={{
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: 6,
+                  fontSize: 12,
+                  fontWeight: 700,
+                  textDecoration: "none",
+                  color: "#0f766e",
+                  background: "rgba(13, 148, 136, 0.1)",
+                  padding: "6px 10px",
+                  borderRadius: 8,
+                  width: "100%",
+                  justifyContent: "center",
+                }}
+              >
+                🔗 Neko Connect · Cross-Device Share, Handoff &amp; Sync ↗
+              </a>
             </div>
           </div>
         )}

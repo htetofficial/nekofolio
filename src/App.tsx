@@ -166,6 +166,7 @@ import {
 } from "./components/WebAppChristmasOverlay";
 import { isWebAppRuntime } from "./services/runtime";
 import { getNekoAppMeta, type NekoAppId } from "./services/nekoEcosystem";
+import { publishNekoHandoff, startNekoConnectBridge } from "./services/nekoConnectSdk";
 import {
   SECRET_FLAG_PIN_KEY,
   SecretStarFlagSurprise,
@@ -590,6 +591,49 @@ export function App() {
     else if (app === "nekoreader") setEditorMode("nekoreader");
     else if (app === "nekonote") setEditorMode("nekonote");
   }, []);
+
+  useEffect(() => {
+    const stopConnect = startNekoConnectBridge((cmd) => {
+      if (cmd.action === "KEY_TEXT" && cmd.detail) {
+        emitCuteToast(
+          "info",
+          "Neko Remote Keystroke",
+          `Received from ${cmd.fromDevice || "Phone"}: ${cmd.detail.slice(0, 60)}`
+        );
+      } else if (cmd.action === "SLIDE_NEXT" || cmd.action === "SLIDE_PREV") {
+        window.dispatchEvent(new CustomEvent("inkwell:remote-slide", { detail: { action: cmd.action } }));
+      }
+    });
+    return () => stopConnect();
+  }, []);
+
+  useEffect(() => {
+    if (!project || !project.docs.length) return;
+    const activeDoc = project.docs.find((d) => d.id === activeDocId) ?? project.docs[0];
+    if (!activeDoc) return;
+    const timer = window.setTimeout(() => {
+      const appName =
+        editorMode === "nekoframe"
+          ? "NekoFrame"
+          : editorMode === "nekogrid"
+          ? "NekoGrid"
+          : editorMode === "nekopress"
+          ? "NekoPress"
+          : editorMode === "nekoreader"
+          ? "NekoReader"
+          : editorMode === "nekonote"
+          ? "NekoNote"
+          : "NekoFolio";
+      publishNekoHandoff({
+        app: appName,
+        title: activeDoc.title || "Untitled Document",
+        cursor: `${activeDoc.fileFormat?.toUpperCase() || "DOCX"} · ${editorMode} mode`,
+        excerpt: (activeDoc.markdown || "").replace(/\s+/g, " ").trim().slice(0, 120),
+        launchHref: "../",
+      });
+    }, 600);
+    return () => window.clearTimeout(timer);
+  }, [project, activeDocId, editorMode]);
 
   useEffect(() => {
     const onToggleCalc = () => setShowCalculator((v) => !v);

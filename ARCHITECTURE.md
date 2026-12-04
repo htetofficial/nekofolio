@@ -1,9 +1,10 @@
 # NekoFolio & Neko Ecosystem Architecture
 
-The **Neko Ecosystem** spans **10 coordinated bilingual Myanmar + English apps** across three native and web runtimes:
+The **Neko Ecosystem** spans **11 coordinated bilingual Myanmar + English apps** across four native and web runtimes:
 1. **Web / PWA & Tauri Desktop/Tablet Office Suite** (`src/`, `src-tauri/`, `src-tauri-lite/`): React 18 + TypeScript + ProseMirror/Tiptap + Rust Tauri v2 powering `NekoFolio`, `NekoGrid`, `NekoFrame`, `NekoPress`, `NekoReader`, `NekoNote`, and `Neko Desktop Lite`.
-2. **Native Kotlin Android Smartphone Suite** (`android-neko-mobile/`, `android-neko-keyboard/`, `android-neko-hub/`): Ground-up mobile-first native Android apps (Kotlin 2.0 + Material Design 3 + Android SDK 35 edge-to-edge WindowInsets) — NOT shrunken web/desktop wrappers!
+2. **Native Kotlin Android Smartphone Suite** (`android-neko-mobile/`, `android-neko-keyboard/`, `android-neko-hub/`, `android-neko-note/`): Ground-up mobile-first native Android apps (Kotlin 2.0 + Material Design 3 + Android SDK 35 edge-to-edge WindowInsets) — NOT shrunken web/desktop wrappers!
 3. **Unified Neko Hub & Automated Discovery Pipeline** (`public/hub/`, `src-tauri-hub/`, `android-neko-hub/`, `scripts/sync-hub-catalog.mjs`, `.github/workflows/sync-hub-catalog.yml`): Cross-platform installer, auto-updater, live GitHub Releases new-app auto-discovery engine, and push notification system.
+4. **Neko Connect Cross-Platform Device Ecosystem** (`public/connect/`, `src-tauri-connect/`, `src/services/nekoConnectSdk.ts`, `.github/workflows/build-neko-connect.yml`): Offline-first local Wi-Fi UDP discovery (:47320), HTTP LAN relay (:47321), serverless WebRTC P2P + QR pairing, Rust `arboard` clipboard bridge, AES-256-GCM personal backups, Neko SDK continuity bus (`BroadcastChannel` + Offline Queue), and honest 6-OS capability matrix.
 
 ---
 

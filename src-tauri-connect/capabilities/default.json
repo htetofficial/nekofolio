@@ -1,0 +1,8 @@
+{
+  "identifier": "default",
+  "description": "Default capability for Neko Connect cross-platform device ecosystem",
+  "windows": ["main"],
+  "permissions": [
+    "core:default"
+  ]
+}

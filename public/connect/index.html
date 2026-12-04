@@ -1,0 +1,707 @@
+<!doctype html>
+<html lang="my">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Neko Connect (Alpha Nightly) — Cross-Platform Device Ecosystem</title>
+  <meta name="description" content="Free, open-source, offline-first Neko Connect cross-platform device ecosystem — Neko Share, Clipboard, Handoff, Sync, Remote, Notifications, Screen, Backup, Devices & Library Sync for macOS, Windows, Linux, Android, iPadOS/iOS & Web." />
+  <meta name="theme-color" content="#0f766e" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Neko Connect" />
+  <link rel="icon" type="image/png" href="./icon-192.png" />
+  <link rel="apple-touch-icon" href="./icon-512.png" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="stylesheet" href="./connect.css" />
+</head>
+<body data-theme="aurora" data-lang="bi">
+  <div class="connect-shell" id="connectShell">
+    <!-- TOP HEADER BAR -->
+    <header class="top-bar">
+      <div class="brand-cluster">
+        <img src="./icon-192.png" alt="Neko Connect" width="38" height="38" class="app-logo" />
+        <div class="brand-meta">
+          <div class="brand-title-row">
+            <strong>Neko Connect</strong>
+            <span class="nightly-pill">🧪 Alpha Nightly</span>
+            <span class="env-pill" id="runtimeModePill">Web PWA</span>
+          </div>
+          <p class="brand-sub" data-i18n="brandSub">
+            Cross-Platform Device Ecosystem · Free · Open-Source · Offline-First
+          </p>
+        </div>
+      </div>
+
+      <div class="top-controls">
+        <div class="lang-switch" role="group" aria-label="Language toggle">
+          <button type="button" class="lang-btn is-active" data-lang-choice="bi">မြန်+EN</button>
+          <button type="button" class="lang-btn" data-lang-choice="my">မြန်မာ</button>
+          <button type="button" class="lang-btn" data-lang-choice="en">EN</button>
+        </div>
+
+        <select id="themeSelect" class="theme-select" aria-label="Theme">
+          <option value="aurora">🌿 Aurora Mint</option>
+          <option value="sakura">🌸 Sakura Pastel</option>
+          <option value="midnight">🌙 Midnight Night</option>
+        </select>
+
+        <button type="button" class="btn btn-primary" id="openPairModalBtn">
+          <span>📷</span>
+          <span data-i18n="pairBtn">Pair Device · ချိတ်ဆက်ရန်</span>
+        </button>
+
+        <a href="../hub/" class="btn btn-soft" data-i18n="backHub">🐱 Neko Hub</a>
+      </div>
+    </header>
+
+    <!-- CONNECTION STATUS STRIP -->
+    <section class="status-strip" aria-label="Device Identity and Connection Priority">
+      <div class="status-card">
+        <div class="status-label" data-i18n="thisDeviceLabel">THIS DEVICE · ဤစက်</div>
+        <div class="status-value-row">
+          <input type="text" id="deviceNameInput" class="device-name-input" aria-label="Device Name" />
+          <span class="os-badge" id="deviceOsBadge">Detecting OS…</span>
+        </div>
+        <div class="fingerprint-row">
+          <span class="fp-label">ECDSA ID:</span>
+          <code id="deviceFingerprintCode">Generating…</code>
+          <span class="copy">
+            <button type="button" class="copy-button" command="--copy" commandfor="deviceFingerprintCode" aria-label="Copy Device Fingerprint">
+              <span class="icon" aria-hidden="true">📋</span>
+            </button>
+            <span class="tip" role="status"></span>
+          </span>
+        </div>
+      </div>
+
+      <div class="status-card priority-card">
+        <div class="status-label" data-i18n="priorityLabel">CONNECTION PRIORITY · ချိတ်ဆက်မှု ဦးစားပေးအဆင့်</div>
+        <ol class="priority-ladder" id="priorityLadder">
+          <li data-layer="wifi" class="is-available">1. Local Wi-Fi (0 Internet)</li>
+          <li data-layer="hotspot">2. Mobile Hotspot</li>
+          <li data-layer="p2p" class="is-available">3. Direct WebRTC / Iroh P2P</li>
+          <li data-layer="relay">4. Encrypted Relay</li>
+          <li data-layer="queue" class="is-available">5. Offline Queue (<span id="queueCountPill">0</span>)</li>
+        </ol>
+      </div>
+
+      <div class="status-card metrics-card">
+        <div class="status-label" data-i18n="ecosystemBusLabel">LIVE ECOSYSTEM BUS</div>
+        <div class="metrics-grid">
+          <div class="metric-chip">
+            <strong id="pairedCountStat">1</strong>
+            <span data-i18n="trustedLabel">Trusted Devices</span>
+          </div>
+          <div class="metric-chip">
+            <strong id="onlineCountStat">1</strong>
+            <span data-i18n="liveChannelLabel">Active Bus</span>
+          </div>
+          <div class="metric-chip">
+            <strong id="transferCountStat">0</strong>
+            <span data-i18n="transfersLabel">Transfers</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- MODULE TABLIST (Single-row accessible scrolling tablist) -->
+    <div class="tabs-shell">
+      <div
+        class="module-tablist scroller"
+        focusgroup="tablist nomemory"
+        aria-label="Neko Connect Modules"
+        id="moduleTablist"
+      >
+        <button type="button" id="tab-devices" aria-selected="true" focusgroupstart data-panel="panel-devices">🔗 Devices</button>
+        <button type="button" id="tab-share" aria-selected="false" data-panel="panel-share">📤 Neko Share</button>
+        <button type="button" id="tab-clipboard" aria-selected="false" data-panel="panel-clipboard">📋 Clipboard</button>
+        <button type="button" id="tab-handoff" aria-selected="false" data-panel="panel-handoff">✨ Handoff</button>
+        <button type="button" id="tab-sync" aria-selected="false" data-panel="panel-sync">🔄 Sync &amp; Queue</button>
+        <button type="button" id="tab-remote" aria-selected="false" data-panel="panel-remote">🎮 Remote</button>
+        <button type="button" id="tab-notifications" aria-selected="false" data-panel="panel-notifications">🔔 Notifications</button>
+        <button type="button" id="tab-screen" aria-selected="false" data-panel="panel-screen">🖥️ Screen &amp; scrcpy</button>
+        <button type="button" id="tab-backup" aria-selected="false" data-panel="panel-backup">🛡️ Backup</button>
+        <button type="button" id="tab-blueprint" aria-selected="false" data-panel="panel-blueprint">🧭 Library &amp; Architecture</button>
+      </div>
+    </div>
+
+    <!-- MAIN PANELS CONTAINER -->
+    <main class="panels-stage">
+      <!-- PANEL 1: NEKO DEVICES -->
+      <section role="tabpanel" id="panel-devices" aria-labelledby="tab-devices" tabindex="0">
+        <div class="panel-inner">
+          <div class="panel-head">
+            <div>
+              <h2>🔗 Neko Devices · <span data-i18n="devicesTitle">ချိတ်ဆက်ထားသည့် Device များ စီမံခြင်း</span></h2>
+              <p class="panel-desc" data-i18n="devicesDesc">
+                Pair nearby devices over Local Wi-Fi / Hotspot via QR Code or WebRTC P2P without creating a cloud account. Revoke lost devices anytime.
+              </p>
+            </div>
+            <div class="head-actions">
+              <button type="button" class="btn btn-soft" id="scanLanBtn">📡 Scan Local Wi-Fi / LAN</button>
+              <button type="button" class="btn btn-primary" id="newPairBtn">📷 QR / PIN Pair</button>
+            </div>
+          </div>
+
+          <div class="lan-banner" id="lanBridgeBanner">
+            <span class="dot-live"></span>
+            <div class="lan-banner-text">
+              <strong id="lanBridgeTitle">Cross-Tab &amp; WebRTC P2P Bus Ready</strong>
+              <span id="lanBridgeDesc">Open another Neko app tab (NekoFolio / Neko Note) or use QR/WebRTC Offer pairing across Phone, iPad &amp; Desktop.</span>
+            </div>
+          </div>
+
+          <div class="devices-grid" id="devicesGrid"></div>
+        </div>
+      </section>
+
+      <!-- PANEL 2: NEKO SHARE -->
+      <section role="tabpanel" id="panel-share" aria-labelledby="tab-share" hidden>
+        <div class="panel-inner">
+          <div class="panel-head">
+            <div>
+              <h2>📤 Neko Share · <span data-i18n="shareTitle">AirDrop ကဲ့သို့ File နှင့် စာသား ပေးပို့ခြင်း</span></h2>
+              <p class="panel-desc" data-i18n="shareDesc">
+                Send files, folders, and bilingual text snippets across OSes with automatic SHA-256 verification and Classroom Mode broadcast.
+              </p>
+            </div>
+          </div>
+
+          <div class="two-col-grid">
+            <div class="card">
+              <h3>Send Files or Lesson Bundle</h3>
+              <div class="form-row">
+                <label for="shareTargetSelect">Target Device / Mode</label>
+                <select id="shareTargetSelect" class="field-input"></select>
+              </div>
+              <div class="drop-zone" id="shareDropZone" tabindex="0" role="button" aria-label="Choose or drop files to share">
+                <div class="drop-emoji">📦</div>
+                <strong data-i18n="dropTitle">Drop files here or click to select</strong>
+                <span class="muted-small">Works for .docx, .epub, .pdf, .apk, .ipa, images &amp; archives · Verified with SHA-256</span>
+                <input type="file" id="shareFileInput" multiple hidden />
+              </div>
+
+              <div class="classroom-box">
+                <label class="checkbox-row">
+                  <input type="checkbox" id="classroomModeCheck" />
+                  <span>🏫 <strong>Classroom / Organization Mode</strong> — Broadcast file or message simultaneously to all connected student/team devices</span>
+                </label>
+              </div>
+
+              <hr class="sep" />
+
+              <h3>Send Quick Text / Link</h3>
+              <textarea id="shareTextInput" rows="3" class="field-input" placeholder="Type Myanmar or English text to beam instantly…"></textarea>
+              <div class="btn-row">
+                <button type="button" class="btn btn-primary" id="sendQuickTextBtn">⚡ Send Text Packet</button>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-header-row">
+                <h3>Transfer History · SHA-256 Verified</h3>
+                <button type="button" class="btn btn-soft btn-sm" id="clearHistoryBtn">Clear</button>
+              </div>
+              <div class="history-list" id="transferHistoryList"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- PANEL 3: NEKO CLIPBOARD -->
+      <section role="tabpanel" id="panel-clipboard" aria-labelledby="tab-clipboard" hidden>
+        <div class="panel-inner">
+          <div class="panel-head">
+            <div>
+              <h2>📋 Neko Clipboard · <span data-i18n="clipTitle">Device များအကြား Copy / Paste စနစ်</span></h2>
+              <p class="panel-desc" data-i18n="clipDesc">
+                Desktop apps use native OS clipboards (macOS NSPasteboard / Windows / Linux); Android leverages Neko Keyboard IME; iPadOS/iOS uses safe in-app manual sync.
+              </p>
+            </div>
+          </div>
+
+          <div class="two-col-grid">
+            <div class="card">
+              <div class="privacy-pill-bar">
+                <label class="checkbox-row">
+                  <input type="checkbox" id="clipboardPrivacyGuard" checked />
+                  <span>🛡️ <strong>Clipboard Privacy Guard</strong> — Auto-block OTPs, passwords &amp; API tokens</span>
+                </label>
+              </div>
+
+              <textarea id="clipboardComposer" rows="5" class="field-input" placeholder="Paste or type content to share with trusted devices…"></textarea>
+              <div id="clipboardGuardAlert" class="guard-alert" hidden></div>
+
+              <div class="btn-row">
+                <button type="button" class="btn btn-soft" id="readLocalClipBtn">📥 Read Local Clipboard</button>
+                <button type="button" class="btn btn-primary" id="pushClipboardBtn">🚀 Send to Paired Devices</button>
+                <button type="button" class="btn btn-soft" id="writeLocalClipBtn">📋 Write to Local Clipboard</button>
+              </div>
+
+              <div class="info-callout">
+                <strong>Platform Reality Note:</strong> macOS, Windows &amp; Linux Neko Connect desktop builds read/write system clipboards directly via Rust (<code>arboard</code>). On Android 10+, background apps are restricted so <strong>Neko Keyboard</strong> handles live consent-based sync; on iPadOS/iOS, Apple restricts background clipboard access so manual in-app Share / Paste keeps you reliably working.
+              </div>
+            </div>
+
+            <div class="card">
+              <h3>Shared Clipboard Feed</h3>
+              <div class="clip-feed" id="clipboardFeed"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- PANEL 4: NEKO HANDOFF -->
+      <section role="tabpanel" id="panel-handoff" aria-labelledby="tab-handoff" hidden>
+        <div class="panel-inner">
+          <div class="panel-head">
+            <div>
+              <h2>✨ Neko Handoff · <span data-i18n="handoffTitle">တခြား Device တွင် ဆက်လက်လုပ်ဆောင်ရန်</span></h2>
+              <p class="panel-desc" data-i18n="handoffDesc">
+                Continue documents, notes, presentations, or books right where you left off across NekoFolio, Neko Note, NekoReader &amp; NekoFrame.
+              </p>
+            </div>
+            <button type="button" class="btn btn-soft" id="refreshHandoffBtn">🔄 Refresh Continuity</button>
+          </div>
+
+          <div class="cards-grid" id="handoffCardsGrid"></div>
+
+          <div class="card push-handoff-card">
+            <h3>Publish Custom Handoff Checkpoint</h3>
+            <div class="handoff-form-grid">
+              <select id="handoffAppSelect" class="field-input" aria-label="Source Neko App">
+                <option value="NekoFolio">✍️ NekoFolio (Document)</option>
+                <option value="NekoNote">📝 Neko Note (Note / Sketch)</option>
+                <option value="NekoReader">📚 NekoReader (Book Progress)</option>
+                <option value="NekoFrame">🎞️ NekoFrame (Presentation)</option>
+              </select>
+              <input type="text" id="handoffTitleInput" class="field-input" placeholder="Document / Book Title…" />
+              <input type="text" id="handoffCursorInput" class="field-input" placeholder="Position (e.g. Page 120 · Chapter 4)" />
+              <button type="button" class="btn btn-primary" id="publishHandoffBtn">✨ Push Handoff</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- PANEL 5: NEKO SYNC -->
+      <section role="tabpanel" id="panel-sync" aria-labelledby="tab-sync" hidden>
+        <div class="panel-inner">
+          <div class="panel-head">
+            <div>
+              <h2>🔄 Neko Sync &amp; Offline Queue · <span data-i18n="syncTitle">အင်တာနက်မရှိချိန် Offline Queue နှင့် CRDT Merge</span></h2>
+              <p class="panel-desc" data-i18n="syncDesc">
+                Edit notes offline on two devices without overwrites. Changes queue automatically and merge conflict-free (Yjs / Automerge pattern) when reconnected.
+              </p>
+            </div>
+            <div class="head-actions">
+              <button type="button" class="btn btn-primary" id="flushQueueBtn">⚡ Flush Offline Queue</button>
+            </div>
+          </div>
+
+          <div class="two-col-grid">
+            <div class="card">
+              <h3>Offline-First Conflict-Free Merge Lab</h3>
+              <p class="muted-small">Concurrent edits on Phone (Offline) and Laptop (Offline) merge line-by-line preserving both contributions:</p>
+              <div class="sync-editors">
+                <div>
+                  <label for="syncLocalText">📱 Device A (Offline Edits)</label>
+                  <textarea id="syncLocalText" rows="5" class="field-input"># Study Notes
+- Read Chapter 3 on Offline Architecture
+- Export EPUB 3.3 draft cleanly</textarea>
+                </div>
+                <div>
+                  <label for="syncRemoteText">💻 Device B (Concurrent Offline Edits)</label>
+                  <textarea id="syncRemoteText" rows="5" class="field-input"># Study Notes
+- Read Chapter 3 on Offline Architecture
+- Add Myanmar Zawgyi/Unicode glossary</textarea>
+                </div>
+              </div>
+              <div class="btn-row">
+                <button type="button" class="btn btn-primary" id="runMergeBtn">🧬 Merge Without Data Loss</button>
+              </div>
+              <label for="syncMergedOutput">Merged Result (Preserves Both Devices)</label>
+              <pre class="merged-box" id="syncMergedOutput"></pre>
+            </div>
+
+            <div class="card">
+              <div class="card-header-row">
+                <h3>Offline Sync Queue (<span id="offlineQueueLength">0</span>)</h3>
+                <button type="button" class="btn btn-soft btn-sm" id="addDemoQueueBtn">+ Queue Change</button>
+              </div>
+              <div class="queue-list" id="offlineQueueList"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- PANEL 6: NEKO REMOTE -->
+      <section role="tabpanel" id="panel-remote" aria-labelledby="tab-remote" hidden>
+        <div class="panel-inner">
+          <div class="panel-head">
+            <div>
+              <h2>🎮 Neko Remote · <span data-i18n="remoteTitle">ဖုန်းဖြင့် Presentation၊ Mouse နှင့် Keyboard ထိန်းချုပ်ခြင်း</span></h2>
+              <p class="panel-desc" data-i18n="remoteDesc">
+                Control slides in NekoFrame, move desktop pointer deltas, send bilingual keyboard text, or toggle media across connected devices.
+              </p>
+            </div>
+          </div>
+
+          <div class="two-col-grid">
+            <div class="card">
+              <h3>🎞️ Presentation &amp; Media Remote</h3>
+              <div class="remote-slide-box">
+                <div class="slide-indicator" id="remoteSlideCounter">Slide 1 · Ready</div>
+                <div class="remote-big-buttons">
+                  <button type="button" class="btn btn-soft btn-lg" id="remotePrevBtn">⬅️ Prev Slide</button>
+                  <button type="button" class="btn btn-primary btn-lg" id="remoteNextBtn">Next Slide ➡️</button>
+                </div>
+                <div class="btn-row">
+                  <button type="button" class="btn btn-soft" id="remoteBlankBtn">⬛ Toggle Blackout</button>
+                  <button type="button" class="btn btn-soft" id="remotePlayPauseBtn">⏯️ Play / Pause</button>
+                  <button type="button" class="btn btn-soft" id="remoteVolDownBtn">🔉 Vol -</button>
+                  <button type="button" class="btn btn-soft" id="remoteVolUpBtn">🔊 Vol +</button>
+                </div>
+              </div>
+
+              <hr class="sep" />
+              <h3>⌨️ Remote Keyboard Text Relay</h3>
+              <div class="inline-form">
+                <input type="text" id="remoteTypeInput" class="field-input" placeholder="Type Myanmar or English text to send to Computer…" />
+                <button type="button" class="btn btn-primary" id="remoteTypeSendBtn">Send Keystroke</button>
+              </div>
+            </div>
+
+            <div class="card">
+              <h3>🖱️ Virtual Touch Trackpad</h3>
+              <div class="trackpad-surface" id="trackpadSurface" tabindex="0" aria-label="Virtual Trackpad Surface">
+                <span>Drag here with finger or mouse to stream cursor deltas (ΔX, ΔY)</span>
+                <code id="trackpadCoords">Δx: 0 · Δy: 0</code>
+              </div>
+              <div class="btn-row">
+                <button type="button" class="btn btn-soft" id="trackpadLeftBtn">Left Click</button>
+                <button type="button" class="btn btn-soft" id="trackpadRightBtn">Right Click</button>
+              </div>
+              <h4>Recent Remote Events Log</h4>
+              <div class="remote-log" id="remoteLog"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- PANEL 7: NEKO NOTIFICATIONS -->
+      <section role="tabpanel" id="panel-notifications" aria-labelledby="tab-notifications" hidden>
+        <div class="panel-inner">
+          <div class="panel-head">
+            <div>
+              <h2>🔔 Neko Notifications · <span data-i18n="notifTitle">Android Notification များကို Computer တွင် ကြည့်ခြင်း</span></h2>
+              <p class="panel-desc" data-i18n="notifDesc">
+                Forward Android NotificationListenerService alerts and Neko app status updates to desktop with quiet Do-Not-Disturb filtering.
+              </p>
+            </div>
+            <div class="head-actions">
+              <label class="checkbox-row">
+                <input type="checkbox" id="notifDndToggle" />
+                <span>🌙 Do Not Disturb</span>
+              </label>
+              <button type="button" class="btn btn-primary" id="sendTestNotifBtn">🔔 Send Test Alert</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="info-callout">
+              <strong>OS Capability Transparency:</strong> Full third-party notification mirroring works on <strong>Android</strong> (<code>NotificationListenerService</code>) receiving on <strong>macOS, Windows &amp; Linux</strong>. iOS/iPadOS blocks arbitrary app notification reading, so Neko Connect relays Neko-ecosystem events only on Apple mobile devices.
+            </div>
+            <div class="notif-list" id="notificationsFeed"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- PANEL 8: NEKO SCREEN -->
+      <section role="tabpanel" id="panel-screen" aria-labelledby="tab-screen" hidden>
+        <div class="panel-inner">
+          <div class="panel-head">
+            <div>
+              <h2>🖥️ Neko Screen · <span data-i18n="screenTitle">Screen Mirroring နှင့် Screen Sharing</span></h2>
+              <p class="panel-desc" data-i18n="screenDesc">
+                Share a window or screen across devices over WebRTC P2P, or pair Android screens using open-source scrcpy over USB / Wi-Fi ADB.
+              </p>
+            </div>
+          </div>
+
+          <div class="two-col-grid">
+            <div class="card">
+              <h3>📺 WebRTC Local / P2P Screen Capture</h3>
+              <div class="btn-row">
+                <button type="button" class="btn btn-primary" id="startScreenShareBtn">🎥 Capture &amp; Share Screen</button>
+                <button type="button" class="btn btn-soft" id="stopScreenShareBtn" disabled>⏹️ Stop Capture</button>
+              </div>
+              <div class="screen-stage">
+                <video id="screenPreviewVideo" autoplay playsinline muted></video>
+                <div class="screen-placeholder" id="screenPlaceholder">No active screen stream — click "Capture &amp; Share Screen" to start WebRTC stream.</div>
+              </div>
+            </div>
+
+            <div class="card">
+              <h3>🤖 Android Mirroring via scrcpy <span class="adv-badge">Advanced · ADB</span></h3>
+              <p class="muted-small">
+                <code>scrcpy</code> allows zero-lag Android screen control over USB or local Wi-Fi. Because it requires Developer Options + ADB authorization, Neko Connect exposes safe helper commands here rather than forcing ADB on everyday users:
+              </p>
+              <div class="copyable-block">
+                <label>Wireless ADB + scrcpy (8 Mbps, Stay Awake)</label>
+                <div class="code-copy-row">
+                  <pre><code id="scrcpyCmd1">adb tcpip 5555 &amp;&amp; scrcpy --bit-rate 8M --stay-awake</code></pre>
+                  <span class="copy">
+                    <button type="button" class="copy-button" command="--copy" commandfor="scrcpyCmd1" aria-label="Copy scrcpy command">
+                      <span class="icon" aria-hidden="true">📋</span>
+                    </button>
+                    <span class="tip" role="status"></span>
+                  </span>
+                </div>
+              </div>
+              <div class="copyable-block">
+                <label>macOS / Linux / Windows Connect Screen over USB Only</label>
+                <div class="code-copy-row">
+                  <pre><code id="scrcpyCmd2">scrcpy --window-title "Neko Connect Mirror" --turn-screen-off</code></pre>
+                  <span class="copy">
+                    <button type="button" class="copy-button" command="--copy" commandfor="scrcpyCmd2" aria-label="Copy USB mirror command">
+                      <span class="icon" aria-hidden="true">📋</span>
+                    </button>
+                    <span class="tip" role="status"></span>
+                  </span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- PANEL 9: NEKO BACKUP -->
+      <section role="tabpanel" id="panel-backup" aria-labelledby="tab-backup" hidden>
+        <div class="panel-inner">
+          <div class="panel-head">
+            <div>
+              <h2>🛡️ Neko Backup (Personal Cloud) · <span data-i18n="backupTitle">ကိုယ်ပိုင် Device များကြား Encrypted Backup</span></h2>
+              <p class="panel-desc" data-i18n="backupDesc">
+                Back up NekoFolio, Neko Note, NekoReader &amp; Neko Connect data directly between your own devices with AES-256-GCM encryption + SHA-256 verification — zero cloud subscription.
+              </p>
+            </div>
+          </div>
+
+          <div class="two-col-grid">
+            <div class="card">
+              <h3>Export Encrypted Ecosystem Snapshot</h3>
+              <div class="form-row">
+                <label for="backupPinInput">Optional AES-256 Encryption Passphrase / PIN</label>
+                <input type="password" id="backupPinInput" class="field-input" placeholder="Leave blank for plain JSON or enter PIN for AES-256-GCM" autocomplete="new-password" />
+              </div>
+              <div class="btn-row">
+                <button type="button" class="btn btn-primary" id="exportBackupBtn">💾 Create &amp; Download Backup</button>
+                <button type="button" class="btn btn-soft" id="beamBackupBtn">📡 Beam to Paired Device</button>
+              </div>
+              <div id="backupStatusBox" class="info-callout" hidden></div>
+            </div>
+
+            <div class="card">
+              <h3>Verify &amp; Restore Backup</h3>
+              <p class="muted-small">Select any <code>.nekoconnect.json</code> or encrypted <code>.nekoconnect.enc.json</code> snapshot to verify its SHA-256 integrity and restore state.</p>
+              <div class="form-row">
+                <label for="restorePinInput">Passphrase (if encrypted)</label>
+                <input type="password" id="restorePinInput" class="field-input" placeholder="Enter passphrase used during export" autocomplete="off" />
+              </div>
+              <button type="button" class="btn btn-soft" id="importBackupBtn">📥 Choose Backup File…</button>
+              <input type="file" id="importBackupInput" accept=".json" hidden />
+              <div id="restoreResultBox" class="info-callout" hidden></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- PANEL 10: LIBRARY SYNC & ARCHITECTURE BLUEPRINT -->
+      <section role="tabpanel" id="panel-blueprint" aria-labelledby="tab-blueprint" hidden>
+        <div class="panel-inner">
+          <div class="panel-head">
+            <div>
+              <h2>🧭 Library Sync, Continuity &amp; Open-Source Architecture</h2>
+              <p class="panel-desc">
+                Reading Continuity (page/bookmark sync), Language Continuity (Neko Keyboard personal dictionary &amp; snippets), Honest 6-OS Matrix, Security Core, Tech Stack &amp; Roadmap.
+              </p>
+            </div>
+          </div>
+
+          <!-- Reading & Language Continuity Live Tracker -->
+          <div class="two-col-grid">
+            <div class="card">
+              <h3>📚 Neko Library Sync · Reading Continuity</h3>
+              <div class="library-list" id="libraryContinuityList"></div>
+              <div class="inline-form">
+                <input type="text" id="bookTitleInput" class="field-input" placeholder="Book Title…" />
+                <input type="number" id="bookPageInput" class="field-input small-num" min="1" value="120" aria-label="Current page" />
+                <button type="button" class="btn btn-primary" id="syncBookProgressBtn">🔖 Sync Page</button>
+              </div>
+            </div>
+
+            <div class="card">
+              <h3>⌨️ Language Continuity · Neko Keyboard Dictionary Sync</h3>
+              <p class="muted-small">Sync custom Myanmar/English words and quick typing snippets between Neko Keyboard, NekoMobile &amp; Desktop NekoFolio.</p>
+              <div class="inline-form">
+                <input type="text" id="dictWordInput" class="field-input" placeholder="e.g. စကားစု / /my-sig" />
+                <button type="button" class="btn btn-primary" id="addDictSyncBtn">+ Sync Word</button>
+              </div>
+              <div class="tags-cloud" id="dictSyncCloud"></div>
+            </div>
+          </div>
+
+          <!-- Honest OS Feasibility Matrix -->
+          <div class="card section-gap">
+            <div tabindex="0" role="region" aria-labelledby="os-matrix-cap" class="table-wrapper">
+              <table class="nectar-table" id="osFeasibilityTable">
+                <caption id="os-matrix-cap">OS Capability &amp; Feasibility Matrix (Honest Limitations — Tested Architecture Baseline)</caption>
+                <thead>
+                  <tr>
+                    <th>Feature / Capability</th>
+                    <th>macOS</th>
+                    <th>Windows</th>
+                    <th>Linux</th>
+                    <th>Android</th>
+                    <th>iPadOS / iOS</th>
+                    <th>Web PWA</th>
+                  </tr>
+                </thead>
+                <tbody id="osFeasibilityBody"></tbody>
+              </table>
+            </div>
+            <p class="matrix-legend">
+              <span>● Supported</span> · <span>◐ Limited / OS Sandboxed</span> · <span>— Not Possible as Standard App</span> ·
+              ¹ System notifications = reading notifications posted by other third-party apps.
+            </p>
+          </div>
+
+          <!-- Per-OS Native API Requirements -->
+          <div class="cards-grid section-gap" id="osApiCards"></div>
+
+          <!-- Security Core & Tech Stack -->
+          <div class="two-col-grid section-gap">
+            <div class="card">
+              <h3>🛡️ Built-In Security Architecture (OWASP MAS Aligned)</h3>
+              <div class="security-list" id="securityCoreList"></div>
+            </div>
+
+            <div class="card">
+              <div tabindex="0" role="region" aria-labelledby="stack-table-cap" class="table-wrapper">
+                <table class="nectar-table" id="techStackTable">
+                  <caption id="stack-table-cap">Recommended Neko Connect Technology Stack</caption>
+                  <thead>
+                    <tr>
+                      <th>Layer</th>
+                      <th>Technology</th>
+                      <th>Purpose</th>
+                    </tr>
+                  </thead>
+                  <tbody id="techStackBody"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <!-- Open-Source Inspirations -->
+          <div class="card section-gap">
+            <h3>🌐 Open-Source Projects Studied &amp; Integrated</h3>
+            <div class="cards-grid" id="ossProjectsGrid"></div>
+          </div>
+
+          <!-- Phased Roadmap & Hardware Matrix -->
+          <div class="two-col-grid section-gap">
+            <div class="card">
+              <h3>🗺️ 4-Phase Rollout Plan</h3>
+              <div class="roadmap-list" id="connectRoadmapList"></div>
+            </div>
+            <div class="card">
+              <div tabindex="0" role="region" aria-labelledby="hw-table-cap" class="table-wrapper">
+                <table class="nectar-table" id="hardwareTable">
+                  <caption id="hw-table-cap">Hardware &amp; Build Testing Resources</caption>
+                  <thead>
+                    <tr>
+                      <th>Resource</th>
+                      <th>Role in Testing &amp; CI</th>
+                    </tr>
+                  </thead>
+                  <tbody id="hardwareTableBody"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- PAIRING DIALOG (Native <dialog> with light dismiss) -->
+  <dialog id="pairDialog" closedby="any" aria-labelledby="pairDialogTitle">
+    <div class="dialog-head">
+      <h1 id="pairDialogTitle">📷 Pair Device · ချိတ်ဆက်ရန်</h1>
+      <button type="button" class="icon-close" id="closePairDialogBtn" aria-label="Close pairing dialog">✕</button>
+    </div>
+
+    <div class="dialog-body">
+      <div class="pair-grid">
+        <div class="qr-card">
+          <div id="pairQrContainer" class="qr-box"></div>
+          <p class="muted-small">Scan with phone/tablet camera or copy Pairing Offer JSON / LAN URL below.</p>
+          <div class="pin-badge">Pairing PIN: <strong id="pairPinValue">------</strong></div>
+        </div>
+
+        <div class="pair-steps">
+          <div class="form-row">
+            <label for="pairLanUrlCode">1. Local Wi-Fi / Web Link (Zero-Internet when Desktop Hub running)</label>
+            <div class="code-copy-row">
+              <input type="text" id="pairLanUrlCode" class="field-input" readonly />
+              <span class="copy">
+                <button type="button" class="copy-button" command="--copy" commandfor="pairLanUrlCode" aria-label="Copy Pairing URL">
+                  <span class="icon" aria-hidden="true">📋</span>
+                </button>
+                <span class="tip" role="status"></span>
+              </span>
+            </div>
+          </div>
+
+          <div class="form-row">
+            <label for="remoteOfferOutput">2. Serverless WebRTC Pairing Offer / Answer Token (Cross-Network P2P)</label>
+            <div class="btn-row">
+              <button type="button" class="btn btn-primary btn-sm" id="createOfferBtn">1. Generate Offer</button>
+              <button type="button" class="btn btn-soft btn-sm" id="acceptOfferBtn">2. Accept Peer Offer → Answer</button>
+              <button type="button" class="btn btn-soft btn-sm" id="finalizeAnswerBtn">3. Complete Connection</button>
+            </div>
+            <textarea id="remoteOfferOutput" rows="3" class="field-input" placeholder="Paste incoming Offer or Answer token here, or click Generate Offer…"></textarea>
+            <div id="webrtcPairStatus" class="muted-small">Ready for serverless P2P handshake or same-browser auto-pairing.</div>
+          </div>
+
+          <div class="form-row">
+            <label for="manualPeerName">3. Or Add Manual Local Wi-Fi / Trusted Peer</label>
+            <div class="inline-form">
+              <input type="text" id="manualPeerName" class="field-input" placeholder="Device Name (e.g. Htet iPad)" />
+              <select id="manualPeerOs" class="field-input" aria-label="Peer OS">
+                <option value="Android">🤖 Android</option>
+                <option value="iPadOS">📱 iPadOS</option>
+                <option value="macOS">🍎 macOS</option>
+                <option value="Windows">🪟 Windows</option>
+                <option value="Linux">🐧 Linux</option>
+              </select>
+              <input type="text" id="manualPeerIp" class="field-input" placeholder="LAN IP (optional e.g. 192.168.1.24)" />
+              <button type="button" class="btn btn-soft" id="addManualPeerBtn">➕ Add Device</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <form method="dialog" class="dialog-foot">
+      <button value="close" class="btn btn-soft" autofocus>Close</button>
+    </form>
+  </dialog>
+
+  <div class="toast-region" id="toastRegion" role="status" aria-live="polite"></div>
+
+  <script src="./qr.js"></script>
+  <script src="./connect.js"></script>
+</body>
+</html>

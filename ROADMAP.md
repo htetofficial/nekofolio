@@ -73,7 +73,7 @@ Alongside continuously upgrading all **10 currently shipped applications** (`Nek
 - **🏛️ NekoLibrary** — Open personal and community offline digital library catalog for public-domain books, open textbooks (OERs), and research archives.
 - **🗣️ NekoLingo** — Myanmar, ethnic-language (Shan, Karen, Mon & more), and global language learning, pronunciation, offline translation, and open linguistic corpus tools.
 - **✨ NekoStories** — Creative fiction, serialized storytelling, interactive literature, and independent publishing hub.
-- **🔗 NekoConnect** — Privacy-first encrypted local Wi-Fi, classroom LAN, and peer-to-peer sync connecting phones, tablets, and laptops without cloud servers.
+- **🔗 NekoConnect (`🧪 Alpha Nightly Live!`)** — Now live in Web PWA (`/connect/`) & Rust Tauri v2 (`src-tauri-connect/`) uniting Neko Share, Clipboard Guard, Handoff, Offline Sync Queue, Remote, Notifications, Screen (+ scrcpy guide), AES-256 Backup, QR Devices & Library Sync without cloud servers.
 
 > *Planned long-term ecosystem goals — clearly distinct from the 10 applications already live today. See [PARTNERSHIP.md](./PARTNERSHIP.md) and the [About & Partnership Portal](https://htetofficial.github.io/nekofolio/partnership/) for full details.*
 

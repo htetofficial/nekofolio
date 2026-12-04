@@ -295,13 +295,15 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // 3. Navigation requests (SPA index.html):
-  //    Network-First with adaptive timeout + Safari redirect sanitization + safe offline fallback
+  // 3. Navigation requests (SPA index.html & standalone sub-apps):
+  //    Sub-apps (/hub/, /connect/, /neko-note/, /partnership/) cache against their own URLs so they
+  //    never overwrite the root NekoFolio SPA shell!
   if (req.mode === "navigate") {
+    const isSubApp = /^\/(?:[^/]+\/)?(?:hub|connect|neko-note|partnership)(?:\/|$)/i.test(url.pathname);
     event.respondWith(
       (async () => {
-        const indexReq = new Request(`${BASE}index.html`);
-        const baseReq = new Request(BASE);
+        const indexReq = new Request(isSubApp ? url.href.split("?")[0] : `${BASE}index.html`);
+        const baseReq = new Request(isSubApp ? indexReq.url : BASE);
         const cachedIndex =
           (await matchSmartThenLegacy(indexReq, { ignoreSearch: true })) ||
           (await matchSmartThenLegacy(baseReq, { ignoreSearch: true }));
@@ -323,7 +325,7 @@ self.addEventListener("fetch", (event) => {
                   .then((c) =>
                     Promise.all([
                       c.put(indexReq, idxClone).catch(() => undefined),
-                      c.put(baseReq, baseClone).catch(() => undefined),
+                      ...(isSubApp ? [] : [c.put(baseReq, baseClone).catch(() => undefined)]),
                     ])
                   )
                   .catch(() => undefined)

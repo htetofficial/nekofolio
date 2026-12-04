@@ -159,9 +159,35 @@ function loadState() {
   return { schema: "nekonote-v2", folders: [...DEFAULT_FOLDERS], notes: seedNotes() };
 }
 
+function publishNoteHandoff() {
+  try {
+    const active = (state.notes || []).find((n) => n.id === state.activeNoteId);
+    if (!active || active.locked) return;
+    const entry = {
+      app: "NekoNote",
+      title: active.title || "Untitled Note",
+      cursor: `${active.folder || "General"} · ${(active.content || "").trim().split(/\s+/).filter(Boolean).length} words`,
+      device: /iPad|iPhone/i.test(navigator.userAgent) ? "iPad / iOS" : "Web / Device",
+      excerpt: (active.content || "").replace(/\s+/g, " ").trim().slice(0, 120),
+      updatedAt: new Date().toLocaleTimeString(),
+      launchHref: "../neko-note/",
+    };
+    const raw = localStorage.getItem("neko-connect-handoff-v1");
+    const list = raw ? JSON.parse(raw) : [];
+    const next = [entry, ...list.filter((it) => it.app !== "NekoNote")].slice(0, 12);
+    localStorage.setItem("neko-connect-handoff-v1", JSON.stringify(next));
+    if (typeof BroadcastChannel !== "undefined") {
+      const ch = new BroadcastChannel("neko-connect-bus-v1");
+      ch.postMessage({ kind: "handoff", fromDevice: "Neko Note", fromDeviceId: "neko-note-tab", ...entry });
+      ch.close();
+    }
+  } catch { /* quota / private mode */ }
+}
+
 function saveState() {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    publishNoteHandoff();
   } catch { /* quota */ }
 }
 

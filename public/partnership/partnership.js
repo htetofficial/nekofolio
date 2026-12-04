@@ -133,6 +133,18 @@ const APPS_DATA = [
     descEn: "Standalone Android Phone, Tri-Pane Android Tablet & Apple Pencil iPad (.ipa) Alpha Nightly apps with Sketch Canvas, Wiki-Links & AES-256 lock.",
     url: "../neko-note/",
   },
+  {
+    id: "neko-connect",
+    group: "desktop",
+    name: "Neko Connect",
+    version: "v0.1.0-nightly",
+    icon: "../hub/app-icons/neko-connect.png",
+    platforms: "Web PWA · macOS · Windows · Linux · Android · iPad",
+    descBi: "Cross-Platform Device Ecosystem (Share, Clipboard Guard, Handoff, Sync Queue, Remote, Screen & AES-256 Backup)",
+    descMy: "Device များကြား ဖိုင်ပို့ (Share)၊ Clipboard Guard၊ Handoff၊ Remote နှင့် AES-256 Backup စနစ် (Alpha Nightly)",
+    descEn: "Zero-cloud cross-platform continuity uniting Share, Clipboard Guard, Handoff, Offline Sync Queue, Remote, Notifications, Screen & Encrypted Backup.",
+    url: "../connect/",
+  },
 ];
 
 const PLATFORMS_COVERAGE = [
@@ -778,15 +790,15 @@ const FUTURE_APPS_DATA = [
     id: "neko-connect",
     name: "NekoConnect",
     icon: "🔗",
-    tagBi: "Planned · အနာဂတ်",
-    tagMy: "အနာဂတ်အစီအစဉ်",
-    tagEn: "Planned",
-    focusBi: "Local / P2P Sync · LAN Sharing · Offline Collaboration",
-    focusMy: "Local / P2P Sync · စာသင်ခန်း LAN မျှဝေမှု",
-    focusEn: "Encrypted Device Sync · Classroom LAN · Zero-Cloud",
-    descBi: "Cloud Server မလိုဘဲ ဖုန်း၊ Tablet နှင့် ကွန်ပျူတာများအကြား Local Wi-Fi / LAN / Peer-to-Peer ဖြင့် လုံခြုံစွာ Sync နှင့် ဖိုင်မျှဝေရေးစနစ်။",
-    descMy: "Cloud Server ကို မှီခိုစရာမလိုဘဲ စက်ပစ္စည်းအချင်းချင်းနှင့် စာသင်ခန်း Local LAN အတွင်း လုံခြုံစွာ Sync လုပ်ပြီး ဖိုင်မျှဝေနိုင်မည့်စနစ်။",
-    descEn: "Privacy-first encrypted local Wi-Fi, classroom LAN, and peer-to-peer sync connecting phones, tablets & laptops without requiring cloud servers.",
+    tagBi: "🧪 Alpha Nightly Live!",
+    tagMy: "🧪 Alpha Nightly ထွက်ရှိပြီး!",
+    tagEn: "🧪 Alpha Nightly Live",
+    focusBi: "10 Modules · Local Wi-Fi / WebRTC P2P · Handoff & AES-256 Backup",
+    focusMy: "Share · Clipboard · Handoff · Sync · Remote · Screen · Backup",
+    focusEn: "Cross-Platform Device Continuity · Zero-Cloud · LAN & P2P",
+    descBi: "macOS, Windows, Linux, Android, iPadOS/iOS နှင့် Web တို့ကို Cloud မလိုဘဲ Local Wi-Fi, WebRTC P2P နှင့် Rust Core ဖြင့် ချိတ်ဆက်ပေးသည့် Neko Connect v0.1.0-nightly (/connect/) ကို ယခု စတင်အသုံးပြုနိုင်ပါပြီ။",
+    descMy: "Neko Share, Clipboard Guard, Handoff, Sync Queue, Remote, Notifications, Screen, AES-256 Backup, Devices နှင့် Library Sync ၁၀ မျိုးစုံပါဝင်သော Neko Connect ကို ယခုပင် စတင်အသုံးပြုနိုင်ပါပြီ။",
+    descEn: "Now live in Alpha Nightly (/connect/): 10 unified continuity modules (Share, Clipboard Guard, Handoff, Sync Queue, Remote, Notifications, Screen, Backup, Devices & Library Sync) powered by WebRTC P2P, Neko SDK & Rust LAN Core.",
   },
 ];
 

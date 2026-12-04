@@ -4,6 +4,25 @@ All notable changes to **NekoFolio** are documented in this file. Format follows
 
 ---
 
+## [🧪 Alpha Nightly: Neko Connect — Cross-Platform Device Ecosystem (`v0.1.0-nightly`)] — 2026-12-04
+
+### Added — Neko Connect (`public/connect/`, `src-tauri-connect/`, `src/services/nekoConnectSdk.ts`)
+- **Unified 10-Module Continuity App (Offline-First · Zero Cloud Account):**
+  1. **Neko Devices:** ECDSA P-256 cryptographic device identity, offline ISO-18004 SVG QR pairing, serverless WebRTC P2P Offer/Answer handshake, 1-click Device Revocation, and per-feature permission toggles.
+  2. **Neko Share:** AirDrop-style local file and bilingual text transfer with SHA-256 verification and **Classroom / Organization Mode** broadcast.
+  3. **Neko Clipboard + Privacy Guard:** Native OS clipboard bridge on macOS/Windows/Linux via Rust `arboard`, automatic OTP/token/password blocking, plus honest OS guidance for Android IME (`Neko Keyboard`) and iPadOS/iOS in-app sync.
+  4. **Neko Handoff (`nekoConnectSdk.ts`):** Live continuity checkpoints synced automatically from `NekoFolio`, `NekoFrame`, `NekoGrid`, `NekoPress`, `NekoReader`, and `Neko Note` (`/neko-note/`).
+  5. **Neko Sync & Offline Queue:** Conflict-free line-based document merge lab (Yjs/Automerge pattern) and persistent Offline Queue with 1-click flush on reconnect.
+  6. **Neko Remote:** Presentation slide remote (`Prev`/`Next`/`Blackout`), virtual touch trackpad (`ΔX, ΔY`), media controls, and bilingual remote keyboard text relay.
+  7. **Neko Notifications:** Cross-device alert feed with Do-Not-Disturb filtering and transparent Android `NotificationListenerService` vs iOS capability notice.
+  8. **Neko Screen:** Live WebRTC `getDisplayMedia` screen capture & sharing plus copy-ready `scrcpy` ADB mirroring helpers for Android.
+  9. **Neko Backup (Personal Cloud):** AES-256-GCM PBKDF2 encrypted ecosystem snapshot export & verified restore (`.nekoconnect.enc.json` / `.nekoconnect.json`).
+  10. **Neko Library Sync & Open-Source Blueprint:** Reading progress & Neko Keyboard dictionary sync, honest 6-OS Feasibility Matrix, OWASP-aligned Security Core, 12-layer Tech Stack, 8 studied open-source projects, 4-phase rollout & hardware test matrix.
+- **Native Rust & Tauri v2 LAN Engine (`src-tauri-connect/`):** Compiles cleanly for desktop & mobile targets with native UDP LAN discovery (`:47320`), HTTP LAN Relay (`:47321`), `arboard` OS clipboard, `sha2` checksums, and Downloads backup persistence — plus automated 6-OS GitHub Actions release workflow (`.github/workflows/build-neko-connect.yml`).
+- **Offline PWA Service Worker Hardening (`public/sw.js`):** Isolated sub-app navigation caches so `/connect/`, `/hub/`, `/neko-note/`, and `/partnership/` cache offline independently without overwriting the root NekoFolio shell.
+
+---
+
 ## [Neko Hub iPad `.ipa`] · [🧪 Alpha Nightly: Neko Desktop Lite Linux & Standalone Neko Note] — 2026-12-03
 
 ### Added — Neko Hub iPad / iOS (`v1.1.0`, `com.nekofolio.hub`)

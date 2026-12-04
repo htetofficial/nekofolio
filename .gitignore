@@ -30,6 +30,10 @@ src-tauri-lite/target/
 src-tauri-lite/gen/
 src-tauri-hub/target/
 src-tauri-hub/gen/
+src-tauri-note/target/
+src-tauri-note/gen/
+src-tauri-connect/target/
+src-tauri-connect/gen/
 android-neko-keyboard/.gradle/
 android-neko-keyboard/app/build/
 android-neko-keyboard/build/

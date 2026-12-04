@@ -32,8 +32,12 @@ try {
   if (!hubRes?.ok()) throw new Error("Hub HTTP response: " + hubRes?.status());
   await page.locator(".channel-card").first().waitFor({ state: "visible", timeout: 25000 });
   await page.locator(".app-card").first().waitFor({ state: "visible", timeout: 25000 });
+  const connectUrl = new URL("connect/", base).href;
+  const connectRes = await page.goto(connectUrl, { waitUntil: "domcontentloaded", timeout: 45000 });
+  if (!connectRes?.ok()) throw new Error("Neko Connect HTTP response: " + connectRes?.status());
+  await page.locator("#moduleTablist").waitFor({ state: "visible", timeout: 25000 });
   if (errors.length) throw new Error(errors.join("\n"));
-  console.log("Pages portal, Studio & Neko Hub passed:", target, manifest.version);
+  console.log("Pages portal, Studio, Neko Hub & Neko Connect passed:", target, manifest.version);
 } finally {
   await browser.close();
 }

@@ -1,0 +1,33 @@
+[package]
+name = "neko_connect"
+version = "0.1.0"
+description = "Neko Connect — Cross-Platform Offline-First Device Ecosystem (Share, Clipboard, Handoff, Sync, Remote, Notifications, Screen, Backup, Devices & Library Sync)"
+authors = ["NekoFolio"]
+license = "Apache-2.0"
+edition = "2021"
+
+[lib]
+name = "neko_connect_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "~2.7.6", features = [] }
+
+[dependencies]
+tauri = { version = "~2.12.7", features = [] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.10"
+uuid = { version = "1", features = ["v4"] }
+
+[target.'cfg(not(any(target_os = "android", target_os = "ios")))'.dependencies]
+arboard = "3"
+gethostname = "1.1"
+dirs = "5"
+
+[profile.release]
+panic = "abort"
+codegen-units = 1
+lto = true
+opt-level = "s"
+strip = true
