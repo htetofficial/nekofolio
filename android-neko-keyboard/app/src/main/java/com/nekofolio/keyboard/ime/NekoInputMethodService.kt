@@ -30,6 +30,7 @@ import com.nekofolio.keyboard.engine.FancyFontStyle
 import com.nekofolio.keyboard.engine.FancyTextEngine
 import com.nekofolio.keyboard.engine.LexicalSuggestionEngine
 import com.nekofolio.keyboard.engine.MyanmarReorderEngine
+import com.nekofolio.keyboard.engine.PaliUniversalEngine
 import com.nekofolio.keyboard.engine.SuggestionItem
 import com.nekofolio.keyboard.model.KeyAction
 import com.nekofolio.keyboard.model.KeyboardLayouts
@@ -56,6 +57,8 @@ class NekoInputMethodService : InputMethodService(), NekoKeyboardView.Listener {
     private enum class SubPanel {
         NONE,
         EMOJI,
+        UNIVERSAL,
+        DICTIONARY,
         LAYOUTS,
         THEMES,
         CURSOR,
@@ -85,6 +88,10 @@ class NekoInputMethodService : InputMethodService(), NekoKeyboardView.Listener {
     private var shiftState: ShiftState = ShiftState.OFF
     private var activePanel: SubPanel = SubPanel.NONE
     private var activeEmojiTab: Int = 0
+    private var activeUniversalTab: Int = 0
+    private var activeUnicodeBlockIdx: Int = 0
+    private var universalConverterInput: String = ""
+    private var dictFilterPrefix: String = ""
     private var isPasswordField: Boolean = false
     private var lastShiftTapMs: Long = 0L
     private var lastSpaceTapMs: Long = 0L
@@ -276,20 +283,26 @@ class NekoInputMethodService : InputMethodService(), NekoKeyboardView.Listener {
         toolbarRow.setBackgroundColor(t.toolbarBg)
         suggestionScroll.setBackgroundColor(t.toolbarBg)
 
+        val effectiveHeight = if (prefs.largeMode) maxOf(prefs.heightPercent, 124) else prefs.heightPercent
+        val effectiveFontScale = if (prefs.largeMode) maxOf(prefs.fontScalePercent, 122) else prefs.fontScalePercent
+
         keyboardView.applyConfig(
             newTheme = t,
             newShape = prefs.keyShape,
-            newHeightPercent = prefs.heightPercent,
-            newFontScalePercent = prefs.fontScalePercent,
+            newHeightPercent = effectiveHeight,
+            newFontScalePercent = effectiveFontScale,
             newBottomPaddingDp = prefs.bottomPaddingDp,
             newOneHanded = prefs.oneHandedMode,
             newPopupPreview = prefs.popupPreview,
             newShowSparkles = prefs.showCuteSparkles,
             newSwipeUpForShift = prefs.swipeUpForShift,
             newCuteKeyBurst = prefs.cuteKeyBurst,
+            newShowLongPressHints = prefs.showLongPressHints,
         )
 
         val isMy = activeLang == "my"
+        val layoutKey = if (isMy) prefs.myanmarLayout.id else "en"
+        val customOverrides = prefs.getCustomOverrides(layoutKey)
         val activeFancy = FancyFontStyle.fromId(prefs.fancyFontId)
         val enSpaceBadge = if (activeFancy != FancyFontStyle.NORMAL && !isPasswordField) {
             "EN · ${activeFancy.preview} 🎀"
@@ -299,9 +312,12 @@ class NekoInputMethodService : InputMethodService(), NekoKeyboardView.Listener {
 
         val rows = when (layer) {
             KeyboardLayer.LETTERS -> if (isMy) {
-                KeyboardLayouts.myanmarRows(prefs.myanmarLayout, prefs.showNumberRow)
+                KeyboardLayouts.myanmarRows(prefs.myanmarLayout, prefs.showNumberRow, customOverrides)
             } else {
-                KeyboardLayouts.englishRows(prefs.showNumberRow, enSpaceBadge)
+                KeyboardLayouts.applyOverrides(
+                    KeyboardLayouts.englishRows(prefs.showNumberRow, enSpaceBadge),
+                    customOverrides,
+                )
             }
             KeyboardLayer.SYMBOLS -> KeyboardLayouts.symbolRows(isMy)
             KeyboardLayer.SYMBOLS_EXTRA -> KeyboardLayouts.symbolExtraRows(isMy)
@@ -386,6 +402,8 @@ class NekoInputMethodService : InputMethodService(), NekoKeyboardView.Listener {
         val fancyActive = FancyFontStyle.fromId(prefs.fancyFontId) != FancyFontStyle.NORMAL
 
         addToolBtn("🎀", SubPanel.EMOJI) { toggleSubPanel(SubPanel.EMOJI) }
+        addToolBtn("☸", SubPanel.UNIVERSAL, textSizeSp = 15.5f) { toggleSubPanel(SubPanel.UNIVERSAL) }
+        addToolBtn("📖", SubPanel.DICTIONARY) { toggleSubPanel(SubPanel.DICTIONARY) }
         addToolBtn("🇲🇲", SubPanel.LAYOUTS) { toggleSubPanel(SubPanel.LAYOUTS) }
         addToolBtn("🎨", SubPanel.THEMES) { toggleSubPanel(SubPanel.THEMES) }
         addToolBtn("📏", SubPanel.RESIZE) { toggleSubPanel(SubPanel.RESIZE) }
@@ -441,6 +459,8 @@ class NekoInputMethodService : InputMethodService(), NekoKeyboardView.Listener {
 
         when (panel) {
             SubPanel.EMOJI -> buildEmojiPanel(t)
+            SubPanel.UNIVERSAL -> buildUniversalPanel(t)
+            SubPanel.DICTIONARY -> buildDictionaryPanel(t)
             SubPanel.LAYOUTS -> buildLayoutsPanel(t)
             SubPanel.THEMES -> buildThemePickerPanel(t)
             SubPanel.CURSOR -> buildCursorPadPanel(t)
@@ -533,10 +553,395 @@ class NekoInputMethodService : InputMethodService(), NekoKeyboardView.Listener {
         )
     }
 
-    // ==================== SUB-PANEL 2: 6 MYANMAR LAYOUTS LIVE PICKER ====================
+    // ==================== SUB-PANEL 1B: ☸ UNIVERSAL PĀḶI / SYMBOLS / ETHNIC / UNICODE ====================
+
+    private fun buildUniversalPanel(t: KeyboardTheme) {
+        val tabBar = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(8f), dp(6f), dp(8f), dp(4f))
+        }
+        tabBar.addView(makeChipButton("← ⌨️", t.specialKeyBg, t.specialKeyText) {
+            playFeedback(isSpecial = true)
+            showSubPanel(SubPanel.NONE)
+        })
+        val tabs = listOf(
+            "☸ ပါဠိ/Roman",
+            "❖ သင်္ကေတ (၇)",
+            "🗣️ တိုင်းရင်းသား",
+            "🔤 Unicode (၄)",
+        )
+        tabs.forEachIndexed { idx, title ->
+            val selected = idx == activeUniversalTab
+            tabBar.addView(
+                makeChipButton(
+                    title,
+                    if (selected) t.accentBg else t.keyBg,
+                    if (selected) t.accentText else t.keyText,
+                ) {
+                    playFeedback(isSpecial = true)
+                    activeUniversalTab = idx
+                    showSubPanel(SubPanel.UNIVERSAL)
+                }
+            )
+        }
+        subPanelContainer.addView(
+            HorizontalScrollView(this).apply {
+                isHorizontalScrollBarEnabled = false
+                addView(tabBar)
+            }
+        )
+
+        val body = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(8f), dp(4f), dp(8f), dp(10f))
+        }
+
+        fun addChipFlowGrid(items: List<Pair<String, String>>, columns: Int) {
+            val grid = GridLayout(this).apply {
+                columnCount = columns
+                layoutParams = LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT,
+                ).apply { bottomMargin = dp(6f) }
+            }
+            for ((display, commit) in items) {
+                val cell = TextView(this).apply {
+                    text = display
+                    setTextSize(TypedValue.COMPLEX_UNIT_SP, if (display.length > 3) 11.2f else 14f)
+                    setTextColor(t.keyText)
+                    typeface = myanmarTypeface
+                    gravity = Gravity.CENTER
+                    maxLines = if (display.contains('\n')) 2 else 1
+                    setPadding(dp(4f), dp(7f), dp(4f), dp(7f))
+                    background = pillDrawable(t.keyBg, dp(8f).toFloat(), t.keyBorder)
+                    layoutParams = GridLayout.LayoutParams().apply {
+                        width = 0
+                        height = ViewGroup.LayoutParams.WRAP_CONTENT
+                        columnSpec = GridLayout.spec(GridLayout.UNDEFINED, 1f)
+                        setMargins(dp(2f), dp(2f), dp(2f), dp(2f))
+                    }
+                    setOnClickListener {
+                        playFeedback(isSpecial = false)
+                        mascotView?.pulseHappy()
+                        currentInputConnection?.commitText(commit, 1)
+                        refreshSuggestions()
+                    }
+                }
+                grid.addView(cell)
+            }
+            body.addView(grid)
+        }
+
+        when (activeUniversalTab) {
+            0 -> {
+                val actionRow = LinearLayout(this).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    gravity = Gravity.CENTER_VERTICAL
+                    setPadding(0, dp(2f), 0, dp(4f))
+                }
+                actionRow.addView(makeChipButton("◌္ ဆင့်", t.accentBg, t.accentText) {
+                    playFeedback(isSpecial = false)
+                    currentInputConnection?.commitText(PaliUniversalEngine.VIRAMA_MARK, 1)
+                })
+                actionRow.addView(makeChipButton("င်္ ကင်းစီး", t.specialKeyBg, t.specialKeyText) {
+                    playFeedback(isSpecial = false)
+                    currentInputConnection?.commitText(PaliUniversalEngine.KINZI_SEQ, 1)
+                })
+                val largeOn = prefs.largeMode
+                actionRow.addView(
+                    makeChipButton(
+                        if (largeOn) "👵 ကြီးမား ON" else "👵 ကြီးမား OFF",
+                        if (largeOn) t.accentBg else t.keyBg,
+                        if (largeOn) t.accentText else t.keyText,
+                    ) {
+                        prefs.largeMode = !prefs.largeMode
+                        applyThemeAndLayout()
+                        showSubPanel(SubPanel.UNIVERSAL)
+                    }
+                )
+                body.addView(
+                    HorizontalScrollView(this).apply {
+                        isHorizontalScrollBarEnabled = false
+                        addView(actionRow)
+                    }
+                )
+
+                val before = currentInputConnection?.getTextBeforeCursor(40, 0)?.toString().orEmpty()
+                val cursorRoman = lexicalEngine.extractCurrentToken(before, isMyanmar = false)
+                val targetRoman = if (cursorRoman.isNotEmpty()) cursorRoman else universalConverterInput
+                val convertedMm = if (targetRoman.isNotEmpty()) {
+                    PaliUniversalEngine.convertRomanPaliToMyanmar(targetRoman)
+                } else ""
+
+                val convBar = LinearLayout(this).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    gravity = Gravity.CENTER_VERTICAL
+                    setPadding(dp(8f), dp(6f), dp(8f), dp(6f))
+                    background = pillDrawable(t.specialKeyBg, dp(10f).toFloat(), t.keyBorder)
+                    layoutParams = LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT,
+                        ViewGroup.LayoutParams.WRAP_CONTENT,
+                    ).apply { bottomMargin = dp(6f) }
+                }
+                convBar.addView(
+                    TextView(this).apply {
+                        text = if (convertedMm.isNotEmpty()) {
+                            "🕉️ $targetRoman → $convertedMm"
+                        } else {
+                            "🕉️ Roman Pāḷi → မြန်မာပါဠိ (စကားလုံးရိုက်ပါ/နမူနာရွေးပါ)"
+                        }
+                        setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f)
+                        setTextColor(t.keyText)
+                        typeface = myanmarTypeface
+                        layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+                    }
+                )
+                if (convertedMm.isNotEmpty()) {
+                    convBar.addView(makeChipButton("ထည့် ✓", t.accentBg, t.accentText) {
+                        val ic = currentInputConnection
+                        if (ic != null) {
+                            ic.beginBatchEdit()
+                            if (cursorRoman.isNotEmpty()) {
+                                ic.deleteSurroundingText(cursorRoman.length, 0)
+                            }
+                            ic.commitText(convertedMm, 1)
+                            ic.endBatchEdit()
+                            universalConverterInput = ""
+                            refreshSuggestions()
+                        }
+                    })
+                }
+                body.addView(convBar)
+
+                val sampleBar = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+                for (sample in listOf("Buddha", "Dhamma", "Saṅgha", "Nibbāna", "Mettā", "Sīla", "Paññā")) {
+                    sampleBar.addView(makeChipButton(sample, t.keyBg, t.keyText) {
+                        universalConverterInput = sample
+                        showSubPanel(SubPanel.UNIVERSAL)
+                    })
+                }
+                body.addView(
+                    HorizontalScrollView(this).apply {
+                        isHorizontalScrollBarEnabled = false
+                        layoutParams = LinearLayout.LayoutParams(
+                            ViewGroup.LayoutParams.MATCH_PARENT,
+                            ViewGroup.LayoutParams.WRAP_CONTENT,
+                        ).apply { bottomMargin = dp(4f) }
+                        addView(sampleBar)
+                    }
+                )
+
+                body.addView(makeSectionLabel("ပါဠိ အရေးကြီးဗျည်းများ & သီးခြားသရ", t))
+                addChipFlowGrid(
+                    (PaliUniversalEngine.PALI_IMPORTANT_CONSONANTS + PaliUniversalEngine.PALI_VOWELS)
+                        .map { it to it },
+                    columns = 7,
+                )
+
+                body.addView(makeSectionLabel("ပါဌ်ဆင့် ၃၇ မျိုး (တစ်ချက်နှိပ်ရိုက်ရန်)", t))
+                addChipFlowGrid(PaliUniversalEngine.PALI_CONJUNCTS.map { it to it }, columns = 6)
+
+                body.addView(makeSectionLabel("ကင်းစီးနှင့် ဗျည်းတွဲ", t))
+                addChipFlowGrid(PaliUniversalEngine.PALI_KINZI_COMBOS.map { it to it }, columns = 6)
+
+                body.addView(makeSectionLabel("Roman Pāḷi / IAST Diacritics", t))
+                addChipFlowGrid(PaliUniversalEngine.ROMAN_PALI_CHARS.map { it to it }, columns = 8)
+
+                body.addView(makeSectionLabel("သက္ကတ (Sanskrit U+1050–1059)", t))
+                addChipFlowGrid(
+                    PaliUniversalEngine.SANSKRIT_CHARS.map { "${it.display} (${it.sound})" to it.char },
+                    columns = 3,
+                )
+            }
+
+            1 -> {
+                body.addView(makeSectionLabel("Control & Formatting Characters", t))
+                addChipFlowGrid(PaliUniversalEngine.CONTROL_KEYS.map { it.label to it.char }, columns = 4)
+                for (group in PaliUniversalEngine.CATEGORIZED_SYMBOLS) {
+                    body.addView(makeSectionLabel(group.label, t))
+                    addChipFlowGrid(group.items.map { it to it }, columns = 7)
+                }
+            }
+
+            2 -> {
+                for (group in PaliUniversalEngine.ETHNIC_GROUPS) {
+                    body.addView(makeSectionLabel(group.label, t))
+                    addChipFlowGrid(group.items.map { it to it }, columns = 7)
+                }
+            }
+
+            3 -> {
+                val blockBar = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+                PaliUniversalEngine.MYANMAR_UNICODE_BLOCKS.forEachIndexed { bIdx, meta ->
+                    val active = bIdx == activeUnicodeBlockIdx
+                    blockBar.addView(
+                        makeChipButton(
+                            "${meta.title} (${meta.rangeLabel})",
+                            if (active) t.accentBg else t.keyBg,
+                            if (active) t.accentText else t.keyText,
+                        ) {
+                            activeUnicodeBlockIdx = bIdx
+                            showSubPanel(SubPanel.UNIVERSAL)
+                        }
+                    )
+                }
+                body.addView(
+                    HorizontalScrollView(this).apply {
+                        isHorizontalScrollBarEnabled = false
+                        layoutParams = LinearLayout.LayoutParams(
+                            ViewGroup.LayoutParams.MATCH_PARENT,
+                            ViewGroup.LayoutParams.WRAP_CONTENT,
+                        ).apply { bottomMargin = dp(6f) }
+                        addView(blockBar)
+                    }
+                )
+                val block = PaliUniversalEngine.MYANMAR_UNICODE_BLOCKS.getOrElse(activeUnicodeBlockIdx) {
+                    PaliUniversalEngine.MYANMAR_UNICODE_BLOCKS.first()
+                }
+                val entries = PaliUniversalEngine.getUnicodeBlockChars(block)
+                body.addView(makeSectionLabel("${block.title} · ${entries.size} codepoints", t))
+                addChipFlowGrid(
+                    entries.map { "${it.display}\n${it.hex.removePrefix("U+")}" to it.char },
+                    columns = 6,
+                )
+            }
+        }
+
+        subPanelContainer.addView(
+            ScrollView(this).apply {
+                layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f)
+                addView(body)
+            }
+        )
+    }
+
+    // ==================== SUB-PANEL 1C: 📖 BUILT-IN OFFLINE ORNAGAI + WORDNET DICTIONARY ====================
+
+    private fun buildDictionaryPanel(t: KeyboardTheme) {
+        val header = makePanelHeader("📖 Offline Dictionary (Ornagai + WordNet)", t)
+        header.addView(
+            makeChipButton("🔍 Full App", t.accentBg, t.accentText) {
+                val intent = Intent(this, MainActivity::class.java).apply {
+                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    putExtra("open_tab", 1)
+                }
+                startActivity(intent)
+            }
+        )
+        subPanelContainer.addView(header)
+
+        val before = currentInputConnection?.getTextBeforeCursor(40, 0)?.toString().orEmpty()
+        val cursorWord = lexicalEngine.extractCurrentToken(before, isMyanmar = false).ifEmpty {
+            lexicalEngine.extractCurrentToken(before, isMyanmar = true)
+        }
+        val query = if (cursorWord.isNotBlank()) cursorWord else dictFilterPrefix.ifEmpty { "metta" }
+
+        val quickRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            setPadding(dp(8f), dp(2f), dp(8f), dp(4f))
+        }
+        val quickQueries = listOf("metta", "happy", "love", "mind", "peace", "wisdom", "မေတ္တာ", "ပညာ", "ကံ", "a", "b", "d", "k", "m", "n", "p", "s")
+        for (q in quickQueries) {
+            val active = query.equals(q, ignoreCase = true)
+            quickRow.addView(
+                makeChipButton(
+                    q,
+                    if (active) t.accentBg else t.keyBg,
+                    if (active) t.accentText else t.keyText,
+                ) {
+                    dictFilterPrefix = q
+                    showSubPanel(SubPanel.DICTIONARY)
+                }
+            )
+        }
+        subPanelContainer.addView(
+            HorizontalScrollView(this).apply {
+                isHorizontalScrollBarEnabled = false
+                addView(quickRow)
+            }
+        )
+
+        val body = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(10f), dp(4f), dp(10f), dp(10f))
+        }
+        body.addView(makeSectionLabel("Query: \"$query\" · Tap entry to insert", t))
+
+        val results = lexicalEngine.offlineDict.search(query, limit = 18)
+        if (results.isEmpty()) {
+            body.addView(
+                makeSnippetRow("No match for \"$query\". Type a word in any field or tap a filter above.", t) {
+                    showSubPanel(SubPanel.NONE)
+                }
+            )
+        } else {
+            for (entry in results) {
+                val card = LinearLayout(this).apply {
+                    orientation = LinearLayout.VERTICAL
+                    setPadding(dp(10f), dp(8f), dp(10f), dp(8f))
+                    background = pillDrawable(t.keyBg, dp(10f).toFloat(), t.keyBorder)
+                    layoutParams = LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT,
+                        ViewGroup.LayoutParams.WRAP_CONTENT,
+                    ).apply { bottomMargin = dp(6f) }
+                }
+                val topRow = LinearLayout(this).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    gravity = Gravity.CENTER_VERTICAL
+                }
+                val metaParts = listOfNotNull(
+                    entry.pos.takeIf { it.isNotBlank() },
+                    entry.ipa.takeIf { it.isNotBlank() }?.let { "/$it/" },
+                    entry.source,
+                ).joinToString(" · ")
+                topRow.addView(
+                    TextView(this).apply {
+                        text = "${entry.headword}  ${if (metaParts.isNotEmpty()) "($metaParts)" else ""}"
+                        setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f)
+                        setTextColor(t.accentBg)
+                        typeface = myanmarTypeface
+                        paint.isFakeBoldText = true
+                        layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+                    }
+                )
+                topRow.addView(makeChipButton("+ Word", t.specialKeyBg, t.specialKeyText) {
+                    playFeedback(isSpecial = false)
+                    currentInputConnection?.commitText("${entry.headword} ", 1)
+                })
+                card.addView(topRow)
+                card.addView(
+                    TextView(this).apply {
+                        text = entry.definition
+                        setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
+                        setTextColor(t.keyText)
+                        typeface = myanmarTypeface
+                        maxLines = 3
+                        ellipsize = TextUtils.TruncateAt.END
+                        setPadding(0, dp(3f), 0, 0)
+                        setOnClickListener {
+                            playFeedback(isSpecial = false)
+                            currentInputConnection?.commitText(entry.definition, 1)
+                            showSubPanel(SubPanel.NONE)
+                        }
+                    }
+                )
+                body.addView(card)
+            }
+        }
+
+        subPanelContainer.addView(
+            ScrollView(this).apply {
+                layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f)
+                addView(body)
+            }
+        )
+    }
+
+    // ==================== SUB-PANEL 2: ALL 8 MYANMAR & PĀḶI LAYOUTS LIVE PICKER ====================
 
     private fun buildLayoutsPanel(t: KeyboardTheme) {
-        val header = makePanelHeader("🇲🇲 မြန်မာ Layout ၆ မျိုး ရွေးရန်", t)
+        val header = makePanelHeader("🇲🇲 မြန်မာ & ပါဠိ Layout ${MyanmarLayoutType.entries.size} မျိုး", t)
         subPanelContainer.addView(header)
 
         val list = LinearLayout(this).apply {
@@ -1254,29 +1659,33 @@ class NekoInputMethodService : InputMethodService(), NekoKeyboardView.Listener {
 
         for ((idx, item) in suggestions.withIndex()) {
             val isTop = idx == 0
-            val isGrammar = item.isGrammarFix
+            val isHighlight = item.isGrammarFix || item.isAutoCorrect
             val chip = TextView(this).apply {
-                text = item.display
+                text = if (item.isAutoCorrect && !item.display.startsWith("✨")) {
+                    "✨ ${item.display}"
+                } else {
+                    item.display
+                }
                 setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
                 setTextColor(
                     when {
-                        isGrammar -> t.accentText
+                        isHighlight -> t.accentText
                         isTop -> t.accentBg
                         else -> t.keyText
                     }
                 )
                 typeface = myanmarTypeface
-                paint.isFakeBoldText = isTop || isGrammar
+                paint.isFakeBoldText = isTop || isHighlight
                 gravity = Gravity.CENTER
                 setPadding(dp(12f), dp(4f), dp(12f), dp(4f))
                 background = pillDrawable(
                     when {
-                        isGrammar -> t.accentBg
+                        isHighlight -> t.accentBg
                         isTop -> t.specialKeyBg
                         else -> t.keyBg
                     },
                     dp(99f).toFloat(),
-                    if (isGrammar) null else t.keyBorder,
+                    if (isHighlight) null else t.keyBorder,
                 )
                 layoutParams = LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.WRAP_CONTENT,
@@ -1391,15 +1800,37 @@ class NekoInputMethodService : InputMethodService(), NekoKeyboardView.Listener {
         mascotView?.pulseHappy()
 
         if (activeLang == "my" && layer == KeyboardLayer.LETTERS) {
-            val before = ic.getTextBeforeCursor(14, 0)?.toString().orEmpty()
-            val reorder = prefs.myanmarSmartReorder || prefs.myanmarLayout == MyanmarLayoutType.ZAWGYI_FEEL
-            val edit = MyanmarReorderEngine.computeEdit(before, text, reorder)
-            ic.beginBatchEdit()
-            if (edit.deleteBeforeCursor > 0) {
-                ic.deleteSurroundingText(edit.deleteBeforeCursor, 0)
+            if (prefs.myanmarLayout == MyanmarLayoutType.ROMAN_PALI) {
+                if (prefs.velthuisPali && !isPasswordField) {
+                    val before = ic.getTextBeforeCursor(4, 0)?.toString().orEmpty()
+                    val combined = before + text
+                    val converted = PaliUniversalEngine.applyVelthuisConversion(combined)
+                    if (converted != combined && before.isNotEmpty()) {
+                        // Replace just the trailing Velthuis sequence cleanly
+                        val commonPrefix = before.commonPrefixWith(converted).length
+                        val delLen = before.length - commonPrefix
+                        val commitTail = converted.substring(commonPrefix)
+                        ic.beginBatchEdit()
+                        if (delLen > 0) ic.deleteSurroundingText(delLen, 0)
+                        ic.commitText(commitTail, 1)
+                        ic.endBatchEdit()
+                    } else {
+                        ic.commitText(text, 1)
+                    }
+                } else {
+                    ic.commitText(text, 1)
+                }
+            } else {
+                val before = ic.getTextBeforeCursor(14, 0)?.toString().orEmpty()
+                val reorder = prefs.myanmarSmartReorder || prefs.myanmarLayout == MyanmarLayoutType.ZAWGYI_FEEL
+                val edit = MyanmarReorderEngine.computeEdit(before, text, reorder)
+                ic.beginBatchEdit()
+                if (edit.deleteBeforeCursor > 0) {
+                    ic.deleteSurroundingText(edit.deleteBeforeCursor, 0)
+                }
+                ic.commitText(edit.textToCommit, 1)
+                ic.endBatchEdit()
             }
-            ic.commitText(edit.textToCommit, 1)
-            ic.endBatchEdit()
         } else {
             val out = if (activeLang == "en" && layer == KeyboardLayer.LETTERS && !isPasswordField) {
                 FancyTextEngine.stylize(text, FancyFontStyle.fromId(prefs.fancyFontId))
@@ -1453,6 +1884,13 @@ class NekoInputMethodService : InputMethodService(), NekoKeyboardView.Listener {
                         if (prevW.isNotEmpty()) prefs.recordPersonalBigram(prevW, tok)
                     }
                     val now = System.currentTimeMillis()
+                    val topAutoFix = if (prefs.autoCorrect && !isPasswordField && tok.length >= 2) {
+                        lexicalEngine.suggest(activeLang, before, maxResults = 1)
+                            .firstOrNull()
+                            ?.takeIf { (it.isAutoCorrect || it.isGrammarFix) && it.replaceLength > 0 && it.replaceLength <= before.length }
+                    } else {
+                        null
+                    }
                     if (!isMy && prefs.autoCap && !isPasswordField && tok == "i" &&
                         (before.length == 1 || before[before.length - 2].isWhitespace())
                     ) {
@@ -1468,6 +1906,16 @@ class NekoInputMethodService : InputMethodService(), NekoKeyboardView.Listener {
                         ic.beginBatchEdit()
                         ic.deleteSurroundingText(1, 0)
                         ic.commitText(". ", 1)
+                        ic.endBatchEdit()
+                    } else if (topAutoFix != null) {
+                        val fixOut = if (!isMy) {
+                            FancyTextEngine.stylize(topAutoFix.commitText, FancyFontStyle.fromId(prefs.fancyFontId))
+                        } else {
+                            topAutoFix.commitText
+                        }
+                        ic.beginBatchEdit()
+                        ic.deleteSurroundingText(topAutoFix.replaceLength, 0)
+                        ic.commitText("$fixOut ", 1)
                         ic.endBatchEdit()
                     } else {
                         ic.commitText(" ", 1)

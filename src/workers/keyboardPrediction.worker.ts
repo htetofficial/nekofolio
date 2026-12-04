@@ -12,8 +12,9 @@
  * Blends local opt-in IndexedDB Personal Dictionary cleanly, runs 100% offline & off main thread!
  */
 import { decompressGzipToUtf8 } from "../services/gzipDecompress";
+import { PALI_BUILTIN_SUGGESTIONS } from "../services/paliUniversalEngine";
 
-type LangId = "english" | "myanmar3" | "shan" | "sgaw-karen" | "geba-karen" | "mon";
+type LangId = "english" | "myanmar3" | "pali" | "roman-pali" | "shan" | "sgaw-karen" | "geba-karen" | "mon";
 
 interface LexicalModelPayload {
   schema: number;
@@ -97,6 +98,8 @@ function makeEmptyStore(): LangModelStore {
 const stores: Record<LangId, LangModelStore> = {
   english: makeEmptyStore(),
   myanmar3: makeEmptyStore(),
+  pali: makeEmptyStore(),
+  "roman-pali": makeEmptyStore(),
   shan: makeEmptyStore(),
   "sgaw-karen": makeEmptyStore(),
   "geba-karen": makeEmptyStore(),
@@ -141,7 +144,14 @@ async function ensureModelLoaded(lang: LangId, baseUrl: string): Promise<void> {
   if (st.loaded || st.loading) return;
   st.loading = true;
 
-  const modelFile = lang === "geba-karen" ? "sgaw-karen" : lang;
+  const modelFile =
+    lang === "geba-karen"
+      ? "sgaw-karen"
+      : lang === "pali"
+      ? "myanmar3"
+      : lang === "roman-pali"
+      ? "english"
+      : lang;
   const cleanBase = baseUrl.endsWith("/") ? baseUrl : `${baseUrl}/`;
   const url = `${cleanBase}offline-data/keyboard-models/${modelFile}.json.gz`;
 
@@ -162,9 +172,31 @@ async function ensureModelLoaded(lang: LangId, baseUrl: string): Promise<void> {
       if (!w) continue;
       const weight = Number(f) || 1;
       insertTrie(trie, lang, w, weight, false);
-      const normKey = lang === "english" ? w.toLowerCase() : w;
+      const normKey = lang === "english" || lang === "roman-pali" ? w.toLowerCase() : w;
       vocabSet.add(normKey);
       if (!freqMap.has(normKey)) freqMap.set(normKey, weight);
+    }
+
+    if (lang === "myanmar3" || lang === "pali") {
+      for (const [pw, pf] of PALI_BUILTIN_SUGGESTIONS) {
+        const weight = lang === "pali" ? pf * 5000 : pf * 20;
+        insertTrie(trie, lang, pw, weight, false);
+        vocabSet.add(pw);
+        if (!freqMap.has(pw)) freqMap.set(pw, weight);
+      }
+    }
+    if (lang === "roman-pali") {
+      const paliRomanWords = [
+        "Namo", "tassa", "bhagavato", "arahato", "sammāsambuddhassa",
+        "Buddha", "Dhamma", "Saṅgha", "Bhikkhu", "Paññā", "Mettā",
+        "Nibbāna", "Tipiṭaka", "Anicca", "Dukkha", "Anattā", "Karuṇā",
+        "Muditā", "Upekkhā", "Sīla", "Samādhi", "Vipassanā", "Sutta", "Vinaya",
+      ];
+      for (const rw of paliRomanWords) {
+        insertTrie(trie, lang, rw, 950000, false);
+        vocabSet.add(rw.toLowerCase());
+        freqMap.set(rw.toLowerCase(), 950000);
+      }
     }
 
     st.trie = trie;
@@ -263,17 +295,31 @@ const MY_CONFUSABLES: Record<string, string[]> = {
   "သ": ["ဿ"],
 };
 
+const EN_AUTOCORRECT_MAP: Record<string, string> = {
+  teh: "the", hte: "the", recieve: "receive", seperate: "separate", definately: "definitely",
+  occured: "occurred", untill: "until", wich: "which", becuase: "because", accomodate: "accommodate",
+  adress: "address", alot: "a lot", beleive: "believe", calender: "calendar", enviroment: "environment",
+  goverment: "government", independant: "independent", neccessary: "necessary", suprise: "surprise",
+  tommorow: "tomorrow", im: "I'm", dont: "don't", cant: "can't", wont: "won't", didnt: "didn't",
+  isnt: "isn't", arent: "aren't", ive: "I've", youve: "you've", theyve: "they've", id: "I'd",
+};
+
 function findRealSpellingCorrections(lang: LangId, word: string): string[] {
   const st = stores[lang];
   if (!st.loaded || word.length < 2) return [];
-  const norm = lang === "english" ? word.toLowerCase() : word;
+  const isEn = lang === "english" || lang === "roman-pali";
+  const norm = isEn ? word.toLowerCase() : word;
+
+  if (isEn && EN_AUTOCORRECT_MAP[norm]) {
+    return [EN_AUTOCORRECT_MAP[norm]];
+  }
 
   // Already a known valid word in the real dictionary!
   if (st.vocabSet.has(norm)) return [];
 
   const found = new Map<string, number>();
   const tryCand = (c: string, bonus = 1) => {
-    const k = lang === "english" ? c.toLowerCase() : c;
+    const k = isEn ? c.toLowerCase() : c;
     if (k !== norm && st.vocabSet.has(k)) {
       const f = (st.freqMap.get(k) || 10) * bonus;
       if (!found.has(c) || f > (found.get(c) || 0)) found.set(c, f);
@@ -281,7 +327,7 @@ function findRealSpellingCorrections(lang: LangId, word: string): string[] {
   };
 
   // 1. Visual-order fix check for Myanmar (e.g. ေအာင် -> အောင်, ြမင် -> မြင်, ေြပာ -> ပြော)
-  if (lang === "myanmar3") {
+  if (lang === "myanmar3" || lang === "pali") {
     const visualFixed = word
       .replace(/\u1031\u103C([\u1000-\u1021])/g, "$1\u103C\u1031")
       .replace(/\u103C\u1031([\u1000-\u1021])/g, "$1\u103C\u1031")
@@ -289,7 +335,6 @@ function findRealSpellingCorrections(lang: LangId, word: string): string[] {
       .replace(/\u103C([\u1000-\u1021])/g, "$1\u103C");
     if (visualFixed !== word) {
       tryCand(visualFixed, 100);
-      // Even if a compound word isn't in unigram list, visual-order fix itself is always canonically better!
       if (!found.has(visualFixed)) {
         found.set(visualFixed, 999999);
       }
@@ -309,8 +354,8 @@ function findRealSpellingCorrections(lang: LangId, word: string): string[] {
     }
   }
 
-  // 4. Myanmar confusable mark/consonant substitution or missing tone/asat suffix
-  if (lang === "myanmar3") {
+  // 4. Myanmar confusable mark/consonant substitution or missing tone/asat/kinzi
+  if (lang === "myanmar3" || lang === "pali") {
     for (let i = 0; i < norm.length; i++) {
       const alts = MY_CONFUSABLES[norm[i]];
       if (alts) {
@@ -319,20 +364,26 @@ function findRealSpellingCorrections(lang: LangId, word: string): string[] {
         }
       }
     }
-    // Missing final tone / asat / killer / virama
     for (const suf of ["်", "့", "း", "ာ", "ါ", "ံ", "ဲ"]) {
       tryCand(norm + suf, 1.5);
     }
-    // Missing Kinzi (\u1004\u103A\u1039) e.g. မဂ်လာ -> မင်္ဂလာ
     if (norm.includes("ဂ်")) tryCand(norm.replace("ဂ်", "င်္ဂ"), 4);
     if (norm.includes("သန")) tryCand(norm.replace("သန", "ဿန"), 4);
     if (norm.includes("တက")) tryCand(norm.replace("တက", "တက္က"), 3);
-  } else if (lang === "english" && norm.length <= 14) {
+  } else if (isEn && norm.length <= 14) {
     const alpha = "abcdefghijklmnopqrstuvwxyz";
     for (let i = 0; i < norm.length; i++) {
       for (let j = 0; j < alpha.length; j++) {
         if (alpha[j] === norm[i]) continue;
         tryCand(norm.slice(0, i) + alpha[j] + norm.slice(i + 1), 1.5);
+      }
+    }
+    // Missing letter recovery (1-character insertion, e.g. "myanmr" -> "myanmar")
+    if (norm.length >= 3 && norm.length <= 12) {
+      for (let i = 0; i <= norm.length; i++) {
+        for (let j = 0; j < alpha.length; j++) {
+          tryCand(norm.slice(0, i) + alpha[j] + norm.slice(i), 1.2);
+        }
       }
     }
   }
@@ -375,11 +426,11 @@ self.onmessage = (ev: MessageEvent<WorkerMessage>) => {
     const cleanPrev = (prevWord || "").trim();
 
     if (cleanPrefix) {
-      // 1. Real dictionary-backed spelling / visual-order corrections
+      // 1. Real dictionary-backed spelling / visual-order / autocorrect fixes
       const fixes = findRealSpellingCorrections(lang, cleanPrefix);
       for (const fix of fixes) {
         let formatted = fix;
-        if (lang === "english" && cleanPrefix[0] === cleanPrefix[0].toUpperCase()) {
+        if ((lang === "english" || lang === "roman-pali") && cleanPrefix[0] === cleanPrefix[0].toUpperCase()) {
           formatted = fix[0].toUpperCase() + fix.slice(1);
         }
         pushUnique({ text: formatted, kind: "spell", replaceLen: cleanPrefix.length });
@@ -389,7 +440,7 @@ self.onmessage = (ev: MessageEvent<WorkerMessage>) => {
       const matches = searchPrefix(lang, cleanPrefix, 6);
       for (const m of matches) {
         let wordOut = m.word;
-        if (lang === "english" && cleanPrefix[0] && cleanPrefix[0] === cleanPrefix[0].toUpperCase()) {
+        if ((lang === "english" || lang === "roman-pali") && cleanPrefix[0] && cleanPrefix[0] === cleanPrefix[0].toUpperCase()) {
           wordOut = wordOut[0].toUpperCase() + wordOut.slice(1);
         }
         pushUnique({
@@ -397,6 +448,26 @@ self.onmessage = (ev: MessageEvent<WorkerMessage>) => {
           kind: m.isPersonal ? "personal" : "prefix",
           replaceLen: cleanPrefix.length,
         });
+      }
+
+      // 2b. Continuous Myanmar unspaced sentence scanner: match trailing suffix windows!
+      if ((lang === "myanmar3" || lang === "pali") && out.length < 4 && cleanPrefix.length >= 3) {
+        const maxWin = Math.min(10, cleanPrefix.length - 1);
+        for (let win = maxWin; win >= 2 && out.length < 5; win--) {
+          const tail = cleanPrefix.slice(-win);
+          const subFixes = findRealSpellingCorrections(lang, tail);
+          for (const sf of subFixes) {
+            pushUnique({ text: sf, kind: "spell", replaceLen: tail.length });
+          }
+          const subMatches = searchPrefix(lang, tail, 4);
+          for (const sm of subMatches) {
+            pushUnique({
+              text: sm.word,
+              kind: sm.isPersonal ? "personal" : "prefix",
+              replaceLen: tail.length,
+            });
+          }
+        }
       }
     } else if (cleanPrev && st.loaded) {
       // 3. Real corpus Bigram Next-Word predictions (from ye-kyaw-thu/myWord!)

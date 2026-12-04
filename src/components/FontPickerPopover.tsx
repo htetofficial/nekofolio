@@ -448,8 +448,8 @@ export function FontPickerPopover({
                     <div
                       key={font}
                       className={`fp-row ${isAct ? "active" : ""}`}
-                      onMouseEnter={() => {
-                        if (isOnline) loadGoogleFontOnDemand(font);
+                      onPointerEnter={(e) => {
+                        if (e.pointerType === "mouse" && isOnline) loadGoogleFontOnDemand(font);
                       }}
                       onClick={() => applySelectedFont(font)}
                     >

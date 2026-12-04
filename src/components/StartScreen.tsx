@@ -83,6 +83,7 @@ import {
   registerMacosFileAssociations,
   runBatchConversion,
   saveFormattedDocumentFile,
+  supportsFolderBrowser,
 } from "../services/bridge";
 import { downloadEmergencyProjectBackup } from "../persistence/incrementalStore";
 import { emitCuteToast } from "./CuteFeedback";
@@ -810,7 +811,7 @@ export const StartScreen = memo(function StartScreen({
               ["pinned", s.pinnedDocs, Pin],
               ["favorites", s.favorites, Star],
               ["my-docs", s.myDocs, Folder],
-              ...(isTauriRuntime() ? ([["folders", s.quickFolders, FolderOpen]] as [DashboardSection, string, typeof Home][]) : []),
+              ...(supportsFolderBrowser() ? ([["folders", s.quickFolders, FolderOpen]] as [DashboardSection, string, typeof Home][]) : []),
               ["stats", s.docStats, BarChart3],
               ["storage", s.storageOverview, HardDrive],
               ["trash", s.trash, Trash2],
@@ -1355,7 +1356,7 @@ export const StartScreen = memo(function StartScreen({
 
             {/* QUICK INSIGHTS ROW (HIDE EMPTY FINDER CARD ON WEB) */}
             <div className="dash-insights-grid">
-              {isTauriRuntime() && (
+              {supportsFolderBrowser() && (
                 <div className="insight-card">
                   <div className="insight-head">
                     <strong><FolderOpen size={14} /> {s.quickFolders}</strong>

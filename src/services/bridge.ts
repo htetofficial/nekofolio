@@ -37,16 +37,191 @@ import type {
 
 export type { SaveStatusEvent };
 
-// File System Access API handles remembered per document ID on Chrome/Edge Web
-// so first Ctrl+S / Cmd+S asks where to save, and subsequent saves write directly!
+// File System Access API handles remembered per document ID & pinned folders on Chrome/Edge Web
+// so Ctrl+S / Cmd+S and Quick Folders persist natively across Windows/macOS Chrome sessions!
 interface WebFileHandleLike {
+  kind?: "file";
   name?: string;
+  getFile?: () => Promise<File>;
+  queryPermission?: (desc?: { mode?: "read" | "readwrite" }) => Promise<"granted" | "denied" | "prompt">;
+  requestPermission?: (desc?: { mode?: "read" | "readwrite" }) => Promise<"granted" | "denied" | "prompt">;
   createWritable: () => Promise<{
     write: (data: Blob | Uint8Array | string) => Promise<void>;
     close: () => Promise<void>;
   }>;
 }
+interface WebDirHandleLike {
+  kind: "directory";
+  name: string;
+  queryPermission?: (desc?: { mode?: "read" | "readwrite" }) => Promise<"granted" | "denied" | "prompt">;
+  requestPermission?: (desc?: { mode?: "read" | "readwrite" }) => Promise<"granted" | "denied" | "prompt">;
+  getFileHandle: (name: string, opts?: { create?: boolean }) => Promise<WebFileHandleLike>;
+  removeEntry?: (name: string) => Promise<void>;
+  entries: () => AsyncIterable<[string, WebDirHandleLike | WebFileHandleLike]>;
+}
 const webDocFileHandles = new Map<string, WebFileHandleLike>();
+const webDirHandles = new Map<string, { label: string; handle: WebDirHandleLike }>();
+const webDirFileHandles = new Map<string, { dirPath: string; fileHandle: WebFileHandleLike }>();
+const webFallbackFolderFiles = new Map<string, File[]>();
+const WEB_FS_DB_NAME = "neko_web_fs_handles_v1";
+const WEB_FS_STORE = "handles";
+const WEB_DOC_EXT_RE = /\.(docx|doc|dotx|odt|ott|rtf|md|markdown|txt|html|htm)$/i;
+
+export function supportsFolderBrowser(): boolean {
+  if (isFullDesktopTauri()) return true;
+  if (typeof window === "undefined") return false;
+  if (typeof (window as unknown as { showDirectoryPicker?: unknown }).showDirectoryPicker === "function") {
+    return true;
+  }
+  const inp = typeof document !== "undefined" ? document.createElement("input") : null;
+  return Boolean(inp && ("webkitdirectory" in inp || typeof navigator?.storage?.getDirectory === "function"));
+}
+
+async function openWebHandleDb(): Promise<IDBDatabase | null> {
+  if (typeof indexedDB === "undefined") return null;
+  return new Promise((resolve) => {
+    try {
+      const req = indexedDB.open(WEB_FS_DB_NAME, 1);
+      req.onupgradeneeded = () => {
+        if (!req.result.objectStoreNames.contains(WEB_FS_STORE)) {
+          req.result.createObjectStore(WEB_FS_STORE);
+        }
+      };
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => resolve(null);
+    } catch {
+      resolve(null);
+    }
+  });
+}
+
+async function idbPutHandle(key: string, val: unknown): Promise<void> {
+  const db = await openWebHandleDb();
+  if (!db) return;
+  await new Promise<void>((resolve) => {
+    try {
+      const tx = db.transaction(WEB_FS_STORE, "readwrite");
+      tx.objectStore(WEB_FS_STORE).put(val, key);
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => resolve();
+    } catch {
+      resolve();
+    }
+  });
+}
+
+async function idbGetHandle<T>(key: string): Promise<T | null> {
+  const db = await openWebHandleDb();
+  if (!db) return null;
+  return new Promise((resolve) => {
+    try {
+      const tx = db.transaction(WEB_FS_STORE, "readonly");
+      const req = tx.objectStore(WEB_FS_STORE).get(key);
+      req.onsuccess = () => resolve((req.result as T) ?? null);
+      req.onerror = () => resolve(null);
+    } catch {
+      resolve(null);
+    }
+  });
+}
+
+async function idbListFolderEntries(): Promise<Array<{ path: string; label: string; handle: WebDirHandleLike }>> {
+  const db = await openWebHandleDb();
+  if (!db) return [];
+  return new Promise((resolve) => {
+    try {
+      const tx = db.transaction(WEB_FS_STORE, "readonly");
+      const store = tx.objectStore(WEB_FS_STORE);
+      const out: Array<{ path: string; label: string; handle: WebDirHandleLike }> = [];
+      const curReq = store.openCursor();
+      curReq.onsuccess = () => {
+        const cur = curReq.result;
+        if (!cur) {
+          resolve(out);
+          return;
+        }
+        if (String(cur.key).startsWith("dir::")) {
+          const val = cur.value as { path: string; label: string; handle: WebDirHandleLike };
+          if (val?.path && val?.handle) out.push(val);
+        }
+        cur.continue();
+      };
+      curReq.onerror = () => resolve(out);
+    } catch {
+      resolve([]);
+    }
+  });
+}
+
+async function ensureWebHandlePermission(
+  handle: { queryPermission?: (d?: { mode?: "read" | "readwrite" }) => Promise<string>; requestPermission?: (d?: { mode?: "read" | "readwrite" }) => Promise<string> },
+  mode: "read" | "readwrite"
+): Promise<boolean> {
+  try {
+    if (typeof handle.queryPermission === "function") {
+      const state = await handle.queryPermission({ mode });
+      if (state === "granted") return true;
+    }
+    if (typeof handle.requestPermission === "function") {
+      const req = await handle.requestPermission({ mode });
+      return req === "granted";
+    }
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function triggerWebBlobDownload(blob: Blob, filename: string): void {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  a.style.display = "none";
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  setTimeout(() => URL.revokeObjectURL(url), 1500);
+}
+
+async function pickWebSaveHandleSync(
+  suggestedName: string,
+  description: string,
+  mimeType: string,
+  extWithDot: string
+): Promise<WebFileHandleLike | "aborted" | null> {
+  const picker = (
+    window as unknown as {
+      showSaveFilePicker?: (opts?: Record<string, unknown>) => Promise<WebFileHandleLike>;
+    }
+  ).showSaveFilePicker;
+  if (typeof picker !== "function") return null;
+  try {
+    return await picker({
+      suggestedName,
+      types: [{ description, accept: { [mimeType]: [extWithDot] } }],
+    });
+  } catch (err) {
+    if (err instanceof DOMException && err.name === "AbortError") return "aborted";
+    return null;
+  }
+}
+
+async function writeBlobWithWebSaveHandle(
+  handle: WebFileHandleLike,
+  blob: Blob
+): Promise<boolean> {
+  try {
+    const ok = await ensureWebHandlePermission(handle, "readwrite");
+    if (!ok) return false;
+    const writable = await handle.createWritable();
+    await writable.write(blob);
+    await writable.close();
+    return true;
+  } catch {
+    return false;
+  }
+}
 
 export { isTauriRuntime, isLiteEdition, isFullDesktopTauri };
 
@@ -330,6 +505,19 @@ export async function exportWysiwygDocx(
   },
   saveAsDialog = false
 ): Promise<string | null> {
+  const safeBase = (outputFilename || "Untitled Document").replace(/[<>:"/\\|?*]+/g, "_");
+  // Acquire Save As picker BEFORE heavy async DOCX ZIP generation so Windows Chrome keeps user gesture!
+  let pickedHandle: WebFileHandleLike | "aborted" | null = null;
+  if (!isFullDesktopTauri() && saveAsDialog) {
+    pickedHandle = await pickWebSaveHandleSync(
+      `${safeBase}.docx`,
+      "Microsoft Word Document (.docx)",
+      "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+      ".docx"
+    );
+    if (pickedHandle === "aborted") return null;
+  }
+
   const { buildDocxBytesFromHtml } = await import("./docxRoundTrip");
   const bytes = await buildDocxBytesFromHtml(richHtml, opts);
   const base64Data = uint8ArrayToBase64(bytes);
@@ -350,13 +538,12 @@ export async function exportWysiwygDocx(
   const blob = new Blob([new Uint8Array(bytes)], {
     type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
   });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = `${outputFilename}.docx`;
-  a.click();
-  URL.revokeObjectURL(url);
-  return `Downloaded ${outputFilename}.docx`;
+  if (pickedHandle) {
+    const wrote = await writeBlobWithWebSaveHandle(pickedHandle, blob);
+    if (wrote) return pickedHandle.name || `${safeBase}.docx`;
+  }
+  triggerWebBlobDownload(blob, `${safeBase}.docx`);
+  return `Downloads/${safeBase}.docx`;
 }
 
 export async function openFileNative(path: string): Promise<void> {
@@ -729,6 +916,29 @@ export async function saveNativeDocxDocument(
   docStyles?: DocumentStyleDef[],
   options?: { promptSaveAs?: boolean; createBackup?: boolean }
 ): Promise<{ savedPath?: string; docxBase64: string } | null> {
+  const safeName = `${(doc.title || "Untitled Document").replace(/[<>:"/\\|?*]+/g, "_")}.docx`;
+
+  // On Web (Windows Chrome/Edge), acquire/verify FileSystemFileHandle SYNCHRONOUSLY inside user gesture
+  // BEFORE heavy async DOCX generation, so Windows Chrome never rejects showSaveFilePicker()!
+  let webHandle: WebFileHandleLike | null = null;
+  if (!isFullDesktopTauri()) {
+    webHandle = options?.promptSaveAs ? null : (webDocFileHandles.get(doc.id) ?? (await idbGetHandle<WebFileHandleLike>(`doc::${doc.id}`)));
+    if (!webHandle) {
+      const picked = await pickWebSaveHandleSync(
+        safeName,
+        "Microsoft Word Document (.docx)",
+        "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+        ".docx"
+      );
+      if (picked === "aborted") return null;
+      if (picked) {
+        webHandle = picked;
+        webDocFileHandles.set(doc.id, picked);
+        void idbPutHandle(`doc::${doc.id}`, picked);
+      }
+    }
+  }
+
   const html = doc.richHtml || markdownToHtml(doc.markdown || "");
   const { buildDocxBytesFromHtml } = await import("./docxRoundTrip");
   const bytes = await buildDocxBytesFromHtml(html, {
@@ -768,56 +978,21 @@ export async function saveNativeDocxDocument(
     [bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer],
     { type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document" }
   );
-  const safeName = `${(doc.title || "Untitled Document").replace(/[<>:"/\\|?*]+/g, "_")}.docx`;
 
-  // Web File System Access API (Chrome/Edge Desktop): ask once on first save, then overwrite directly!
-  const picker = (
-    window as unknown as {
-      showSaveFilePicker?: (opts?: Record<string, unknown>) => Promise<WebFileHandleLike>;
+  if (webHandle) {
+    const wrote = await writeBlobWithWebSaveHandle(webHandle, docxBlob);
+    if (wrote) {
+      webDocFileHandles.set(doc.id, webHandle);
+      void idbPutHandle(`doc::${doc.id}`, webHandle);
+      return { savedPath: webHandle.name || safeName, docxBase64 };
     }
-  ).showSaveFilePicker;
-
-  if (typeof picker === "function") {
-    try {
-      let handle = options?.promptSaveAs ? undefined : webDocFileHandles.get(doc.id);
-      if (!handle) {
-        handle = await picker({
-          suggestedName: safeName,
-          types: [
-            {
-              description: "Microsoft Word Document (.docx)",
-              accept: {
-                "application/vnd.openxmlformats-officedocument.wordprocessingml.document": [".docx"],
-              },
-            },
-          ],
-        });
-        if (handle) webDocFileHandles.set(doc.id, handle);
-      }
-      if (handle) {
-        const writable = await handle.createWritable();
-        await writable.write(docxBlob);
-        await writable.close();
-        return { savedPath: handle.name || safeName, docxBase64 };
-      }
-    } catch (err) {
-      if (err instanceof DOMException && err.name === "AbortError") {
-        return null;
-      }
-      // Fall through to standard browser download if handle permission was revoked
-    }
+    // Permission revoked or handle expired -> fall through to browser download
+    webDocFileHandles.delete(doc.id);
   }
 
-  if (options?.promptSaveAs || !doc.sourceFilePath) {
-    const url = URL.createObjectURL(docxBlob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = safeName;
-    a.click();
-    URL.revokeObjectURL(url);
-    return { savedPath: `Downloads/${safeName}`, docxBase64 };
-  }
-  return { savedPath: doc.sourceFilePath, docxBase64 };
+  // Always trigger real download fallback so clicking Save NEVER silently does nothing!
+  triggerWebBlobDownload(docxBlob, safeName);
+  return { savedPath: `Downloads/${safeName}`, docxBase64 };
 }
 
 export async function wordcraftGetDocInfo(
@@ -1034,8 +1209,74 @@ export async function pickMultipleFilesForBatch(): Promise<string[]> {
   return await invoke<string[]>("pick_multiple_files");
 }
 
+async function parseWebDiskFile(file: File, sourcePath?: string): Promise<ImportedFileResult> {
+  const cleanTitle = (file.name || "Imported Document").replace(/\.[^.]+$/, "").trim();
+  const fmt = detectDocFileFormat(file.name, "docx");
+  const buf = await file.arrayBuffer();
+  const head = new Uint8Array(buf.slice(0, 4));
+  const isZip = head[0] === 0x50 && head[1] === 0x4b && head[2] === 0x03 && head[3] === 0x04;
+  if ((isZip && (fmt === "docx" || fmt === "dotx")) || /\.(docx|dotx)$/i.test(file.name)) {
+    const { importDocxBytesToRichDoc } = await import("./docxRoundTrip");
+    const rich = await importDocxBytesToRichDoc(new Uint8Array(buf), cleanTitle);
+    return {
+      title: rich.title,
+      richHtml: rich.richHtml,
+      markdown: rich.markdown,
+      fileFormat: fmt,
+      layoutPatch: rich.layoutPatch,
+      sourcePath,
+      docxBase64: rich.docxBase64,
+    };
+  }
+  const txt = new TextDecoder("utf-8").decode(buf).normalize("NFC");
+  if (fmt === "html") {
+    const body = extractHtmlBody(txt);
+    return { title: cleanTitle, richHtml: body, markdown: htmlToMarkdown(body).normalize("NFC"), fileFormat: "html", sourcePath };
+  }
+  return { title: cleanTitle, richHtml: markdownToHtml(txt), markdown: txt, fileFormat: fmt, sourcePath };
+}
+
+async function resolveWebDirHandle(dirPath: string): Promise<WebDirHandleLike | null> {
+  const cached = webDirHandles.get(dirPath);
+  if (cached) return cached.handle;
+  const saved = await idbListFolderEntries();
+  const hit = saved.find((s) => s.path === dirPath);
+  if (hit) {
+    webDirHandles.set(hit.path, { label: hit.label, handle: hit.handle });
+    return hit.handle;
+  }
+  if (dirPath === "web-opfs://workspace" && typeof navigator?.storage?.getDirectory === "function") {
+    try {
+      const root = (await navigator.storage.getDirectory()) as unknown as WebDirHandleLike;
+      webDirHandles.set(dirPath, { label: "Browser Workspace", handle: root });
+      return root;
+    } catch {
+      return null;
+    }
+  }
+  return null;
+}
+
 export async function pickBatchOutputFolder(): Promise<string | null> {
-  if (!isFullDesktopTauri()) return null;
+  if (!isFullDesktopTauri()) {
+    const dirPicker = (
+      window as unknown as {
+        showDirectoryPicker?: (opts?: Record<string, unknown>) => Promise<WebDirHandleLike>;
+      }
+    ).showDirectoryPicker;
+    if (typeof dirPicker === "function") {
+      try {
+        const handle = await dirPicker({ mode: "readwrite" });
+        const path = `webfs://${handle.name}`;
+        webDirHandles.set(path, { label: handle.name, handle });
+        void idbPutHandle(`dir::${path}`, { path, label: handle.name, handle });
+        return path;
+      } catch (err) {
+        if (err instanceof DOMException && err.name === "AbortError") return null;
+      }
+    }
+    return "browser-downloads";
+  }
   return await invoke<string | null>("pick_output_folder");
 }
 
@@ -1045,7 +1286,24 @@ export async function runBatchConversion(
   outputDir: string
 ): Promise<string[]> {
   if (!isFullDesktopTauri()) {
-    throw new Error("Batch conversion runs in NekoFolio macOS Desktop App.");
+    const results: string[] = [];
+    for (const path of inputPaths) {
+      const imported = await importDocumentFromPath(path);
+      const fakeDoc: ManuscriptDoc = {
+        id: `batch-${Date.now()}`,
+        title: imported.title,
+        category: "chapter",
+        order: 0,
+        updatedAt: Date.now(),
+        fileFormat: imported.fileFormat,
+        markdown: imported.markdown,
+        richHtml: imported.richHtml,
+        docxBase64: imported.docxBase64,
+      };
+      const saved = await exportProjectDocToFile(fakeDoc, outputFormat, outputDir);
+      results.push(saved);
+    }
+    return results;
   }
   return await invoke<string[]>("batch_convert_files", {
     inputPaths,
@@ -1068,7 +1326,17 @@ export async function importDocumentFromPath(
   filePath: string
 ): Promise<ImportedFileResult> {
   if (!isFullDesktopTauri()) {
-    throw new Error("Direct path import runs in NekoFolio macOS Desktop App.");
+    const ref = webDirFileHandles.get(filePath);
+    if (ref?.fileHandle && typeof ref.fileHandle.getFile === "function") {
+      await ensureWebHandlePermission(ref.fileHandle, "readwrite");
+      const file = await ref.fileHandle.getFile();
+      return await parseWebDiskFile(file, filePath);
+    }
+    for (const [dirPath, files] of webFallbackFolderFiles.entries()) {
+      const hit = files.find((f) => `${dirPath}/${f.name}` === filePath);
+      if (hit) return await parseWebDiskFile(hit, filePath);
+    }
+    throw new Error("Please select this folder again to grant browser file access.");
   }
   const res = await invoke<{
     title: string;
@@ -1141,7 +1409,28 @@ export async function registerMacosFileAssociations(): Promise<string> {
 }
 
 export async function getQuickAccessFolders(): Promise<QuickFolderInfo[]> {
-  if (!isFullDesktopTauri()) return [];
+  if (!isFullDesktopTauri()) {
+    const saved = await idbListFolderEntries();
+    const out: QuickFolderInfo[] = [];
+    for (const entry of saved) {
+      webDirHandles.set(entry.path, { label: entry.label, handle: entry.handle });
+      out.push({ id: entry.path, label: entry.label, path: entry.path, doc_count: 0 });
+    }
+    for (const [dirPath, files] of webFallbackFolderFiles.entries()) {
+      if (!webDirHandles.has(dirPath)) {
+        out.push({
+          id: dirPath,
+          label: dirPath.replace(/^web-picker:\/\//, ""),
+          path: dirPath,
+          doc_count: files.filter((f) => WEB_DOC_EXT_RE.test(f.name)).length,
+        });
+      }
+    }
+    if (typeof navigator?.storage?.getDirectory === "function" && !webDirHandles.has("web-opfs://workspace")) {
+      out.push({ id: "web-opfs", label: "Browser Workspace", path: "web-opfs://workspace", doc_count: 0 });
+    }
+    return out;
+  }
   try {
     return await invoke<QuickFolderInfo[]>("get_quick_access_folders");
   } catch {
@@ -1150,12 +1439,89 @@ export async function getQuickAccessFolders(): Promise<QuickFolderInfo[]> {
 }
 
 export async function pickFolderToPin(): Promise<string | null> {
-  if (!isFullDesktopTauri()) return null;
+  if (!isFullDesktopTauri()) {
+    const dirPicker = (
+      window as unknown as {
+        showDirectoryPicker?: (opts?: Record<string, unknown>) => Promise<WebDirHandleLike>;
+      }
+    ).showDirectoryPicker;
+    if (typeof dirPicker === "function") {
+      try {
+        const handle = await dirPicker({ mode: "readwrite" });
+        const path = `webfs://${handle.name}`;
+        webDirHandles.set(path, { label: handle.name, handle });
+        await idbPutHandle(`dir::${path}`, { path, label: handle.name, handle });
+        return path;
+      } catch (err) {
+        if (err instanceof DOMException && err.name === "AbortError") return null;
+      }
+    }
+    // Fallback for browsers or embedded frames blocking showDirectoryPicker
+    return await new Promise<string | null>((resolve) => {
+      const inp = document.createElement("input");
+      inp.type = "file";
+      (inp as HTMLInputElement & { webkitdirectory?: boolean }).webkitdirectory = true;
+      inp.multiple = true;
+      inp.onchange = () => {
+        const files = Array.from(inp.files || []);
+        if (!files.length) {
+          resolve(null);
+          return;
+        }
+        const rel = (files[0] as File & { webkitRelativePath?: string }).webkitRelativePath || files[0].name;
+        const folderName = rel.split("/")[0] || "Selected Folder";
+        const key = `web-picker://${folderName}`;
+        webFallbackFolderFiles.set(key, files);
+        resolve(key);
+      };
+      inp.click();
+    });
+  }
   return await invoke<string | null>("pick_folder_path");
 }
 
 export async function listFolderDocuments(dirPath: string): Promise<DiskDocEntry[]> {
-  if (!isFullDesktopTauri()) return [];
+  if (!isFullDesktopTauri()) {
+    const out: DiskDocEntry[] = [];
+    const fallbackFiles = webFallbackFolderFiles.get(dirPath);
+    if (fallbackFiles) {
+      for (const f of fallbackFiles) {
+        if (!WEB_DOC_EXT_RE.test(f.name)) continue;
+        const ext = f.name.split(".").pop()?.toLowerCase() || "txt";
+        out.push({
+          name: f.name,
+          path: `${dirPath}/${f.name}`,
+          ext,
+          size_bytes: f.size,
+          modified_ms: f.lastModified || Date.now(),
+        });
+      }
+      return out.sort((a, b) => b.modified_ms - a.modified_ms);
+    }
+    const dirHandle = await resolveWebDirHandle(dirPath);
+    if (!dirHandle) return [];
+    const allowed = await ensureWebHandlePermission(dirHandle, "read");
+    if (!allowed) return [];
+    try {
+      for await (const [name, entry] of dirHandle.entries()) {
+        if (entry.kind === "directory" || !WEB_DOC_EXT_RE.test(name)) continue;
+        const fh = entry as WebFileHandleLike;
+        const file = typeof fh.getFile === "function" ? await fh.getFile() : null;
+        const fullPath = `${dirPath}/${name}`;
+        webDirFileHandles.set(fullPath, { dirPath, fileHandle: fh });
+        out.push({
+          name,
+          path: fullPath,
+          ext: name.split(".").pop()?.toLowerCase() || "docx",
+          size_bytes: file?.size ?? 0,
+          modified_ms: file?.lastModified ?? Date.now(),
+        });
+      }
+    } catch {
+      return [];
+    }
+    return out.sort((a, b) => b.modified_ms - a.modified_ms);
+  }
   try {
     return await invoke<DiskDocEntry[]>("list_folder_documents", { dirPath });
   } catch {
@@ -1168,7 +1534,52 @@ export async function batchRenameDiskFiles(
   ops: BatchRenameOps
 ): Promise<RenameResultEntry[]> {
   if (!isFullDesktopTauri()) {
-    throw new Error("Renaming files on disk runs inside NekoFolio desktop app.");
+    const renamed: RenameResultEntry[] = [];
+    for (let idx = 0; idx < paths.length; idx++) {
+      const oldPath = paths[idx];
+      const ref = webDirFileHandles.get(oldPath);
+      if (!ref || typeof ref.fileHandle.getFile !== "function") continue;
+      const dir = await resolveWebDirHandle(ref.dirPath);
+      if (!dir) continue;
+      const ok = await ensureWebHandlePermission(dir, "readwrite");
+      if (!ok) continue;
+      const oldFile = await ref.fileHandle.getFile();
+      const dot = oldFile.name.lastIndexOf(".");
+      const stem = dot > 0 ? oldFile.name.slice(0, dot) : oldFile.name;
+      const ext = dot > 0 ? oldFile.name.slice(dot) : "";
+      let nextStem = stem;
+      if (ops.find) {
+        nextStem = nextStem.split(ops.find).join(ops.replace || "");
+      }
+      if (ops.case_mode === "upper") nextStem = nextStem.toUpperCase();
+      else if (ops.case_mode === "lower") nextStem = nextStem.toLowerCase();
+      else if (ops.case_mode === "title") {
+        nextStem = nextStem.replace(/\b\w/g, (c) => c.toUpperCase());
+      } else if (ops.case_mode === "kebab") {
+        nextStem = nextStem.trim().toLowerCase().replace(/[\s_]+/g, "-");
+      } else if (ops.case_mode === "snake") {
+        nextStem = nextStem.trim().toLowerCase().replace(/[\s-]+/g, "_");
+      }
+      const numStr =
+        typeof ops.seq_start === "number"
+          ? `${String(ops.seq_start + idx).padStart(2, "0")}_`
+          : "";
+      const newName = `${ops.prefix || ""}${numStr}${nextStem}${ops.suffix || ""}${ext}`.replace(/[<>:"/\\|?*]+/g, "_");
+      if (newName === oldFile.name) continue;
+      const bytes = await oldFile.arrayBuffer();
+      const targetHandle = await dir.getFileHandle(newName, { create: true });
+      const writable = await targetHandle.createWritable();
+      await writable.write(new Blob([bytes]));
+      await writable.close();
+      if (typeof dir.removeEntry === "function") {
+        await dir.removeEntry(oldFile.name).catch(() => undefined);
+      }
+      const newPath = `${ref.dirPath}/${newName}`;
+      webDirFileHandles.delete(oldPath);
+      webDirFileHandles.set(newPath, { dirPath: ref.dirPath, fileHandle: targetHandle });
+      renamed.push({ old_path: oldPath, new_path: newPath, ok: true });
+    }
+    return renamed;
   }
   return await invoke<RenameResultEntry[]>("batch_rename_disk_files", { paths, ops });
 }
@@ -1189,8 +1600,66 @@ export async function exportProjectDocToFile(
       outputDir,
     });
   }
-  // Real 10-format browser export fallback
   const ext = targetFormat.replace(/^\./, "").toLowerCase() as ExportFormat;
+  const dirHandle = outputDir && outputDir !== "browser-downloads" ? await resolveWebDirHandle(outputDir) : null;
+  if (dirHandle && ext !== "pdf") {
+    const ok = await ensureWebHandlePermission(dirHandle, "readwrite");
+    if (ok) {
+      let blob: Blob;
+      let filename: string;
+      if (ext === "docx") {
+        const { buildDocxBytesFromHtml } = await import("./docxRoundTrip");
+        const bytes = await buildDocxBytesFromHtml(html, {
+          title: doc.title || "Untitled Document",
+          author: "Author",
+          layout: {
+            paperSize: "a4",
+            margins: "normal",
+            orientation: "portrait",
+            columns: 1,
+            multiplePages: true,
+            firstLineIndent: false,
+            letterSpacing: 0,
+            paragraphSpacing: 8,
+            dropCap: false,
+            showLineNumbers: false,
+            differentFirstPage: false,
+            mirrorMargins: false,
+            tableStyle: "classic",
+            pageColor: "#ffffff",
+            pageBorder: "none",
+            watermark: "",
+            viewMode: "print",
+            showHeader: false,
+            headerText: "",
+            showFooter: false,
+            footerText: "",
+            showPageNumbers: true,
+            pageNumberStyle: "numeric",
+            showCoverPage: false,
+            coverTitle: doc.title || "Untitled Document",
+            coverSubtitle: "",
+            coverAuthor: "Author",
+            coverStyle: "vintage-parchment",
+            ...(doc.docLayout || {}),
+          },
+          fontFamily: "Pyidaungsu",
+        });
+        filename = `${(doc.title || "Untitled").replace(/[<>:"/\\|?*]+/g, "_")}.docx`;
+        blob = new Blob([new Uint8Array(bytes)], { type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document" });
+      } else {
+        const { buildBrowserExportFileBlob } = await import("./webExportEngine");
+        const built = await buildBrowserExportFileBlob(doc.markdown || "", doc.title || "Untitled", ext);
+        blob = built.blob;
+        filename = built.filename;
+      }
+      const fh = await dirHandle.getFileHandle(filename, { create: true });
+      const writable = await fh.createWritable();
+      await writable.write(blob);
+      await writable.close();
+      return `${outputDir}/${filename}`;
+    }
+  }
   const { exportInBrowserAllFormats } = await import("./webExportEngine");
   return await exportInBrowserAllFormats(doc.markdown || "", doc.title || "Untitled", ext);
 }
@@ -1201,13 +1670,36 @@ export async function saveFormattedDocumentFile(
   options?: { targetPath?: string; customName?: string; promptSaveAs?: boolean }
 ): Promise<string | null> {
   const html = doc.richHtml || markdownToHtml(doc.markdown || "");
-  const name = options?.customName?.trim() || doc.title || "Untitled Document";
+  const name = (options?.customName?.trim() || doc.title || "Untitled Document").replace(/[<>:"/\\|?*]+/g, "_");
   if (!isFullDesktopTauri()) {
     const mapped: ExportFormat =
       format === "dotx" ? "docx" : format === "ott" ? "odt" : (format as ExportFormat);
-    const { exportInBrowserAllFormats } = await import("./webExportEngine");
-    await exportInBrowserAllFormats(doc.markdown || "", name, mapped);
-    return `Downloads/${name}.${format}`;
+    // Acquire Save picker BEFORE async blob generation so Chrome Windows keeps user gesture!
+    let webHandle: WebFileHandleLike | null = options?.promptSaveAs
+      ? null
+      : (webDocFileHandles.get(doc.id) ?? (await idbGetHandle<WebFileHandleLike>(`doc::${doc.id}`)));
+    if (!webHandle && mapped !== "pdf") {
+      const picked = await pickWebSaveHandleSync(
+        `${name}.${format}`,
+        `${format.toUpperCase()} Document`,
+        format === "html" ? "text/html" : format === "txt" ? "text/plain" : "application/octet-stream",
+        `.${format}`
+      );
+      if (picked === "aborted") return null;
+      if (picked) {
+        webHandle = picked;
+        webDocFileHandles.set(doc.id, picked);
+        void idbPutHandle(`doc::${doc.id}`, picked);
+      }
+    }
+    const { buildBrowserExportFileBlob } = await import("./webExportEngine");
+    const built = await buildBrowserExportFileBlob(doc.markdown || "", name, mapped);
+    if (webHandle) {
+      const wrote = await writeBlobWithWebSaveHandle(webHandle, built.blob);
+      if (wrote) return webHandle.name || built.filename;
+    }
+    triggerWebBlobDownload(built.blob, built.filename);
+    return `Downloads/${built.filename}`;
   }
   return await invoke<string | null>("save_formatted_document_file", {
     docHtml: html,

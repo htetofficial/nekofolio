@@ -24638,16 +24638,155 @@ dialog.nf-device-guide-dialog[open]:not(:modal) {
   opacity: 0.68;
 }
 
-.nf-kbd-alt-dot {
+.nf-kbd-alt-dot,
+.nf-kbd-alt-hint {
   position: absolute;
-  top: 4px;
-  right: 5px;
-  width: 4px;
-  height: 4px;
-  border-radius: 50%;
-  background: color-mix(in srgb, var(--accent) 62%, var(--text-muted));
-  opacity: 0.72;
+  top: 2px;
+  right: 4px;
+  font-size: 8.5px;
+  line-height: 1;
+  font-weight: 600;
+  color: color-mix(in srgb, var(--accent) 82%, var(--text-muted));
+  opacity: 0.78;
   pointer-events: none;
+  max-width: 72%;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.nf-kbd-dock.is-large-mode .nf-kbd-key-main {
+  font-size: calc(19px * var(--kbd-scale)) !important;
+}
+
+.nf-kbd-quick-pali-strip {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding: 4px 2px 6px;
+}
+
+.nf-kbd-universal-panel {
+  max-height: 290px;
+  overflow-y: auto;
+}
+
+.nf-kbd-uni-body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 6px;
+}
+
+.nf-kbd-pali-conv {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.nf-kbd-pali-conv input {
+  flex: 1 1 200px;
+  height: 32px;
+  padding: 0 10px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--bg-surface);
+  color: var(--text);
+  font-size: 12.5px;
+}
+
+.nf-kbd-pali-preview {
+  padding: 4px 10px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--accent) 12%, var(--bg-surface));
+  color: var(--accent);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.nf-kbd-uni-sec small {
+  display: block;
+  font-size: 11px;
+  color: var(--text-muted);
+  margin-bottom: 4px;
+}
+
+.nf-kbd-uni-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.nf-kbd-u-btn {
+  min-width: 34px;
+  min-height: 32px;
+  padding: 3px 8px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--bg-surface);
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-family: "Pyidaungsu", "Padauk", "Noto Sans Myanmar", sans-serif;
+}
+
+.nf-kbd-u-btn em {
+  font-style: normal;
+  font-size: 10px;
+  opacity: 0.7;
+}
+
+.nf-kbd-u-btn.accent {
+  background: color-mix(in srgb, var(--accent) 15%, var(--bg-surface));
+  border-color: color-mix(in srgb, var(--accent) 42%, var(--border));
+  color: var(--accent);
+  font-size: 12px;
+}
+
+.nf-kbd-uni-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.nf-kbd-uni-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(56px, 1fr));
+  gap: 4px;
+  max-height: 175px;
+  overflow-y: auto;
+}
+
+.nf-kbd-u-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 5px 4px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--bg-surface);
+  color: var(--text);
+  cursor: pointer;
+  font-family: "Pyidaungsu", "Padauk", "Noto Sans Myanmar", sans-serif;
+}
+
+.nf-kbd-u-cell strong {
+  font-size: 16px;
+  line-height: 1.25;
+}
+
+.nf-kbd-u-cell span {
+  font-size: 9px;
+  color: var(--text-muted);
 }
 
 .nf-kbd-key.sym-key {
@@ -27877,4 +28016,50 @@ dialog.nf-device-guide-dialog[open]:not(:modal) {
 
 .nf-web-xmas-start-close:hover {
   opacity: 1;
+}
+
+/* iPad / Touch Screen Single-Tap Guarantee: eliminate WebKit 2-tap :hover trap & 300ms delay */
+@media (hover: none), (pointer: coarse) {
+  button,
+  [role="button"],
+  [role="menuitem"],
+  a,
+  select,
+  input[type="checkbox"],
+  input[type="radio"],
+  .clickable,
+  .menu-trigger,
+  .top-btn,
+  .icon-btn,
+  .tb-btn,
+  .dock-btn,
+  .ribbon-pill-btn,
+  .ribbon-tab,
+  .tpl-card,
+  .tpl-hover-preview,
+  .fp-row,
+  .tbl-hover-cell,
+  .nf-kbd-key,
+  .nf-eco-app-card,
+  .insight-card.clickable {
+    touch-action: manipulation !important;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .tpl-card-wrap .tpl-hover-preview {
+    opacity: 1;
+  }
+
+  .nf-fulldisplay-exit-pill {
+    opacity: 0.96 !important;
+  }
+
+  .tpl-card:hover .tpl-thumb,
+  .tpl-card:hover .tpl-paper,
+  .dock-btn:hover,
+  .ribbon-pill-btn:hover,
+  .top-btn:hover,
+  .tb-btn:hover {
+    transform: none;
+  }
 }

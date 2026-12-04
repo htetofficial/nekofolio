@@ -44,6 +44,7 @@ class NekoKeyboardView(context: Context) : View(context) {
     private var showSparkles: Boolean = true
     private var swipeUpForShift: Boolean = true
     private var cuteKeyBurst: Boolean = true
+    private var showLongPressHints: Boolean = true
     private var rows: List<List<KeySpec>> = emptyList()
     private var shiftState: ShiftState = ShiftState.OFF
     private var enterLabel: String = "↵"
@@ -69,6 +70,10 @@ class NekoKeyboardView(context: Context) : View(context) {
     }
     private val hintPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         textAlign = Paint.Align.RIGHT
+        typeface = myanmarTypeface
+    }
+    private val subHintPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        textAlign = Paint.Align.LEFT
         typeface = myanmarTypeface
     }
     private val sparklePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -150,6 +155,7 @@ class NekoKeyboardView(context: Context) : View(context) {
         newShowSparkles: Boolean,
         newSwipeUpForShift: Boolean,
         newCuteKeyBurst: Boolean,
+        newShowLongPressHints: Boolean = true,
     ) {
         val sizeChanged = heightPercent != newHeightPercent || bottomPaddingDp != newBottomPaddingDp
         theme = newTheme
@@ -162,6 +168,7 @@ class NekoKeyboardView(context: Context) : View(context) {
         showSparkles = newShowSparkles
         swipeUpForShift = newSwipeUpForShift
         cuteKeyBurst = newCuteKeyBurst
+        showLongPressHints = newShowLongPressHints
         updateBackgroundShader()
         if (sizeChanged) requestLayout()
         layoutKeys(width, height)
@@ -422,6 +429,23 @@ class NekoKeyboardView(context: Context) : View(context) {
                 hintPaint.color = theme.hintText
                 hintPaint.textSize = dp(8.8f * fontMul.coerceAtMost(1.18f))
                 canvas.drawText(spec.hint, drawRect.right - dp(3.8f), drawRect.top + dp(10.8f), hintPaint)
+            }
+
+            // Long-press sub-character preview hint (top-left) so users see hidden ပါဌ်ဆင့် / IAST / alts!
+            if (showLongPressHints && spec.alts.isNotEmpty() && !shifted && !(isPressed && swipeUpShiftTriggered)) {
+                val subAlt = spec.alts.firstOrNull { it != spec.label && it != spec.hint } ?: spec.alts.first()
+                if (subAlt.isNotEmpty() && subAlt != spec.label) {
+                    subHintPaint.color = theme.hintText
+                    subHintPaint.alpha = 195
+                    subHintPaint.textSize = dp(7.8f * fontMul.coerceAtMost(1.15f))
+                    val previewGlyph = if (subAlt.length > 3) "${subAlt.take(2)}…" else subAlt
+                    canvas.drawText(previewGlyph, drawRect.left + dp(3.8f), drawRect.top + dp(10.2f), subHintPaint)
+                }
+                if (spec.alts.size > 1) {
+                    subHintPaint.color = theme.accentBg
+                    subHintPaint.alpha = 180
+                    canvas.drawCircle(drawRect.right - dp(4.5f), drawRect.bottom - dp(4.5f), dp(1.5f), subHintPaint)
+                }
             }
         }
 

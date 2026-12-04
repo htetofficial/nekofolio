@@ -1,20 +1,33 @@
 package com.nekofolio.keyboard.ui
 
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
+import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.Paint
+import android.graphics.RadialGradient
+import android.graphics.RenderEffect
+import android.graphics.Shader
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.LayerDrawable
+import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
+import android.text.Editable
 import android.text.TextUtils
+import android.text.TextWatcher
 import android.util.TypedValue
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
 import android.view.inputmethod.InputMethodManager
 import android.widget.EditText
+import android.widget.FrameLayout
 import android.widget.GridLayout
+import android.widget.HorizontalScrollView
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
@@ -23,11 +36,15 @@ import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.widget.SwitchCompat
+import androidx.core.graphics.ColorUtils
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import com.nekofolio.keyboard.R
 import com.nekofolio.keyboard.engine.CuteSoundEngine
+import com.nekofolio.keyboard.engine.OfflineDictEntry
+import com.nekofolio.keyboard.engine.OfflineDictionaryEngine
+import com.nekofolio.keyboard.engine.PaliUniversalEngine
 import com.nekofolio.keyboard.model.KeyShape
 import com.nekofolio.keyboard.model.KeyboardPrefs
 import com.nekofolio.keyboard.model.KeyboardTheme
@@ -35,20 +52,38 @@ import com.nekofolio.keyboard.model.MyanmarLayoutType
 import com.nekofolio.keyboard.model.NekoThemes
 import com.nekofolio.keyboard.model.OneHandedMode
 import com.nekofolio.keyboard.model.SoundStyle
+import java.util.concurrent.Executors
 
 /**
- * Kawaii Girly Companion App for Neko Keyboard v1.1.0 🐱🎀
- * Guided 2-step setup, Live test box, 6 Complete Myanmar Layouts,
- * Continuous Height/Font/Cushion Sliders, 16 Girly Themes Gallery,
- * 83,000+ Offline Word Predictor badge, Key shapes, Sounds & Quick Snippets!
+ * Apple Design + Liquid Glass + Material 3 Companion App for Neko Keyboard v1.3.0 🐱🎀
+ * Features:
+ * - Frosted translucent Liquid Glass surfaces with 1dp specular rims & ambient blurred radial glow orbs
+ * - Apple iOS Inset Grouped settings rows with rounded-square icon badges & continuous sliders
+ * - 100% Built-in Offline Ornagai EN→MY + Open English WordNet Dictionary + Roman Pāḷi Converter
+ * - 8 Complete Myanmar & Pāḷi Layouts (Pāḷi Monastic, Roman Pāḷi IAST+Velthuis, Gboard, Smart, etc.)
+ * - Elderly Large Keyboard Mode, Auto-Correct, Custom Key Remapper, 16 Themes & Quick Snippets!
  */
 class MainActivity : AppCompatActivity() {
 
     private lateinit var prefs: KeyboardPrefs
+    private lateinit var offlineDict: OfflineDictionaryEngine
+    private val dictExecutor = Executors.newSingleThreadExecutor()
     private val soundEngine = CuteSoundEngine()
     private var myanmarTypeface: Typeface = Typeface.DEFAULT
+
+    private lateinit var rootFrame: FrameLayout
+    private lateinit var ambientBgView: AmbientLiquidBackgroundView
     private lateinit var scrollView: ScrollView
     private lateinit var rootContainer: LinearLayout
+    private lateinit var bottomDockWrapper: FrameLayout
+
+    private var activeTab: Int = 0
+    private var dictQuery: String = "metta"
+    private var dictResults: List<OfflineDictEntry> = emptyList()
+    private var dictLoadedCount: Int = 0
+    private var dictResultsContainer: LinearLayout? = null
+    private var paliScratchInput: String = "Nibbāna"
+
     private var insetTopPx: Int = 0
     private var insetBottomPx: Int = 0
     private var insetLeftPx: Int = 0
@@ -61,24 +96,54 @@ class MainActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         WindowCompat.setDecorFitsSystemWindows(window, false)
         prefs = KeyboardPrefs(this)
+        offlineDict = OfflineDictionaryEngine(this)
         myanmarTypeface = try {
             Typeface.createFromAsset(assets, "fonts/Pyidaungsu-Regular.ttf")
         } catch (_: Exception) {
             Typeface.DEFAULT
         }
 
+        val initialTab = intent?.getIntExtra("open_tab", 0) ?: 0
+        if (initialTab in 0..3) activeTab = initialTab
+
+        rootFrame = FrameLayout(this)
+        ambientBgView = AmbientLiquidBackgroundView().apply {
+            layoutParams = FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT,
+            )
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                setRenderEffect(RenderEffect.createBlurEffect(48f, 48f, Shader.TileMode.CLAMP))
+            }
+        }
+        rootFrame.addView(ambientBgView)
+
         scrollView = ScrollView(this).apply {
             isFillViewport = true
             clipToPadding = false
+            layoutParams = FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT,
+            )
         }
         rootContainer = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(16f), dp(18f), dp(16f), dp(36f))
+            setPadding(dp(16f), dp(18f), dp(16f), dp(104f))
         }
         scrollView.addView(rootContainer)
-        setContentView(scrollView)
+        rootFrame.addView(scrollView)
 
-        ViewCompat.setOnApplyWindowInsetsListener(scrollView) { _, insets ->
+        bottomDockWrapper = FrameLayout(this).apply {
+            layoutParams = FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+                Gravity.BOTTOM,
+            )
+        }
+        rootFrame.addView(bottomDockWrapper)
+        setContentView(rootFrame)
+
+        ViewCompat.setOnApplyWindowInsetsListener(rootFrame) { _, insets ->
             val sys = insets.getInsets(
                 WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()
             )
@@ -87,21 +152,62 @@ class MainActivity : AppCompatActivity() {
             insetLeftPx = sys.left
             insetRightPx = sys.right
             insetBottomPx = maxOf(sys.bottom, ime.bottom)
-            rootContainer.setPadding(
-                dp(16f) + insetLeftPx,
-                dp(14f) + insetTopPx,
-                dp(16f) + insetRightPx,
-                dp(36f) + insetBottomPx,
-            )
+            applySafeInsets()
             insets
         }
-        ViewCompat.requestApplyInsets(scrollView)
+        ViewCompat.requestApplyInsets(rootFrame)
+
+        warmUpDictionaryAsync()
         renderAll()
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        val tab = intent.getIntExtra("open_tab", -1)
+        if (tab in 0..3) {
+            activeTab = tab
+            renderAll()
+        }
     }
 
     override fun onResume() {
         super.onResume()
         renderAll()
+    }
+
+    override fun onDestroy() {
+        super.onDestroy()
+        dictExecutor.shutdownNow()
+    }
+
+    private fun warmUpDictionaryAsync() {
+        dictExecutor.execute {
+            try {
+                offlineDict.ensureLoaded()
+                dictLoadedCount = offlineDict.totalEntryCount
+                dictResults = offlineDict.search(dictQuery, 24)
+                runOnUiThread {
+                    if (activeTab == 1) refreshDictionaryResultsView()
+                }
+            } catch (_: Exception) {
+                // optional graceful fallback
+            }
+        }
+    }
+
+    private fun applySafeInsets() {
+        rootContainer.setPadding(
+            dp(16f) + insetLeftPx,
+            dp(14f) + insetTopPx,
+            dp(16f) + insetRightPx,
+            dp(106f) + insetBottomPx,
+        )
+        bottomDockWrapper.setPadding(
+            dp(16f) + insetLeftPx,
+            0,
+            dp(16f) + insetRightPx,
+            dp(12f) + insetBottomPx,
+        )
     }
 
     private fun isImeEnabled(): Boolean {
@@ -125,58 +231,44 @@ class MainActivity : AppCompatActivity() {
             isAppearanceLightStatusBars = !t.isDark
             isAppearanceLightNavigationBars = !t.isDark
         }
-        rootContainer.setPadding(
-            dp(16f) + insetLeftPx,
-            dp(14f) + insetTopPx,
-            dp(16f) + insetRightPx,
-            dp(36f) + insetBottomPx,
-        )
-        scrollView.background = GradientDrawable(
-            GradientDrawable.Orientation.TOP_BOTTOM,
-            intArrayOf(t.bgTop, t.bgBottom),
-        )
+        applySafeInsets()
+        ambientBgView.setTheme(t)
 
         rootContainer.removeAllViews()
+        dictResultsContainer = null
 
-        // 1. CUTE HERO HEADER CARD + 83,000+ WORD BADGE
-        rootContainer.addView(buildHeroCard(t, enabled, selected))
+        when (activeTab) {
+            0 -> renderHomeTab(t, enabled, selected)
+            1 -> renderDictionaryTab(t)
+            2 -> renderLayoutsTab(t)
+            3 -> renderDesignTab(t)
+        }
 
-        // 2. 2-STEP ENABLE & SWITCH WIZARD
-        rootContainer.addView(buildSetupCard(t, enabled, selected))
-
-        // 3. LIVE TEST TYPING PLAYGROUND
-        rootContainer.addView(buildTestBoxCard(t))
-
-        // 4. 6 COMPLETE MYANMAR LAYOUTS SELECTOR
-        rootContainer.addView(buildLayoutsCard(t))
-
-        // 5. CONTINUOUS SIZE & COMFORT SLIDERS (Height, Key Font, Bottom Space)
-        rootContainer.addView(buildSizeSlidersCard(t))
-
-        // 6. 16 GIRLY KAWAII THEMES GALLERY
-        rootContainer.addView(buildThemesSection(t))
-
-        // 7. STYLE, SOUND, SWIPE-UP & CUTENESS CUSTOMIZATION
-        rootContainer.addView(buildCustomizationCard(t))
-
-        // 8. PERSONAL DICTIONARY & CUTE QUICK SNIPPETS
-        rootContainer.addView(buildSnippetsCard(t))
-
-        // 9. FOOTER
         rootContainer.addView(
             TextView(this).apply {
-                text = "🎀 Neko Keyboard v1.2.1 · NekoMobile Sync · Gboard Default · Eng Grammar AI\n100% Offline & Private · Crafted with love in Myanmar 🐱✨"
-                setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f)
+                text = "🎀 Neko Keyboard v1.3.0 · Apple Liquid Glass + Material 3\n100% Offline & Private · Crafted with love in Myanmar 🐱✨"
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f)
                 setTextColor(t.hintText)
                 typeface = myanmarTypeface
                 gravity = Gravity.CENTER
-                setPadding(dp(8f), dp(16f), dp(8f), dp(8f))
+                setPadding(dp(8f), dp(10f), dp(8f), dp(4f))
             }
         )
+
+        renderBottomGlassNavBar(t)
+    }
+
+    // ==================== TAB 0: HOME (STATUS, QUICK SETUP, TEST BOX & SMART TOGGLES) ====================
+
+    private fun renderHomeTab(t: KeyboardTheme, enabled: Boolean, selected: Boolean) {
+        rootContainer.addView(buildHeroCard(t, enabled, selected))
+        rootContainer.addView(buildSetupCard(t, enabled, selected))
+        rootContainer.addView(buildTestBoxCard(t))
+        rootContainer.addView(buildQuickSettingsGroupedCard(t))
     }
 
     private fun buildHeroCard(t: KeyboardTheme, enabled: Boolean, selected: Boolean): View {
-        val card = makeCard(t)
+        val card = makeGlassCard(t)
         val row = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
@@ -187,10 +279,12 @@ class MainActivity : AppCompatActivity() {
             scaleType = ImageView.ScaleType.CENTER_CROP
             clipToOutline = true
             background = GradientDrawable().apply {
-                cornerRadius = dp(20f).toFloat()
+                cornerRadius = dp(22f).toFloat()
                 setColor(t.specialKeyBg)
+                setStroke(dp(1f), ColorUtils.setAlphaComponent(Color.WHITE, if (t.isDark) 55 else 190))
             }
-            layoutParams = LinearLayout.LayoutParams(dp(74f), dp(74f)).apply {
+            elevation = dp(4f).toFloat()
+            layoutParams = LinearLayout.LayoutParams(dp(72f), dp(72f)).apply {
                 marginEnd = dp(14f)
             }
         }
@@ -203,32 +297,34 @@ class MainActivity : AppCompatActivity() {
         col.addView(
             TextView(this).apply {
                 text = "Neko Keyboard ${t.emoji}🎀"
-                setTextSize(TypedValue.COMPLEX_UNIT_SP, 20f)
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 21f)
                 setTextColor(t.keyText)
                 paint.isFakeBoldText = true
             }
         )
         col.addView(
             TextView(this).apply {
-                text = "v1.2.2 · Edge-to-Edge Safe + NekoMobile Sync + Gboard Default"
-                setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
+                text = "v1.3.0 · Pāḷi + Ornagai Dictionary + Autocorrect + Liquid Glass"
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.8f)
                 setTextColor(t.hintText)
                 typeface = myanmarTypeface
-                setPadding(0, dp(2f), 0, dp(6f))
+                setPadding(0, dp(2f), 0, dp(7f))
             }
         )
         val statusText = when {
-            selected -> "✨ Active & Ready to Type! ✓"
-            enabled -> "🌸 Enabled · Tap Step 2 to Switch"
+            selected -> "✨ Active & Ready · ${prefs.myanmarLayout.nameMy}"
+            enabled -> "🌸 Enabled · Tap Step 2 Below"
             else -> "🎀 2 Quick Steps to Activate"
         }
         col.addView(
             TextView(this).apply {
                 text = statusText
-                setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f)
-                setTextColor(t.accentText)
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.2f)
+                setTextColor(if (selected) Color.WHITE else t.accentText)
                 paint.isFakeBoldText = true
-                setPadding(dp(10f), dp(4f), dp(10f), dp(4f))
+                maxLines = 1
+                ellipsize = TextUtils.TruncateAt.END
+                setPadding(dp(11f), dp(5f), dp(11f), dp(5f))
                 background = roundedBg(if (selected) Color.parseColor("#10B981") else t.accentBg, 99f)
                 layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
             }
@@ -236,41 +332,39 @@ class MainActivity : AppCompatActivity() {
         row.addView(col)
         card.addView(row)
 
-        // 83,000+ Offline Predictive Dictionary Banner
+        val statTint = ColorUtils.setAlphaComponent(t.specialKeyBg, if (t.isDark) 170 else 210)
         card.addView(
             TextView(this).apply {
-                text = "🧠 Smart Predict + Eng Grammar: မြန်မာစကားလုံး ၆၅,၀၀၀+ (ဆက်တိုက်ခန့်မှန်း) · English ၁၈,၀၀၀ + Grammar Rules (a/an, is/are, -ing, V3)"
-                setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f)
+                val dictLabel = if (dictLoadedCount > 0) "${dictLoadedCount}+ Dictionary Entries" else "Ornagai EN↔MY + WordNet Offline"
+                text = "🧠 Smart Predict & Autocorrect: 65,000+ မြန်မာစကားလုံး · $dictLabel · 8 Layouts (Monastic & Roman Pāḷi ☸)"
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.3f)
                 setTextColor(t.specialKeyText)
                 typeface = myanmarTypeface
-                setPadding(dp(10f), dp(7f), dp(10f), dp(7f))
-                background = roundedBg(t.specialKeyBg, 12f)
+                setPadding(dp(11f), dp(8f), dp(11f), dp(8f))
+                background = roundedBg(statTint, 14f, ColorUtils.setAlphaComponent(Color.WHITE, if (t.isDark) 36 else 140))
                 layoutParams = LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT,
                     ViewGroup.LayoutParams.WRAP_CONTENT,
-                ).apply { topMargin = dp(10f) }
+                ).apply { topMargin = dp(12f) }
             }
         )
         return card
     }
 
     private fun buildSetupCard(t: KeyboardTheme, enabled: Boolean, selected: Boolean): View {
-        val card = makeCard(t)
-        card.addView(makeCardTitle("🪄 Quick Setup · Keyboard ဖွင့်နည်း (၂ ဆင့်)", t))
+        val card = makeGlassCard(t)
+        card.addView(makeAppleSectionHeader("🪄", "Quick Setup · Keyboard ဖွင့်နည်း", t))
         card.addView(
             TextView(this).apply {
-                text = "Messenger, Telegram, Viber, Facebook နှင့် App အားလုံးမှာ Neko Keyboard သုံးနိုင်ဖို့ အောက်ကခလုတ် ၂ ခုကို အစဉ်လိုက်နှိပ်ပေးပါ။"
-                setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
+                text = "Messenger, Telegram, Viber, Docs နှင့် App အားလုံးတွင် Neko Keyboard သုံးနိုင်ရန် ခလုတ် ၂ ခုကို အစဉ်လိုက်နှိပ်ပါ။"
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.8f)
                 setTextColor(t.hintText)
                 typeface = myanmarTypeface
                 setPadding(0, 0, 0, dp(12f))
             }
         )
 
-        val btnRow = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-        }
-
+        val btnRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         val step1 = makeActionButton(
             label = if (enabled) "✓ 1. Enabled" else "1. Enable Keyboard",
             bg = if (enabled) t.specialKeyBg else t.accentBg,
@@ -301,18 +395,18 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun buildTestBoxCard(t: KeyboardTheme): View {
-        val card = makeCard(t)
-        card.addView(makeCardTitle("💬 Try Your Cute Keyboard · စမ်းရိုက်ကြည့်ပါ", t))
+        val card = makeGlassCard(t)
+        card.addView(makeAppleSectionHeader("💬", "Try Neko Keyboard · စမ်းရိုက်ကြည့်ပါ", t))
         val edit = EditText(this).apply {
-            hint = "စမ်းရိုက်ပါ → ပ+ါ+ေ+စ=ပါစေ · I am work→working · He are→✨ is 🎀"
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
+            hint = "စမ်းရိုက်ပါ → ပ+ါ+ေ+စ=ပါစေ · ☸ ပါဌ်ဆင့် · teh→the · Buddhaa→Buddhā"
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.8f)
             setTextColor(t.keyText)
             setHintTextColor(t.hintText)
             typeface = myanmarTypeface
             minLines = 2
             gravity = Gravity.TOP or Gravity.START
             setPadding(dp(12f), dp(10f), dp(12f), dp(10f))
-            background = roundedBg(t.bgTop, 14f, t.keyBorder)
+            background = innerGlassWellBg(t)
             layoutParams = LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT,
@@ -322,13 +416,277 @@ class MainActivity : AppCompatActivity() {
         return card
     }
 
+    private fun buildQuickSettingsGroupedCard(t: KeyboardTheme): View {
+        val card = makeGlassCard(t)
+        card.addView(makeAppleSectionHeader("⚙️", "Smart Typing & Accessibility", t))
+
+        card.addView(makeAppleSwitchRow("✨", "#EC4899", "Smart Autocorrect (Spacebar Fix)", "Space နှိပ်လိုက်သည်နှင့် English & မြန်မာစာလုံးပေါင်းမှားများကို အလိုအလျောက်ပြင်ပေးမည်", prefs.autoCorrect, t) {
+            prefs.autoCorrect = it
+        })
+        card.addView(makeAppleDivider(t))
+        card.addView(makeAppleSwitchRow("👵", "#F59E0B", "Large & Clear Mode · ခလုတ်ကြီးစနစ်", "သက်ကြီးရွယ်အိုများနှင့် မျက်စိအားနည်းသူများအတွက် ခလုတ်နှင့်စာလုံး ကြီးကြီးပြမည်", prefs.largeMode, t) {
+            prefs.largeMode = it
+        })
+        card.addView(makeAppleDivider(t))
+        card.addView(makeAppleSwitchRow("👁️", "#8B5CF6", "Show Long-Press Hints · ဖိနှိပ်အက္ခရာပြ", "ခလုတ်တိုင်း၏ ထောင့်တွင် ဖိနှိပ်ပါကပေါ်မည့် ပါဌ်ဆင့် / သင်္ကေတများကို အမြဲပြမည်", prefs.showLongPressHints, t) {
+            prefs.showLongPressHints = it
+        })
+        card.addView(makeAppleDivider(t))
+        card.addView(makeAppleSwitchRow("🕉️", "#06B6D4", "Velthuis Roman Pāḷi Shortcuts", "Roman Pāḷi ရိုက်စဉ် aa→ā, \"n→ṅ, ~n→ñ, .t→ṭ အလိုအလျောက်ပြောင်းမည်", prefs.velthuisPali, t) {
+            prefs.velthuisPali = it
+        })
+        card.addView(makeAppleDivider(t))
+        card.addView(makeAppleSwitchRow("✍️", "#10B981", "Myanmar Smart Reorder", "ပ+ါ+ေ+စ → ပါစေ · ေ+အ+ာ+င+် → အောင် စနစ်တကျစီပေးမည်", prefs.myanmarSmartReorder, t) {
+            prefs.myanmarSmartReorder = it
+        })
+        card.addView(makeAppleDivider(t))
+        card.addView(makeAppleSwitchRow("🔢", "#3B82F6", "Number Row Always Visible", "အပေါ်ဆုံး ဂဏန်းတန်း (၁-၀ / 1-0 & @) အမြဲပြမည်", prefs.showNumberRow, t) {
+            prefs.showNumberRow = it
+        })
+        return card
+    }
+
+    // ==================== TAB 1: OFFLINE DICTIONARY + ROMAN PĀḶI CONVERTER ====================
+
+    private fun renderDictionaryTab(t: KeyboardTheme) {
+        // 1. Live Roman Pali -> Myanmar Converter Card
+        val convCard = makeGlassCard(t)
+        convCard.addView(makeAppleSectionHeader("☸", "Roman Pāḷi → မြန်မာပါဠိ Converter", t))
+        val previewOut = TextView(this).apply {
+            text = PaliUniversalEngine.convertRomanPaliToMyanmar(paliScratchInput)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 17f)
+            setTextColor(t.accentBg)
+            typeface = myanmarTypeface
+            paint.isFakeBoldText = true
+            setPadding(dp(12f), dp(10f), dp(12f), dp(10f))
+            background = innerGlassWellBg(t)
+            layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+            ).apply { topMargin = dp(8f); bottomMargin = dp(8f) }
+        }
+        val scratchEdit = EditText(this).apply {
+            setText(paliScratchInput)
+            hint = "Type Roman Pāḷi (e.g. Buddhassa, Dhamma, Sa.ngha, Nibbaana)…"
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f)
+            setTextColor(t.keyText)
+            setHintTextColor(t.hintText)
+            setPadding(dp(12f), dp(9f), dp(12f), dp(9f))
+            background = innerGlassWellBg(t)
+            addTextChangedListener(object : TextWatcher {
+                override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
+                override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) = Unit
+                override fun afterTextChanged(s: Editable?) {
+                    paliScratchInput = s?.toString().orEmpty()
+                    val conv = PaliUniversalEngine.convertRomanPaliToMyanmar(paliScratchInput)
+                    previewOut.text = conv.ifEmpty { "—" }
+                }
+            })
+        }
+        convCard.addView(scratchEdit)
+        convCard.addView(previewOut)
+        val convActions = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        convActions.addView(
+            makeActionButton("📋 Copy Myanmar", t.accentBg, t.accentText) {
+                copyToClipboard(previewOut.text.toString())
+            }.apply {
+                layoutParams = LinearLayout.LayoutParams(0, dp(38f), 1f).apply { marginEnd = dp(8f) }
+            }
+        )
+        convActions.addView(
+            makeActionButton("+ Save Snippet", t.specialKeyBg, t.specialKeyText) {
+                val v = previewOut.text.toString().trim()
+                if (v.isNotEmpty() && v != "—") {
+                    prefs.addQuickSnippet(v)
+                    Toast.makeText(this, "Saved \"$v\" ☸", Toast.LENGTH_SHORT).show()
+                }
+            }.apply {
+                layoutParams = LinearLayout.LayoutParams(0, dp(38f), 1f)
+            }
+        )
+        convCard.addView(convActions)
+        rootContainer.addView(convCard)
+
+        // 2. Built-in Offline Ornagai + Open English WordNet Dictionary Search
+        val dictCard = makeGlassCard(t)
+        dictCard.addView(makeAppleSectionHeader("📖", "Offline Dictionary (Ornagai EN↔MY + WordNet)", t))
+        dictCard.addView(
+            TextView(this).apply {
+                text = "အင်တာနက်မလိုဘဲ အင်္ဂလိပ်-မြန်မာ (Ornagai) နှင့် English WordNet အဓိပ္ပာယ်များကို တိုက်ရိုက်ရှာဖွေနိုင်ပါသည် ✨"
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f)
+                setTextColor(t.hintText)
+                typeface = myanmarTypeface
+                setPadding(0, 0, 0, dp(8f))
+            }
+        )
+
+        val searchInput = EditText(this).apply {
+            setText(dictQuery)
+            hint = "Search English or Myanmar word (e.g. happy, wisdom, မေတ္တာ)…"
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
+            setTextColor(t.keyText)
+            setHintTextColor(t.hintText)
+            typeface = myanmarTypeface
+            isSingleLine = true
+            setPadding(dp(12f), dp(10f), dp(12f), dp(10f))
+            background = innerGlassWellBg(t)
+            layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+            ).apply { bottomMargin = dp(8f) }
+        }
+        dictCard.addView(searchInput)
+
+        val quickPillsScroll = HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false }
+        val quickRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        for (sample in listOf("metta", "happy", "wisdom", "compassion", "peace", "mindfulness", "မေတ္တာ", "ပညာ", "ကံ")) {
+            val chip = TextView(this).apply {
+                text = sample
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f)
+                setTextColor(t.keyText)
+                typeface = myanmarTypeface
+                setPadding(dp(10f), dp(5f), dp(10f), dp(5f))
+                background = roundedBg(t.specialKeyBg, 99f)
+                layoutParams = LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT,
+                ).apply { marginEnd = dp(6f) }
+                setOnClickListener {
+                    searchInput.setText(sample)
+                    searchInput.setSelection(sample.length)
+                }
+            }
+            quickRow.addView(chip)
+        }
+        quickPillsScroll.addView(quickRow)
+        dictCard.addView(quickPillsScroll)
+
+        val resultsBox = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(0, dp(10f), 0, 0)
+        }
+        dictResultsContainer = resultsBox
+        dictCard.addView(resultsBox)
+        rootContainer.addView(dictCard)
+
+        searchInput.addTextChangedListener(object : TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) = Unit
+            override fun afterTextChanged(s: Editable?) {
+                val q = s?.toString()?.trim().orEmpty()
+                dictQuery = q
+                dictExecutor.execute {
+                    offlineDict.ensureLoaded()
+                    dictLoadedCount = offlineDict.totalEntryCount
+                    val found = if (q.isNotEmpty()) offlineDict.search(q, 24) else emptyList()
+                    runOnUiThread {
+                        if (dictQuery == q) {
+                            dictResults = found
+                            refreshDictionaryResultsView()
+                        }
+                    }
+                }
+            }
+        })
+
+        refreshDictionaryResultsView()
+    }
+
+    private fun refreshDictionaryResultsView() {
+        val box = dictResultsContainer ?: return
+        val t = NekoThemes.byId(prefs.themeId)
+        box.removeAllViews()
+
+        if (dictLoadedCount == 0) {
+            box.addView(
+                TextView(this).apply {
+                    text = "⏳ Loading bundled Ornagai + WordNet dictionaries…"
+                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
+                    setTextColor(t.hintText)
+                    setPadding(dp(4f), dp(8f), dp(4f), dp(8f))
+                }
+            )
+            return
+        }
+
+        if (dictResults.isEmpty()) {
+            box.addView(
+                TextView(this).apply {
+                    text = if (dictQuery.isBlank()) "Type any English or Myanmar word above to look it up." else "No matches found for \"$dictQuery\"."
+                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
+                    setTextColor(t.hintText)
+                    setPadding(dp(4f), dp(8f), dp(4f), dp(8f))
+                }
+            )
+            return
+        }
+
+        for (entry in dictResults) {
+            val row = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                setPadding(dp(12f), dp(10f), dp(12f), dp(10f))
+                background = innerGlassWellBg(t)
+                layoutParams = LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT,
+                ).apply { bottomMargin = dp(8f) }
+            }
+            val meta = listOfNotNull(
+                entry.pos.takeIf { it.isNotBlank() },
+                entry.ipa.takeIf { it.isNotBlank() }?.let { "/$it/" },
+                entry.source,
+            ).joinToString(" · ")
+            row.addView(
+                TextView(this).apply {
+                    text = "${entry.headword}   ${if (meta.isNotEmpty()) "($meta)" else ""}"
+                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f)
+                    setTextColor(t.accentBg)
+                    typeface = myanmarTypeface
+                    paint.isFakeBoldText = true
+                }
+            )
+            row.addView(
+                TextView(this).apply {
+                    text = entry.definition
+                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f)
+                    setTextColor(t.keyText)
+                    typeface = myanmarTypeface
+                    setPadding(0, dp(3f), 0, 0)
+                }
+            )
+            if (entry.example.isNotBlank()) {
+                row.addView(
+                    TextView(this).apply {
+                        text = "Ex: ${entry.example}"
+                        setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.2f)
+                        setTextColor(t.hintText)
+                        typeface = myanmarTypeface
+                        setPadding(0, dp(3f), 0, 0)
+                    }
+                )
+            }
+            row.setOnClickListener {
+                copyToClipboard("${entry.headword} — ${entry.definition}")
+            }
+            box.addView(row)
+        }
+    }
+
+    // ==================== TAB 2: LAYOUTS (8 LAYOUTS + SLIDERS + CUSTOM KEY REMAPPER) ====================
+
+    private fun renderLayoutsTab(t: KeyboardTheme) {
+        rootContainer.addView(buildLayoutsCard(t))
+        rootContainer.addView(buildSizeSlidersCard(t))
+        rootContainer.addView(buildCustomKeyRemapperCard(t))
+    }
+
     private fun buildLayoutsCard(t: KeyboardTheme): View {
-        val card = makeCard(t)
-        card.addView(makeCardTitle("🇲🇲 မြန်မာ Keyboard Layout ၆ မျိုး ရွေးရန်", t))
+        val card = makeGlassCard(t)
+        card.addView(makeAppleSectionHeader("⌨️", "မြန်မာ & ပါဠိ Layout ${MyanmarLayoutType.entries.size} မျိုး", t))
         card.addView(
             TextView(this).apply {
-                text = "Layout ၆ မျိုးစလုံးတွင် ဟ, ရ, ဝ, ယ နှင့် မြန်မာဗျည်း ၃၃ လုံး၊ သရ/အသတ်အားလုံး ၁၀၀% အပြည့်ပါဝင်ပါသည် ✨"
-                setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.8f)
+                text = "သာမန် မြန်မာစာသာမက ရဟန်းသံဃာတော်များနှင့် ပါဠိကျမ်းစာရေးသူများအတွက် ပါဠိ Monastic နှင့် Roman Pāḷi (IAST + Velthuis) Layout များ ပါဝင်ပါသည် ☸"
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.6f)
                 setTextColor(t.hintText)
                 typeface = myanmarTypeface
                 setPadding(0, 0, 0, dp(10f))
@@ -341,8 +699,8 @@ class MainActivity : AppCompatActivity() {
                 orientation = LinearLayout.VERTICAL
                 setPadding(dp(12f), dp(10f), dp(12f), dp(10f))
                 background = GradientDrawable().apply {
-                    setColor(if (selected) t.specialKeyBg else t.bgTop)
-                    cornerRadius = dp(14f).toFloat()
+                    setColor(if (selected) t.specialKeyBg else innerFillColor(t))
+                    cornerRadius = dp(15f).toFloat()
                     setStroke(dp(if (selected) 2f else 1f), if (selected) t.accentBg else t.keyBorder)
                 }
                 layoutParams = LinearLayout.LayoutParams(
@@ -383,11 +741,10 @@ class MainActivity : AppCompatActivity() {
                 )
             }
             itemBox.addView(topRow)
-
             itemBox.addView(
                 TextView(this).apply {
                     text = layout.descMy
-                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f)
+                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.4f)
                     setTextColor(t.hintText)
                     typeface = myanmarTypeface
                     setPadding(0, dp(3f), 0, dp(5f))
@@ -396,7 +753,7 @@ class MainActivity : AppCompatActivity() {
             itemBox.addView(
                 TextView(this).apply {
                     text = layout.previewKeys
-                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f)
+                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.3f)
                     setTextColor(t.keyText)
                     typeface = myanmarTypeface
                     setPadding(dp(8f), dp(4f), dp(8f), dp(4f))
@@ -410,15 +767,15 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun buildSizeSlidersCard(t: KeyboardTheme): View {
-        val card = makeCard(t)
+        val card = makeGlassCard(t)
         val headerRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(0, 0, 0, dp(4f))
+            setPadding(0, 0, 0, dp(6f))
         }
         headerRow.addView(
             TextView(this).apply {
-                text = "📏 Keyboard အရွယ်အစား အကြီးအသေးချိန်ရန်"
+                text = "📏 Keyboard Size & Scale · အကြီးအသေး"
                 setTextSize(TypedValue.COMPLEX_UNIT_SP, 14.5f)
                 setTextColor(t.keyText)
                 typeface = myanmarTypeface
@@ -439,6 +796,7 @@ class MainActivity : AppCompatActivity() {
                     prefs.heightPercent = 100
                     prefs.fontScalePercent = 100
                     prefs.bottomPaddingDp = 6
+                    prefs.largeMode = false
                     renderAll()
                 }
             }
@@ -446,8 +804,32 @@ class MainActivity : AppCompatActivity() {
         card.addView(headerRow)
 
         card.addView(
+            makeSliderBlock("📐 Keyboard Height · အမြင့်", 75, 140, prefs.heightPercent, "%", t) {
+                prefs.heightPercent = it
+            }
+        )
+        card.addView(
+            makeSliderBlock("🔤 Key Font Size · စာလုံးအရွယ်", 80, 135, prefs.fontScalePercent, "%", t) {
+                prefs.fontScalePercent = it
+            }
+        )
+        card.addView(
+            makeSliderBlock("🧸 Bottom Gesture Cushion · အောက်ခြေ", 0, 24, prefs.bottomPaddingDp, "dp", t) {
+                prefs.bottomPaddingDp = it
+            }
+        )
+        return card
+    }
+
+    private fun buildCustomKeyRemapperCard(t: KeyboardTheme): View {
+        val card = makeGlassCard(t)
+        card.addView(makeAppleSectionHeader("🔧", "Custom Key Remapper · ခလုတ်စိတ်ကြိုက်ပြောင်း", t))
+        val layoutKey = prefs.myanmarLayout.id
+        val currentOverrides = prefs.getCustomOverrides(layoutKey)
+
+        card.addView(
             TextView(this).apply {
-                text = "လက်ချောင်းအရွယ်အစားနှင့် အဆင်ပြေဆုံးဖြစ်အောင် စိတ်ကြိုက် ချိန်ညှိနိုင်ပါသည် (Keyboard Toolbar 📏 မှလည်း တိုက်ရိုက်ချိန်နိုင်သည်) 🎀"
+                text = "Active Layout: ${prefs.myanmarLayout.nameMy} (${currentOverrides.size / 1} overrides) · Key label တစ်ခုခုကို မိမိကြိုက်ရာ စာလုံး/သင်္ကေတဖြင့် အစားထိုးနိုင်ပါသည်။"
                 setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f)
                 setTextColor(t.hintText)
                 typeface = myanmarTypeface
@@ -455,119 +837,104 @@ class MainActivity : AppCompatActivity() {
             }
         )
 
-        card.addView(
-            makeSliderBlock(
-                title = "📐 Keyboard Height · အမြင့်",
-                minVal = 75,
-                maxVal = 140,
-                currentVal = prefs.heightPercent,
-                unit = "%",
-                t = t,
-            ) { prefs.heightPercent = it }
-        )
-        card.addView(
-            makeSliderBlock(
-                title = "🔤 Key Font Size · စာလုံးအရွယ်အစား",
-                minVal = 80,
-                maxVal = 135,
-                currentVal = prefs.fontScalePercent,
-                unit = "%",
-                t = t,
-            ) { prefs.fontScalePercent = it }
-        )
-        card.addView(
-            makeSliderBlock(
-                title = "🧸 Bottom Gesture Cushion · အောက်ခြေအကွာအဝေး",
-                minVal = 0,
-                maxVal = 24,
-                currentVal = prefs.bottomPaddingDp,
-                unit = "dp",
-                t = t,
-            ) { prefs.bottomPaddingDp = it }
-        )
-        return card
-    }
-
-    private fun makeSliderBlock(
-        title: String,
-        minVal: Int,
-        maxVal: Int,
-        currentVal: Int,
-        unit: String,
-        t: KeyboardTheme,
-        onValue: (Int) -> Unit,
-    ): View {
-        val box = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(dp(12f), dp(9f), dp(12f), dp(8f))
-            background = roundedBg(t.bgTop, 12f, t.keyBorder)
+        val rowInputs = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
             layoutParams = LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT,
             ).apply { bottomMargin = dp(8f) }
         }
-        val topRow = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-        }
-        val titleTv = TextView(this).apply {
-            text = title
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f)
+        val origInput = EditText(this).apply {
+            hint = "Key (e.g. ဆ or ၊)"
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
             setTextColor(t.keyText)
+            setHintTextColor(t.hintText)
             typeface = myanmarTypeface
-            paint.isFakeBoldText = true
-            layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+            isSingleLine = true
+            setPadding(dp(10f), dp(8f), dp(10f), dp(8f))
+            background = innerGlassWellBg(t)
+            layoutParams = LinearLayout.LayoutParams(0, dp(40f), 1f).apply { marginEnd = dp(6f) }
         }
-        val valTv = TextView(this).apply {
-            text = "$currentVal$unit"
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f)
-            setTextColor(t.accentText)
-            paint.isFakeBoldText = true
-            setPadding(dp(8f), dp(2f), dp(8f), dp(2f))
-            background = roundedBg(t.accentBg, 99f)
+        val customInput = EditText(this).apply {
+            hint = "New output (e.g. @ or ☸)"
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
+            setTextColor(t.keyText)
+            setHintTextColor(t.hintText)
+            typeface = myanmarTypeface
+            isSingleLine = true
+            setPadding(dp(10f), dp(8f), dp(10f), dp(8f))
+            background = innerGlassWellBg(t)
+            layoutParams = LinearLayout.LayoutParams(0, dp(40f), 1.3f).apply { marginEnd = dp(6f) }
         }
-        topRow.addView(titleTv)
-        topRow.addView(valTv)
-        box.addView(topRow)
+        rowInputs.addView(origInput)
+        rowInputs.addView(customInput)
+        card.addView(rowInputs)
 
-        val seek = SeekBar(this).apply {
-            max = maxVal - minVal
-            progress = (currentVal - minVal).coerceIn(0, max)
-            setPadding(dp(4f), dp(8f), dp(4f), dp(2f))
-            setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
-                override fun onProgressChanged(sb: SeekBar?, progress: Int, fromUser: Boolean) {
-                    val v = minVal + progress
-                    valTv.text = "$v$unit"
-                    if (fromUser) onValue(v)
+        val btnRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        btnRow.addView(
+            makeActionButton("✓ Save Key", t.accentBg, t.accentText) {
+                val k = origInput.text.toString().trim()
+                val v = customInput.text.toString().trim()
+                if (k.isNotEmpty() && v.isNotEmpty()) {
+                    prefs.setCustomOverride(layoutKey, k, isShift = false, custom = v)
+                    Toast.makeText(this, "Mapped \"$k\" → \"$v\" ✨", Toast.LENGTH_SHORT).show()
+                    renderAll()
                 }
+            }.apply {
+                layoutParams = LinearLayout.LayoutParams(0, dp(38f), 1f).apply { marginEnd = dp(8f) }
+            }
+        )
+        btnRow.addView(
+            makeActionButton("↺ Clear All", t.specialKeyBg, t.specialKeyText) {
+                prefs.clearCustomOverrides(layoutKey)
+                Toast.makeText(this, "Reset custom keys 🎀", Toast.LENGTH_SHORT).show()
+                renderAll()
+            }.apply {
+                layoutParams = LinearLayout.LayoutParams(0, dp(38f), 1f)
+            }
+        )
+        card.addView(btnRow)
 
-                override fun onStartTrackingTouch(sb: SeekBar?) = Unit
-                override fun onStopTrackingTouch(sb: SeekBar?) {
-                    soundEngine.play(prefs.soundStyle, isSpecialKey = false)
-                }
-            })
+        if (currentOverrides.isNotEmpty()) {
+            for ((k, v) in currentOverrides) {
+                card.addView(
+                    TextView(this).apply {
+                        val parts = k.split("|")
+                        val layerTag = if (parts.getOrNull(1) == "1") "Shift" else "Base"
+                        text = "• ${parts.firstOrNull().orEmpty()} ($layerTag) → $v"
+                        setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
+                        setTextColor(t.keyText)
+                        typeface = myanmarTypeface
+                        setPadding(dp(4f), dp(6f), dp(4f), 0)
+                    }
+                )
+            }
         }
-        box.addView(seek)
-        return box
+        return card
+    }
+
+    // ==================== TAB 3: DESIGN (THEMES, KEY SHAPES, SOUNDS, SNIPPETS) ====================
+
+    private fun renderDesignTab(t: KeyboardTheme) {
+        rootContainer.addView(buildThemesSection(t))
+        rootContainer.addView(buildCustomizationCard(t))
+        rootContainer.addView(buildSnippetsCard(t))
     }
 
     private fun buildThemesSection(t: KeyboardTheme): View {
-        val card = makeCard(t)
-        card.addView(makeCardTitle("🎨 ${NekoThemes.ALL.size} Cute & Girly Themes · ချစ်စရာ Theme ၁၆ မျိုး", t))
+        val card = makeGlassCard(t)
+        card.addView(makeAppleSectionHeader("🎨", "${NekoThemes.ALL.size} Cute & Liquid Themes · Theme ၁၆ မျိုး", t))
         card.addView(
             TextView(this).apply {
-                text = "တစ်ချက်နှိပ်ရုံဖြင့် Keyboard Theme ချက်ချင်းပြောင်းလဲပေးပါသည် ✨"
-                setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
+                text = "တစ်ချက်နှိပ်ရုံဖြင့် App နှင့် Keyboard Theme ၂ ခုစလုံး Liquid Glass ပုံစံဖြင့် ချက်ချင်းပြောင်းလဲပေးပါသည် ✨"
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.6f)
                 setTextColor(t.hintText)
                 typeface = myanmarTypeface
                 setPadding(0, 0, 0, dp(10f))
             }
         )
 
-        val grid = GridLayout(this).apply {
-            columnCount = 2
-        }
-
+        val grid = GridLayout(this).apply { columnCount = 2 }
         for (item in NekoThemes.ALL) {
             val isSelected = item.id == prefs.themeId
             val tile = LinearLayout(this).apply {
@@ -593,7 +960,6 @@ class MainActivity : AppCompatActivity() {
                 }
             }
 
-            // Mini Keyboard Swatch Preview
             val miniKeys = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
                 setPadding(dp(4f), dp(4f), dp(4f), dp(4f))
@@ -630,7 +996,7 @@ class MainActivity : AppCompatActivity() {
             titleRow.addView(
                 TextView(this).apply {
                     text = "${item.emoji} ${item.nameEn}"
-                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
+                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.8f)
                     setTextColor(item.keyText)
                     paint.isFakeBoldText = true
                     maxLines = 1
@@ -642,7 +1008,7 @@ class MainActivity : AppCompatActivity() {
                 titleRow.addView(
                     TextView(this).apply {
                         text = "✓"
-                        setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f)
+                        setTextSize(TypedValue.COMPLEX_UNIT_SP, 10.5f)
                         setTextColor(item.accentText)
                         paint.isFakeBoldText = true
                         gravity = Gravity.CENTER
@@ -652,11 +1018,10 @@ class MainActivity : AppCompatActivity() {
                 )
             }
             tile.addView(titleRow)
-
             tile.addView(
                 TextView(this).apply {
                     text = item.nameMy
-                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 10.5f)
+                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 10.2f)
                     setTextColor(item.hintText)
                     typeface = myanmarTypeface
                     maxLines = 1
@@ -664,7 +1029,6 @@ class MainActivity : AppCompatActivity() {
                     setPadding(dp(2f), dp(1f), dp(2f), 0)
                 }
             )
-
             grid.addView(tile)
         }
         card.addView(grid)
@@ -684,29 +1048,21 @@ class MainActivity : AppCompatActivity() {
         }
 
     private fun buildCustomizationCard(t: KeyboardTheme): View {
-        val card = makeCard(t)
-        card.addView(makeCardTitle("✨ Style, Sound, Typing Feel & Cuteness", t))
+        val card = makeGlassCard(t)
+        card.addView(makeAppleSectionHeader("✨", "Style, Sound & Tactile Feel", t))
 
-        // Key Shape
         card.addView(makeSubHeader("Key Shape · ခလုတ်ပုံစံ", t))
         card.addView(
-            makePillGroup(
-                items = KeyShape.entries.map { it.labelEn to (it == prefs.keyShape) },
-                t = t,
-            ) { idx ->
+            makePillGroup(KeyShape.entries.map { it.labelEn to (it == prefs.keyShape) }, t) { idx ->
                 soundEngine.play(prefs.soundStyle, isSpecialKey = false)
                 prefs.keyShape = KeyShape.entries[idx]
                 renderAll()
             }
         )
 
-        // Sound Style
         card.addView(makeSubHeader("Cute Typing Sound · စာရိုက်အသံ", t))
         card.addView(
-            makePillGroup(
-                items = SoundStyle.entries.map { "${it.emoji} ${it.labelEn}" to (it == prefs.soundStyle) },
-                t = t,
-            ) { idx ->
+            makePillGroup(SoundStyle.entries.map { "${it.emoji} ${it.labelEn}" to (it == prefs.soundStyle) }, t) { idx ->
                 val chosen = SoundStyle.entries[idx]
                 prefs.soundStyle = chosen
                 soundEngine.play(chosen, isSpecialKey = chosen == SoundStyle.MEOW_CHIRP)
@@ -714,46 +1070,41 @@ class MainActivity : AppCompatActivity() {
             }
         )
 
-        // One-Handed Mode
         card.addView(makeSubHeader("One-Handed Mode · လက်တစ်ဖက်ရိုက်စနစ်", t))
         card.addView(
-            makePillGroup(
-                items = OneHandedMode.entries.map { "${it.labelEn} (${it.labelMy})" to (it == prefs.oneHandedMode) },
-                t = t,
-            ) { idx ->
+            makePillGroup(OneHandedMode.entries.map { "${it.labelEn} (${it.labelMy})" to (it == prefs.oneHandedMode) }, t) { idx ->
                 soundEngine.play(prefs.soundStyle, isSpecialKey = false)
                 prefs.oneHandedMode = OneHandedMode.entries[idx]
                 renderAll()
             }
         )
 
-        // Feature Switches
-        card.addView(makeSwitchRow("⬆️ Swipe-Up for Shift", "ခလုတ်ကို အပေါ်သို့ အသာလေးဆွဲတင်ရုံဖြင့် Shift အက္ခရာအမြန်ရိုက်နိုင်မည်", prefs.swipeUpForShift, t) {
+        card.addView(makeAppleSwitchRow("⬆️", "#6366F1", "Swipe-Up for Shift", "ခလုတ်ကို အပေါ်သို့ အသာလေးဆွဲတင်ရုံဖြင့် Shift အက္ခရာအမြန်ရိုက်နိုင်မည်", prefs.swipeUpForShift, t) {
             prefs.swipeUpForShift = it
         })
-        card.addView(makeSwitchRow("💖 Cute Heart & Sparkle Burst", "ခလုတ်နှိပ်တိုင်း အသည်းလေးနှင့် ကြယ်ပွင့်လေးများ ချစ်စရာလွင့်တက်မည်", prefs.cuteKeyBurst, t) {
+        card.addView(makeAppleDivider(t))
+        card.addView(makeAppleSwitchRow("💖", "#EC4899", "Cute Heart & Sparkle Burst", "ခလုတ်နှိပ်တိုင်း အသည်းလေးနှင့် ကြယ်ပွင့်လေးများ ချစ်စရာလွင့်တက်မည်", prefs.cuteKeyBurst, t) {
             prefs.cuteKeyBurst = it
         })
-        card.addView(makeSwitchRow("✍️ Myanmar Smart Reorder", "ပ+ါ+ေ+စ → ပါစေ · လ+ာ+ြ+ပ+ီ → လာပြီ · ေ+အ+ာ+င+် → အောင် အလိုအလျောက်ပြင်ပေးမည်", prefs.myanmarSmartReorder, t) {
-            prefs.myanmarSmartReorder = it
-        })
-        card.addView(makeSwitchRow("🔢 Number Row Always Visible", "အပေါ်ဆုံး ဂဏန်းတန်း အမြဲပြမည် (၁-၀ / 1-0)", prefs.showNumberRow, t) {
-            prefs.showNumberRow = it
-        })
-        card.addView(makeSwitchRow("🫧 Cute Key Pop-up Preview", "ခလုတ်နှိပ်တိုင်း ပူဖောင်းလေးဖြင့် ကြီးပြမည်", prefs.popupPreview, t) {
+        card.addView(makeAppleDivider(t))
+        card.addView(makeAppleSwitchRow("🫧", "#14B8A6", "Cute Key Pop-up Preview", "ခလုတ်နှိပ်တိုင်း ပူဖောင်းလေးဖြင့် ကြီးပြမည်", prefs.popupPreview, t) {
             prefs.popupPreview = it
         })
-        card.addView(makeSwitchRow("✨ Kawaii Lace & Background Sparkles", "Keyboard နောက်ခံတွင် ဇာပန်းနားကွပ်နှင့် အသည်းလေးများပြမည်", prefs.showCuteSparkles, t) {
+        card.addView(makeAppleDivider(t))
+        card.addView(makeAppleSwitchRow("✨", "#A855F7", "Kawaii Lace & Sparkles", "Keyboard နောက်ခံတွင် ဇာပန်းနားကွပ်နှင့် အသည်းလေးများပြမည်", prefs.showCuteSparkles, t) {
             prefs.showCuteSparkles = it
         })
-        card.addView(makeSwitchRow("📳 Soft Vibration Feedback", "ခလုတ်နှိပ်တိုင်း ညင်သာစွာ တုန်ခါပေးမည်", prefs.hapticEnabled, t) {
+        card.addView(makeAppleDivider(t))
+        card.addView(makeAppleSwitchRow("📳", "#F97316", "Soft Vibration Feedback", "ခလုတ်နှိပ်တိုင်း ညင်သာစွာ တုန်ခါပေးမည်", prefs.hapticEnabled, t) {
             prefs.hapticEnabled = it
         })
-        card.addView(makeSwitchRow("🔠 Auto-Cap & Double-Space Period", "English စာကြောင်းအစ စာလုံးကြီးနှင့် Space ၂ ချက်အစက်ချ", prefs.autoCap, t) {
+        card.addView(makeAppleDivider(t))
+        card.addView(makeAppleSwitchRow("🔠", "#0EA5E9", "Auto-Cap & Double-Space Period", "English စာကြောင်းအစ စာလုံးကြီးနှင့် Space ၂ ချက်အစက်ချ", prefs.autoCap, t) {
             prefs.autoCap = it
             prefs.doubleSpacePeriod = it
         })
-        card.addView(makeSwitchRow("📋 Clipboard History & Zawgyi Fix", "ကူးထားသောစာများကို 📋 မှ Paste နှင့် Zawgyi→Unicode ပြောင်းနိုင်မည်", prefs.clipboardEnabled, t) {
+        card.addView(makeAppleDivider(t))
+        card.addView(makeAppleSwitchRow("📋", "#10B981", "Clipboard History & Zawgyi Fix", "ကူးထားသောစာများကို 📋 မှ Paste နှင့် Zawgyi→Unicode ပြောင်းနိုင်မည်", prefs.clipboardEnabled, t) {
             prefs.clipboardEnabled = it
         })
 
@@ -761,12 +1112,12 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun buildSnippetsCard(t: KeyboardTheme): View {
-        val card = makeCard(t)
-        card.addView(makeCardTitle("🎀 Cute Quick Snippets & Saved Phrases", t))
+        val card = makeGlassCard(t)
+        card.addView(makeAppleSectionHeader("🎀", "Quick Snippets & Personal Dictionary", t))
         card.addView(
             TextView(this).apply {
-                text = "အမည်၊ Email၊ လိပ်စာ သို့မဟုတ် မကြာခဏသုံးတဲ့ ချစ်စရာစာသားများကို မှတ်ထားပြီး Keyboard 📋 မှ တစ်ချက်နှိပ် ထည့်သွင်းနိုင်ပါသည် (Password များကို ဘယ်တော့မှ မသိမ်းပါ)။"
-                setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f)
+                text = "အမည်၊ Email၊ လိပ်စာ သို့မဟုတ် မကြာခဏသုံးတဲ့ စာသားများကို မှတ်ထားနိုင်ပါသည် (Password များကို ဘယ်တော့မှ မသိမ်းပါ)။"
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.4f)
                 setTextColor(t.hintText)
                 typeface = myanmarTypeface
                 setPadding(0, 0, 0, dp(8f))
@@ -786,7 +1137,7 @@ class MainActivity : AppCompatActivity() {
             typeface = myanmarTypeface
             isSingleLine = true
             setPadding(dp(12f), dp(8f), dp(12f), dp(8f))
-            background = roundedBg(t.bgTop, 12f, t.keyBorder)
+            background = innerGlassWellBg(t)
             layoutParams = LinearLayout.LayoutParams(0, dp(42f), 1f).apply { marginEnd = dp(8f) }
         }
         val addBtn = makeActionButton("+ Add", t.accentBg, t.accentText) {
@@ -810,7 +1161,7 @@ class MainActivity : AppCompatActivity() {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
                 setPadding(dp(12f), dp(8f), dp(8f), dp(8f))
-                background = roundedBg(t.bgTop, 12f, t.keyBorder)
+                background = innerGlassWellBg(t)
                 layoutParams = LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT,
                     ViewGroup.LayoutParams.WRAP_CONTENT,
@@ -840,33 +1191,160 @@ class MainActivity : AppCompatActivity() {
             )
             card.addView(row)
         }
-
         return card
     }
 
-    private fun makeCard(t: KeyboardTheme): LinearLayout = LinearLayout(this).apply {
+    // ==================== FLOATING LIQUID GLASS NAVIGATION BAR ====================
+
+    private fun renderBottomGlassNavBar(t: KeyboardTheme) {
+        bottomDockWrapper.removeAllViews()
+
+        val baseGlass = if (t.isDark) {
+            ColorUtils.setAlphaComponent(t.keyBg, 215)
+        } else {
+            ColorUtils.setAlphaComponent(Color.WHITE, 218)
+        }
+        val rimTint = ColorUtils.setAlphaComponent(Color.WHITE, if (t.isDark) 62 else 235)
+        val dockBg = LayerDrawable(
+            arrayOf(
+                GradientDrawable().apply {
+                    setColor(baseGlass)
+                    cornerRadius = dp(28f).toFloat()
+                    setStroke(dp(1f), rimTint)
+                }
+            )
+        )
+
+        val navPill = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(6f), dp(6f), dp(6f), dp(6f))
+            background = dockBg
+            elevation = dp(10f).toFloat()
+            layoutParams = FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+            )
+        }
+
+        val tabs = listOf(
+            "🏠" to "Home",
+            "📖" to "Dictionary",
+            "⌨️" to "Layouts",
+            "🎨" to "Design",
+        )
+
+        tabs.forEachIndexed { idx, (icon, label) ->
+            val selected = idx == activeTab
+            val item = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                gravity = Gravity.CENTER
+                setPadding(dp(4f), dp(7f), dp(4f), dp(7f))
+                background = if (selected) {
+                    roundedBg(ColorUtils.setAlphaComponent(t.accentBg, if (t.isDark) 235 else 242), 22f)
+                } else {
+                    null
+                }
+                layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+                setOnClickListener {
+                    if (activeTab != idx) {
+                        soundEngine.play(prefs.soundStyle, isSpecialKey = false)
+                        activeTab = idx
+                        scrollView.scrollTo(0, 0)
+                        renderAll()
+                    }
+                }
+            }
+            item.addView(
+                TextView(this).apply {
+                    text = icon
+                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 15.5f)
+                    gravity = Gravity.CENTER
+                }
+            )
+            item.addView(
+                TextView(this).apply {
+                    text = label
+                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 10.5f)
+                    setTextColor(if (selected) t.accentText else t.keyText)
+                    paint.isFakeBoldText = selected
+                    gravity = Gravity.CENTER
+                    maxLines = 1
+                }
+            )
+            navPill.addView(item)
+        }
+
+        bottomDockWrapper.addView(navPill)
+    }
+
+    // ==================== LIQUID GLASS + APPLE DESIGN HELPERS ====================
+
+    private fun makeGlassCard(t: KeyboardTheme): LinearLayout = LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL
-        setPadding(dp(16f), dp(14f), dp(16f), dp(14f))
-        background = roundedBg(t.keyBg, 20f, t.keyBorder)
-        elevation = dp(2f).toFloat()
+        setPadding(dp(16f), dp(15f), dp(16f), dp(15f))
+        val glassTop = if (t.isDark) {
+            ColorUtils.setAlphaComponent(t.keyBg, 200)
+        } else {
+            ColorUtils.setAlphaComponent(Color.WHITE, 198)
+        }
+        val glassBot = if (t.isDark) {
+            ColorUtils.setAlphaComponent(t.bgBottom, 212)
+        } else {
+            ColorUtils.setAlphaComponent(t.keyBg, 185)
+        }
+        val specularBorder = ColorUtils.setAlphaComponent(Color.WHITE, if (t.isDark) 48 else 225)
+        background = GradientDrawable(
+            GradientDrawable.Orientation.TOP_BOTTOM,
+            intArrayOf(glassTop, glassBot),
+        ).apply {
+            cornerRadius = dp(24f).toFloat()
+            setStroke(dp(1f), specularBorder)
+        }
+        elevation = dp(3f).toFloat()
         layoutParams = LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT,
             ViewGroup.LayoutParams.WRAP_CONTENT,
         ).apply { bottomMargin = dp(14f) }
     }
 
-    private fun makeCardTitle(title: String, t: KeyboardTheme): TextView = TextView(this).apply {
-        text = title
-        setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
-        setTextColor(t.keyText)
-        typeface = myanmarTypeface
-        paint.isFakeBoldText = true
-        setPadding(0, 0, 0, dp(6f))
+    private fun innerFillColor(t: KeyboardTheme): Int =
+        if (t.isDark) ColorUtils.setAlphaComponent(t.bgTop, 175) else ColorUtils.setAlphaComponent(t.bgTop, 200)
+
+    private fun innerGlassWellBg(t: KeyboardTheme): GradientDrawable = GradientDrawable().apply {
+        setColor(innerFillColor(t))
+        cornerRadius = dp(14f).toFloat()
+        setStroke(dp(1f), ColorUtils.setAlphaComponent(t.keyBorder, 180))
     }
+
+    private fun makeAppleSectionHeader(badgeEmoji: String, title: String, t: KeyboardTheme): LinearLayout =
+        LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(0, 0, 0, dp(8f))
+            addView(
+                TextView(this@MainActivity).apply {
+                    text = badgeEmoji
+                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
+                    gravity = Gravity.CENTER
+                    background = roundedBg(t.specialKeyBg, 9f)
+                    layoutParams = LinearLayout.LayoutParams(dp(28f), dp(28f)).apply { marginEnd = dp(8f) }
+                }
+            )
+            addView(
+                TextView(this@MainActivity).apply {
+                    text = title
+                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 15.2f)
+                    setTextColor(t.keyText)
+                    typeface = myanmarTypeface
+                    paint.isFakeBoldText = true
+                }
+            )
+        }
 
     private fun makeSubHeader(title: String, t: KeyboardTheme): TextView = TextView(this).apply {
         text = title
-        setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f)
+        setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.2f)
         setTextColor(t.hintText)
         typeface = myanmarTypeface
         paint.isFakeBoldText = true
@@ -902,8 +1380,8 @@ class MainActivity : AppCompatActivity() {
                 gravity = Gravity.CENTER
                 setPadding(dp(8f), dp(8f), dp(8f), dp(8f))
                 background = roundedBg(
-                    if (selected) t.accentBg else t.bgTop,
-                    12f,
+                    if (selected) t.accentBg else innerFillColor(t),
+                    13f,
                     if (selected) null else t.keyBorder,
                 )
                 layoutParams = GridLayout.LayoutParams().apply {
@@ -919,7 +1397,17 @@ class MainActivity : AppCompatActivity() {
         return grid
     }
 
-    private fun makeSwitchRow(
+    private fun makeAppleDivider(t: KeyboardTheme): View = View(this).apply {
+        setBackgroundColor(ColorUtils.setAlphaComponent(t.keyBorder, 120))
+        layoutParams = LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT,
+            dp(1f),
+        ).apply { marginStart = dp(40f); topMargin = dp(4f); bottomMargin = dp(4f) }
+    }
+
+    private fun makeAppleSwitchRow(
+        iconEmoji: String,
+        badgeHex: String,
         title: String,
         subtitle: String,
         checked: Boolean,
@@ -929,8 +1417,17 @@ class MainActivity : AppCompatActivity() {
         val row = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(0, dp(10f), 0, dp(6f))
+            setPadding(0, dp(6f), 0, dp(4f))
         }
+        row.addView(
+            TextView(this).apply {
+                text = iconEmoji
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
+                gravity = Gravity.CENTER
+                background = roundedBg(Color.parseColor(badgeHex), 9f)
+                layoutParams = LinearLayout.LayoutParams(dp(30f), dp(30f)).apply { marginEnd = dp(10f) }
+            }
+        )
         val textCol = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
@@ -942,6 +1439,7 @@ class MainActivity : AppCompatActivity() {
                 text = title
                 setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
                 setTextColor(t.keyText)
+                typeface = myanmarTypeface
                 paint.isFakeBoldText = true
             }
         )
@@ -965,10 +1463,143 @@ class MainActivity : AppCompatActivity() {
         return row
     }
 
+    private fun makeSliderBlock(
+        title: String,
+        minVal: Int,
+        maxVal: Int,
+        currentVal: Int,
+        unit: String,
+        t: KeyboardTheme,
+        onValue: (Int) -> Unit,
+    ): View {
+        val box = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(12f), dp(9f), dp(12f), dp(8f))
+            background = innerGlassWellBg(t)
+            layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+            ).apply { bottomMargin = dp(8f) }
+        }
+        val topRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        topRow.addView(
+            TextView(this).apply {
+                text = title
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f)
+                setTextColor(t.keyText)
+                typeface = myanmarTypeface
+                paint.isFakeBoldText = true
+                layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+            }
+        )
+        val valTv = TextView(this).apply {
+            text = "$currentVal$unit"
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.2f)
+            setTextColor(t.accentText)
+            paint.isFakeBoldText = true
+            setPadding(dp(8f), dp(2f), dp(8f), dp(2f))
+            background = roundedBg(t.accentBg, 99f)
+        }
+        topRow.addView(valTv)
+        box.addView(topRow)
+
+        val seek = SeekBar(this).apply {
+            max = maxVal - minVal
+            progress = (currentVal - minVal).coerceIn(0, max)
+            setPadding(dp(4f), dp(8f), dp(4f), dp(2f))
+            setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+                override fun onProgressChanged(sb: SeekBar?, progress: Int, fromUser: Boolean) {
+                    val v = minVal + progress
+                    valTv.text = "$v$unit"
+                    if (fromUser) onValue(v)
+                }
+
+                override fun onStartTrackingTouch(sb: SeekBar?) = Unit
+                override fun onStopTrackingTouch(sb: SeekBar?) {
+                    soundEngine.play(prefs.soundStyle, isSpecialKey = false)
+                }
+            })
+        }
+        box.addView(seek)
+        return box
+    }
+
+    private fun copyToClipboard(text: String) {
+        val cm = getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+        cm?.setPrimaryClip(ClipData.newPlainText("Neko Keyboard", text))
+        Toast.makeText(this, "Copied to Clipboard 📋", Toast.LENGTH_SHORT).show()
+    }
+
     private fun roundedBg(fill: Int, radiusDp: Float, stroke: Int? = null): GradientDrawable =
         GradientDrawable().apply {
             setColor(fill)
             cornerRadius = dp(radiusDp).toFloat()
             if (stroke != null) setStroke(dp(1f), stroke)
         }
+
+    /** Ambient Liquid Glass radial gradient orb backdrop layer. */
+    private inner class AmbientLiquidBackgroundView : View(this) {
+        private var theme: KeyboardTheme = NekoThemes.ALL.first()
+        private val orbPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+        private val bgPaint = Paint()
+
+        fun setTheme(t: KeyboardTheme) {
+            theme = t
+            invalidate()
+        }
+
+        override fun onDraw(canvas: Canvas) {
+            super.onDraw(canvas)
+            val w = width.toFloat().coerceAtLeast(1f)
+            val h = height.toFloat().coerceAtLeast(1f)
+            bgPaint.color = theme.bgTop
+            canvas.drawRect(0f, 0f, w, h, bgPaint)
+
+            // Bottom gradient wash
+            val botOrb = RadialGradient(
+                w * 0.5f,
+                h * 0.92f,
+                w * 1.15f,
+                intArrayOf(theme.bgBottom, ColorUtils.setAlphaComponent(theme.bgTop, 0)),
+                null,
+                Shader.TileMode.CLAMP,
+            )
+            orbPaint.shader = botOrb
+            canvas.drawRect(0f, 0f, w, h, orbPaint)
+
+            // Accent floating glass orb top-right
+            val accentOrb = RadialGradient(
+                w * 0.85f,
+                h * 0.16f,
+                w * 0.65f,
+                intArrayOf(
+                    ColorUtils.setAlphaComponent(theme.accentBg, if (theme.isDark) 95 else 72),
+                    Color.TRANSPARENT,
+                ),
+                null,
+                Shader.TileMode.CLAMP,
+            )
+            orbPaint.shader = accentOrb
+            canvas.drawCircle(w * 0.85f, h * 0.16f, w * 0.65f, orbPaint)
+
+            // Secondary pastel orb mid-left
+            val midOrb = RadialGradient(
+                w * 0.12f,
+                h * 0.52f,
+                w * 0.62f,
+                intArrayOf(
+                    ColorUtils.setAlphaComponent(theme.specialKeyBg, if (theme.isDark) 105 else 95),
+                    Color.TRANSPARENT,
+                ),
+                null,
+                Shader.TileMode.CLAMP,
+            )
+            orbPaint.shader = midOrb
+            canvas.drawCircle(w * 0.12f, h * 0.52f, w * 0.62f, orbPaint)
+            orbPaint.shader = null
+        }
+    }
 }

@@ -41,8 +41,30 @@ import {
   composeKeystroke,
   computeSmartBackspaceCount,
   type CompositionState,
+  type KeyboardLangId,
   type MyanmarInputMethod,
 } from "../services/unicodeCompositionEngine";
+import {
+  applyVelthuisConversion,
+  CATEGORIZED_SYMBOLS,
+  CONTROL_FORMAT_KEYS,
+  convertRomanPaliToMyanmar,
+  ETHNIC_EXTENSION_GROUPS,
+  getUnicodeBlockChars,
+  KINZI_SEQ,
+  MYANMAR_UNICODE_BLOCKS,
+  PALI_CONJUNCTS,
+  PALI_IMPORTANT_CONSONANTS,
+  PALI_KINZI_COMBOS,
+  PALI_VOWELS,
+  ROMAN_PALI_LOWER,
+  ROMAN_PALI_UPPER,
+  SANSKRIT_IAST_LOWER,
+  SANSKRIT_IAST_UPPER,
+  SANSKRIT_MYANMAR_CHARS,
+  VIRAMA_MARK,
+  type UnicodeBlockMeta,
+} from "../services/paliUniversalEngine";
 import {
   playKeyboardSound,
   unlockKeyboardAudio,
@@ -65,13 +87,7 @@ import {
 } from "../services/securityGuard";
 import { emitCuteToast } from "./CuteFeedback";
 
-export type EthnicKeyboardId =
-  | "english"
-  | "myanmar3"
-  | "shan"
-  | "sgaw-karen"
-  | "geba-karen"
-  | "mon";
+export type EthnicKeyboardId = KeyboardLangId;
 
 type KeyboardFormFactor =
   | "docked"
@@ -82,6 +98,7 @@ type KeyboardFormFactor =
 
 type SymbolLayerMode = "letters" | "symbols1" | "symbols2";
 type SettingsTab = "languages" | "layout" | "dictionary" | "appearance";
+type UniversalTab = "pali" | "symbols" | "ethnic" | "unicode";
 
 interface KeySpec {
   code: string;
@@ -110,7 +127,10 @@ interface KeyboardPrefs {
   hiddenLangs: EthnicKeyboardId[];
   myanmarMethod: MyanmarInputMethod;
   formFactor: KeyboardFormFactor;
-  sizeScale: number; // 0.80 .. 1.35
+  sizeScale: number; // 0.80 .. 1.40
+  largeMode: boolean; // Elder / Easy-Tap Large Mode
+  autoCorrect: boolean; // Auto-correct typos on Space
+  velthuisPali: boolean; // Roman Pāḷi Velthuis shortcuts (aa -> ā, .t -> ṭ)
   soundProfile: KeyboardSoundProfile;
   soundVolume: number; // 0.1 .. 1.0
   learnPersonalWords: boolean; // Privacy-first: OFF by default until user opts in!
@@ -124,9 +144,12 @@ const PREFS_STORAGE_KEY = "nekofolio_kbd_prefs_v3";
 
 const DEFAULT_PREFS: KeyboardPrefs = {
   hiddenLangs: [],
-  myanmarMethod: "logical", // Default: Logical Myanmar3 + Auto-Fix Visual Order (both အ+ေ+ာ+င+် AND ေ+အ+ာ+င+် => အောင်!)
+  myanmarMethod: "logical", // Default: Logical Myanmar3 + Auto-Fix Visual Order
   formFactor: "docked",
   sizeScale: 1.0,
+  largeMode: false,
+  autoCorrect: true,
+  velthuisPali: true,
   soundProfile: "soft",
   soundVolume: 0.78,
   learnPersonalWords: false, // Opt-in ONLY!
@@ -222,56 +245,171 @@ export const MULTILINGUAL_KEYBOARDS: KeyboardLayoutDef[] = [
     id: "myanmar3",
     shortTag: "မြန်မာ",
     name: "Myanmar",
-    nativeLabel: "မြန်မာ (Unicode)",
+    nativeLabel: "မြန်မာ (Unicode 18.0)",
     scriptBadge: "my-UTN11",
-    credit: "Visual + Myanmar3 SIL",
+    credit: "Visual + Myanmar3 SIL · Complete 33+2",
     rows: [
       [
         { code: "1", base: "၁", shift: "ဍ", alts: ["1", "ဍ", "ဎ", "ဋ", "ဌ"] },
-        { code: "2", base: "၂", shift: "ဎ", alts: ["2", "ဎ", "ဏ"] },
-        { code: "3", base: "၃", shift: "ဋ", alts: ["3", "ဋ", "ဌ"] },
+        { code: "2", base: "၂", shift: "@", alts: ["2", "@", "ဎ", "ဏ", "#"] },
+        { code: "3", base: "၃", shift: "ဋ", alts: ["3", "ဋ", "ဌ", "ဿ"] },
         { code: "4", base: "၄", shift: "ကျပ်", alts: ["4", "ကျပ်", "$", "€"] },
-        { code: "5", base: "၅", shift: "%", alts: ["5", "%", "‰"] },
-        { code: "6", base: "၆", shift: "၌", alts: ["6", "၌", "၍", "၎င်း", "၏"] },
-        { code: "7", base: "၇", shift: "ရ", alts: ["7", "ရ", "ฤ"] },
-        { code: "8", base: "၈", shift: "ဂ", alts: ["8", "ဂ", "ဃ", "×"] },
+        { code: "5", base: "၅", shift: "%", alts: ["5", "%", "‰", "ဣ"] },
+        { code: "6", base: "၆", shift: "၌", alts: ["6", "၌", "၍", "၎", "၎င်း", "၏"] },
+        { code: "7", base: "၇", shift: "ရ", alts: ["7", "ရ", "ဪ", "ဩ"] },
+        { code: "8", base: "၈", shift: "၎", alts: ["8", "၎", "၎င်း", "ဂ", "ဃ", "×"] },
         { code: "9", base: "၉", shift: "(", alts: ["9", "(", "«", "“"] },
         { code: "0", base: "၀", shift: ")", alts: ["0", ")", "»", "”", "°"] },
       ],
       [
-        { code: "q", base: "ဆ", shift: "ဈ", alts: ["္ဆ", "ဈ", "ဇ", "စ"] },
-        { code: "w", base: "တ", shift: "ဝ", alts: ["္တ", "ဝ", "ထ", "ဒ", "ဓ", "ဋ"] },
-        { code: "e", base: "န", shift: "ဣ", alts: ["္န", "ဏ", "ဣ", "ဤ", "နှ"] },
-        { code: "r", base: "မ", shift: "၎", alts: ["္မ", "၎င်း", "မှ", "မြ", "မျ"] },
-        { code: "t", base: "အ", shift: "ဤ", alts: ["ဤ", "ဣ", "ဥ", "ဦ", "ဧ", "ဩ"] },
-        { code: "y", base: "ပ", shift: "၌", alts: ["္ပ", "ဖ", "ဗ", "ဘ", "၌", "ပြ"] },
-        { code: "u", base: "က", shift: "ဥ", alts: ["္က", "ခ", "ဂ", "ဃ", "ဥ", "ဦ", "ကျ", "ကြ"] },
-        { code: "i", base: "င", shift: "၍", alts: ["င်္", "၍", "ငှ", "င့်"] },
+        { code: "q", base: "ဆ", shift: "ဈ", alts: ["ဈ", "္ဆ", "ဇ", "စ"] },
+        { code: "w", base: "တ", shift: "ဝ", alts: ["ဝ", "္တ", "ထ", "ဒ", "ဓ", "ဋ"] },
+        { code: "e", base: "န", shift: "ဏ", alts: ["ဏ", "ဣ", "ဤ", "္န", "နှ"] },
+        { code: "r", base: "မ", shift: "ဌ", alts: ["ဌ", "္မ", "၎", "၎င်း", "မှ", "မြ", "မျ"] },
+        { code: "t", base: "အ", shift: "ဤ", alts: ["ဤ", "ဣ", "ဥ", "ဦ", "ဧ", "ဩ", "ဪ"] },
+        { code: "y", base: "ပ", shift: "ဎ", alts: ["ဎ", "၌", "္ပ", "ဖ", "ဗ", "ဘ", "ပြ"] },
+        { code: "u", base: "က", shift: "ဥ", alts: ["ဥ", "ဦ", "္က", "ခ", "ဂ", "ဃ", "ကျ", "ကြ"] },
+        { code: "i", base: "င", shift: "၍", alts: ["၍", "င်္", "င်္က", "င်္ဂ", "ငှ", "င့်"] },
         { code: "o", base: "သ", shift: "ဿ", alts: ["ဿ", "ဩ", "ဪ", "သြ", "သွ"] },
-        { code: "p", base: "စ", shift: "ဏ", alts: ["္စ", "ဆ", "ဇ", "ဈ", "ဏ"] },
+        { code: "p", base: "စ", shift: "ဟ", alts: ["ဟ", "္စ", "ဆ", "ဇ", "ဈ", "ဟ္မ", "ဟ္န"] },
+        { code: "[", base: "ဟ", shift: "ဩ", alts: ["ဩ", "ဪ", "ဟှ", "ဟ္မ", "ဟ္န", "၏"] },
       ],
       [
-        { code: "a", base: "ေ", shift: "ဗ", alts: ["ေ", "ဲ", "ော", "ေါ", "ော်", "ေါ်", "ဗ"] },
-        { code: "s", base: "ျ", shift: "ှ", alts: ["ျ", "ြ", "ွ", "ှ", "ျွ", "ြွ", "ွှ"] },
-        { code: "d", base: "ိ", shift: "ီ", alts: ["ိ", "ီ", "ို", "ို့", "ိုး", "ိတ်"] },
-        { code: "f", base: "်", shift: "္", alts: ["်", "္", "င်္", "့်", "်း"] },
-        { code: "g", base: "ါ", shift: "ွ", alts: ["ါ", "ာ", "ွ", "ါး", "ါ်"] },
-        { code: "h", base: "့", shift: "ံ", alts: ["့", "ံ", "ုံး", "ုံ့", "ံ့"] },
-        { code: "j", base: "ြ", shift: "ဲ", alts: ["ြ", "ဲ", "ဲ့", "ြွ", "ြှ"] },
-        { code: "k", base: "ု", shift: "ဒ", alts: ["ု", "ူ", "ဒ", "္ဒ", "ဓ", "္ဓ"] },
-        { code: "l", base: "ူ", shift: "ဓ", alts: ["ူ", "ူး", "ဓ", "္ဓ"] },
-        { code: ";", base: "း", shift: "ဂ", alts: ["း", "ဂ", "္ဂ", "ဃ", "၏"] },
+        { code: "a", base: "ေ", shift: "ဗ", alts: ["ဗ", "ဲ", "ော", "ေါ", "ော်", "ေါ်"] },
+        { code: "s", base: "ျ", shift: "ှ", alts: ["ှ", "ြ", "ွ", "ျွ", "ြွ", "ွှ"] },
+        { code: "d", base: "ိ", shift: "ီ", alts: ["ီ", "ို", "ို့", "ိုး", "ိတ်"] },
+        { code: "f", base: "်", shift: "္", alts: ["္", "င်္", "့်", "်း"] },
+        { code: "g", base: "ါ", shift: "ွ", alts: ["ွ", "ာ", "ါး", "ါ်"] },
+        { code: "h", base: "့", shift: "ံ", alts: ["ံ", "ုံး", "ုံ့", "ံ့"] },
+        { code: "j", base: "ြ", shift: "ဲ", alts: ["ဲ", "ဲ့", "ြွ", "ြှ"] },
+        { code: "k", base: "ု", shift: "ဒ", alts: ["ဒ", "္ဒ", "ဓ", "္ဓ", "ူ"] },
+        { code: "l", base: "ူ", shift: "ဓ", alts: ["ဓ", "္ဓ", "ူး", "ု"] },
+        { code: ";", base: "း", shift: "ဂ", alts: ["ဂ", "္ဂ", "ဃ", "္ဃ", "၏"] },
       ],
       [
-        { code: "z", base: "ဖ", shift: "ဇ", alts: ["္ဖ", "ဇ", "္ဇ", "ဈ"] },
-        { code: "x", base: "ထ", shift: "ဌ", alts: ["္ထ", "ဌ", "္ဌ", "ဋ"] },
-        { code: "c", base: "ခ", shift: "ဃ", alts: ["္ခ", "ဃ", "္ဃ"] },
-        { code: "v", base: "လ", shift: "ဠ", alts: ["္လ", "ဠ", "လှ", "လျ"] },
-        { code: "b", base: "ဘ", shift: "ယ", alts: ["္ဘ", "ဗ", "္ဗ", "ယ", "ယှ"] },
+        { code: "z", base: "ဖ", shift: "ဇ", alts: ["ဇ", "္ဖ", "္ဇ", "ဈ"] },
+        { code: "x", base: "ထ", shift: "ဋ", alts: ["ဋ", "ဌ", "္ထ", "္ဌ"] },
+        { code: "c", base: "ခ", shift: "ဃ", alts: ["ဃ", "္ခ", "္ဃ", "ဂ"] },
+        { code: "v", base: "လ", shift: "ဠ", alts: ["ဠ", "္လ", "လှ", "လျ"] },
+        { code: "b", base: "ဘ", shift: "ယ", alts: ["ယ", "္ဘ", "ဗ", "္ဗ", "ယှ"] },
         { code: "n", base: "ည", shift: "ဉ", alts: ["ဉ", "ညှ", "ဉ်", "ည့"] },
-        { code: "m", base: "ာ", shift: "ဦ", alts: ["ာ", "ါ", "ား", "ဦ", "ဥ"] },
-        { code: ",", base: "၊", shift: "ဧ", alts: ["၊", "။", "ဧ", "«", "“"] },
-        { code: ".", base: "။", shift: "ဩ", alts: ["။", "၊", "ဩ", "ဪ", "…", "”"] },
+        { code: "m", base: "ာ", shift: "ဦ", alts: ["ဦ", "ဥ", "ါ", "ား"] },
+        { code: ",", base: "၊", shift: "ရ", alts: ["ရ", "ဧ", "၌", "၍", "၎င်း", "@"] },
+        { code: ".", base: "။", shift: "၏", alts: ["၏", "ဪ", "ဩ", "@", "?", "!", "…"] },
+      ],
+    ],
+  },
+  {
+    id: "pali",
+    shortTag: "ပါဠိ",
+    name: "Pāḷi & Monastic",
+    nativeLabel: "ပါဠိ ကျမ်းစာ (Stack + Kinzi)",
+    scriptBadge: "pi-Mymr",
+    credit: "Theravāda Pāḷi · Stacking + Kinzi + Sanskrit",
+    rows: [
+      [
+        { code: "1", base: "၁", shift: "ၐ", alts: ["ၐ", "ၑ", "ၒ", "ၓ", "ၔ", "ၕ"] },
+        { code: "2", base: "၂", shift: "@", alts: ["@", "ၖ", "ၗ", "ၘ", "ၙ"] },
+        { code: "3", base: "၃", shift: "ဋ", alts: ["ဋ", "ဋ္ဋ", "ဋ္ဌ"] },
+        { code: "4", base: "၄", shift: "ဌ", alts: ["ဌ", "ဏ္ဌ"] },
+        { code: "5", base: "၅", shift: "ဍ", alts: ["ဍ", "ဍ္ဍ", "ဍ္ဎ", "ဏ္ဍ"] },
+        { code: "6", base: "၆", shift: "ဎ", alts: ["ဎ", "ဍ္ဎ"] },
+        { code: "7", base: "၇", shift: "ဏ", alts: ["ဏ", "ဏ္ဏ", "ဏ္ဍ"] },
+        { code: "8", base: "၈", shift: "ဉ", alts: ["ဉ", "ဉ္စ", "ဉ္ဇ"] },
+        { code: "9", base: "၉", shift: "ဿ", alts: ["ဿ", "သ္သ"] },
+        { code: "0", base: "၀", shift: "☸", alts: ["☸", "ॐ", "卍", "卐"] },
+      ],
+      [
+        { code: "q", base: "က", shift: "ခ", alts: ["က္က", "က္ခ", "ခ", "ကျ", "ကြ"] },
+        { code: "w", base: "ဂ", shift: "ဃ", alts: ["ဂ္ဂ", "ဂ္ဃ", "ဃ", "င်္ဂ"] },
+        { code: "e", base: "စ", shift: "ဆ", alts: ["စ္စ", "စ္ဆ", "ဆ", "ဉ္စ"] },
+        { code: "r", base: "ဇ", shift: "ဈ", alts: ["ဇ္ဇ", "ဈ", "ဉ္ဇ"] },
+        { code: "t", base: "တ", shift: "ထ", alts: ["တ္တ", "တ္ထ", "ထ", "န္တ"] },
+        { code: "y", base: "ဒ", shift: "ဓ", alts: ["ဒ္ဒ", "ဒ္ဓ", "ဓ", "န္ဒ"] },
+        { code: "u", base: "န", shift: "ဏ", alts: ["န္န", "န္တ", "န္ဒ", "ဏ္ဏ"] },
+        { code: "i", base: "ပ", shift: "ဖ", alts: ["ပ္ပ", "ပ္ဖ", "မ္ပ", "ဖ"] },
+        { code: "o", base: "ဗ", shift: "ဘ", alts: ["ဗ္ဗ", "ဗ္ဘ", "မ္ဗ", "ဘ"] },
+        { code: "p", base: "မ", shift: "ယ", alts: ["မ္မ", "မ္ပ", "မ္ဗ", "ယ္ယ", "ဟ္မ"] },
+      ],
+      [
+        { code: "a", base: "္", shift: "င်္", alts: ["င်္", "င်္က", "င်္ခ", "င်္ဂ", "င်္ဃ"] },
+        { code: "s", base: "င်္", shift: "်", alts: ["င်္က", "င်္ခ", "င်္ဂ", "င်္ဃ"] },
+        { code: "d", base: "ာ", shift: "ါ", alts: ["ါ", "ော", "ေါ"] },
+        { code: "f", base: "ိ", shift: "ီ", alts: ["ီ", "ဣ", "ဤ"] },
+        { code: "g", base: "ု", shift: "ူ", alts: ["ူ", "ဥ", "ဦ"] },
+        { code: "h", base: "ေ", shift: "ဧ", alts: ["ဧ", "ော", "ေါ", "ဩ", "ဪ"] },
+        { code: "j", base: "ံ", shift: "သ", alts: ["သ္သ", "ဿ", "သ"] },
+        { code: "k", base: "ရ", shift: "လ", alts: ["လ္လ", "ဠ", "ျ", "ြ"] },
+        { code: "l", base: "ဝ", shift: "ဟ", alts: ["ဟ္မ", "ဟ္န", "ွ", "ှ"] },
+        { code: ";", base: "အ", shift: "ဠ", alts: ["ဣ", "ဤ", "ဥ", "ဦ", "ဧ", "ဩ", "ဪ"] },
+      ],
+      [
+        { code: "z", base: "ည", shift: "ဉ", alts: ["ည္ည", "ဉ္စ", "ဉ္ဇ"] },
+        { code: "x", base: "ဋ", shift: "ဌ", alts: ["ဋ္ဋ", "ဋ္ဌ"] },
+        { code: "c", base: "ဍ", shift: "ဎ", alts: ["ဍ္ဍ", "ဍ္ဎ"] },
+        { code: "v", base: "ဿ", shift: "ၐ", alts: ["ၐ", "ၑ", "ၒ", "ၓ", "ၔ", "ၕ"] },
+        { code: "b", base: "ဣ", shift: "ဤ", alts: ["ဥ", "ဦ", "ဧ", "ဩ", "ဪ"] },
+        { code: "n", base: "ဥ", shift: "ဦ", alts: ["ဧ", "ဩ", "ဪ"] },
+        { code: "m", base: "ဧ", shift: "ဩ", alts: ["ဩ", "ဪ", "၏", "၌", "၍"] },
+        { code: ",", base: "၊", shift: "၌", alts: ["၌", "၍", "၎င်း", "၏"] },
+        { code: ".", base: "။", shift: "☸", alts: ["☸", "…", "—"] },
+      ],
+    ],
+  },
+  {
+    id: "roman-pali",
+    shortTag: "Pāḷi EN",
+    name: "Roman Pāḷi / IAST",
+    nativeLabel: "Roman Pāḷi + Velthuis + MM Converter",
+    scriptBadge: "pi-Latn",
+    credit: "Tipitaka.org + Digital Pāli Reader Velthuis",
+    rows: [
+      [
+        { code: "1", base: "ā", shift: "Ā", alts: ["1", "ā", "Ā", "!", "ṛ", "Ṛ"] },
+        { code: "2", base: "ī", shift: "Ī", alts: ["2", "@", "ī", "Ī", "ṝ", "Ṝ"] },
+        { code: "3", base: "ū", shift: "Ū", alts: ["3", "#", "ū", "Ū", "ḹ", "Ḷ"] },
+        { code: "4", base: "ṅ", shift: "Ṅ", alts: ["4", "$", "ṅ", "Ṅ"] },
+        { code: "5", base: "ñ", shift: "Ñ", alts: ["5", "%", "ñ", "Ñ"] },
+        { code: "6", base: "ṭ", shift: "Ṭ", alts: ["6", "^", "ṭ", "Ṭ"] },
+        { code: "7", base: "ḍ", shift: "Ḍ", alts: ["7", "&", "ḍ", "Ḍ"] },
+        { code: "8", base: "ṇ", shift: "Ṇ", alts: ["8", "*", "ṇ", "Ṇ"] },
+        { code: "9", base: "ḷ", shift: "Ḷ", alts: ["9", "(", "ḷ", "Ḷ"] },
+        { code: "0", base: "ṃ", shift: "Ṃ", alts: ["0", ")", "ṃ", "ṁ", "Ṃ", "Ṁ", "ś", "ṣ", "ḥ"] },
+      ],
+      [
+        { code: "q", base: "q", shift: "Q", alts: ["ś", "Ś"] },
+        { code: "w", base: "w", shift: "W" },
+        { code: "e", base: "e", shift: "E", alts: ["é", "è", "ē"] },
+        { code: "r", base: "r", shift: "R", alts: ["ṛ", "ṝ", "Ṛ", "Ṝ"] },
+        { code: "t", base: "t", shift: "T", alts: ["ṭ", "Ṭ"] },
+        { code: "y", base: "y", shift: "Y" },
+        { code: "u", base: "u", shift: "U", alts: ["ū", "Ū"] },
+        { code: "i", base: "i", shift: "I", alts: ["ī", "Ī"] },
+        { code: "o", base: "o", shift: "O" },
+        { code: "p", base: "p", shift: "P" },
+      ],
+      [
+        { code: "a", base: "a", shift: "A", alts: ["ā", "Ā"] },
+        { code: "s", base: "s", shift: "S", alts: ["ś", "ṣ", "Ś", "Ṣ"] },
+        { code: "d", base: "d", shift: "D", alts: ["ḍ", "Ḍ"] },
+        { code: "f", base: "f", shift: "F" },
+        { code: "g", base: "g", shift: "G" },
+        { code: "h", base: "h", shift: "H", alts: ["ḥ", "Ḥ"] },
+        { code: "j", base: "j", shift: "J" },
+        { code: "k", base: "k", shift: "K" },
+        { code: "l", base: "l", shift: "L", alts: ["ḷ", "ḹ", "Ḷ", "Ḹ"] },
+        { code: ";", base: "@", shift: ":", alts: [";", ":", "—", "–", "…"] },
+      ],
+      [
+        { code: "z", base: "z", shift: "Z" },
+        { code: "x", base: "x", shift: "X" },
+        { code: "c", base: "c", shift: "C" },
+        { code: "v", base: "v", shift: "V" },
+        { code: "b", base: "b", shift: "B" },
+        { code: "n", base: "n", shift: "N", alts: ["ṅ", "ñ", "ṇ", "Ṅ", "Ñ", "Ṇ"] },
+        { code: "m", base: "m", shift: "M", alts: ["ṃ", "ṁ", "Ṃ", "Ṁ"] },
+        { code: ",", base: ",", shift: "?", alts: ["!", "‘", "’"] },
+        { code: ".", base: ".", shift: "/", alts: ["…", "☸", "“", "”"] },
       ],
     ],
   },
@@ -509,15 +647,15 @@ export const MULTILINGUAL_KEYBOARDS: KeyboardLayoutDef[] = [
 const SYMBOL_ROWS_PAGE_1: string[][] = [
   ["၁", "၂", "၃", "၄", "၅", "၆", "၇", "၈", "၉", "၀"],
   ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0"],
-  ["+", "−", "×", "÷", "=", "%", "ကျပ်", "$", "€", "£"],
+  ["@", "#", "+", "−", "=", "%", "ကျပ်", "$", "!", "?"],
   ["၊", "။", "၌", "၍", "၎င်း", "၏", "«", "»", "“", "”"],
 ];
 
 const SYMBOL_ROWS_PAGE_2: string[][] = [
-  ["≠", "≤", "≥", "≈", "±", "√", "∞", "π", "°", "‰"],
-  ["²", "³", "½", "¼", "¾", "—", "–", "…", "•", "★"],
+  ["≠", "≤", "≥", "≈", "±", "√", "∞", "π", "×", "÷"],
+  ["²", "³", "½", "¼", "¾", "—", "–", "…", "•", "☸"],
   ["(", ")", "[", "]", "{", "}", "<", ">", "/", "\\"],
-  ["@", "#", "&", "_", "~", "^", "|", ":", ";", "?"],
+  ["&", "*", "_", "~", "^", "|", ":", ";", "'", "\""],
 ];
 
 // Physical keyCode -> KeySpec.code mapping (hardware-position independent of OS layout!)
@@ -525,7 +663,7 @@ const PHYSICAL_CODE_TO_KEY: Record<string, string> = {
   Digit1: "1", Digit2: "2", Digit3: "3", Digit4: "4", Digit5: "5",
   Digit6: "6", Digit7: "7", Digit8: "8", Digit9: "9", Digit0: "0",
   KeyQ: "q", KeyW: "w", KeyE: "e", KeyR: "r", KeyT: "t",
-  KeyY: "y", KeyU: "u", KeyI: "i", KeyO: "o", KeyP: "p",
+  KeyY: "y", KeyU: "u", KeyI: "i", KeyO: "o", KeyP: "p", BracketLeft: "[",
   KeyA: "a", KeyS: "s", KeyD: "d", KeyF: "f", KeyG: "g",
   KeyH: "h", KeyJ: "j", KeyK: "k", KeyL: "l", Semicolon: ";",
   KeyZ: "z", KeyX: "x", KeyC: "c", KeyV: "v", KeyB: "b",
@@ -586,8 +724,13 @@ export function MultilingualKeyboardDock({
   const [editShiftVal, setEditShiftVal] = useState("");
   const [editAltsVal, setEditAltsVal] = useState("");
 
-  // Copy/Paste Clipboard Manager + External Clipboard Detection
-  const [activeTray, setActiveTray] = useState<"none" | "clipboard" | "vault">("none");
+  // Copy/Paste Clipboard Manager + Universal Myanmar/Pali/Unicode Studio Drawer
+  const [activeTray, setActiveTray] = useState<"none" | "clipboard" | "vault" | "universal">("none");
+  const [universalTab, setUniversalTab] = useState<UniversalTab>("pali");
+  const [unicodeBlockIdx, setUnicodeBlockIdx] = useState(0);
+  const [unicodeSearch, setUnicodeSearch] = useState("");
+  const [romanPaliInput, setRomanPaliInput] = useState("");
+  const [symbolCatIdx, setSymbolCatIdx] = useState(0);
   const [clipboardItems, setClipboardItems] = useState<ClipboardClipRecord[]>([]);
   const [externalClipBanner, setExternalClipBanner] = useState<string | null>(null);
   const lastSeenClipTextRef = useRef<string>("");
@@ -1157,13 +1300,33 @@ export function MultilingualKeyboardDock({
 
       const isWordBreak = rawChar === " " || rawChar === "\n" || /^[.,!?;:()၊။«»“”]$/.test(rawChar);
       if (isWordBreak) {
+        let committedWord = currentWord.trim();
+        // Auto-Correct on Space when top prediction is an explicit high-confidence spell fix
+        if (
+          rawChar === " " &&
+          prefs.autoCorrect &&
+          !isSensitiveInput &&
+          committedWord.length >= 2 &&
+          predictions[0]?.kind === "spell" &&
+          predictions[0].replaceLen > 0
+        ) {
+          const fix = predictions[0];
+          const finalEmit = compState.preBase ? compState.preBase + fix.text + " " : fix.text + " ";
+          if (compState.preBase) setCompState({ preBase: "" });
+          replaceInTarget(fix.replaceLen, finalEmit);
+          committedWord = fix.text;
+          setPrevWord(committedWord);
+          void maybeLearnWordLocally(committedWord, layoutId);
+          setCurrentWord("");
+          setRecentTrail("");
+          return;
+        }
         const finalEmit = compState.preBase ? compState.preBase + rawChar : rawChar;
         if (compState.preBase) setCompState({ preBase: "" });
         replaceInTarget(0, finalEmit);
-        if (currentWord.trim()) {
-          const completed = currentWord.trim();
-          setPrevWord(completed);
-          void maybeLearnWordLocally(completed, layoutId);
+        if (committedWord) {
+          setPrevWord(committedWord);
+          void maybeLearnWordLocally(committedWord, layoutId);
         }
         setCurrentWord("");
         setRecentTrail("");
@@ -1171,6 +1334,19 @@ export function MultilingualKeyboardDock({
       }
 
       const liveTrail = getActualTextBeforeCaret();
+
+      // Velthuis Roman Pāḷi real-time digraph conversion (aa -> ā, "n -> ṅ, ~n -> ñ, .t -> ṭ)
+      if (layoutId === "roman-pali" && prefs.velthuisPali && rawChar.length === 1 && liveTrail.length >= 1) {
+        const lastTwo = liveTrail.slice(-1) + rawChar;
+        const converted = applyVelthuisConversion(lastTwo);
+        if (converted !== lastTwo) {
+          replaceInTarget(1, converted);
+          setRecentTrail((liveTrail.slice(0, -1) + converted).slice(-24));
+          setCurrentWord((prev) => (isSensitiveInput ? "" : (prev.slice(0, -1) + converted).slice(-32)));
+          return;
+        }
+      }
+
       const composed = composeKeystroke(
         rawChar,
         layoutId,
@@ -1200,9 +1376,12 @@ export function MultilingualKeyboardDock({
       isSensitiveInput,
       layoutId,
       maybeLearnWordLocally,
+      predictions,
+      prefs.autoCorrect,
       prefs.myanmarMethod,
       prefs.soundProfile,
       prefs.soundVolume,
+      prefs.velthuisPali,
       replaceInTarget,
     ]
   );
@@ -1638,12 +1817,14 @@ export function MultilingualKeyboardDock({
   const isFloating = prefs.formFactor === "floating";
   const isOneHand = prefs.formFactor === "onehand-left" || prefs.formFactor === "onehand-right";
 
-  // Helper to render a single letter key button
+  // Helper to render a single letter key button (with visible long-press hint & touch-friendly popup)
   const renderLetterKey = (k: KeySpec) => {
     const primary = shifted || capsLock ? k.shift : k.base;
     const secondary = shifted || capsLock ? k.base : k.shift;
     const isPressed = pressedCode === k.code;
-    const hasAlts = Boolean(k.alts && k.alts.length > 0);
+    const alts = k.alts || [];
+    const hasAlts = alts.length > 0;
+    const extraAltsHint = alts.filter((a) => a !== primary && a !== secondary).slice(0, 2).join(" ");
     return (
       <button
         key={k.code}
@@ -1653,23 +1834,28 @@ export function MultilingualKeyboardDock({
         onPointerUp={() => handleKeyPointerUp(k)}
         onPointerLeave={cancelLongPressTimer}
         onPointerCancel={cancelLongPressTimer}
-        title={`${primary} (Shift: ${secondary})${hasAlts ? " · Hold for variants" : ""}`}
+        title={`${primary} (Shift: ${secondary})${hasAlts ? ` · Hold: ${alts.join(" ")}` : ""}`}
       >
-        {hasAlts && <span className="nf-kbd-alt-dot" aria-hidden="true" />}
+        {hasAlts && (
+          <span className="nf-kbd-alt-hint" aria-hidden="true">
+            {extraAltsHint || "⋯"}
+          </span>
+        )}
         <span className="nf-kbd-key-main">{primary}</span>
         <span className="nf-kbd-key-sub">{secondary}</span>
       </button>
     );
   };
 
+  const effectiveScale = prefs.largeMode ? Math.max(1.22, prefs.sizeScale) : prefs.sizeScale;
   const dockStyle: React.CSSProperties = {
-    ["--kbd-scale" as string]: String(prefs.sizeScale),
+    ["--kbd-scale" as string]: String(effectiveScale),
     ...(isFloating ? { left: floatPos.x, top: floatPos.y, right: "auto", bottom: "auto" } : {}),
   };
 
   return (
     <section
-      className={`nf-kbd-dock form-${prefs.formFactor} ${minimized ? "is-minimized" : ""}`}
+      className={`nf-kbd-dock form-${prefs.formFactor} ${prefs.largeMode ? "is-large-mode" : ""} ${minimized ? "is-minimized" : ""}`}
       style={dockStyle}
       aria-label="Neko Multilingual Keyboard Engine"
       onPointerDown={() => {
@@ -1794,6 +1980,18 @@ export function MultilingualKeyboardDock({
             title="Clipboard History & External Clipboard Reader"
           >
             <ClipboardList size={13} />
+          </button>
+          <button
+            type="button"
+            className={`nf-kbd-mini-btn ${activeTray === "universal" ? "active" : ""}`}
+            onClick={() => {
+              const next = activeTray === "universal" ? "none" : "universal";
+              setActiveTray(next);
+              if (next === "universal") setShowSettings(false);
+            }}
+            title="Universal Myanmar Script Studio: Pāḷi · ပါဌ်ဆင့် · Symbols · Ethnic · Unicode Explorer"
+          >
+            <Sparkles size={13} />
           </button>
           <button
             type="button"
@@ -1980,6 +2178,30 @@ export function MultilingualKeyboardDock({
               </div>
 
               <div className="nf-kbd-set-row inline">
+                <label className="nf-kbd-chk">
+                  <input
+                    type="checkbox"
+                    checked={prefs.autoCorrect}
+                    onChange={(e) => updatePref("autoCorrect", e.target.checked)}
+                  />
+                  <span>✨ Auto-Correct spelling on Space (မြန်မာ + English)</span>
+                </label>
+                <label className="nf-kbd-chk">
+                  <input
+                    type="checkbox"
+                    checked={prefs.velthuisPali}
+                    onChange={(e) => updatePref("velthuisPali", e.target.checked)}
+                  />
+                  <span>Velthuis Roman Pāḷi (aa→ā, .t→ṭ, ~n→ñ)</span>
+                </label>
+                <label className="nf-kbd-chk">
+                  <input
+                    type="checkbox"
+                    checked={prefs.largeMode}
+                    onChange={(e) => updatePref("largeMode", e.target.checked)}
+                  />
+                  <span>👵 Large Keyboard Mode (သက်ကြီးရွယ်အို / စာလုံးကြီး)</span>
+                </label>
                 <label className="nf-kbd-chk">
                   <input
                     type="checkbox"
@@ -2555,8 +2777,320 @@ export function MultilingualKeyboardDock({
         </div>
       )}
 
+      {/* Inline Universal Myanmar Script, Pāḷi, Conjuncts, Categorized Symbols, Ethnic & Unicode Explorer */}
+      {activeTray === "universal" && !minimized && (
+        <div className="nf-kbd-tray-panel nf-kbd-universal-panel" onPointerDown={(e) => e.stopPropagation()}>
+          <div className="nf-kbd-tray-head">
+            <strong>☸ Universal Myanmar &amp; Pāḷi Script Studio</strong>
+            <div className="nf-kbd-seg">
+              {(
+                [
+                  ["pali", "☸ ပါဠိ & ပါဌ်ဆင့်"],
+                  ["symbols", "∑ သင်္ကေတ"],
+                  ["ethnic", "🗺️ တိုင်းရင်းသား"],
+                  ["unicode", "🔍 Unicode Blocks"],
+                ] as Array<[UniversalTab, string]>
+              ).map(([tid, lbl]) => (
+                <button
+                  key={tid}
+                  type="button"
+                  className={universalTab === tid ? "active" : ""}
+                  onClick={() => setUniversalTab(tid)}
+                >
+                  {lbl}
+                </button>
+              ))}
+            </div>
+            <button type="button" className="nf-kbd-mini-btn" style={{ marginLeft: "auto" }} onClick={() => setActiveTray("none")}>
+              <X size={13} />
+            </button>
+          </div>
+
+          {universalTab === "pali" && (
+            <div className="nf-kbd-uni-body">
+              {/* Live Roman Pāḷi -> Myanmar Pāḷi Converter */}
+              <div className="nf-kbd-pali-conv">
+                <input
+                  value={romanPaliInput}
+                  onChange={(e) => setRomanPaliInput(e.target.value)}
+                  placeholder="Roman Pāḷi → Myanmar Pāḷi (e.g. Buddha, Dhamma, Sangha, Paññā, Namo tassa)…"
+                />
+                <span className="nf-kbd-pali-preview">
+                  {romanPaliInput ? convertRomanPaliToMyanmar(romanPaliInput) : "ဗုဒ္ဓ · ဓမ္မ · သံဃ · နိဗ္ဗာန"}
+                </span>
+                <button
+                  type="button"
+                  className="nf-dd-btn primary"
+                  disabled={!romanPaliInput.trim()}
+                  onClick={() => {
+                    const out = convertRomanPaliToMyanmar(romanPaliInput);
+                    replaceInTarget(0, out);
+                    setRomanPaliInput("");
+                    emitCuteToast("success", `Inserted Myanmar Pāḷi: ${out}`);
+                  }}
+                >
+                  Insert MM
+                </button>
+                <button
+                  type="button"
+                  className="nf-dd-btn"
+                  disabled={!romanPaliInput.trim()}
+                  onClick={() => {
+                    const out = applyVelthuisConversion(romanPaliInput);
+                    replaceInTarget(0, out);
+                    setRomanPaliInput("");
+                  }}
+                >
+                  Insert Roman
+                </button>
+              </div>
+
+              <div className="nf-kbd-uni-sec">
+                <small>ပါဌ်ဆင့် / ကင်းစီး (1-Tap Virama &amp; Kinzi) + ပါဠိဗျည်း / သရ</small>
+                <div className="nf-kbd-uni-chips">
+                  <button type="button" className="nf-kbd-u-btn accent" onClick={() => emitComposedChar(VIRAMA_MARK, "char")} title="Virama U+1039 (Stack next consonant)">
+                    ◌္ (Stack)
+                  </button>
+                  <button type="button" className="nf-kbd-u-btn accent" onClick={() => emitComposedChar(KINZI_SEQ, "char")} title="Kinzi င + ် + ္">
+                    င်္ (Kinzi)
+                  </button>
+                  {[...PALI_IMPORTANT_CONSONANTS, ...PALI_VOWELS, "၌", "၍", "၎", "၎င်း", "၏"].map((ch) => (
+                    <button key={ch} type="button" className="nf-kbd-u-btn" onClick={() => emitComposedChar(ch, "char")}>
+                      {ch}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="nf-kbd-uni-sec">
+                <small>ပါဌ်ဆင့် နမူနာ ၃၇ မျိုး &amp; ကင်းစီးတွဲများ (Tap to Insert &amp; Copy)</small>
+                <div className="nf-kbd-uni-chips">
+                  {[...PALI_CONJUNCTS, ...PALI_KINZI_COMBOS].map((cj) => (
+                    <button
+                      key={cj}
+                      type="button"
+                      className="nf-kbd-u-btn"
+                      onClick={() => {
+                        replaceInTarget(0, cj);
+                        navigator.clipboard?.writeText(cj).catch(() => undefined);
+                      }}
+                      title={`Insert & Copy ${cj}`}
+                    >
+                      {cj}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="nf-kbd-uni-sec">
+                <small>သက္ကတ / ရှေးဟောင်း Unicode (U+1050–1059) &amp; Roman Pāḷi / IAST</small>
+                <div className="nf-kbd-uni-chips">
+                  {SANSKRIT_MYANMAR_CHARS.map((sc) => (
+                    <button
+                      key={sc.unicode}
+                      type="button"
+                      className="nf-kbd-u-btn"
+                      onClick={() => emitComposedChar(sc.char, "char")}
+                      title={`${sc.unicode} (${sc.sound})`}
+                    >
+                      <span>{sc.display}</span>
+                      <em>{sc.sound}</em>
+                    </button>
+                  ))}
+                  {[...ROMAN_PALI_LOWER, ...ROMAN_PALI_UPPER, ...SANSKRIT_IAST_LOWER, ...SANSKRIT_IAST_UPPER].map((rc) => (
+                    <button key={rc} type="button" className="nf-kbd-u-btn" onClick={() => emitComposedChar(rc, "char")}>
+                      {rc}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+          )}
+
+          {universalTab === "symbols" && (
+            <div className="nf-kbd-uni-body">
+              <div className="nf-kbd-seg" style={{ marginBottom: 6 }}>
+                {CATEGORIZED_SYMBOLS.map((cat, idx) => (
+                  <button
+                    key={cat.id}
+                    type="button"
+                    className={symbolCatIdx === idx ? "active" : ""}
+                    onClick={() => setSymbolCatIdx(idx)}
+                  >
+                    {cat.label}
+                  </button>
+                ))}
+              </div>
+              <div className="nf-kbd-uni-chips">
+                {CATEGORIZED_SYMBOLS[symbolCatIdx]?.items.map((sym) => (
+                  <button
+                    key={sym}
+                    type="button"
+                    className="nf-kbd-u-btn"
+                    onClick={() => {
+                      emitComposedChar(sym, "char");
+                      navigator.clipboard?.writeText(sym).catch(() => undefined);
+                    }}
+                  >
+                    {sym}
+                  </button>
+                ))}
+              </div>
+              <div className="nf-kbd-uni-sec" style={{ marginTop: 8 }}>
+                <small>Typography &amp; Invisible Format Controls (ZWJ · ZWNJ · NBSP · ZWSP)</small>
+                <div className="nf-kbd-uni-chips">
+                  {CONTROL_FORMAT_KEYS.map((ctrl) => (
+                    <button
+                      key={ctrl.label}
+                      type="button"
+                      className="nf-kbd-u-btn accent"
+                      onClick={() => {
+                        replaceInTarget(0, ctrl.char);
+                        emitCuteToast("info", `Inserted ${ctrl.label} (${ctrl.desc})`);
+                      }}
+                      title={ctrl.desc}
+                    >
+                      {ctrl.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+          )}
+
+          {universalTab === "ethnic" && (
+            <div className="nf-kbd-uni-body">
+              {ETHNIC_EXTENSION_GROUPS.map((grp) => (
+                <div key={grp.id} className="nf-kbd-uni-sec">
+                  <small>{grp.label}</small>
+                  <div className="nf-kbd-uni-chips">
+                    {grp.items.map((ch) => (
+                      <button
+                        key={`${grp.id}-${ch}`}
+                        type="button"
+                        className="nf-kbd-u-btn"
+                        onClick={() => emitComposedChar(ch, "char")}
+                      >
+                        {ch}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {universalTab === "unicode" && (
+            <div className="nf-kbd-uni-body">
+              <div className="nf-kbd-uni-controls">
+                <div className="nf-kbd-seg">
+                  {MYANMAR_UNICODE_BLOCKS.map((blk: UnicodeBlockMeta, idx: number) => (
+                    <button
+                      key={blk.id}
+                      type="button"
+                      className={unicodeBlockIdx === idx ? "active" : ""}
+                      onClick={() => setUnicodeBlockIdx(idx)}
+                    >
+                      {blk.title} ({blk.rangeLabel})
+                    </button>
+                  ))}
+                </div>
+                <input
+                  value={unicodeSearch}
+                  onChange={(e) => setUnicodeSearch(e.target.value)}
+                  placeholder="Search U+1050 or char…"
+                  style={{ maxWidth: 160 }}
+                />
+              </div>
+              <div className="nf-kbd-uni-grid">
+                {getUnicodeBlockChars(MYANMAR_UNICODE_BLOCKS[unicodeBlockIdx] || MYANMAR_UNICODE_BLOCKS[0])
+                  .filter((entry) => {
+                    const q = unicodeSearch.trim().toLowerCase();
+                    if (!q) return true;
+                    return entry.hex.toLowerCase().includes(q) || entry.char.includes(q);
+                  })
+                  .map((entry) => (
+                    <button
+                      key={entry.hex}
+                      type="button"
+                      className="nf-kbd-u-cell"
+                      onClick={() => {
+                        emitComposedChar(entry.char, "char");
+                        navigator.clipboard?.writeText(entry.char).catch(() => undefined);
+                      }}
+                      title={`${entry.hex} — Click to Insert & Copy`}
+                    >
+                      <strong>{entry.display}</strong>
+                      <span>{entry.hex.replace("U+", "")}</span>
+                    </button>
+                  ))}
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+
       {!minimized && (
         <>
+          {/* Quick Monastic Pāḷi, Kinzi, Stacking & Symbols Utility Strip */}
+          {(layoutId === "myanmar3" || layoutId === "pali" || layoutId === "roman-pali") && (
+            <div className="nf-kbd-quick-pali-strip">
+              {[
+                { label: "◌္ Stack", out: VIRAMA_MARK, title: "Virama Stacking Key (U+1039)" },
+                { label: "င်္ Kinzi", out: KINZI_SEQ, title: "Kinzi (င + ် + ္)" },
+                { label: "@", out: "@", title: "At sign @" },
+                { label: "ဟ", out: "ဟ" },
+                { label: "ရ", out: "ရ" },
+                { label: "ဝ", out: "ဝ" },
+                { label: "ယ", out: "ယ" },
+                { label: "ဉ", out: "ဉ" },
+                { label: "ဿ", out: "ဿ" },
+                { label: "ဪ", out: "ဪ" },
+                { label: "၏", out: "၏" },
+                { label: "၌", out: "၌" },
+                { label: "၍", out: "၍" },
+                { label: "၎င်း", out: "၎င်း" },
+                { label: "☸", out: "☸" },
+              ].map((item) => (
+                <button
+                  key={item.label}
+                  type="button"
+                  className="nf-kbd-quick-btn"
+                  onPointerDown={(e) => e.preventDefault()}
+                  onClick={() => emitComposedChar(item.out, "char")}
+                  title={item.title || item.label}
+                >
+                  {item.label}
+                </button>
+              ))}
+              {layoutId === "roman-pali" && currentWord.trim().length >= 2 && (
+                <button
+                  type="button"
+                  className="nf-kbd-quick-btn active"
+                  onPointerDown={(e) => e.preventDefault()}
+                  onClick={() => {
+                    const converted = convertRomanPaliToMyanmar(currentWord.trim());
+                    replaceInTarget(currentWord.length, converted);
+                    setCurrentWord(converted);
+                  }}
+                >
+                  → {convertRomanPaliToMyanmar(currentWord.trim())}
+                </button>
+              )}
+              <button
+                type="button"
+                className="nf-kbd-quick-btn"
+                onPointerDown={(e) => e.preventDefault()}
+                onClick={() => {
+                  setActiveTray("universal");
+                  setShowSettings(false);
+                }}
+              >
+                + ပါဌ်ဆင့် / Explorer
+              </button>
+            </div>
+          )}
+
           {/* Predictive Text, Sensitive Input Shield, External Clipboard Banner & Smart Autofill */}
           <div className="nf-kbd-predict-bar" role="region" aria-label="Word Suggestions">
             {isSensitiveInput && (

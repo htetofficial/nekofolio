@@ -6,7 +6,7 @@ on:
       release_tag:
         description: "GitHub Release tag for Neko Keyboard Android APK"
         required: true
-        default: "v1.2.2-neko-keyboard"
+        default: "v1.3.0-neko-keyboard"
   push:
     tags:
       - "v*-neko-keyboard"
@@ -43,10 +43,16 @@ jobs:
         run: gradle assembleRelease --no-daemon --stacktrace
 
       - name: Zipalign, Sign & Verify Universal Android APK
+        env:
+          TAG: ${{ inputs.release_tag || github.ref_name }}
         run: |
           mkdir -p release-assets
+          VER="${TAG#v}"
+          VER="${VER%-neko-keyboard}"
+          test -n "$VER" || VER="1.3.0"
+          APK_NAME="Neko-Keyboard_${VER}_Android.apk"
           RAW_APK=$(find android-neko-keyboard/app/build/outputs/apk/release -name "*.apk" | sort | head -n 1)
-          echo "Built raw APK: $RAW_APK"
+          echo "Built raw APK: $RAW_APK -> $APK_NAME"
           test -n "$RAW_APK"
           BT="$ANDROID_HOME/build-tools/35.0.0"
           keytool -genkeypair -v -keystore /tmp/neko-keyboard.jks -storepass nekokb2026 -keypass nekokb2026 \
@@ -55,10 +61,10 @@ jobs:
           "$BT/zipalign" -f -p 4 "$RAW_APK" /tmp/neko-kb-aligned.apk
           "$BT/apksigner" sign --ks /tmp/neko-keyboard.jks --ks-key-alias nekokb \
             --ks-pass pass:nekokb2026 --key-pass pass:nekokb2026 \
-            --out "release-assets/Neko-Keyboard_1.2.2_Android.apk" /tmp/neko-kb-aligned.apk
-          "$BT/apksigner" verify --verbose "release-assets/Neko-Keyboard_1.2.2_Android.apk"
+            --out "release-assets/$APK_NAME" /tmp/neko-kb-aligned.apk
+          "$BT/apksigner" verify --verbose "release-assets/$APK_NAME"
           cd release-assets
-          sha256sum Neko-Keyboard_1.2.2_Android.apk > SHA256SUMS.txt
+          sha256sum "$APK_NAME" > SHA256SUMS.txt
           cat SHA256SUMS.txt
           ls -lh
 
@@ -74,33 +80,22 @@ jobs:
         run: |
           node <<'NODE_EOF'
           const fs = require("fs");
+          const tag = process.env.TAG || "v1.3.0-neko-keyboard";
+          const ver = tag.replace(/^v/, "").replace(/-neko-keyboard$/, "") || "1.3.0";
+          const apkName = `Neko-Keyboard_${ver}_Android.apk`;
           const sums = fs.readFileSync("release-assets/SHA256SUMS.txt", "utf8").trim();
           const notes = [
-            "## 🐱🎀 Neko Keyboard (`v1.2.2`) — Android 15 Safe Insets · NekoMobile Sync · Gboard Default",
+            `## 🐱🎀 Neko Keyboard (\`${tag}\`) — Universal Myanmar & Pāḷi · Offline Ornagai+WordNet Dictionary · Liquid Glass`,
             "",
-            "### 🔧 Fixed in `v1.2.2`",
-            "- **📱 Android 15 Edge-to-Edge Fix:** Companion app now respects status bar, camera cutout, navigation bar & IME insets with zero overlap!",
+            `### ✨ What's New in \`v${ver}\``,
+            "- **☸ Universal Myanmar & Monastic Pāḷi Upgrade:** Dedicated **Pāḷi Monastic (`ပါဠိ`)** & **Roman Pāḷi IAST + Velthuis** layouts, 1-tap Stacking (`◌္`) & Kinzi (`င်္`), 37 ပါဌ်ဆင့် conjuncts, Sanskrit (`U+1050–1059`), 9 Ethnic scripts, 7 Categorized Symbol sets (Religious, Literary, Math, Arrows, Checks, Currency, `@` Standard), and Full 4-Block Unicode Explorer (`U+1000–109F`, `U+AA60–AA7F`, `U+A9E0–A9FE`, `U+116D0–116FF`)!",
+            "- **📖 Bundled Offline Ornagai EN↔MY + Open English WordNet Dictionary:** Search words & definitions 100% offline directly inside both the Keyboard Toolbar (`📖`) and Companion App!",
+            "- **✨ Real-Time Myanmar + English Autocorrect + Long-Press Hints + `@` Easy Access + Elderly Large Mode (`👵`) + Custom Key Remapper**!",
+            "- **🪟 Apple Design + Liquid Glass + Material 3 Companion App:** Ambient radial glow orbs, frosted translucent glass cards with specular rims, Apple inset grouped rows, and floating translucent Liquid Glass navigation bar!",
             "",
-            "### 🔗 Live NekoMobile Integration Bridge",
-            "- **🎨 Live Theme & Layout Sync with NekoMobile:** Switch your pastel theme or Myanmar layout inside **NekoMobile** and Neko Keyboard updates instantaneously!",
-            "- **🎀 Pin Notes to Snippets:** Pin any note or phrase from **NekoMobile** straight into Neko Keyboard's `📋` Quick Snippets tray for 1-tap use in Messenger, Telegram, Viber & every Android app!",
-            "",
-            "### ✅ Everything Included from `v1.2.0`",
-            "- **✍️ Fixed Visual-Order Myanmar Reordering (`ပ+ါ+ေ+စ = ပါစေ`):** Leading visual `ေ` and `ြ` are never pulled backward into a previous syllable (`ပ+ါ+ေ+စ → ပါစေ`, `လ+ာ+ြ+ပ+ီ → လာပြီ`, `ပ+ါ+ေ+ြ+ပ+ာ → ပါပြော`, `စ+ာ+ေ+ရ+း → စာရေး`, `န+ေ+ြ+ပ+ီ → နေပြီ`) while both logical `ပ+ေ+ါ → ပေါ` and visual `ေ+ပ+ါ → ပေါ` continue working seamlessly!",
-            "- **✨ Gboard Myanmar Standard as #1 Default Layout:** Exact Gboard Android Myanmar muscle-memory layout (`ဆ တ န မ အ ပ က င သ စ ဟ` + `ေ ျ ိ ် ါ ့ ြ ု ူ း` + `ဖ ထ ခ လ ဘ ည ာ ရ`, with `Shift+တ=ဝ`, `Shift+ဘ=ယ`, `Shift+စ=ဏ`, `Shift+ဟ=ဩ`) with **0 missing Myanmar characters**, plus 5 additional selectable layouts (`Neko Smart`, `Frozen Phone`, `Zawgyi→Unicode`, `Phonetic ABC`, `Big Cozy`)!",
-            "- **🧠 Supercharged Continuous Burmese Predictive Engine:** Multi-window suffix scanner across **65,000 Myanmar words + 4,500 bigrams + everyday Burmese chat phrases** predicts accurately *while typing continuously without spaces* (e.g., `မနက်ဖြန်သွားမ → သွားမယ်`) with exact character replacement and personal bigram learning!",
-            "- **📚 Real Offline English Grammar Engine (`EnglishGrammarEngine`):**",
-            "  - **Subject–Verb Agreement:** `He are → ✨ is`, `She don → ✨ doesn't`, `I is → ✨ am`, `They was → ✨ were`",
-            "  - **Phonetic Article Rule (`a` vs `an`):** `a apple → ✨ an apple`, `an book → ✨ a book` (handles `hour`/`honest` vs `university`/`user`/`one`!)",
-            "  - **Progressive `-ing` & Perfect `V3`:** `I am work → working`, `I have go → gone`, `have went → ✨ gone`",
-            "  - **Modals & `didn't` + Bare Infinitive:** `didn't went → ✨ go`, `can/will/should + V1`",
-            "  - **Preposition + Gerund/Object Pronoun:** `for help → helping`, `for I → ✨ me`",
-            "  - **Plural Quantifiers, Contractions, Auto `i → I` & 1-Edit Fuzzy Typo Recovery** (`helo → hello`, `thnak → thank`, `dont → don't`)!",
-            "- **🎀 All Kawaii Features Included:** 16 Girly Pastel Themes, Animated Mini Neko Mascot, Floating Heart Bursts, Continuous Height/Font/Cushion Sliders (`📏`), Multi-Touch 2-Thumb Rollover, Swipe-Up Shift, Cursor Pad (`✥`), Fancy English Fonts (`𝒜`), Mini Calculator (`🧮`), and 1-Tap Zawgyi → Unicode Paste (`📋`)!",
-            "",
-            "### 📲 How to Install / Update on Android Phone",
-            "1. If upgrading from an earlier Neko Keyboard APK, uninstall the old version first, then install `Neko-Keyboard_1.2.2_Android.apk`.",
-            "2. Open **Neko Keyboard 🐱🎀** → Enable & Switch → Enjoy Gboard Myanmar Default + Smart Grammar + Live NekoMobile Sync!",
+            "### 📲 How to Install / Update on Android",
+            `1. If upgrading from an earlier version signed differently, uninstall first, then install \`${apkName}\`.`,
+            "2. Open **Neko Keyboard 🐱🎀** → Enable & Switch → Enjoy Universal Myanmar & Pāḷi + Offline Dictionary + Liquid Glass UI!",
             "",
             "### 🔒 SHA-256 Verification",
             "```",
@@ -114,6 +109,6 @@ jobs:
             gh release edit "$TAG" --notes-file /tmp/neko-kb-notes.md
           else
             gh release create "$TAG" release-assets/* \
-              --title "Neko Keyboard v1.2.2 — Android 15 Safe Insets · NekoMobile Sync · Gboard Default" \
+              --title "Neko Keyboard v1.3.0 — Universal Myanmar & Pāḷi · Offline Dictionary · Liquid Glass" \
               --notes-file /tmp/neko-kb-notes.md
           fi

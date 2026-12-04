@@ -520,6 +520,74 @@ function triggerBlobDownload(blob: Blob, filename: string): void {
 }
 
 /**
+ * Builds the exported Blob + filename for any file-based browser export format (shared by download & Chrome File System Access).
+ */
+export async function buildBrowserExportFileBlob(
+  markdownContent: string,
+  outputFilename: string,
+  format: ExportFormat,
+  options?: ExportPdfOptions
+): Promise<{ blob: Blob; filename: string; summary: string; mime: string }> {
+  const safeBase = (outputFilename || "NekoFolio_Document").replace(/[<>:"/\\|?*]+/g, "_");
+
+  if (format === "epub") {
+    const bytes = await buildWebEpubBytes(markdownContent, safeBase, options?.author);
+    const report = await validateEpubPackage(bytes);
+    const mime = "application/epub+zip";
+    const blob = new Blob([bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer], { type: mime });
+    return {
+      blob,
+      mime,
+      filename: `${safeBase}.epub`,
+      summary: report.valid
+        ? `Saved valid EPUB 3 E-Book: ${safeBase}.epub (${report.checksPassed}/${report.totalChecks} checks ✓)`
+        : `Saved EPUB 3: ${safeBase}.epub (${report.checksPassed}/${report.totalChecks}: ${report.errors[0] || "review metadata"})`,
+    };
+  }
+
+  if (format === "odt") {
+    const bytes = await buildWebOdtBytes(markdownContent, safeBase);
+    const mime = "application/vnd.oasis.opendocument.text";
+    return {
+      blob: new Blob([bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer], { type: mime }),
+      mime,
+      filename: `${safeBase}.odt`,
+      summary: `Saved OpenDocument: ${safeBase}.odt`,
+    };
+  }
+
+  const textEntries: Partial<Record<ExportFormat, { content: string; mime: string; label: string }>> = {
+    rtf: { content: buildWebRtfString(markdownContent), mime: "application/rtf;charset=utf-8", label: "Rich Text" },
+    tex: { content: buildWebLatexString(markdownContent, safeBase), mime: "application/x-tex;charset=utf-8", label: "LaTeX source" },
+    xml: { content: buildWebDocBookXml(markdownContent, safeBase), mime: "application/xml;charset=utf-8", label: "DocBook XML" },
+    html: { content: buildStandaloneWebHtml(markdownContent, safeBase, options), mime: "text/html;charset=utf-8", label: "standalone webpage" },
+    txt: { content: stripMarkdownToPlainText(markdownContent), mime: "text/plain;charset=utf-8", label: "Plain Text" },
+    rst: { content: buildWebRstString(markdownContent, safeBase), mime: "text/x-rst;charset=utf-8", label: "reStructuredText" },
+    adoc: { content: buildWebAsciidocString(markdownContent, safeBase), mime: "text/asciidoc;charset=utf-8", label: "AsciiDoc" },
+    org: { content: buildWebOrgString(markdownContent, safeBase), mime: "text/org;charset=utf-8", label: "Org-Mode" },
+    typ: { content: buildWebTypstString(markdownContent, safeBase, options), mime: "text/plain;charset=utf-8", label: "Typst Source" },
+    fountain: { content: buildWebFountainString(markdownContent, safeBase, options?.author), mime: "text/plain;charset=utf-8", label: "Screenplay" },
+    json: { content: buildWebJsonManuscript(markdownContent, safeBase, options), mime: "application/json;charset=utf-8", label: "Structured JSON" },
+    csv: { content: buildWebCsvOrTsvString(markdownContent, ","), mime: "text/csv;charset=utf-8", label: "CSV Data" },
+    tsv: { content: buildWebCsvOrTsvString(markdownContent, "\t"), mime: "text/tab-separated-values;charset=utf-8", label: "TSV Data" },
+    fb2: { content: buildWebFictionBook2Xml(markdownContent, safeBase, options?.author), mime: "application/x-fictionbook+xml;charset=utf-8", label: "FictionBook 2.0 E-Book" },
+    wiki: { content: buildWebMediaWikiString(markdownContent, safeBase), mime: "text/plain;charset=utf-8", label: "MediaWiki Markup" },
+  };
+  const chosen = textEntries[format] ?? {
+    content: markdownContent,
+    mime: "text/markdown;charset=utf-8",
+    label: "Markdown",
+  };
+  const ext = format in textEntries ? format : "md";
+  return {
+    blob: new Blob([chosen.content], { type: chosen.mime }),
+    mime: chosen.mime,
+    filename: `${safeBase}.${ext}`,
+    summary: `Saved ${chosen.label}: ${safeBase}.${ext}`,
+  };
+}
+
+/**
  * Full 10-format 100% Offline Browser Exporter (PDF, EPUB3, ODT, RTF, HTML5, LaTeX, DocBook XML, MD, TXT).
  */
 export async function exportInBrowserAllFormats(
@@ -543,124 +611,11 @@ export async function exportInBrowserAllFormats(
       }, 320);
       return `Opened Print-to-PDF dialog for ${safeBase}.pdf`;
     }
-    // Popup-blocked fallback: download print-ready HTML
     triggerBlobDownload(new Blob([htmlDoc], { type: "text/html;charset=utf-8" }), `${safeBase}.print.html`);
     return `Downloaded print-ready ${safeBase}.print.html (open & Print → Save as PDF)`;
   }
 
-  if (format === "epub") {
-    const bytes = await buildWebEpubBytes(markdownContent, safeBase, options?.author);
-    const report = await validateEpubPackage(bytes);
-    triggerBlobDownload(
-      new Blob([bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer], {
-        type: "application/epub+zip",
-      }),
-      `${safeBase}.epub`
-    );
-    return report.valid
-      ? `Downloaded valid EPUB 3 E-Book: ${safeBase}.epub (EPUB3 Check: ${report.checksPassed}/${report.totalChecks} passed ✓)`
-      : `Downloaded EPUB 3: ${safeBase}.epub (Check ${report.checksPassed}/${report.totalChecks}: ${report.errors[0] || "review metadata"})`;
-  }
-
-  if (format === "odt") {
-    const bytes = await buildWebOdtBytes(markdownContent, safeBase);
-    triggerBlobDownload(
-      new Blob([bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer], {
-        type: "application/vnd.oasis.opendocument.text",
-      }),
-      `${safeBase}.odt`
-    );
-    return `Downloaded OpenDocument: ${safeBase}.odt`;
-  }
-
-  if (format === "rtf") {
-    const rtf = buildWebRtfString(markdownContent);
-    triggerBlobDownload(new Blob([rtf], { type: "application/rtf;charset=utf-8" }), `${safeBase}.rtf`);
-    return `Downloaded Rich Text: ${safeBase}.rtf`;
-  }
-
-  if (format === "tex") {
-    const tex = buildWebLatexString(markdownContent, safeBase);
-    triggerBlobDownload(new Blob([tex], { type: "application/x-tex;charset=utf-8" }), `${safeBase}.tex`);
-    return `Downloaded LaTeX source: ${safeBase}.tex`;
-  }
-
-  if (format === "xml") {
-    const xml = buildWebDocBookXml(markdownContent, safeBase);
-    triggerBlobDownload(new Blob([xml], { type: "application/xml;charset=utf-8" }), `${safeBase}.xml`);
-    return `Downloaded DocBook XML: ${safeBase}.xml`;
-  }
-
-  if (format === "html") {
-    const html = buildStandaloneWebHtml(markdownContent, safeBase, options);
-    triggerBlobDownload(new Blob([html], { type: "text/html;charset=utf-8" }), `${safeBase}.html`);
-    return `Downloaded standalone webpage: ${safeBase}.html`;
-  }
-
-  if (format === "txt") {
-    const txt = stripMarkdownToPlainText(markdownContent);
-    triggerBlobDownload(new Blob([txt], { type: "text/plain;charset=utf-8" }), `${safeBase}.txt`);
-    return `Downloaded Plain Text: ${safeBase}.txt`;
-  }
-
-  if (format === "rst") {
-    const rst = buildWebRstString(markdownContent, safeBase);
-    triggerBlobDownload(new Blob([rst], { type: "text/x-rst;charset=utf-8" }), `${safeBase}.rst`);
-    return `Downloaded reStructuredText: ${safeBase}.rst`;
-  }
-
-  if (format === "adoc") {
-    const adoc = buildWebAsciidocString(markdownContent, safeBase);
-    triggerBlobDownload(new Blob([adoc], { type: "text/asciidoc;charset=utf-8" }), `${safeBase}.adoc`);
-    return `Downloaded AsciiDoc: ${safeBase}.adoc`;
-  }
-
-  if (format === "org") {
-    const org = buildWebOrgString(markdownContent, safeBase);
-    triggerBlobDownload(new Blob([org], { type: "text/org;charset=utf-8" }), `${safeBase}.org`);
-    return `Downloaded Org-Mode: ${safeBase}.org`;
-  }
-
-  if (format === "typ") {
-    const typ = buildWebTypstString(markdownContent, safeBase, options);
-    triggerBlobDownload(new Blob([typ], { type: "text/plain;charset=utf-8" }), `${safeBase}.typ`);
-    return `Downloaded Typst Source: ${safeBase}.typ`;
-  }
-
-  if (format === "fountain") {
-    const ftn = buildWebFountainString(markdownContent, safeBase, options?.author);
-    triggerBlobDownload(new Blob([ftn], { type: "text/plain;charset=utf-8" }), `${safeBase}.fountain`);
-    return `Downloaded Screenplay (.fountain): ${safeBase}.fountain`;
-  }
-
-  if (format === "json") {
-    const js = buildWebJsonManuscript(markdownContent, safeBase, options);
-    triggerBlobDownload(new Blob([js], { type: "application/json;charset=utf-8" }), `${safeBase}.json`);
-    return `Downloaded Structured JSON: ${safeBase}.json`;
-  }
-
-  if (format === "csv" || format === "tsv") {
-    const tbl = buildWebCsvOrTsvString(markdownContent, format === "tsv" ? "\t" : ",");
-    triggerBlobDownload(
-      new Blob([tbl], { type: format === "tsv" ? "text/tab-separated-values;charset=utf-8" : "text/csv;charset=utf-8" }),
-      `${safeBase}.${format}`
-    );
-    return `Downloaded ${format.toUpperCase()} Data: ${safeBase}.${format}`;
-  }
-
-  if (format === "fb2") {
-    const fb2 = buildWebFictionBook2Xml(markdownContent, safeBase, options?.author);
-    triggerBlobDownload(new Blob([fb2], { type: "application/x-fictionbook+xml;charset=utf-8" }), `${safeBase}.fb2`);
-    return `Downloaded FictionBook 2.0 E-Book: ${safeBase}.fb2`;
-  }
-
-  if (format === "wiki") {
-    const wiki = buildWebMediaWikiString(markdownContent, safeBase);
-    triggerBlobDownload(new Blob([wiki], { type: "text/plain;charset=utf-8" }), `${safeBase}.wiki`);
-    return `Downloaded MediaWiki Markup: ${safeBase}.wiki`;
-  }
-
-  // Default: Markdown (.md)
-  triggerBlobDownload(new Blob([markdownContent], { type: "text/markdown;charset=utf-8" }), `${safeBase}.md`);
-  return `Downloaded Markdown: ${safeBase}.md`;
+  const built = await buildBrowserExportFileBlob(markdownContent, outputFilename, format, options);
+  triggerBlobDownload(built.blob, built.filename);
+  return built.summary;
 }

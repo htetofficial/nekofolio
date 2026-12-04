@@ -90,6 +90,22 @@ enum class MyanmarLayoutType(
         nameMy = "ခလုတ်ကြီးကြီး · အမှားနည်း (Big Keys)",
         descMy = "တစ်တန်း ၉ လုံးသာပါ၍ ခလုတ်ကြီးကြီး လက်ချော်မရှိဘဲ သက်သောင့်သက်သာရိုက်နိုင်",
         previewKeys = "က တ န မ ပ အ ဟ ရ ဝ ယ (ခလုတ်ကြီး)",
+    ),
+    PALI_MONASTIC(
+        id = "pali_monastic",
+        emoji = "☸",
+        nameEn = "Pāḷi & Monastic Scholar",
+        nameMy = "ပါဠိ & ကျမ်းစာ (ပါဌ်ဆင့် · ကင်းစီး)",
+        descMy = "ရဟန်းသံဃာတော်များနှင့် ပိဋကတ်သုတေသီများအတွက် ◌္ (Stack)၊ င်္ (Kinzi)၊ ဋ ဌ ဍ ဎ ဏ ဃ ဈ ဉ ဠ ဿ နှင့် ၐ–◌ၙ",
+        previewKeys = "◌္ (Stack) · င်္ (Kinzi) · က္က တ္တ ဒ္ဓ မ္မ · ☸",
+    ),
+    ROMAN_PALI(
+        id = "roman_pali",
+        emoji = "🪷",
+        nameEn = "Roman Pāḷi (IAST + Velthuis)",
+        nameMy = "Roman Pāḷi (aa→ā, .t→ṭ + မြန်မာပြောင်း)",
+        descMy = "ā ī ū ṅ ñ ṭ ḍ ṇ ḷ ṃ နှင့် Velthuis (.t→ṭ) ရိုက်နိုင်ပြီး မြန်မာပါဠိ (Buddha→ဗုဒ္ဓ) ပြောင်းနိုင်",
+        previewKeys = "ā ī ū ṅ ñ ṭ ḍ ṇ ḷ ṃ · Buddha→ဗုဒ္ဓ",
     );
 
     companion object {

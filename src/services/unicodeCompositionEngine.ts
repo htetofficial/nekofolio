@@ -23,6 +23,8 @@
 export type KeyboardLangId =
   | "english"
   | "myanmar3"
+  | "pali"
+  | "roman-pali"
   | "shan"
   | "sgaw-karen"
   | "geba-karen"
@@ -174,8 +176,8 @@ export function composeKeystroke(
   state: CompositionState,
   trailingContext: string
 ): CompositionResult {
-  // Non-Myanmar languages: preserve authentic ethnic Unicode / English untouched!
-  if (lang !== "myanmar3") {
+  // Non-Myanmar languages: preserve authentic ethnic Unicode / English / Roman Pāḷi untouched!
+  if (lang !== "myanmar3" && lang !== "pali") {
     const flushed = state.preBase ? state.preBase + char : char;
     return {
       emit: flushed,
@@ -257,7 +259,7 @@ export function composeKeystroke(
   // --- STAGE 3: LIVE UTN #11 COMBINING MARK REORDERING FOR MYANMAR SYLLABLES ---
   if (MY_COMBINING_RE.test(char) && trailingContext.length > 0) {
     const m = trailingContext.match(
-      /(\u1004\u103A\u1039)?[\u1000-\u1021\u1023-\u102A\u103F](?:\u1039[\u1000-\u1021])?[\u102B-\u103E]*$/
+      /(\u1004\u103A\u1039)?[\u1000-\u1021\u1023-\u102A\u103F\u1050-\u1055](?:\u1039[\u1000-\u1021\u103F\u1050-\u1055])?[\u102B-\u103E]*$/
     );
     if (m) {
       const currentSyl = m[0];

@@ -13,20 +13,20 @@ data class SuggestionItem(
     val commitText: String,
     val replaceLength: Int,
     val isGrammarFix: Boolean = false,
+    val isAutoCorrect: Boolean = false,
 )
 
 /**
- * Supercharged 83,000+ Word Offline Predictive Text, Continuous Burmese Scanner &
- * English Grammar-Aware Suggestion Engine (v1.2.0):
- * - 65,000 Myanmar words + 4,500 Keyman bigrams + curated Burmese chat phrase boost table
- * - Multi-window Myanmar suffix scanner: predicts accurately EVEN WHILE TYPING WITHOUT SPACES!
- * - 18,000 English words + EnglishGrammarEngine (subject-verb, a/an, modals, -ing, V3, plurals, typos)
- * - Fast 1-edit fuzzy English typo recovery (< 1 ms)
+ * Supercharged 150,000+ Word Built-in Offline Dictionary, Predictive Text, Continuous Burmese Scanner,
+ * Autocorrect & English Grammar-Aware Suggestion Engine:
+ * - Bundled Ornagai (EN->MY), Open English WordNet (OEWN), Keyman myWord 65k + bigrams, Pali, Mon, Shan, Karen!
+ * - Real-time Myanmar + English Typo Autocorrect (visual-order, confusables, edit-distance 1, contractions)
  * - Personal word & bigram learning (strictly paused in password fields!)
  */
 class LexicalSuggestionEngine(
     private val context: Context,
     private val prefs: KeyboardPrefs,
+    val offlineDict: OfflineDictionaryEngine = OfflineDictionaryEngine(context),
 ) {
     private val executor = Executors.newSingleThreadExecutor()
 
@@ -34,7 +34,13 @@ class LexicalSuggestionEngine(
     private var enBuckets: Map<Char, List<String>> = emptyMap()
 
     @Volatile
+    private var enVocabSet: Set<String> = emptySet()
+
+    @Volatile
     private var myBuckets: Map<Char, List<String>> = emptyMap()
+
+    @Volatile
+    private var myVocabSet: Set<String> = emptySet()
 
     @Volatile
     private var myBigrams: Map<String, List<String>> = emptyMap()
@@ -45,6 +51,10 @@ class LexicalSuggestionEngine(
 
     @Volatile
     var englishWordCount: Int = 18000
+        private set
+
+    @Volatile
+    var dictionaryEntryCount: Int = 0
         private set
 
     @Volatile
@@ -59,11 +69,76 @@ class LexicalSuggestionEngine(
             try {
                 loadEnglishModel("keyboard-models/english.json.gz")
                 loadMyanmar65kModel("keyboard-models/myanmar_65k.json.gz")
+                mergeExtraJsonModel("dictionaries/myanmar3.json.gz")
+                offlineDict.ensureLoaded()
+                mergeEnglishHeadwords(offlineDict.getAllEnglishHeadwords())
+                dictionaryEntryCount = offlineDict.totalEntryCount
                 loaded = true
             } catch (_: Exception) {
                 // Fallback gracefully to starter lists & curated grammar/phrase tables
             }
             onReady?.invoke()
+        }
+    }
+
+    private fun mergeEnglishHeadwords(headwords: List<String>) {
+        if (headwords.isEmpty()) return
+        val nextBuckets = HashMap<Char, ArrayList<String>>(32)
+        val nextVocab = HashSet<String>(enVocabSet.size + headwords.size)
+        for ((k, v) in enBuckets) {
+            nextBuckets[k] = ArrayList(v)
+        }
+        nextVocab.addAll(enVocabSet)
+        for (raw in headwords) {
+            val w = raw.trim()
+            if (w.length < 2) continue
+            val low = w.lowercase()
+            if (nextVocab.add(low)) {
+                val first = low[0]
+                if (first in 'a'..'z') {
+                    nextBuckets.getOrPut(first) { ArrayList(1200) }.add(w)
+                }
+            }
+        }
+        enBuckets = nextBuckets
+        enVocabSet = nextVocab
+        englishWordCount = nextVocab.size
+    }
+
+    private fun mergeExtraJsonModel(assetPath: String) {
+        try {
+            context.assets.open(assetPath).use { raw ->
+                GZIPInputStream(raw).use { gz ->
+                    BufferedReader(InputStreamReader(gz, Charsets.UTF_8)).use { br ->
+                        val obj = JSONObject(br.readText())
+                        val nextBuckets = HashMap<Char, ArrayList<String>>(64)
+                        val nextVocab = HashSet<String>(myVocabSet.size + 25000)
+                        for ((k, v) in myBuckets) nextBuckets[k] = ArrayList(v)
+                        nextVocab.addAll(myVocabSet)
+
+                        for (pw in PaliUniversalEngine.PALI_SUGGESTION_WORDS) {
+                            if (nextVocab.add(pw)) {
+                                nextBuckets.getOrPut(pw[0]) { ArrayList(400) }.add(0, pw)
+                            }
+                        }
+
+                        val uni = obj.optJSONArray("unigrams")
+                        if (uni != null) {
+                            for (i in 0 until uni.length()) {
+                                val w = uni.optJSONArray(i)?.optString(0)?.trim() ?: continue
+                                if (w.isNotEmpty() && nextVocab.add(w)) {
+                                    nextBuckets.getOrPut(w[0]) { ArrayList(1000) }.add(w)
+                                }
+                            }
+                        }
+                        myBuckets = nextBuckets
+                        myVocabSet = nextVocab
+                        myanmarWordCount = nextVocab.size
+                    }
+                }
+            }
+        } catch (_: Exception) {
+            // optional extra enrichment
         }
     }
 
@@ -74,15 +149,18 @@ class LexicalSuggestionEngine(
                     val obj = JSONObject(br.readText())
                     val arr = obj.optJSONArray("unigrams") ?: return
                     val buckets = HashMap<Char, ArrayList<String>>(32)
+                    val vocab = HashSet<String>(arr.length() + 1000)
                     var count = 0
                     for (i in 0 until arr.length()) {
                         val w = arr.optJSONArray(i)?.optString(0)?.trim() ?: continue
                         if (w.isEmpty()) continue
                         val first = w[0].lowercaseChar()
                         buckets.getOrPut(first) { ArrayList(600) }.add(w)
+                        vocab.add(w.lowercase())
                         count++
                     }
                     enBuckets = buckets
+                    enVocabSet = vocab
                     englishWordCount = count
                 }
             }
@@ -97,15 +175,18 @@ class LexicalSuggestionEngine(
                     val arr = obj.optJSONArray("u")
                     if (arr != null) {
                         val buckets = HashMap<Char, ArrayList<String>>(64)
+                        val vocab = HashSet<String>(arr.length() + 500)
                         var count = 0
                         for (i in 0 until arr.length()) {
                             val w = arr.optString(i).trim()
                             if (w.isEmpty()) continue
                             val first = w[0]
                             buckets.getOrPut(first) { ArrayList(1200) }.add(w)
+                            vocab.add(w)
                             count++
                         }
                         myBuckets = buckets
+                        myVocabSet = vocab
                         myanmarWordCount = count
                     }
 
@@ -148,9 +229,9 @@ class LexicalSuggestionEngine(
         val seen = HashSet<String>()
         val personal = prefs.getPersonalWords()
 
-        fun add(word: String, replaceLen: Int) {
+        fun add(word: String, replaceLen: Int, display: String = word, autoCorrect: Boolean = false) {
             if (items.size >= maxResults || word.isEmpty() || !seen.add(word)) return
-            items.add(SuggestionItem(display = word, commitText = word, replaceLength = replaceLen))
+            items.add(SuggestionItem(display = display, commitText = word, replaceLength = replaceLen, isAutoCorrect = autoCorrect))
         }
 
         // Case A: Empty or right after whitespace/punctuation -> Next-word prediction!
@@ -161,8 +242,27 @@ class LexicalSuggestionEngine(
                 MY_CHAT_BIGRAMS[prevWord]?.forEach { add(it, 0) }
                 myBigrams[prevWord]?.forEach { add(it, 0) }
             }
+            if (prefs.myanmarLayout == MyanmarLayoutType.PALI_MONASTIC) {
+                PaliUniversalEngine.PALI_SUGGESTION_WORDS.take(6).forEach { add(it, 0) }
+            }
             DEFAULT_MY_STARTERS.forEach { add(it, 0) }
             return items
+        }
+
+        // Case A2: Roman Pali mode -> instant Myanmar Pali transliteration suggestion!
+        if (prefs.myanmarLayout == MyanmarLayoutType.ROMAN_PALI) {
+            val romanTok = extractCurrentToken(beforeCursor, isMyanmar = false)
+            if (romanTok.length >= 2) {
+                val mmPali = PaliUniversalEngine.convertRomanPaliToMyanmar(romanTok)
+                if (mmPali.isNotBlank() && mmPali != romanTok) {
+                    add(mmPali, romanTok.length, display = "☸ $mmPali", autoCorrect = false)
+                }
+                PaliUniversalEngine.ROMAN_PALI_STARTERS
+                    .filter { it.lowercase().startsWith(romanTok.lowercase()) }
+                    .forEach { add(it, romanTok.length) }
+            } else {
+                PaliUniversalEngine.ROMAN_PALI_STARTERS.take(6).forEach { add(it, 0) }
+            }
         }
 
         // Extract continuous Myanmar text before cursor (up to 24 chars)
@@ -170,6 +270,19 @@ class LexicalSuggestionEngine(
         if (currentRun.isEmpty()) {
             DEFAULT_MY_STARTERS.forEach { add(it, 0) }
             return items
+        }
+
+        // 0. Real-Time Myanmar Typo & Visual-Order Autocorrect!
+        val candidateStarts = findMyanmarSyllableStarts(currentRun)
+        for (startIdx in candidateStarts) {
+            val seg = currentRun.substring(startIdx)
+            if (seg.length >= 2) {
+                val fix = findMyanmarAutoCorrect(seg)
+                if (fix != null) {
+                    add(fix, seg.length, display = "✨ $fix", autoCorrect = true)
+                    break
+                }
+            }
         }
 
         // 1. Check Personal Dictionary matches across longest suffix first
@@ -183,7 +296,6 @@ class LexicalSuggestionEngine(
         // 2. Multi-Window Consonant-Aligned Suffix Scanner!
         // Works seamlessly BOTH for single words ("မင်္ဂ" -> "မင်္ဂလာပါ")
         // AND for continuous unspaced Burmese ("မနက်ဖြန်သွားမ" -> "သွားမယ်" replacing ONLY "သွားမ"!)
-        val candidateStarts = findMyanmarSyllableStarts(currentRun)
 
         // 2a. First check if the END of currentRun matches a known complete word with high-value next-word predictions!
         for (startIdx in candidateStarts) {
@@ -291,10 +403,10 @@ class LexicalSuggestionEngine(
         val seen = HashSet<String>()
         val personal = prefs.getPersonalWords()
 
-        fun add(word: String, replaceLen: Int, display: String = word, grammarFix: Boolean = false) {
+        fun add(word: String, replaceLen: Int, display: String = word, grammarFix: Boolean = false, autoCorrect: Boolean = false) {
             val key = word.lowercase()
             if (items.size >= maxResults || word.isEmpty() || !seen.add(key)) return
-            items.add(SuggestionItem(display = display, commitText = word, replaceLength = replaceLen, isGrammarFix = grammarFix))
+            items.add(SuggestionItem(display = display, commitText = word, replaceLength = replaceLen, isGrammarFix = grammarFix, isAutoCorrect = autoCorrect))
         }
 
         val endedWithSpace = beforeCursor.isEmpty() || beforeCursor.last().isWhitespace()
@@ -335,10 +447,15 @@ class LexicalSuggestionEngine(
             return if (capitalize && w.first().isLowerCase()) w.replaceFirstChar { it.uppercase() } else w
         }
 
-        // 1. REAL-TIME GRAMMAR FIX (#1 priority when user typed a grammar error like "He are", "a apple", "didn't went"!)
+        // 1. REAL-TIME GRAMMAR FIX & TYPO AUTOCORRECT (#1 priority!)
         val fix = EnglishGrammarEngine.checkGrammarFix(prev2, prev1, currentToken)
         if (fix != null) {
-            add(fix.commitText, fix.replaceLength, display = fix.display, grammarFix = true)
+            add(fix.commitText, fix.replaceLength, display = fix.display, grammarFix = true, autoCorrect = true)
+        }
+        val commonTypo = EN_COMMON_TYPOS[lowerToken]
+        if (commonTypo != null) {
+            val fixedOut = formatCase(commonTypo)
+            add(fixedOut, currentToken.length, display = "✨ $fixedOut", autoCorrect = true)
         }
 
         // 2. Grammar-Aware Contextual Prefix Boosts (contractions, -ing, V3, plurals, modals, trigram continuations!)
@@ -375,15 +492,41 @@ class LexicalSuggestionEngine(
             add(formatCase(w), currentToken.length)
         }
 
-        // 5. Fast 1-Edit Fuzzy Typo Recovery when direct prefix yielded few matches (e.g., "helo" -> "hello", "thnak" -> "thank")
-        if (items.size < 4 && lowerToken.length >= 3) {
+        // 5. Fast 1-Edit Fuzzy Typo Recovery & Autocorrect when token isn't an exact valid English word
+        if (lowerToken.length >= 3 && !enVocabSet.contains(lowerToken)) {
             val fuzzy = findFuzzyEnglishMatches(lowerToken, bucket, limit = 4)
-            for (fw in fuzzy) {
-                add(formatCase(fw), currentToken.length)
+            for ((fIdx, fw) in fuzzy.withIndex()) {
+                val outFw = formatCase(fw)
+                add(outFw, currentToken.length, display = if (fIdx == 0) "✨ $outFw" else outFw, autoCorrect = fIdx == 0)
             }
         }
 
         return items
+    }
+
+    private fun findMyanmarAutoCorrect(seg: String): String? {
+        if (myVocabSet.contains(seg)) return null
+        // 1. Accidental visual order
+        val visual = seg
+            .replace("\u1031\u103C([\u1000-\u1021])".toRegex(), "$1\u103C\u1031")
+            .replace("\u103C\u1031([\u1000-\u1021])".toRegex(), "$1\u103C\u1031")
+            .replace("\u1031([\u1000-\u1021])".toRegex(), "$1\u1031")
+            .replace("\u103C([\u1000-\u1021])".toRegex(), "$1\u103C")
+        if (visual != seg) return visual
+
+        // 2. Common Kinzi / Double-Consonant typos
+        if (seg.contains("ဂ်") && myVocabSet.contains(seg.replace("ဂ်", "င်္ဂ"))) return seg.replace("ဂ်", "င်္ဂ")
+        if (seg.contains("သန") && myVocabSet.contains(seg.replace("သန", "ဿန"))) return seg.replace("သန", "ဿန")
+
+        // 3. Confusable marks (ာ<->ါ, ျ<->ြ, ဉ<->ည, ့<->း, ိ<->ီ, ု<->ူ)
+        for (i in seg.indices) {
+            val alts = MY_CONFUSABLE_CHARS[seg[i]] ?: continue
+            for (alt in alts) {
+                val cand = seg.substring(0, i) + alt + seg.substring(i + 1)
+                if (myVocabSet.contains(cand)) return cand
+            }
+        }
+        return null
     }
 
     private fun findFuzzyEnglishMatches(token: String, bucket: List<String>, limit: Int): List<String> {
@@ -510,6 +653,32 @@ class LexicalSuggestionEngine(
 
     companion object {
         private val DEFAULT_MY_STARTERS = listOf("မင်္ဂလာပါ", "ဟုတ်ကဲ့", "ကျေးဇူးပါ", "ချစ်တယ်", "ရပါတယ်", "နေကောင်းလား", "အဆင်ပြေ")
+
+        private val MY_CONFUSABLE_CHARS: Map<Char, CharArray> = mapOf(
+            'ာ' to charArrayOf('ါ'),
+            'ါ' to charArrayOf('ာ'),
+            'ျ' to charArrayOf('ြ'),
+            'ြ' to charArrayOf('ျ'),
+            'ဉ' to charArrayOf('ည'),
+            'ည' to charArrayOf('ဉ'),
+            '့' to charArrayOf('း', '်'),
+            'း' to charArrayOf('့'),
+            'ိ' to charArrayOf('ီ', 'ု'),
+            'ီ' to charArrayOf('ိ', 'ူ'),
+            'ု' to charArrayOf('ူ', 'ိ'),
+            'ူ' to charArrayOf('ု', 'ီ'),
+        )
+
+        private val EN_COMMON_TYPOS: Map<String, String> = mapOf(
+            "teh" to "the", "hte" to "the", "recieve" to "receive", "seperate" to "separate",
+            "definately" to "definitely", "occured" to "occurred", "untill" to "until",
+            "wich" to "which", "becuase" to "because", "accomodate" to "accommodate",
+            "adress" to "address", "beleive" to "believe", "calender" to "calendar",
+            "enviroment" to "environment", "goverment" to "government", "neccessary" to "necessary",
+            "suprise" to "surprise", "tommorow" to "tomorrow", "im" to "I'm",
+            "dont" to "don't", "cant" to "can't", "wont" to "won't", "didnt" to "didn't",
+            "isnt" to "isn't", "arent" to "aren't", "ive" to "I've", "youve" to "you've",
+        )
 
         /** High-frequency everyday Burmese chat bigrams so continuous Burmese feels magical! */
         private val MY_CHAT_BIGRAMS: Map<String, List<String>> = mapOf(

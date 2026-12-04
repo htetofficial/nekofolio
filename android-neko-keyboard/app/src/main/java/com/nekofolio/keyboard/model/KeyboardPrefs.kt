@@ -59,6 +59,26 @@ class KeyboardPrefs(context: Context) {
         get() = prefs.getBoolean("myanmar_smart_reorder", true)
         set(v) = prefs.edit().putBoolean("myanmar_smart_reorder", v).apply()
 
+    /** Real-time Myanmar + English autocorrect on Space */
+    var autoCorrect: Boolean
+        get() = prefs.getBoolean("auto_correct", true)
+        set(v) = prefs.edit().putBoolean("auto_correct", v).apply()
+
+    /** Velthuis shortcuts in Roman Pali layout (aa->ā, .t->ṭ, ~n->ñ) */
+    var velthuisPali: Boolean
+        get() = prefs.getBoolean("velthuis_pali", true)
+        set(v) = prefs.edit().putBoolean("velthuis_pali", v).apply()
+
+    /** Large Keyboard Mode for elderly / easy tapping */
+    var largeMode: Boolean
+        get() = prefs.getBoolean("large_mode", false)
+        set(v) = prefs.edit().putBoolean("large_mode", v).apply()
+
+    /** Show long-press alternate sub-characters directly on key caps */
+    var showLongPressHints: Boolean
+        get() = prefs.getBoolean("show_long_press_hints", true)
+        set(v) = prefs.edit().putBoolean("show_long_press_hints", v).apply()
+
     /** Flicking any key slightly upward types its Shift character! */
     var swipeUpForShift: Boolean
         get() = prefs.getBoolean("swipe_up_for_shift", true)
@@ -181,10 +201,42 @@ class KeyboardPrefs(context: Context) {
             "ကျေးဇူးအများကြီးတင်ပါတယ် 💖",
             "ဟုတ်ကဲ့ရှင့် 🎀",
             "ခဏလေးနော် 🐾",
+            "Namo tassa bhagavato arahato sammāsambuddhassa ☸",
             "Have a lovely day! ✨",
             "(｡•̀ᴗ-)✧",
             "♡₊˚ 🦢・₊✧",
         )
+    }
+
+    fun getCustomOverrides(layoutId: String): Map<String, Pair<String, String>> {
+        val raw = prefs.getString("custom_overrides_$layoutId", null) ?: return emptyMap()
+        return try {
+            val obj = JSONObject(raw)
+            val map = HashMap<String, Pair<String, String>>()
+            val keys = obj.keys()
+            while (keys.hasNext()) {
+                val k = keys.next()
+                val arr = obj.optJSONArray(k) ?: continue
+                if (arr.length() >= 2) {
+                    map[k] = arr.optString(0) to arr.optString(1)
+                }
+            }
+            map
+        } catch (_: Exception) {
+            emptyMap()
+        }
+    }
+
+    fun setCustomOverride(layoutId: String, keyLabel: String, out: String, shiftOut: String) {
+        val raw = prefs.getString("custom_overrides_$layoutId", null)
+        val obj = try { if (raw != null) JSONObject(raw) else JSONObject() } catch (_: Exception) { JSONObject() }
+        val arr = JSONArray().apply { put(out); put(shiftOut) }
+        obj.put(keyLabel, arr)
+        prefs.edit().putString("custom_overrides_$layoutId", obj.toString()).apply()
+    }
+
+    fun clearCustomOverrides(layoutId: String) {
+        prefs.edit().remove("custom_overrides_$layoutId").apply()
     }
 
     fun addQuickSnippet(snippet: String) {

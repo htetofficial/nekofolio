@@ -102,7 +102,8 @@ export const TableInsertPopover = memo(function TableInsertPopover({
                       key={cIdx}
                       type="button"
                       className={`tbl-hover-cell ${active ? "active" : ""} ${isHeader ? "is-hdr" : ""}`}
-                      onMouseEnter={() => {
+                      onPointerEnter={(e) => {
+                        if (e.pointerType !== "mouse") return;
                         setHoverR(r);
                         setHoverC(c);
                       }}

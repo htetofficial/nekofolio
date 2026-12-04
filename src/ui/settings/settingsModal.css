@@ -1524,3 +1524,19 @@ dialog.nf-settings-dialog::backdrop {
     grid-template-columns: 1fr;
   }
 }
+
+@media (hover: none), (pointer: coarse) {
+  .nf-st-overlay button,
+  .nf-st-nav-item,
+  .nf-st-filter-chip,
+  .nf-st-subtab,
+  .nf-st-theme-visual-card,
+  .nf-st-action-row-btn {
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .nf-st-setting-row .nf-st-row-utils {
+    opacity: 1;
+  }
+}
