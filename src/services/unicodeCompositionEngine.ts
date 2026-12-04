@@ -256,7 +256,7 @@ export function composeKeystroke(
     }
   }
 
-  // --- STAGE 2B: SIL MYANMAR3 CANONICAL LIGATURES (sil_myanmar_my3.kmn lines 123-124) ---
+  // --- STAGE 2B: SIL MYANMAR3 CANONICAL LIGATURES + DOUBLE-ASAT PĀḶI STACKING SHORTCUT ---
   // 1) သ + ြ + ေ + ာ + ် -> ဪ (\u102A)
   if (char === "\u103A" && trailingContext.endsWith("\u101E\u103C\u1031\u102C")) {
     return {
@@ -270,6 +270,25 @@ export function composeKeystroke(
   if (char === "\u102E" && trailingContext.endsWith("\u1025")) {
     return {
       emit: "\u1026",
+      replacePrevChars: 1,
+      nextState: { preBase: "" },
+      normalized: true,
+    };
+  }
+  // 3) Double-Tap Asat (် + ်) on everyday Myanmar3 layout makes typing Pāḷi instant!
+  //    - င + ် + ် -> င်္ (Kinzi!) so မင်္ဂလာ / သင်္ဃ types with double f!
+  //    - Consonant + ် + ် -> Consonant + ◌္ (\u1039 Virama Stack!) so ဗုဒ္ဓ / ဓမ္မ / သမ္မာ type effortlessly!
+  if (char === "\u103A" && trailingContext.endsWith("\u103A")) {
+    if (trailingContext.endsWith("\u1004\u103A")) {
+      return {
+        emit: "\u1039",
+        replacePrevChars: 0,
+        nextState: { preBase: "" },
+        normalized: true,
+      };
+    }
+    return {
+      emit: "\u1039",
       replacePrevChars: 1,
       nextState: { preBase: "" },
       normalized: true,

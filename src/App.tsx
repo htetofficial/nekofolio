@@ -578,6 +578,7 @@ export function App() {
   );
   const [zenMode, setZenMode] = useState(false);
   const [showKeyboardDock, setShowKeyboardDock] = useState(false);
+  const [showCompanionBar, setShowCompanionBar] = useState(true);
   const [showCalculator, setShowCalculator] = useState(false);
   const [showLiteModules, setShowLiteModules] = useState(false);
   const [pendingReaderEpub, setPendingReaderEpub] = useState<File | null>(null);
@@ -3475,7 +3476,10 @@ export function App() {
           <button
             type="button"
             className={`icon-btn ${showKeyboardDock ? "active-icon" : ""}`}
-            onClick={() => setShowKeyboardDock((v) => !v)}
+            onClick={() => {
+              setShowCompanionBar(true);
+              setShowKeyboardDock((v) => !v);
+            }}
             title="Neko Multilingual Keyboard (English · Myanmar3 · Shan · Sgaw Karen · Geba Karen · Mon)"
           >
             <KeyboardIcon size={14} />
@@ -4724,10 +4728,12 @@ export function App() {
         </OptionalPanelBoundary>
       )}
 
-      {showKeyboardDock && (
+      {(showKeyboardDock || (showCompanionBar && !showStartScreen && (editorMode === "rich" || editorMode === "markdown"))) && (
         <OptionalPanelBoundary name="Multilingual Keyboard Engine">
           <MultilingualKeyboardDock
             open={showKeyboardDock}
+            companionVisible={!showKeyboardDock && showCompanionBar && !showStartScreen && (editorMode === "rich" || editorMode === "markdown")}
+            onOpenFull={() => setShowKeyboardDock(true)}
             onInsertChar={(ch) => {
               if (editorMode === "rich") {
                 window.dispatchEvent(new CustomEvent("inkwell:insert-text", { detail: ch }));
@@ -4738,7 +4744,10 @@ export function App() {
                 });
               }
             }}
-            onClose={() => setShowKeyboardDock(false)}
+            onClose={() => {
+              if (showKeyboardDock) setShowKeyboardDock(false);
+              else setShowCompanionBar(false);
+            }}
           />
         </OptionalPanelBoundary>
       )}

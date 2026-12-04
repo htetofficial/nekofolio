@@ -38,6 +38,7 @@ import {
   X,
 } from "lucide-react";
 import {
+  autoFixMyanmarVisualOrder,
   composeKeystroke,
   computeSmartBackspaceCount,
   type CompositionState,
@@ -264,37 +265,37 @@ export const MULTILINGUAL_KEYBOARDS: KeyboardLayoutDef[] = [
         { code: "0", base: "၀", shift: ")", alts: ["0", ")", "»", "”", "°"] },
       ],
       [
-        { code: "q", base: "ဆ", shift: "ဈ", alts: ["ဈ", "္ဆ", "ဇ", "စ"] },
-        { code: "w", base: "တ", shift: "ဝ", alts: ["ဝ", "္တ", "ထ", "ဒ", "ဓ", "ဋ"] },
-        { code: "e", base: "န", shift: "ဏ", alts: ["ဏ", "ဣ", "ဤ", "္န", "နှ"] },
-        { code: "r", base: "မ", shift: "ဌ", alts: ["ဌ", "္မ", "၎", "၎င်း", "မှ", "မြ", "မျ"] },
+        { code: "q", base: "ဆ", shift: "ဈ", alts: ["ဈ", "္ဆ", "စ္ဆ", "ဇ", "စ"] },
+        { code: "w", base: "တ", shift: "ဝ", alts: ["ဝ", "တ္တ", "တ္ထ", "္တ", "ထ", "ဒ", "ဓ", "ဋ"] },
+        { code: "e", base: "န", shift: "ဏ", alts: ["ဏ", "န္တ", "န္ဒ", "န္န", "ဣ", "ဤ", "္န", "နှ"] },
+        { code: "r", base: "မ", shift: "ဌ", alts: ["ဌ", "မ္မ", "မ္ပ", "မ္ဗ", "္မ", "၎", "၎င်း", "မှ"] },
         { code: "t", base: "အ", shift: "ဤ", alts: ["ဤ", "ဣ", "ဥ", "ဦ", "ဧ", "ဩ", "ဪ"] },
-        { code: "y", base: "ပ", shift: "ဎ", alts: ["ဎ", "၌", "္ပ", "ဖ", "ဗ", "ဘ", "ပြ"] },
-        { code: "u", base: "က", shift: "ဥ", alts: ["ဥ", "ဦ", "္က", "ခ", "ဂ", "ဃ", "ကျ", "ကြ"] },
-        { code: "i", base: "င", shift: "၍", alts: ["၍", "င်္", "င်္က", "င်္ဂ", "ငှ", "င့်"] },
-        { code: "o", base: "သ", shift: "ဿ", alts: ["ဿ", "ဩ", "ဪ", "သြ", "သွ"] },
-        { code: "p", base: "စ", shift: "ဟ", alts: ["ဟ", "္စ", "ဆ", "ဇ", "ဈ", "ဟ္မ", "ဟ္န"] },
-        { code: "[", base: "ဟ", shift: "ဩ", alts: ["ဩ", "ဪ", "ဟှ", "ဟ္မ", "ဟ္န", "၏"] },
+        { code: "y", base: "ပ", shift: "ဎ", alts: ["ဎ", "ပ္ပ", "ပ္ဖ", "၌", "္ပ", "ဖ", "ဗ", "ဘ"] },
+        { code: "u", base: "က", shift: "ဥ", alts: ["ဥ", "က္က", "က္ခ", "ဦ", "္က", "ခ", "ဂ", "ဃ"] },
+        { code: "i", base: "င", shift: "၍", alts: ["င်္", "၍", "င်္က", "င်္ဂ", "ငှ", "င့်"] },
+        { code: "o", base: "သ", shift: "ဿ", alts: ["ဿ", "သ္သ", "ဩ", "ဪ", "သြ", "သွ"] },
+        { code: "p", base: "စ", shift: "ဟ", alts: ["ဟ", "စ္စ", "စ္ဆ", "္စ", "ဆ", "ဇ", "ဈ"] },
+        { code: "[", base: "ဟ", shift: "ဩ", alts: ["ဩ", "ဪ", "ဟ္မ", "ဟ္န", "ဟှ", "၏"] },
       ],
       [
-        { code: "a", base: "ေ", shift: "ဗ", alts: ["ဗ", "ဲ", "ော", "ေါ", "ော်", "ေါ်"] },
+        { code: "a", base: "ေ", shift: "ဗ", alts: ["ဗ", "ဗ္ဗ", "ဗ္ဘ", "ဲ", "ော", "ေါ", "ော်"] },
         { code: "s", base: "ျ", shift: "ှ", alts: ["ှ", "ြ", "ွ", "ျွ", "ြွ", "ွှ"] },
         { code: "d", base: "ိ", shift: "ီ", alts: ["ီ", "ို", "ို့", "ိုး", "ိတ်"] },
         { code: "f", base: "်", shift: "္", alts: ["္", "င်္", "့်", "်း"] },
         { code: "g", base: "ါ", shift: "ွ", alts: ["ွ", "ာ", "ါး", "ါ်"] },
         { code: "h", base: "့", shift: "ံ", alts: ["ံ", "ုံး", "ုံ့", "ံ့"] },
         { code: "j", base: "ြ", shift: "ဲ", alts: ["ဲ", "ဲ့", "ြွ", "ြှ"] },
-        { code: "k", base: "ု", shift: "ဒ", alts: ["ဒ", "္ဒ", "ဓ", "္ဓ", "ူ"] },
-        { code: "l", base: "ူ", shift: "ဓ", alts: ["ဓ", "္ဓ", "ူး", "ု"] },
-        { code: ";", base: "း", shift: "ဂ", alts: ["ဂ", "္ဂ", "ဃ", "္ဃ", "၏"] },
+        { code: "k", base: "ု", shift: "ဒ", alts: ["ဒ", "ဒ္ဒ", "ဒ္ဓ", "္ဒ", "ဓ", "္ဓ", "ူ"] },
+        { code: "l", base: "ူ", shift: "ဓ", alts: ["ဓ", "ဒ္ဓ", "္ဓ", "ူး", "ု"] },
+        { code: ";", base: "း", shift: "ဂ", alts: ["ဂ", "ဂ္ဂ", "ဂ္ဃ", "္ဂ", "ဃ", "၏"] },
       ],
       [
-        { code: "z", base: "ဖ", shift: "ဇ", alts: ["ဇ", "္ဖ", "္ဇ", "ဈ"] },
-        { code: "x", base: "ထ", shift: "ဋ", alts: ["ဋ", "ဌ", "္ထ", "္ဌ"] },
-        { code: "c", base: "ခ", shift: "ဃ", alts: ["ဃ", "္ခ", "္ဃ", "ဂ"] },
-        { code: "v", base: "လ", shift: "ဠ", alts: ["ဠ", "္လ", "လှ", "လျ"] },
-        { code: "b", base: "ဘ", shift: "ယ", alts: ["ယ", "္ဘ", "ဗ", "္ဗ", "ယှ"] },
-        { code: "n", base: "ည", shift: "ဉ", alts: ["ဉ", "ညှ", "ဉ်", "ည့"] },
+        { code: "z", base: "ဖ", shift: "ဇ", alts: ["ဇ", "ဇ္ဇ", "္ဖ", "္ဇ", "ဈ"] },
+        { code: "x", base: "ထ", shift: "ဋ", alts: ["ဋ", "ဋ္ဋ", "ဋ္ဌ", "ဌ", "္ထ", "္ဌ"] },
+        { code: "c", base: "ခ", shift: "ဃ", alts: ["ဃ", "က္ခ", "ဂ္ဃ", "္ခ", "္ဃ", "ဂ"] },
+        { code: "v", base: "လ", shift: "ဠ", alts: ["ဠ", "လ္လ", "္လ", "လှ", "လျ"] },
+        { code: "b", base: "ဘ", shift: "ယ", alts: ["ယ", "ယ္ယ", "္ဘ", "ဗ", "္ဗ", "ယှ"] },
+        { code: "n", base: "ည", shift: "ဉ", alts: ["ဉ", "ည္ည", "ဉ္စ", "ဉ္ဇ", "ညှ", "ဉ်"] },
         { code: "m", base: "ာ", shift: "ဦ", alts: ["ဦ", "ဥ", "ါ", "ား"] },
         { code: ",", base: "၊", shift: "ရ", alts: ["ရ", "ဧ", "၌", "၍", "၎င်း", "@"] },
         { code: ".", base: "။", shift: "၏", alts: ["၏", "ဪ", "ဩ", "@", "?", "!", "…"] },
@@ -674,15 +675,21 @@ const PHYSICAL_CODE_TO_KEY: Record<string, string> = {
 
 interface MultilingualKeyboardDockProps {
   open: boolean;
+  companionVisible?: boolean;
+  onOpenFull?: () => void;
   onInsertChar: (ch: string) => void;
   onClose: () => void;
 }
 
 export function MultilingualKeyboardDock({
   open,
+  companionVisible = false,
+  onOpenFull,
   onInsertChar,
   onClose,
 }: MultilingualKeyboardDockProps) {
+  const isCompactCompanion = !open && Boolean(companionVisible);
+  const isActive = open || isCompactCompanion;
   const [prefs, setPrefs] = useState<KeyboardPrefs>(loadPrefs);
   const [layoutId, setLayoutId] = useState<EthnicKeyboardId>("myanmar3");
   const [shifted, setShifted] = useState(false);
@@ -841,7 +848,7 @@ export function MultilingualKeyboardDock({
   }, [syncPersonalDictToWorker]);
 
   useEffect(() => {
-    if (!open) return;
+    if (!isActive) return;
     try {
       const w = new Worker(
         new URL("../workers/keyboardPrediction.worker.ts", import.meta.url),
@@ -878,11 +885,11 @@ export function MultilingualKeyboardDock({
     } catch {
       return undefined;
     }
-  }, [open, reloadPersonalDict]);
+  }, [isActive, reloadPersonalDict]);
 
   // Lazily load the REAL open-source Keyman / myWord / ShanNLP / KanyawTech lexical model for the active language!
   useEffect(() => {
-    if (!open || !workerRef.current) return;
+    if (!isActive || !workerRef.current) return;
     const baseUrl =
       typeof window !== "undefined"
         ? new URL(import.meta.env.BASE_URL || "/", window.location.origin).href
@@ -892,11 +899,11 @@ export function MultilingualKeyboardDock({
       lang: layoutId,
       baseUrl,
     });
-  }, [open, layoutId]);
+  }, [isActive, layoutId]);
 
   // Request fresh Trie / N-gram / Spelling predictions from Web Worker on every word change!
   useEffect(() => {
-    if (!open || !workerRef.current) return;
+    if (!isActive || !workerRef.current) return;
     const reqId = ++reqIdRef.current;
     workerRef.current.postMessage({
       type: "predict",
@@ -905,7 +912,7 @@ export function MultilingualKeyboardDock({
       prefix: currentWord,
       prevWord,
     });
-  }, [open, layoutId, currentWord, prevWord, personalEntries.length]);
+  }, [isActive, layoutId, currentWord, prevWord, personalEntries.length]);
 
   // Opt-In Local Personal Word Learning (ONLY runs when enabled AND NEVER inside password/sensitive inputs!)
   const maybeLearnWordLocally = useCallback(
@@ -935,7 +942,7 @@ export function MultilingualKeyboardDock({
   // Track last focused text input + detect field hint AND sensitive password/payment fields!
   // Automatically pauses keyboard learning, prediction tracking & clipboard capture in sensitive inputs.
   useEffect(() => {
-    if (!open) return;
+    if (!isActive) return;
     const onFocusIn = (e: FocusEvent) => {
       const target = e.target as HTMLElement | null;
       if (!target || target.closest(".nf-kbd-dock")) return;
@@ -985,7 +992,7 @@ export function MultilingualKeyboardDock({
       document.removeEventListener("focusin", onFocusIn, true);
       document.removeEventListener("pointerdown", onOutsidePointer, true);
     };
-  }, [open]);
+  }, [isActive]);
 
   // --- Hydrate & Manage Local IndexedDB Clipboard History + External Clipboard Auto-Detection ---
   const reloadClipboard = useCallback(async () => {
@@ -1132,9 +1139,9 @@ export function MultilingualKeyboardDock({
     };
   }, [open, prefs.allowExternalClipboard, isSensitiveInput, reloadClipboard, reloadVault, checkExternalClipboard, recordClip]);
 
-  // Suppress Tablet / iPad Built-In OS Touch Keyboard (`inputMode="none"`) while Neko Keyboard is open
+  // Suppress Tablet / iPad Built-In OS Touch Keyboard (`inputMode="none"`) ONLY when full Neko Keyboard is expanded
   useEffect(() => {
-    if (!open || !prefs.suppressOsKeyboard) {
+    if (!open || minimized || !prefs.suppressOsKeyboard) {
       document.documentElement.removeAttribute("data-neko-kbd-open");
       return;
     }
@@ -1167,7 +1174,7 @@ export function MultilingualKeyboardDock({
         else el.setAttribute("inputmode", orig);
       });
     };
-  }, [open, prefs.suppressOsKeyboard]);
+  }, [open, minimized, prefs.suppressOsKeyboard]);
 
   // Read REAL text immediately before the blinking cursor (Input/Textarea OR Tiptap ProseMirror!)
   // Eliminates stale context bugs so `ြ+မ+င+် => မြင်`, `မ+ြ+င+် => မြင်`, `ေ+အ+ာ+င+် => အောင်` ALWAYS work!
@@ -1303,17 +1310,36 @@ export function MultilingualKeyboardDock({
 
       const isWordBreak = rawChar === " " || rawChar === "\n" || /^[.,!?;:()၊။«»“”]$/.test(rawChar);
       if (isWordBreak) {
-        let committedWord = currentWord.trim();
-        // Auto-Correct on Space when top prediction is an explicit high-confidence spell fix
+        const liveBefore = getActualTextBeforeCaret();
+        const extractedLiveWord = (() => {
+          if (layoutId === "myanmar3" || layoutId === "pali") {
+            const m = liveBefore.match(/[\u1000-\u109F\uAA60-\uAA7F\uA9E0-\uA9FF]+$/);
+            return m ? m[0] : "";
+          }
+          const m = liveBefore.match(/[A-Za-zÀ-ỹ\u1E00-\u1EFF']+$/);
+          return m ? m[0] : "";
+        })();
+        let committedWord = (extractedLiveWord || currentWord).trim();
+        const isLatinAutoCorrect = layoutId === "english" || layoutId === "roman-pali";
+        const topPred = predictions[0];
+        const isMyanmarVisualFlip =
+          (layoutId === "myanmar3" || layoutId === "pali") &&
+          topPred?.kind === "spell" &&
+          committedWord.length >= 2 &&
+          topPred.replaceLen === committedWord.length &&
+          autoFixMyanmarVisualOrder(committedWord) !== committedWord;
+
+        // Auto-Correct on Space: NEVER corrupt valid continuous Burmese/Pāḷi phrases!
         if (
           rawChar === " " &&
           prefs.autoCorrect &&
           !isSensitiveInput &&
           committedWord.length >= 2 &&
-          predictions[0]?.kind === "spell" &&
-          predictions[0].replaceLen > 0
+          topPred?.kind === "spell" &&
+          topPred.replaceLen > 0 &&
+          ((isLatinAutoCorrect && topPred.replaceLen === committedWord.length) || isMyanmarVisualFlip)
         ) {
-          const fix = predictions[0];
+          const fix = topPred;
           const finalEmit = compState.preBase ? compState.preBase + fix.text + " " : fix.text + " ";
           if (compState.preBase) setCompState({ preBase: "" });
           replaceInTarget(fix.replaceLen, finalEmit);
@@ -1628,9 +1654,9 @@ export function MultilingualKeyboardDock({
     [layoutId, maybeLearnWordLocally, prefs.soundProfile, prefs.soundVolume, replaceInTarget]
   );
 
-  // --- Physical Laptop / Desktop Keyboard Interception (capture phase, ON by default!) ---
+  // --- Physical Laptop / Desktop Keyboard Interception (capture phase when full keyboard is expanded) ---
   useEffect(() => {
-    if (!open || !prefs.capturePhysical) return;
+    if (!open || minimized || !prefs.capturePhysical) return;
 
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.metaKey || e.ctrlKey || e.altKey) {
@@ -1684,6 +1710,7 @@ export function MultilingualKeyboardDock({
     return () => window.removeEventListener("keydown", onKeyDown, true);
   }, [
     open,
+    minimized,
     prefs.capturePhysical,
     activeLayout,
     shifted,
@@ -1693,6 +1720,52 @@ export function MultilingualKeyboardDock({
     triggerSmartBackspace,
     flashKey,
   ]);
+
+  // --- Passive Physical / OS Keyboard Context Sync (Works EVEN when full keyboard is collapsed or minimized!) ---
+  useEffect(() => {
+    if (!isActive) return;
+    let timer: number | null = null;
+    const syncCaretContext = () => {
+      const selTarget = document.activeElement as HTMLElement | null;
+      if (selTarget && (selTarget.closest(".nf-kbd-dock") || selTarget.closest("button"))) return;
+      const before = getActualTextBeforeCaret();
+      if (!before) {
+        setCurrentWord("");
+        setPrevWord("");
+        return;
+      }
+      // Extract active trailing token + preceding token for live predictions regardless of OS IME
+      const tailMatch =
+        layoutId === "english" || layoutId === "roman-pali"
+          ? before.match(/([A-Za-zÀ-ỹ\u1E00-\u1EFF']+)$/)
+          : before.match(/([\u1000-\u109F\uAA60-\uAA7F\uA9E0-\uA9FF]+)$/);
+      const activeTok = tailMatch ? tailMatch[1] : "";
+      const beforeActive = activeTok ? before.slice(0, before.length - activeTok.length).trimEnd() : before.trimEnd();
+      const prevMatch =
+        layoutId === "english" || layoutId === "roman-pali"
+          ? beforeActive.match(/([A-Za-zÀ-ỹ\u1E00-\u1EFF']+)$/)
+          : beforeActive.match(/([\u1000-\u109F\uAA60-\uAA7F\uA9E0-\uA9FF]+)$/);
+      setCurrentWord(activeTok.slice(-32));
+      setPrevWord(prevMatch ? prevMatch[1].slice(-24) : "");
+      setRecentTrail(before.slice(-24));
+    };
+    const scheduleSync = (ev: Event) => {
+      const t = ev.target as HTMLElement | null;
+      if (t && t.closest(".nf-kbd-dock")) return;
+      if (open && !minimized && prefs.capturePhysical) return;
+      if (timer) window.clearTimeout(timer);
+      timer = window.setTimeout(syncCaretContext, 30);
+    };
+    document.addEventListener("keyup", scheduleSync, true);
+    document.addEventListener("input", scheduleSync, true);
+    document.addEventListener("pointerup", scheduleSync, true);
+    return () => {
+      if (timer) window.clearTimeout(timer);
+      document.removeEventListener("keyup", scheduleSync, true);
+      document.removeEventListener("input", scheduleSync, true);
+      document.removeEventListener("pointerup", scheduleSync, true);
+    };
+  }, [isActive, open, minimized, prefs.capturePhysical, layoutId, getActualTextBeforeCaret]);
 
   // --- Touch/Mouse Key Press (instant audible click + Safari unlock) + Long-Press Picker ---
   const handleKeyPointerDown = (e: React.PointerEvent<HTMLButtonElement>, keySpec: KeySpec) => {
@@ -1810,7 +1883,9 @@ export function MultilingualKeyboardDock({
     emitCuteToast("success", `Updated key "${editingKeyCode.toUpperCase()}" on ${activeLayout.name} ✓`);
   };
 
-  if (!open) return null;
+  if (!isActive) return null;
+
+  const showFullGrid = open && !minimized;
 
   const nextLangIndex =
     (visibleKeyboards.findIndex((k) => k.id === activeLayout.id) + 1) % visibleKeyboards.length;
@@ -1858,7 +1933,7 @@ export function MultilingualKeyboardDock({
 
   return (
     <section
-      className={`nf-kbd-dock form-${prefs.formFactor} ${prefs.largeMode ? "is-large-mode" : ""} ${minimized ? "is-minimized" : ""}`}
+      className={`nf-kbd-dock form-${prefs.formFactor} ${prefs.largeMode ? "is-large-mode" : ""} ${minimized ? "is-minimized" : ""} ${isCompactCompanion ? "is-companion" : ""}`}
       style={dockStyle}
       aria-label="Neko Multilingual Keyboard Engine"
       onPointerDown={() => {
@@ -2076,12 +2151,28 @@ export function MultilingualKeyboardDock({
           <button
             type="button"
             className="nf-kbd-mini-btn"
-            onClick={() => setMinimized((v) => !v)}
-            title={minimized ? "Expand Keyboard" : "Minimize Keyboard (Physical Key Map stays active)"}
+            onClick={() => {
+              if (isCompactCompanion && onOpenFull) {
+                setMinimized(false);
+                onOpenFull();
+              } else {
+                setMinimized((v) => !v);
+              }
+            }}
+            title={
+              !showFullGrid
+                ? "Expand Full Keyboard (ကီးဘုတ်အပြည့်ဖွင့်ရန်)"
+                : "Minimize to Companion Prediction Bar (Physical Keyboard + Suggestions)"
+            }
           >
-            {minimized ? <Maximize2 size={13} /> : <Minimize2 size={13} />}
+            {!showFullGrid ? <Maximize2 size={13} /> : <Minimize2 size={13} />}
           </button>
-          <button type="button" className="nf-kbd-mini-btn" onClick={onClose} title="Close Keyboard">
+          <button
+            type="button"
+            className="nf-kbd-mini-btn"
+            onClick={onClose}
+            title={isCompactCompanion ? "Hide Companion Bar" : "Collapse / Close Keyboard"}
+          >
             <X size={14} />
           </button>
         </div>
@@ -2781,7 +2872,7 @@ export function MultilingualKeyboardDock({
       )}
 
       {/* Inline Universal Myanmar Script, Pāḷi, Conjuncts, Categorized Symbols, Ethnic & Unicode Explorer */}
-      {activeTray === "universal" && !minimized && (
+      {activeTray === "universal" && (
         <div className="nf-kbd-tray-panel nf-kbd-universal-panel" onPointerDown={(e) => e.stopPropagation()}>
           <div className="nf-kbd-tray-head">
             <strong>☸ Universal Myanmar &amp; Pāḷi Script Studio</strong>
@@ -2812,12 +2903,12 @@ export function MultilingualKeyboardDock({
           {universalTab === "pali" && (
             <div className="nf-kbd-uni-body">
               {/* Multi-Script Pāḷi Transliteration Converter (Path Nirvana Foundation Engine) */}
-              <div className="nf-kbd-uni-cats" style={{ marginBottom: 4 }}>
+              <div className="nf-kbd-uni-cats">
                 {PALI_CONVERSION_TARGETS.map((tgt) => (
                   <button
                     key={tgt.code}
                     type="button"
-                    className={`nf-kbd-mini-btn ${paliTargetScript === tgt.code ? "active" : ""}`}
+                    className={`nf-kbd-pill-tab ${paliTargetScript === tgt.code ? "active" : ""}`}
                     onClick={() => setPaliTargetScript(tgt.code)}
                   >
                     {tgt.label}
@@ -3052,21 +3143,20 @@ export function MultilingualKeyboardDock({
         </div>
       )}
 
-      {!minimized && (
-        <>
-          {/* Quick Monastic Pāḷi, Kinzi, Stacking & Symbols Utility Strip */}
+          {/* Quick Monastic Pāḷi, Kinzi, Stacking & Symbols Utility Strip (Always available in Compact Companion Mode too!) */}
           {(layoutId === "myanmar3" || layoutId === "pali" || layoutId === "roman-pali") && (
             <div className="nf-kbd-quick-pali-strip">
               {[
-                { label: "◌္ Stack", out: VIRAMA_MARK, title: "Virama Stacking Key (U+1039)" },
-                { label: "င်္ Kinzi", out: KINZI_SEQ, title: "Kinzi (င + ် + ္)" },
+                { label: "◌္ Stack", out: VIRAMA_MARK, title: "Virama Stacking (U+1039) · Tip: Press ် (f) twice quickly!" },
+                { label: "င်္ Kinzi", out: KINZI_SEQ, title: "Kinzi (င + ် + ္) · Tip: Press င + f + f!" },
                 { label: "@", out: "@", title: "At sign @" },
-                { label: "ဟ", out: "ဟ" },
-                { label: "ရ", out: "ရ" },
-                { label: "ဝ", out: "ဝ" },
-                { label: "ယ", out: "ယ" },
-                { label: "ဉ", out: "ဉ" },
+                { label: "ဏ", out: "ဏ" },
+                { label: "ဋ", out: "ဋ" },
+                { label: "ဌ", out: "ဌ" },
+                { label: "ဍ", out: "ဍ" },
+                { label: "ဎ", out: "ဎ" },
                 { label: "ဿ", out: "ဿ" },
+                { label: "ဉ", out: "ဉ" },
                 { label: "ဪ", out: "ဪ" },
                 { label: "၏", out: "၏" },
                 { label: "၌", out: "၌" },
@@ -3214,8 +3304,9 @@ export function MultilingualKeyboardDock({
             )}
           </div>
 
-          {/* Main Keyboard Body: Letters OR Dedicated Numbers/Math/Literary Symbols */}
-          <div className={`nf-kbd-body ${isSplit ? "is-split" : ""}`}>
+          {/* Main Keyboard Body: Only shown when Full Virtual Keyboard is Expanded */}
+          {showFullGrid && (
+            <div className={`nf-kbd-body ${isSplit ? "is-split" : ""}`}>
             {symbolLayer !== "letters" ? (
               (symbolLayer === "symbols1" ? SYMBOL_ROWS_PAGE_1 : SYMBOL_ROWS_PAGE_2).map((row, rIdx) => (
                 <div key={`sym-${rIdx}`} className="nf-kbd-row">
@@ -3433,9 +3524,8 @@ export function MultilingualKeyboardDock({
                 </div>
               )}
             </div>
-          </div>
-        </>
-      )}
+            </div>
+          )}
     </section>
   );
 }

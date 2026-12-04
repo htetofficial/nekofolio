@@ -194,7 +194,7 @@ async function ensureModelLoaded(lang: LangId, baseUrl: string): Promise<void> {
               vocabSet.add(roWord.toLowerCase());
               if (!freqMap.has(roWord.toLowerCase())) freqMap.set(roWord.toLowerCase(), weight);
             } else if ((lang === "pali" || lang === "myanmar3") && mmWord) {
-              const weight = lang === "pali" ? 250000 + rankBoost * 60 : 8000 + rankBoost * 2;
+              const weight = lang === "pali" ? 250000 + rankBoost * 60 : 85000 + rankBoost * 15;
               insertTrie(trie, lang, mmWord, weight, false);
               vocabSet.add(mmWord);
               if (!freqMap.has(mmWord)) freqMap.set(mmWord, weight);
@@ -370,21 +370,23 @@ function findRealSpellingCorrections(lang: LangId, word: string): string[] {
     }
   }
 
-  // 2. Adjacent character transpositions (e.g. "teh" -> "the", "မြန်မာ" typos)
-  for (let i = 0; i < norm.length - 1; i++) {
-    const swapped = norm.slice(0, i) + norm[i + 1] + norm[i] + norm.slice(i + 2);
-    tryCand(swapped, 3);
+  // 2. Adjacent character transpositions (Latin/short single words only — avoid corrupting Burmese syllable clusters)
+  if (isEn) {
+    for (let i = 0; i < norm.length - 1; i++) {
+      const swapped = norm.slice(0, i) + norm[i + 1] + norm[i] + norm.slice(i + 2);
+      tryCand(swapped, 3);
+    }
   }
 
-  // 3. Single-character deletion (accidental extra key tap)
-  if (norm.length >= 3) {
+  // 3. Single-character deletion (English / Roman Pāḷi only)
+  if (isEn && norm.length >= 3) {
     for (let i = 0; i < norm.length; i++) {
       tryCand(norm.slice(0, i) + norm.slice(i + 1), 2);
     }
   }
 
-  // 4. Myanmar confusable mark/consonant substitution or missing tone/asat/kinzi
-  if (lang === "myanmar3" || lang === "pali") {
+  // 4. Myanmar confusable mark/consonant substitution ONLY on isolated single-syllable typos (len <= 6)
+  if ((lang === "myanmar3" || lang === "pali") && norm.length <= 6 && !norm.includes("\u103A")) {
     for (let i = 0; i < norm.length; i++) {
       const alts = MY_CONFUSABLES[norm[i]];
       if (alts) {
@@ -393,12 +395,6 @@ function findRealSpellingCorrections(lang: LangId, word: string): string[] {
         }
       }
     }
-    for (const suf of ["်", "့", "း", "ာ", "ါ", "ံ", "ဲ"]) {
-      tryCand(norm + suf, 1.5);
-    }
-    if (norm.includes("ဂ်")) tryCand(norm.replace("ဂ်", "င်္ဂ"), 4);
-    if (norm.includes("သန")) tryCand(norm.replace("သန", "ဿန"), 4);
-    if (norm.includes("တက")) tryCand(norm.replace("တက", "တက္က"), 3);
   } else if (isEn && norm.length <= 14) {
     const alpha = "abcdefghijklmnopqrstuvwxyz";
     for (let i = 0; i < norm.length; i++) {
@@ -479,16 +475,26 @@ self.onmessage = (ev: MessageEvent<WorkerMessage>) => {
         });
       }
 
-      // 2b. Continuous Myanmar unspaced sentence scanner: match trailing suffix windows!
+      // 2b. Continuous Myanmar syllable-onset suffix scanner (NEVER slices mid-syllable or triggers spell-replace!)
       if ((lang === "myanmar3" || lang === "pali") && out.length < 4 && cleanPrefix.length >= 3) {
-        const maxWin = Math.min(10, cleanPrefix.length - 1);
-        for (let win = maxWin; win >= 2 && out.length < 5; win--) {
-          const tail = cleanPrefix.slice(-win);
-          const subFixes = findRealSpellingCorrections(lang, tail);
-          for (const sf of subFixes) {
-            pushUnique({ text: sf, kind: "spell", replaceLen: tail.length });
+        const starts: number[] = [];
+        for (let idx = Math.max(1, cleanPrefix.length - 14); idx < cleanPrefix.length - 1; idx++) {
+          const ch = cleanPrefix[idx];
+          const prev = cleanPrefix[idx - 1];
+          const code = ch.charCodeAt(0);
+          const isCons = (code >= 0x1000 && code <= 0x1021) || (code >= 0x1023 && code <= 0x102a) || code === 0x103f || (code >= 0x1050 && code <= 0x1055);
+          const prevPrev = idx >= 2 ? cleanPrefix[idx - 2] : "";
+          const afterVirama = prev === "\u1039";
+          const isKinziNga = ch === "\u1004" && cleanPrefix[idx + 1] === "\u103A" && cleanPrefix[idx + 2] === "\u1039";
+          if (isCons && !afterVirama && !(prevPrev === "\u1004" && prev === "\u103A") && !isKinziNga) {
+            starts.push(idx);
           }
-          const subMatches = searchPrefix(lang, tail, 4);
+        }
+        // Check from longest valid trailing syllable onset downward
+        for (let s = 0; s < starts.length && out.length < 5; s++) {
+          const tail = cleanPrefix.slice(starts[s]);
+          if (tail.length < 2) continue;
+          const subMatches = searchPrefix(lang, tail, 3);
           for (const sm of subMatches) {
             pushUnique({
               text: sm.word,
