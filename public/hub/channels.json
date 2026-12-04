@@ -991,43 +991,49 @@
           "version": "0.1.0-nightly",
           "tag": "v0.1.0-nightly-neko-connect",
           "date": "2026-12-04",
-          "size": "Instant Web PWA · 🧪 Nightly Native CI",
-          "notesEn": "🧪 New Alpha Nightly release! Use instant Offline Web PWA right now in any browser, or run Neko Connect Native (CI building macOS, Windows, Linux, Android & iPad).",
-          "notesMy": "🧪 Alpha Nightly အသစ် — Web PWA ဖြင့် ချက်ချင်းစတင်အသုံးပြုနိုင်ပြီး Native Installer များ CI မှ တည်ဆောက်ပေးနေပါသည်။",
+          "size": "1.48–76.87 MiB · Instant Web",
+          "notesEn": "🧪 New Alpha Nightly release! Use instant Offline Web PWA right now in any browser, or install Neko Connect Native across macOS, Windows, Linux, Android & iPad (.ipa).",
+          "notesMy": "🧪 Alpha Nightly အသစ် — Web PWA ဖြင့် ချက်ချင်းစတင်အသုံးပြုနိုင်ပြီး macOS, Windows, Linux, Android နှင့် iPad Installer များပါ ရယူနိုင်ပါပြီ။",
           "downloads": {
             "web": { "file": "Launch Neko Connect Studio", "url": "../connect/", "size": "Instant" },
-            "macos": { "file": "Neko Connect Nightly Release", "url": "https://github.com/htetofficial/nekofolio/releases/tag/v0.1.0-nightly-neko-connect", "size": "CI Build" },
-            "windows": { "file": "Neko Connect Nightly Release", "url": "https://github.com/htetofficial/nekofolio/releases/tag/v0.1.0-nightly-neko-connect", "size": "CI Build" },
-            "linux": { "file": "Neko Connect Nightly Release", "url": "https://github.com/htetofficial/nekofolio/releases/tag/v0.1.0-nightly-neko-connect", "size": "CI Build" },
-            "android-phone": { "file": "Neko Connect Nightly Release", "url": "https://github.com/htetofficial/nekofolio/releases/tag/v0.1.0-nightly-neko-connect", "size": "CI Build" },
-            "android-tablet": { "file": "Neko Connect Nightly Release", "url": "https://github.com/htetofficial/nekofolio/releases/tag/v0.1.0-nightly-neko-connect", "size": "CI Build" },
-            "ipad": { "file": "Safari Web PWA / Nightly .ipa", "url": "../connect/", "size": "Instant" }
+            "macos": { "file": "Neko-Connect_0.1.0-nightly_macOS_aarch64.dmg", "url": "https://github.com/htetofficial/nekofolio/releases/download/v0.1.0-nightly-neko-connect/Neko-Connect_0.1.0-nightly_macOS_aarch64.dmg", "size": "4.36 MiB" },
+            "windows": { "file": "Neko-Connect_0.1.0-nightly_Windows_x64-setup.exe", "url": "https://github.com/htetofficial/nekofolio/releases/download/v0.1.0-nightly-neko-connect/Neko-Connect_0.1.0-nightly_Windows_x64-setup.exe", "size": "1.48 MiB", "secondaryUrl": "https://github.com/htetofficial/nekofolio/releases/download/v0.1.0-nightly-neko-connect/Neko-Connect_0.1.0-nightly_Windows_x64.msi", "secondaryLabel": "MSI (2.04 MiB)" },
+            "linux": { "file": "Neko-Connect_0.1.0-nightly_Linux_x86_64.AppImage", "url": "https://github.com/htetofficial/nekofolio/releases/download/v0.1.0-nightly-neko-connect/Neko-Connect_0.1.0-nightly_Linux_x86_64.AppImage", "size": "76.87 MiB", "secondaryUrl": "https://github.com/htetofficial/nekofolio/releases/download/v0.1.0-nightly-neko-connect/Neko-Connect_0.1.0-nightly_Linux_amd64.deb", "secondaryLabel": "DEB (1.87 MiB)" },
+            "android-phone": { "file": "Neko-Connect_0.1.0-nightly_Android_arm64.apk", "url": "https://github.com/htetofficial/nekofolio/releases/download/v0.1.0-nightly-neko-connect/Neko-Connect_0.1.0-nightly_Android_arm64.apk", "size": "5.78 MiB" },
+            "android-tablet": { "file": "Neko-Connect_0.1.0-nightly_Android_arm64.apk", "url": "https://github.com/htetofficial/nekofolio/releases/download/v0.1.0-nightly-neko-connect/Neko-Connect_0.1.0-nightly_Android_arm64.apk", "size": "5.78 MiB" },
+            "ipad": { "file": "Neko-Connect_0.1.0-nightly_iPad.ipa", "url": "https://github.com/htetofficial/nekofolio/releases/download/v0.1.0-nightly-neko-connect/Neko-Connect_0.1.0-nightly_iPad.ipa", "size": "1.78 MiB", "secondaryUrl": "../connect/", "secondaryLabel": "Safari Web PWA (Recommended)" }
           }
         },
         "alpha-beta": {
           "version": "0.1.0-nightly",
           "tag": "v0.1.0-nightly-neko-connect",
           "date": "2026-12-04",
-          "size": "Web PWA",
+          "size": "Web PWA · Multi-OS",
           "notesEn": "Cross-Platform Neko Connect Alpha Nightly Studio.",
           "notesMy": "Neko Connect Alpha Nightly Studio။",
-          "downloads": { "web": { "file": "Launch Neko Connect Studio", "url": "../connect/", "size": "Instant" } }
+          "downloads": {
+            "web": { "file": "Launch Neko Connect Studio", "url": "../connect/", "size": "Instant" },
+            "macos": { "file": "Neko-Connect_0.1.0-nightly_macOS_aarch64.dmg", "url": "https://github.com/htetofficial/nekofolio/releases/download/v0.1.0-nightly-neko-connect/Neko-Connect_0.1.0-nightly_macOS_aarch64.dmg", "size": "4.36 MiB" },
+            "windows": { "file": "Neko-Connect_0.1.0-nightly_Windows_x64-setup.exe", "url": "https://github.com/htetofficial/nekofolio/releases/download/v0.1.0-nightly-neko-connect/Neko-Connect_0.1.0-nightly_Windows_x64-setup.exe", "size": "1.48 MiB" },
+            "linux": { "file": "Neko-Connect_0.1.0-nightly_Linux_amd64.deb", "url": "https://github.com/htetofficial/nekofolio/releases/download/v0.1.0-nightly-neko-connect/Neko-Connect_0.1.0-nightly_Linux_amd64.deb", "size": "1.87 MiB" },
+            "android-phone": { "file": "Neko-Connect_0.1.0-nightly_Android_arm64.apk", "url": "https://github.com/htetofficial/nekofolio/releases/download/v0.1.0-nightly-neko-connect/Neko-Connect_0.1.0-nightly_Android_arm64.apk", "size": "5.78 MiB" }
+          }
         },
         "alpha-nightly": {
           "version": "0.1.0-nightly",
           "tag": "v0.1.0-nightly-neko-connect",
           "date": "2026-12-04",
-          "size": "Instant Web · Multi-OS Native",
+          "size": "1.48–76.87 MiB · Instant Web",
           "notesEn": "🧪 Alpha Nightly (Experimental): Cross-platform Neko Connect (Web PWA + Rust Tauri v2 LAN Bridge, WebRTC QR Pair, Clipboard Privacy Guard, Handoff SDK, Remote, Screen & AES-256 Backup).",
           "notesMy": "🧪 Alpha Nightly (Experimental): ဖုန်း/Tablet/iPad နှင့် ကွန်ပျူတာများကို Cloud မလိုဘဲ ချိတ်ဆက်ပေးသည့် Neko Connect!",
           "downloads": {
             "web": { "file": "Launch Neko Connect Studio", "url": "../connect/", "size": "Instant" },
-            "macos": { "file": "Neko Connect Release Page", "url": "https://github.com/htetofficial/nekofolio/releases/tag/v0.1.0-nightly-neko-connect", "size": "Nightly" },
-            "windows": { "file": "Neko Connect Release Page", "url": "https://github.com/htetofficial/nekofolio/releases/tag/v0.1.0-nightly-neko-connect", "size": "Nightly" },
-            "linux": { "file": "Neko Connect Release Page", "url": "https://github.com/htetofficial/nekofolio/releases/tag/v0.1.0-nightly-neko-connect", "size": "Nightly" },
-            "android-phone": { "file": "Neko Connect Release Page", "url": "https://github.com/htetofficial/nekofolio/releases/tag/v0.1.0-nightly-neko-connect", "size": "Nightly" },
-            "android-tablet": { "file": "Neko Connect Release Page", "url": "https://github.com/htetofficial/nekofolio/releases/tag/v0.1.0-nightly-neko-connect", "size": "Nightly" },
-            "ipad": { "file": "Safari Web PWA / Nightly .ipa", "url": "../connect/", "size": "Instant" }
+            "macos": { "file": "Neko-Connect_0.1.0-nightly_macOS_aarch64.dmg", "url": "https://github.com/htetofficial/nekofolio/releases/download/v0.1.0-nightly-neko-connect/Neko-Connect_0.1.0-nightly_macOS_aarch64.dmg", "size": "4.36 MiB" },
+            "windows": { "file": "Neko-Connect_0.1.0-nightly_Windows_x64-setup.exe", "url": "https://github.com/htetofficial/nekofolio/releases/download/v0.1.0-nightly-neko-connect/Neko-Connect_0.1.0-nightly_Windows_x64-setup.exe", "size": "1.48 MiB", "secondaryUrl": "https://github.com/htetofficial/nekofolio/releases/download/v0.1.0-nightly-neko-connect/Neko-Connect_0.1.0-nightly_Windows_x64.msi", "secondaryLabel": "MSI (2.04 MiB)" },
+            "linux": { "file": "Neko-Connect_0.1.0-nightly_Linux_x86_64.AppImage", "url": "https://github.com/htetofficial/nekofolio/releases/download/v0.1.0-nightly-neko-connect/Neko-Connect_0.1.0-nightly_Linux_x86_64.AppImage", "size": "76.87 MiB", "secondaryUrl": "https://github.com/htetofficial/nekofolio/releases/download/v0.1.0-nightly-neko-connect/Neko-Connect_0.1.0-nightly_Linux_amd64.deb", "secondaryLabel": "DEB (1.87 MiB)" },
+            "android-phone": { "file": "Neko-Connect_0.1.0-nightly_Android_arm64.apk", "url": "https://github.com/htetofficial/nekofolio/releases/download/v0.1.0-nightly-neko-connect/Neko-Connect_0.1.0-nightly_Android_arm64.apk", "size": "5.78 MiB" },
+            "android-tablet": { "file": "Neko-Connect_0.1.0-nightly_Android_arm64.apk", "url": "https://github.com/htetofficial/nekofolio/releases/download/v0.1.0-nightly-neko-connect/Neko-Connect_0.1.0-nightly_Android_arm64.apk", "size": "5.78 MiB" },
+            "ipad": { "file": "Neko-Connect_0.1.0-nightly_iPad.ipa", "url": "https://github.com/htetofficial/nekofolio/releases/download/v0.1.0-nightly-neko-connect/Neko-Connect_0.1.0-nightly_iPad.ipa", "size": "1.78 MiB", "secondaryUrl": "../connect/", "secondaryLabel": "Safari Web PWA (Recommended)" }
           }
         }
       },
