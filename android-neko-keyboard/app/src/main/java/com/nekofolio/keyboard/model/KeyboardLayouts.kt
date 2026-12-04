@@ -124,7 +124,7 @@ object KeyboardLayouts {
     fun myanmarRows(
         layout: MyanmarLayoutType,
         showNumbers: Boolean,
-        overrides: Map<String, String> = emptyMap(),
+        overrides: Map<String, Pair<String, String>> = emptyMap(),
     ): List<List<KeySpec>> {
         val rows = mutableListOf<List<KeySpec>>()
         if (showNumbers) {
@@ -144,24 +144,25 @@ object KeyboardLayouts {
     }
 
     /** Applies user's custom key label/output overrides while keeping special action keys intact. */
-    fun applyOverrides(rows: List<List<KeySpec>>, overrides: Map<String, String>): List<List<KeySpec>> {
+    fun applyOverrides(rows: List<List<KeySpec>>, overrides: Map<String, Pair<String, String>>): List<List<KeySpec>> {
         if (overrides.isEmpty()) return rows
         return rows.map { row ->
             row.map { key ->
                 if (key.action != KeyAction.CHAR) {
                     key
                 } else {
-                    val customNormal = overrides["${key.label}|0"]
-                    val customShift = overrides["${key.label}|1"]
-                    if (customNormal == null && customShift == null) {
+                    val overridePair = overrides[key.label]
+                    if (overridePair == null) {
                         key
                     } else {
+                        val customOut = overridePair.first.ifEmpty { key.output }
+                        val customShift = overridePair.second.ifEmpty { key.shiftOutput }
                         key.copy(
-                            label = customNormal ?: key.label,
-                            output = customNormal ?: key.output,
-                            shiftLabel = customShift ?: key.shiftLabel,
-                            shiftOutput = customShift ?: key.shiftOutput,
-                            hint = customShift ?: key.hint,
+                            label = overridePair.first.ifEmpty { key.label },
+                            output = customOut,
+                            shiftLabel = overridePair.second.ifEmpty { key.shiftLabel },
+                            shiftOutput = customShift,
+                            hint = customShift.ifEmpty { key.hint },
                         )
                     }
                 }

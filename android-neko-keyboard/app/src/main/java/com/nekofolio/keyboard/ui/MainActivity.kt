@@ -829,7 +829,7 @@ class MainActivity : AppCompatActivity() {
 
         card.addView(
             TextView(this).apply {
-                text = "Active Layout: ${prefs.myanmarLayout.nameMy} (${currentOverrides.size / 1} overrides) · Key label တစ်ခုခုကို မိမိကြိုက်ရာ စာလုံး/သင်္ကေတဖြင့် အစားထိုးနိုင်ပါသည်။"
+                text = "Active Layout: ${prefs.myanmarLayout.nameMy} (${currentOverrides.size} overrides) · Key label တစ်ခုခုကို မိမိကြိုက်ရာ စာလုံး/သင်္ကေတဖြင့် အစားထိုးနိုင်ပါသည်။"
                 setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f)
                 setTextColor(t.hintText)
                 typeface = myanmarTypeface
@@ -876,7 +876,7 @@ class MainActivity : AppCompatActivity() {
                 val k = origInput.text.toString().trim()
                 val v = customInput.text.toString().trim()
                 if (k.isNotEmpty() && v.isNotEmpty()) {
-                    prefs.setCustomOverride(layoutKey, k, isShift = false, custom = v)
+                    prefs.setCustomOverride(layoutKey, k, out = v, shiftOut = v)
                     Toast.makeText(this, "Mapped \"$k\" → \"$v\" ✨", Toast.LENGTH_SHORT).show()
                     renderAll()
                 }
@@ -899,9 +899,7 @@ class MainActivity : AppCompatActivity() {
             for ((k, v) in currentOverrides) {
                 card.addView(
                     TextView(this).apply {
-                        val parts = k.split("|")
-                        val layerTag = if (parts.getOrNull(1) == "1") "Shift" else "Base"
-                        text = "• ${parts.firstOrNull().orEmpty()} ($layerTag) → $v"
+                        text = "• $k → ${v.first}"
                         setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
                         setTextColor(t.keyText)
                         typeface = myanmarTypeface

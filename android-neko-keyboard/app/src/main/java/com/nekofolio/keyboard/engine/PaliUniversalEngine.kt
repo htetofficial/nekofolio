@@ -309,8 +309,9 @@ object PaliUniversalEngine {
                 continue
             }
             val lower = applyVelthuisConversion(tok).lowercase()
-            EXACT_PALI_MAP[lower]?.let {
-                sb.append(it)
+            val exact = EXACT_PALI_MAP[lower]
+            if (exact != null) {
+                sb.append(exact)
                 continue
             }
             val out = StringBuilder()

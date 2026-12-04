@@ -2,6 +2,7 @@ package com.nekofolio.keyboard.engine
 
 import android.content.Context
 import com.nekofolio.keyboard.model.KeyboardPrefs
+import com.nekofolio.keyboard.model.MyanmarLayoutType
 import org.json.JSONObject
 import java.io.BufferedReader
 import java.io.InputStreamReader
