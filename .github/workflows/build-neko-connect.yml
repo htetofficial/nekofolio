@@ -70,7 +70,7 @@ jobs:
         working-directory: src-tauri-connect
         run: |
           ..\node_modules\.bin\tauri icon icons/icon.png
-          ..\node_modules\.bin\tauri build --bundles nsis,msi
+          ..\node_modules\.bin\tauri build --bundles "nsis,msi"
       - name: Collect Windows installers
         shell: pwsh
         run: |
