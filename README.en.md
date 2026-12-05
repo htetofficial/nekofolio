@@ -15,6 +15,17 @@
 
 ---
 
+> [!IMPORTANT]
+> **⏸️ Temporary Development Pause & Community Notice**
+>
+> - **Status:** Active feature development is **temporarily paused** while the developer focuses on **article writing and education preparation**. *(All existing Web apps, PWA mirrors, and released Desktop/Mobile builds remain live and free to use.)*
+> - **Bug & Error Reports:** If you encounter any errors or issues, please contact us anytime via Email at **[`htethtet2025ideahub@gmail.com`](mailto:htethtet2025ideahub@gmail.com)**.
+> - **Ongoing Work:** Growing the **Neko Ecosystem App Community** and **connecting with new users** continues actively.
+>
+> *🇲🇲 Developer အနေဖြင့် ဆောင်းပါးရေးသားမှုများနှင့် ပညာရေးပြင်ဆင်မှုများကြောင့် Feature အသစ်တည်ဆောက်မှုကို ခဏယာယီရပ်နားထားပါမည်။ Error များရှိပါက Email (`htethtet2025ideahub@gmail.com`) သို့ လာပြောနိုင်ပြီး App Community တည်ဆောက်ခြင်းနှင့် သုံးစွဲသူရှာခြင်းတို့ကို ဆက်လက်လုပ်ဆောင်နေပါမည်။*
+
+---
+
 ## 👋 Start Here — Latest Direct Downloads (All Apps & Devices)
 
 > [!TIP]

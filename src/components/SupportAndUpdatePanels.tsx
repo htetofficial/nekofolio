@@ -542,6 +542,27 @@ export function SupportDonateCard({
         </>
       )}
 
+      {/* Developer Temporary Pause, Email Error Report & Ongoing Community Box */}
+      <div className="nf-dev-status-note">
+        <strong>⏸️ Developer Notice · ခဏယာယီရပ်နားမှုနှင့် Community အသိပေးချက်</strong>
+        {showMy && (
+          <p className="my">
+            Developer အနေဖြင့် <strong>ဆောင်းပါးရေးသားမှုများနှင့် ပညာရေးပြင်ဆင်မှုများ</strong> ကြောင့်
+            Feature အသစ်တည်ဆောက်မှုများကို <strong>ခဏယာယီရပ်နား</strong> ထားပါမည်။{" "}
+            Error များတွေ့ရှိပါက အောက်ပါ <strong>Email (`{SUPPORT_EMAIL}`)</strong> သို့ လာပြောနိုင်ပြီး{" "}
+            <strong>App Community တည်ဆောက်ခြင်းနှင့် သုံးစွဲသူရှာခြင်း</strong> ကို ဆက်လက်လုပ်ဆောင်နေမည် ဖြစ်ပါသည်။
+          </p>
+        )}
+        {showEn && (
+          <p className="en">
+            Active feature development is temporarily paused for{" "}
+            <strong>article writing and education preparation</strong> (all released apps stay live &amp; free).
+            Please report any errors via Email below — growing our{" "}
+            <strong>App Community and user outreach</strong> remains active.
+          </p>
+        )}
+      </div>
+
       {/* Email Donation Bar */}
       <div className="nf-donate-email-bar">
         <span className="nf-donate-email-text">

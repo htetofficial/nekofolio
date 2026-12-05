@@ -1357,6 +1357,53 @@ export function WebOfflinePortal({
       </header>
 
       <main className="wop-main" id="wop-main-content" tabIndex={-1}>
+        {/* DEVELOPER PAUSE, EMAIL ERROR REPORT & ONGOING COMMUNITY NOTICE */}
+        <section className="wop-dev-notice-banner" aria-label="Developer Status & Community Notice">
+          <div className="wop-dev-notice-main">
+            <span className="wop-dev-notice-pill">
+              ⏸️ {lang === "en" ? "DEVELOPER STATUS · TEMPORARY PAUSE" : "DEVELOPER NOTICE · ခဏယာယီရပ်နားမှု"}
+            </span>
+            <h3>
+              {lang === "my"
+                ? "ဆောင်းပါးရေးသားမှုများနှင့် ပညာရေးပြင်ဆင်မှုများကြောင့် Feature အသစ်ပြုစုမှု ခဏယာယီရပ်နားထားပါမည်"
+                : lang === "en"
+                ? "Active Feature Development Temporarily Paused — Community & Outreach Continue"
+                : "Developer ခဏယာယီရပ်နားမှု · App Community & User Outreach Continue"}
+            </h3>
+            <p>
+              {lang === "my" ? (
+                <>
+                  Developer အနေဖြင့် <strong>ဆောင်းပါးရေးသားမှုများနှင့် ပညာရေးပြင်ဆင်မှုများ</strong> ကြောင့်
+                  ယခု Project အသစ်ပြုစုမှုကို ခဏယာယီရပ်နားထားပါမည် (လက်ရှိ Web နှင့် App များအားလုံး ပုံမှန်အတိုင်း အခမဲ့ ဆက်လက်သုံးနိုင်ပါသည်)။{" "}
+                  <strong>Error များရှိပါက Email သို့ လာပြောနိုင်ပြီး</strong>{" "}
+                  <strong>App Community တည်ဆောက်ခြင်းနှင့် သုံးစွဲသူရှာခြင်း</strong> တို့ကို ဆက်လက်လုပ်ဆောင်နေမည် ဖြစ်ပါသည်။
+                </>
+              ) : lang === "en" ? (
+                <>
+                  Active feature development is temporarily paused while the developer focuses on{" "}
+                  <strong>article writing and education preparation</strong> (all existing Web &amp; Native apps remain live and free).{" "}
+                  If you find any <strong>errors or bugs, please reach out via Email</strong> — building our{" "}
+                  <strong>App Community &amp; welcoming new users</strong> continues actively!
+                </>
+              ) : (
+                <>
+                  Developer အနေဖြင့် <strong>ဆောင်းပါးရေးသားမှုများနှင့် ပညာရေးပြင်ဆင်မှုများ</strong> ကြောင့်
+                  Feature အသစ်ပြုစုမှုကို ခဏယာယီရပ်နားထားပါမည် (Web နှင့် App များ ပုံမှန်အတိုင်း ဆက်သုံးနိုင်ပါသည်)။{" "}
+                  <strong>Error များရှိပါက Email သို့ လာပြောနိုင်ပြီး</strong>{" "}
+                  <strong>App Community တည်ဆောက်ခြင်းနှင့် သုံးစွဲသူရှာခြင်း</strong> ကို ဆက်လက်လုပ်ဆောင်နေမည်ဖြစ်ပါသည်။
+                  {" "}<em>(Development is temporarily paused for article writing &amp; education prep — bug reports via Email &amp; community building stay active.)</em>
+                </>
+              )}
+            </p>
+          </div>
+          <div className="wop-dev-notice-actions">
+            <a href={SUPPORT_MAILTO_URL} className="wop-dev-notice-btn">
+              📧 {lang === "my" ? "Error များ Email ပို့ပြောမည်" : lang === "en" ? "Report Error via Email" : "Email Error / Contact"}
+            </a>
+            <span className="wop-dev-notice-email">htethtet2025ideahub@gmail.com</span>
+          </div>
+        </section>
+
         {/* FESTIVE CHRISTMAS 2026 HOLIDAY GIFT BANNER */}
         <section className="wop-xmas-banner" aria-label="Christmas Holiday Edition Notice">
           <div className="wop-xmas-banner-top">

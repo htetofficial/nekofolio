@@ -5,6 +5,11 @@
 > **🌐 Interactive About & Partnership Website:** **[https://htetofficial.github.io/nekofolio/partnership/](https://htetofficial.github.io/nekofolio/partnership/)**
 > **Quick Jump:** [📜 Neko အကြောင်း](#-neko-အကြောင်း-official-project-introduction) · [📊 7 Platforms Comparison & Differences](#-currently-available-platforms-7-platforms--tables-charts--key-differences) · [🚀 Future Vision & 6 Upcoming Apps](#-future-vision--upcoming-ecosystem-apps) · [⚡ Short Pitch (MY / EN)](#-short-version--ready-for-dm-email-telegram--social) · [📖 Long Proposal (MY / EN)](#-long-version--official-proposal--partnership-invitation)
 
+> [!IMPORTANT]
+> **⏸️ Developer Update · ယာယီရပ်နားမှုနှင့် Community အသိပေးချက်:**
+> Developer အနေဖြင့် **ဆောင်းပါးရေးသားမှုများနှင့် ပညာရေးပြင်ဆင်မှုများ** ကြောင့် Feature အသစ်တည်ဆောက်မှုများကို ခဏယာယီရပ်နားထားပါမည်။ Error များရှိပါက **[`htethtet2025ideahub@gmail.com`](mailto:htethtet2025ideahub@gmail.com)** သို့ Email ပို့ပြောကြားနိုင်ပြီး **App Community တည်ဆောက်ခြင်းနှင့် သုံးစွဲသူ/မိတ်ဖက် ရှာဖွေချိတ်ဆက်ခြင်း** တို့ကို ဆက်လက်လုပ်ဆောင်နေမည်ဖြစ်ပါသည်။
+> *(Active feature development is temporarily paused for article writing and education preparation; community building, user outreach, and bug reports via Email remain open.)*
+
 ---
 
 ## 📜 Neko အကြောင်း (Official Project Introduction)

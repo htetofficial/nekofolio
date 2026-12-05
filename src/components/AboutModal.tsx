@@ -98,15 +98,19 @@ export function AboutModal({ onClose, onApplyPrideTheme, onOpenShowcase }: About
         )}
 
         <div className="about-alpha-note">
-          <strong>✨ NekoFolio v0.3.1 · Neko Ecosystem (6 Standalone Apps)</strong>
+          <strong>⏸️ Developer Update · ခဏယာယီရပ်နားမှုနှင့် Community အသိပေးချက်</strong>
           <p>
-            NekoFolio is an early Alpha release and is still actively being developed. Some features,
-            export layouts, or edge cases are not yet complete — please keep exported backups of
-            important work and feel free to send bug reports or suggestions.
+            Active feature development is temporarily paused while the developer focuses on{" "}
+            <strong>article writing and education preparation</strong> (all existing apps remain live
+            and free). If you notice any bugs or errors, please report them anytime via Email at{" "}
+            <a href="mailto:htethtet2025ideahub@gmail.com">htethtet2025ideahub@gmail.com</a> —
+            building the <strong>App Community and welcoming new users</strong> continues actively!
           </p>
           <p className="my">
-            ဤဗားရှင်းသည် NekoFolio v0.3.1 (Neko Ecosystem) ဖြစ်ပြီး အရေးကြီးစာဖိုင်များကို SHA-256 Verified Backup / .docx ပုံမှန်သိမ်းထားပေးပါ။
-            တည်ဆောက်ပြုပြင်နေဆဲဖြစ်သောကြောင့် အရေးကြီးစာဖိုင်များကို Backup/Export ပုံမှန်သိမ်းထားပေးပါ။
+            Developer အနေဖြင့် <strong>ဆောင်းပါးရေးသားမှုများနှင့် ပညာရေးပြင်ဆင်မှုများ</strong> ကြောင့်
+            ယခု Feature အသစ်တည်ဆောက်မှုကို <strong>ခဏယာယီရပ်နား</strong> ထားပါမည် *(လက်ရှိ App များ ပုံမှန်အတိုင်း ဆက်သုံးနိုင်ပါသည်)*။
+            Error များရှိပါက <strong>Email (`htethtet2025ideahub@gmail.com`)</strong> သို့ လာပြောနိုင်ပြီး{" "}
+            <strong>App Community တည်ဆောက်ခြင်းနှင့် သုံးစွဲသူရှာခြင်း</strong> ကို ဆက်လက်လုပ်ဆောင်နေမည် ဖြစ်ပါသည်။
           </p>
         </div>
 

@@ -16,6 +16,17 @@
 
 ---
 
+> [!IMPORTANT]
+> **⏸️ Developer ခဏယာယီရပ်နားမှုနှင့် App Community အသိပေးချက် (Developer Status Notice)**
+>
+> - **🇲🇲 မြန်မာ:** Developer အနေဖြင့် **ဆောင်းပါးရေးသားမှုများနှင့် ပညာရေးပြင်ဆင်မှုများ** ကြောင့် Feature အသစ်တည်ဆောက်မှုများကို **ခဏယာယီရပ်နား** ထားပါမည် *(လက်ရှိ Website နှင့် App များအားလုံး ပုံမှန်အတိုင်း အခမဲ့ ဆက်လက်အသုံးပြုနိုင်ပါသည်)*။
+> - **📧 Error များ တင်ပြရန်:** အသုံးပြုရာတွင် Error များ တွေ့ရှိပါက **[`htethtet2025ideahub@gmail.com`](mailto:htethtet2025ideahub@gmail.com)** (Email) သို့ အချိန်မရွေး လာရောက်ပြောကြားနိုင်ပါသည်။
+> - **🌱 ဆက်လက်လုပ်ဆောင်နေမည်:** **App Community တည်ဆောက်ခြင်း** နှင့် **သုံးစွဲသူအသစ်များ ရှာဖွေချိတ်ဆက်ခြင်း** တို့ကိုမူ ဆက်လက်လုပ်ဆောင်နေမည် ဖြစ်ပါသည်။
+>
+> **🇬🇧 English:** Active feature development is **temporarily paused** while the developer focuses on **article writing and academic/education preparation** *(all existing Web & Native apps remain live and free)*. If you spot any errors or bugs, please reach out via Email at **[`htethtet2025ideahub@gmail.com`](mailto:htethtet2025ideahub@gmail.com)**. Building our **App Community** and **user outreach** will continue actively.
+
+---
+
 ## 👋 ပထမဆုံးဝင်လာသူများအတွက် — နောက်ဆုံးရ တိုက်ရိုက် Download လင့်ခ်များ (Start Here · Latest Links)
 
 > [!TIP]

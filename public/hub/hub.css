@@ -1412,3 +1412,42 @@ dialog.hub-dialog::backdrop {
   background: linear-gradient(135deg, #ec4899, #8b5cf6);
   color: #ffffff;
 }
+
+.hub-dev-notice {
+  margin: 0 0 18px;
+  padding: 15px 18px;
+  border-radius: 18px;
+  border: 1.5px solid color-mix(in srgb, var(--accent) 38%, var(--border));
+  background: var(--banner-bg, var(--surface));
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.hub-dev-notice-copy {
+  flex: 1 1 520px;
+  min-width: 0;
+}
+
+.hub-dev-notice-pill {
+  display: inline-block;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  color: var(--accent);
+  margin-bottom: 5px;
+}
+
+.hub-dev-notice-copy p {
+  margin: 0 0 4px;
+  font-size: 13px;
+  line-height: 1.58;
+}
+
+.hub-dev-notice-copy p.hub-dev-notice-en {
+  margin: 0;
+  font-size: 12.2px;
+  color: var(--muted);
+}

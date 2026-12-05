@@ -1144,6 +1144,38 @@ export const StartScreen = memo(function StartScreen({
         {/* HOME VIEW */}
         {section === "home" && (
           <>
+            <div
+              className="dash-notice-bar"
+              style={{
+                marginBottom: 14,
+                alignItems: "flex-start",
+                gap: 10,
+                background: "color-mix(in srgb, var(--accent) 8%, var(--bg-surface))",
+                border: "1px solid color-mix(in srgb, var(--accent) 30%, var(--border))",
+              }}
+            >
+              <div style={{ flex: 1, fontSize: 12.5, lineHeight: 1.55 }}>
+                <strong>
+                  ⏸️{" "}
+                  {uiLanguage === "my"
+                    ? "Developer ခဏယာယီရပ်နားမှုနှင့် App Community အသိပေးချက်"
+                    : "Developer Status Notice · Temporary Feature Pause & Ongoing Community"}
+                </strong>
+                <div>
+                  {uiLanguage === "my"
+                    ? "Developer အနေဖြင့် ဆောင်းပါးရေးသားမှုများနှင့် ပညာရေးပြင်ဆင်မှုများကြောင့် Feature အသစ်ပြုစုမှုကို ခဏယာယီရပ်နားထားပါမည်။ Error များရှိပါက htethtet2025ideahub@gmail.com သို့ Email ပို့ပြောကြားနိုင်ပြီး App Community တည်ဆောက်ခြင်းနှင့် သုံးစွဲသူရှာခြင်းကို ဆက်လက်လုပ်ဆောင်နေမည်ဖြစ်ပါသည်။"
+                    : "Active feature development is temporarily paused for article writing & education preparation. Report any errors via Email (htethtet2025ideahub@gmail.com) — building our App Community & welcoming new users continues!"}
+                </div>
+              </div>
+              <a
+                href="mailto:htethtet2025ideahub@gmail.com?subject=NekoFolio%20Error%20Report"
+                className="secondary-btn"
+                style={{ whiteSpace: "nowrap", textDecoration: "none" }}
+              >
+                📧 Email Error
+              </a>
+            </div>
+
             {/* FLAGSHIP NEKO SUITE + REAL FILE FORMATS HUB */}
             <div className="dash-section new-doc-hub-card">
               <div className="dash-sec-head">
