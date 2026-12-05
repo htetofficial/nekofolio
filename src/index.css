@@ -24533,6 +24533,32 @@ dialog.nf-device-guide-dialog[open]:not(:modal) {
   box-shadow: 0 2px 8px rgba(245, 158, 11, 0.35);
 }
 
+.nf-kbd-hw-pulse {
+  flex-shrink: 0;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--accent) 16%, var(--bg-app));
+  border: 1px solid color-mix(in srgb, var(--accent) 48%, var(--border));
+  color: var(--accent);
+  font-size: 11.5px;
+  font-weight: 700;
+}
+
+.nf-kbd-method-pill.is-hw-on {
+  background: color-mix(in srgb, #10b981 14%, var(--bg-app));
+  border-color: color-mix(in srgb, #10b981 48%, var(--border));
+  color: #047857;
+}
+
+.dark .nf-kbd-method-pill.is-hw-on,
+[data-theme="dark"] .nf-kbd-method-pill.is-hw-on {
+  color: #6ee7b7;
+}
+
+.nf-kbd-method-pill.is-hw-os {
+  opacity: 0.85;
+}
+
 .nf-kbd-pred-chip {
   flex-shrink: 0;
   height: 30px;

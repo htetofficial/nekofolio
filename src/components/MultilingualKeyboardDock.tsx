@@ -41,6 +41,7 @@ import {
   autoFixMyanmarVisualOrder,
   composeKeystroke,
   computeSmartBackspaceCount,
+  flushMyanmarPreBaseAtWordEnd,
   type CompositionState,
   type KeyboardLangId,
   type MyanmarInputMethod,
@@ -700,13 +701,35 @@ export function MultilingualKeyboardDock({
   const [settingsTab, setSettingsTab] = useState<SettingsTab>("languages");
   const [pressedCode, setPressedCode] = useState<string | null>(null);
 
-  // Composition & Prediction state
+  // Composition & Prediction state (backed by synchronous refs so rapid typing never reads stale React closures)
   const [compState, setCompState] = useState<CompositionState>({ preBase: "" });
+  const compStateRef = useRef<CompositionState>({ preBase: "" });
   const [currentWord, setCurrentWord] = useState<string>("");
+  const currentWordRef = useRef<string>("");
   const [prevWord, setPrevWord] = useState<string>("");
-  const [recentTrail, setRecentTrail] = useState<string>("");
+  const recentTrailRef = useRef<string>("");
+  const [hwLastHint, setHwLastHint] = useState<string | null>(null);
+  const hwHintTimerRef = useRef<number | null>(null);
+  const [osImeDetected, setOsImeDetected] = useState(false);
   const [predictions, setPredictions] = useState<PredictionCandidate[]>([]);
+  const predictionsWordRef = useRef<string>("");
+  const predictionsLayoutRef = useRef<EthnicKeyboardId>("myanmar3");
+  const pendingReqMetaRef = useRef<Record<number, { word: string; lang: EthnicKeyboardId }>>({});
   const [loadedModels, setLoadedModels] = useState<Partial<Record<EthnicKeyboardId, ModelMetaInfo>>>({});
+
+  const updateCompState = useCallback((next: CompositionState) => {
+    compStateRef.current = next;
+    setCompState(next);
+  }, []);
+
+  const updateCurrentWord = useCallback((next: string) => {
+    currentWordRef.current = next;
+    setCurrentWord(next);
+  }, []);
+
+  const updateRecentTrail = useCallback((next: string) => {
+    recentTrailRef.current = next;
+  }, []);
 
   // Long-press character popup state
   const [longPressPopup, setLongPressPopup] = useState<{
@@ -819,15 +842,16 @@ export function MultilingualKeyboardDock({
 
   const cycleLanguage = useCallback(() => {
     playKeyboardSound("modifier", prefs.soundProfile, prefs.soundVolume);
-    setCompState({ preBase: "" });
-    setCurrentWord("");
+    updateCompState({ preBase: "" });
+    updateCurrentWord("");
+    updateRecentTrail("");
     setPrevWord("");
     setSymbolLayer("letters");
     setLayoutId((cur) => {
       const idx = visibleKeyboards.findIndex((k) => k.id === cur);
       return visibleKeyboards[(idx + 1) % visibleKeyboards.length].id;
     });
-  }, [visibleKeyboards, prefs.soundProfile, prefs.soundVolume]);
+  }, [visibleKeyboards, prefs.soundProfile, prefs.soundVolume, updateCompState, updateCurrentWord, updateRecentTrail]);
 
   // --- Boot Off-Main-Thread Prediction Web Worker + Hydrate Local IndexedDB Dictionary ---
   const syncPersonalDictToWorker = useCallback((records: PersonalDictRecord[]) => {
@@ -861,12 +885,18 @@ export function MultilingualKeyboardDock({
         >
       ) => {
         if (ev.data?.type === "predictions" && ev.data.reqId === reqIdRef.current) {
+          const meta = pendingReqMetaRef.current[ev.data.reqId];
+          if (meta) {
+            predictionsWordRef.current = meta.word;
+            predictionsLayoutRef.current = meta.lang;
+          }
           setPredictions(ev.data.candidates || []);
         } else if (ev.data?.type === "model-loaded" && ev.data.meta) {
           const meta = ev.data.meta;
           setLoadedModels((prev) => ({ ...prev, [meta.lang]: meta }));
           // Refresh predictions immediately once the real corpus lexical model finishes loading!
           const reqId = ++reqIdRef.current;
+          pendingReqMetaRef.current[reqId] = { word: "", lang: meta.lang as EthnicKeyboardId };
           w.postMessage({
             type: "predict",
             reqId,
@@ -905,6 +935,9 @@ export function MultilingualKeyboardDock({
   useEffect(() => {
     if (!isActive || !workerRef.current) return;
     const reqId = ++reqIdRef.current;
+    pendingReqMetaRef.current[reqId] = { word: currentWord, lang: layoutId };
+    // Prune older request metadata entries
+    if (reqId > 24) delete pendingReqMetaRef.current[reqId - 24];
     workerRef.current.postMessage({
       type: "predict",
       reqId,
@@ -963,7 +996,7 @@ export function MultilingualKeyboardDock({
             sig.includes("cvv");
           setIsSensitiveInput(sensitive);
           if (sensitive) {
-            setCurrentWord("");
+            updateCurrentWord("");
             setPrevWord("");
           }
           if (type === "password" || sig.includes("pass")) setFocusedFieldHint("password");
@@ -982,9 +1015,9 @@ export function MultilingualKeyboardDock({
       const t = e.target as HTMLElement | null;
       if (!t || t.closest(".nf-kbd-dock")) return;
       // Cursor likely moved to a different line/word -> clear stale composition buffer cleanly!
-      setCompState({ preBase: "" });
-      setCurrentWord("");
-      setRecentTrail("");
+      updateCompState({ preBase: "" });
+      updateCurrentWord("");
+      updateRecentTrail("");
     };
     document.addEventListener("focusin", onFocusIn, true);
     document.addEventListener("pointerdown", onOutsidePointer, true);
@@ -1176,38 +1209,50 @@ export function MultilingualKeyboardDock({
     };
   }, [open, minimized, prefs.suppressOsKeyboard]);
 
-  // Read REAL text immediately before the blinking cursor (Input/Textarea OR Tiptap ProseMirror!)
-  // Eliminates stale context bugs so `ြ+မ+င+် => မြင်`, `မ+ြ+င+် => မြင်`, `ေ+အ+ာ+င+် => အောင်` ALWAYS work!
+  // Read REAL text immediately before the blinking cursor (Input/Textarea OR Tiptap ProseMirror OR CodeMirror!)
+  // Eliminates stale context bugs across styled <span>/<strong> nodes so ALL typing orders ALWAYS work!
   const getActualTextBeforeCaret = useCallback((): string => {
     const inp = lastFocusedInputRef.current;
     if (inp && document.contains(inp) && document.activeElement === inp) {
       const pos = inp.selectionStart ?? inp.value.length;
-      return inp.value.slice(Math.max(0, pos - 24), pos);
+      return inp.value.slice(Math.max(0, pos - 32), pos);
+    }
+    try {
+      const detail = { maxChars: 32, text: "", active: false };
+      window.dispatchEvent(new CustomEvent("inkwell:kbd-get-context", { detail }));
+      if (detail.active) {
+        return detail.text;
+      }
+    } catch {
+      // ignore
     }
     try {
       const sel = window.getSelection();
-      if (sel && sel.rangeCount > 0) {
-        const node = sel.anchorNode;
-        if (node && node.nodeType === Node.TEXT_NODE && node.textContent) {
-          const off = Math.min(sel.anchorOffset, node.textContent.length);
-          return node.textContent.slice(Math.max(0, off - 24), off);
+      if (sel && sel.rangeCount > 0 && sel.anchorNode) {
+        const anchorEl =
+          sel.anchorNode.nodeType === Node.ELEMENT_NODE
+            ? (sel.anchorNode as Element)
+            : sel.anchorNode.parentElement;
+        const block = anchorEl?.closest(
+          ".ProseMirror p, .ProseMirror h1, .ProseMirror h2, .ProseMirror h3, .ProseMirror h4, .ProseMirror h5, .ProseMirror h6, .ProseMirror li, .ProseMirror blockquote, .ProseMirror td, .ProseMirror th, .ProseMirror pre, [contenteditable='true']"
+        );
+        if (block) {
+          const r = document.createRange();
+          r.setStart(block, 0);
+          r.setEnd(sel.anchorNode, sel.anchorOffset);
+          const lastLine = r.toString().split("\n").pop() || "";
+          return lastLine.slice(-32);
         }
-        // Empty paragraph / element node right after a line break -> genuine empty start!
-        if (node && node.nodeType === Node.ELEMENT_NODE) {
-          const el = node as Element;
-          if (el.closest(".ProseMirror")) {
-            if (sel.anchorOffset === 0) return "";
-            const prevChild = el.childNodes[sel.anchorOffset - 1];
-            const txt = prevChild?.textContent || "";
-            return txt.slice(-24);
-          }
+        if (sel.anchorNode.nodeType === Node.TEXT_NODE && sel.anchorNode.textContent) {
+          const off = Math.min(sel.anchorOffset, sel.anchorNode.textContent.length);
+          return sel.anchorNode.textContent.slice(Math.max(0, off - 32), off);
         }
       }
     } catch {
       // fallback to tracked trail
     }
-    return recentTrail;
-  }, [recentTrail]);
+    return recentTrailRef.current;
+  }, []);
 
   // --- Low-Level Editor / Input Insert, Replace-Back & Smart Backspace ---
   const replaceInTarget = useCallback(
@@ -1291,23 +1336,24 @@ export function MultilingualKeyboardDock({
         emitCuteToast("info", "Clipboard is empty · ကူးထားသောစာ မရှိသေးပါ");
         return;
       }
-      setCompState({ preBase: "" });
+      updateCompState({ preBase: "" });
       replaceInTarget(0, text);
       setExternalClipBanner(null);
-      setCurrentWord("");
-      setRecentTrail(text.slice(-24));
+      updateCurrentWord("");
+      updateRecentTrail(text.slice(-32));
       emitCuteToast("success", "Pasted ✓");
     },
-    [checkExternalClipboard, clipboardItems, prefs.soundProfile, prefs.soundVolume, replaceInTarget]
+    [checkExternalClipboard, clipboardItems, prefs.soundProfile, prefs.soundVolume, replaceInTarget, updateCompState, updateCurrentWord, updateRecentTrail]
   );
 
-  // Full Keystroke Pipeline: Live Caret Context -> Composition Engine -> Canonical Unicode -> Editor -> Prediction
+  // Full Keystroke Pipeline: Synchronous Ref Guard -> Live Caret Context -> Composition Engine -> Editor -> Prediction
   const emitComposedChar = useCallback(
     (rawChar: string, soundKind: "char" | "space" | "enter" = "char", skipSound = false) => {
       if (!skipSound) {
         playKeyboardSound(soundKind, prefs.soundProfile, prefs.soundVolume);
       }
 
+      const activePreBase = compStateRef.current.preBase;
       const isWordBreak = rawChar === " " || rawChar === "\n" || /^[.,!?;:()၊။«»“”]$/.test(rawChar);
       if (isWordBreak) {
         const liveBefore = getActualTextBeforeCaret();
@@ -1319,46 +1365,53 @@ export function MultilingualKeyboardDock({
           const m = liveBefore.match(/[A-Za-zÀ-ỹ\u1E00-\u1EFF']+$/);
           return m ? m[0] : "";
         })();
-        let committedWord = (extractedLiveWord || currentWord).trim();
+        let committedWord = (extractedLiveWord || currentWordRef.current).trim();
         const isLatinAutoCorrect = layoutId === "english" || layoutId === "roman-pali";
         const topPred = predictions[0];
+        const predFreshForWord =
+          predictionsLayoutRef.current === layoutId && predictionsWordRef.current === committedWord;
         const isMyanmarVisualFlip =
           (layoutId === "myanmar3" || layoutId === "pali") &&
+          predFreshForWord &&
           topPred?.kind === "spell" &&
           committedWord.length >= 2 &&
           topPred.replaceLen === committedWord.length &&
           autoFixMyanmarVisualOrder(committedWord) !== committedWord;
 
-        // Auto-Correct on Space: NEVER corrupt valid continuous Burmese/Pāḷi phrases!
+        // Auto-Correct on Space: STRICTLY requires fresh worker match for exact current word!
         if (
           rawChar === " " &&
           prefs.autoCorrect &&
           !isSensitiveInput &&
+          predFreshForWord &&
           committedWord.length >= 2 &&
           topPred?.kind === "spell" &&
           topPred.replaceLen > 0 &&
           ((isLatinAutoCorrect && topPred.replaceLen === committedWord.length) || isMyanmarVisualFlip)
         ) {
           const fix = topPred;
-          const finalEmit = compState.preBase ? compState.preBase + fix.text + " " : fix.text + " ";
-          if (compState.preBase) setCompState({ preBase: "" });
+          const finalEmit = activePreBase ? activePreBase + fix.text + " " : fix.text + " ";
+          if (activePreBase) updateCompState({ preBase: "" });
           replaceInTarget(fix.replaceLen, finalEmit);
           committedWord = fix.text;
           setPrevWord(committedWord);
           void maybeLearnWordLocally(committedWord, layoutId);
-          setCurrentWord("");
-          setRecentTrail("");
+          updateCurrentWord("");
+          updateRecentTrail("");
           return;
         }
-        const finalEmit = compState.preBase ? compState.preBase + rawChar : rawChar;
-        if (compState.preBase) setCompState({ preBase: "" });
-        replaceInTarget(0, finalEmit);
+        const flushed =
+          layoutId === "myanmar3" || layoutId === "pali"
+            ? flushMyanmarPreBaseAtWordEnd(liveBefore, activePreBase, rawChar)
+            : { replacePrevChars: 0, emit: activePreBase ? activePreBase + rawChar : rawChar };
+        if (activePreBase) updateCompState({ preBase: "" });
+        replaceInTarget(flushed.replacePrevChars, flushed.emit);
         if (committedWord) {
           setPrevWord(committedWord);
           void maybeLearnWordLocally(committedWord, layoutId);
         }
-        setCurrentWord("");
-        setRecentTrail("");
+        updateCurrentWord("");
+        updateRecentTrail("");
         return;
       }
 
@@ -1370,8 +1423,8 @@ export function MultilingualKeyboardDock({
         const converted = applyVelthuisConversion(lastTwo);
         if (converted !== lastTwo) {
           replaceInTarget(1, converted);
-          setRecentTrail((liveTrail.slice(0, -1) + converted).slice(-24));
-          setCurrentWord((prev) => (isSensitiveInput ? "" : (prev.slice(0, -1) + converted).slice(-32)));
+          updateRecentTrail((liveTrail.slice(0, -1) + converted).slice(-32));
+          updateCurrentWord(isSensitiveInput ? "" : (currentWordRef.current.slice(0, -1) + converted).slice(-32));
           return;
         }
       }
@@ -1380,27 +1433,25 @@ export function MultilingualKeyboardDock({
         rawChar,
         layoutId,
         prefs.myanmarMethod,
-        compState,
+        compStateRef.current,
         liveTrail
       );
-      setCompState(composed.nextState);
+      updateCompState(composed.nextState);
 
       if (composed.emit || composed.replacePrevChars > 0) {
         replaceInTarget(composed.replacePrevChars, composed.emit);
-        setRecentTrail(() => {
-          const cut = composed.replacePrevChars > 0 ? liveTrail.slice(0, -composed.replacePrevChars) : liveTrail;
-          return (cut + composed.emit).slice(-24);
-        });
-        setCurrentWord((prev) => {
-          if (isSensitiveInput) return "";
-          const cut = composed.replacePrevChars > 0 ? prev.slice(0, -composed.replacePrevChars) : prev;
-          return (cut + composed.emit).slice(-32);
-        });
+        const cutTrail = composed.replacePrevChars > 0 ? liveTrail.slice(0, -composed.replacePrevChars) : liveTrail;
+        updateRecentTrail((cutTrail + composed.emit).slice(-32));
+        if (isSensitiveInput) {
+          updateCurrentWord("");
+        } else {
+          const curW = currentWordRef.current;
+          const cutWord = composed.replacePrevChars > 0 ? curW.slice(0, -composed.replacePrevChars) : curW;
+          updateCurrentWord((cutWord + composed.emit).slice(-32));
+        }
       }
     },
     [
-      compState,
-      currentWord,
       getActualTextBeforeCaret,
       isSensitiveInput,
       layoutId,
@@ -1412,6 +1463,9 @@ export function MultilingualKeyboardDock({
       prefs.soundVolume,
       prefs.velthuisPali,
       replaceInTarget,
+      updateCompState,
+      updateCurrentWord,
+      updateRecentTrail,
     ]
   );
 
@@ -1420,15 +1474,15 @@ export function MultilingualKeyboardDock({
     (burstCount?: number) => {
       playKeyboardSound("backspace", prefs.soundProfile, prefs.soundVolume);
 
-      if (compState.preBase) {
-        setCompState((prev) => ({ preBase: prev.preBase.slice(0, -1) }));
+      if (compStateRef.current.preBase) {
+        updateCompState({ preBase: compStateRef.current.preBase.slice(0, -1) });
         return;
       }
 
       const liveTrail = getActualTextBeforeCaret();
       const delCount = burstCount
         ? burstCount
-        : Math.max(1, computeSmartBackspaceCount(liveTrail || currentWord));
+        : Math.max(1, computeSmartBackspaceCount(liveTrail || currentWordRef.current));
       const inp = lastFocusedInputRef.current;
       if (inp && document.contains(inp) && document.activeElement === inp) {
         const start = inp.selectionStart ?? inp.value.length;
@@ -1452,10 +1506,10 @@ export function MultilingualKeyboardDock({
         window.dispatchEvent(new CustomEvent("inkwell:kbd-backspace", { detail: { count: delCount } }));
       }
 
-      setRecentTrail((prev) => prev.slice(0, Math.max(0, prev.length - delCount)));
-      setCurrentWord((prev) => prev.slice(0, Math.max(0, prev.length - delCount)));
+      updateRecentTrail(recentTrailRef.current.slice(0, Math.max(0, recentTrailRef.current.length - delCount)));
+      updateCurrentWord(currentWordRef.current.slice(0, Math.max(0, currentWordRef.current.length - delCount)));
     },
-    [compState.preBase, currentWord, getActualTextBeforeCaret, prefs.soundProfile, prefs.soundVolume]
+    [getActualTextBeforeCaret, prefs.soundProfile, prefs.soundVolume, updateCompState, updateCurrentWord, updateRecentTrail]
   );
 
   useEffect(() => {
@@ -1478,9 +1532,9 @@ export function MultilingualKeyboardDock({
       } else {
         window.dispatchEvent(new CustomEvent("inkwell:kbd-move-cursor", { detail: { delta } }));
       }
-      setCompState({ preBase: "" });
+      updateCompState({ preBase: "" });
     },
-    [prefs.soundProfile, prefs.soundVolume]
+    [prefs.soundProfile, prefs.soundVolume, updateCompState]
   );
 
   // Flash key highlight for tactile feedback
@@ -1610,10 +1664,10 @@ export function MultilingualKeyboardDock({
       }
     }
     playKeyboardSound("space", prefs.soundProfile, prefs.soundVolume);
-    setCompState({ preBase: "" });
+    updateCompState({ preBase: "" });
     replaceInTarget(0, textToInsert);
-    setCurrentWord("");
-    setRecentTrail("");
+    updateCurrentWord("");
+    updateRecentTrail("");
     emitCuteToast("success", `Inserted ${item.label} ✓`);
   };
 
@@ -1643,40 +1697,127 @@ export function MultilingualKeyboardDock({
   const handleSelectPrediction = useCallback(
     (cand: PredictionCandidate) => {
       playKeyboardSound("space", prefs.soundProfile, prefs.soundVolume);
-      setCompState({ preBase: "" });
+      updateCompState({ preBase: "" });
       const addSpace = layoutId === "english" ? " " : "";
       replaceInTarget(cand.replaceLen, cand.text + addSpace);
       setPrevWord(cand.text);
-      setCurrentWord("");
-      setRecentTrail("");
+      updateCurrentWord("");
+      updateRecentTrail("");
       void maybeLearnWordLocally(cand.text, layoutId);
     },
-    [layoutId, maybeLearnWordLocally, prefs.soundProfile, prefs.soundVolume, replaceInTarget]
+    [layoutId, maybeLearnWordLocally, prefs.soundProfile, prefs.soundVolume, replaceInTarget, updateCompState, updateCurrentWord, updateRecentTrail]
   );
 
-  // --- Physical Laptop / Desktop Keyboard Interception (capture phase when full keyboard is expanded) ---
+  // --- Physical Laptop / Desktop / Tablet Hardware Keyboard Connection ---
+  // Works seamlessly in BOTH Full Keyboard AND Compact Companion Bar modes!
+  // Auto-detects OS IME / composition so it NEVER fights macOS/Windows native Myanmar keyboards.
   useEffect(() => {
-    if (!open || minimized || !prefs.capturePhysical) return;
+    if (!isActive) return;
+
+    const flashHwHint = (msg: string) => {
+      setHwLastHint(msg);
+      if (hwHintTimerRef.current) window.clearTimeout(hwHintTimerRef.current);
+      hwHintTimerRef.current = window.setTimeout(() => setHwLastHint(null), 1100);
+    };
+
+    const isEditableElement = (el: HTMLElement | null): boolean => {
+      if (!el) return false;
+      if (el.closest(".nf-kbd-settings-panel") || el.closest(".nf-kbd-tray-panel") || el.closest(".nf-kbd-dock")) {
+        return false;
+      }
+      if (el.tagName === "TEXTAREA" || el.tagName === "INPUT") {
+        const type = ((el as HTMLInputElement).type || "text").toLowerCase();
+        return !["checkbox", "radio", "range", "file", "color", "button", "submit", "hidden"].includes(type);
+      }
+      return Boolean(el.isContentEditable || el.closest(".ProseMirror, .cm-content, [contenteditable='true']"));
+    };
 
     const onKeyDown = (e: KeyboardEvent) => {
+      // Global shortcuts even inside editor: Ctrl+Space / Alt+Space cycles language; Ctrl+Shift+M toggles HW capture
       if (e.metaKey || e.ctrlKey || e.altKey) {
         if ((e.ctrlKey || e.altKey) && e.code === "Space") {
           e.preventDefault();
+          e.stopPropagation();
           cycleLanguage();
+          return;
+        }
+        if ((e.ctrlKey || e.altKey) && e.shiftKey && e.code === "KeyM") {
+          e.preventDefault();
+          e.stopPropagation();
+          updatePref("capturePhysical", !prefs.capturePhysical);
+          emitCuteToast(
+            "info",
+            !prefs.capturePhysical
+              ? "⌨️ Hardware KeyMap ON · Laptop keys map to active Neko layout"
+              : "🌐 OS Keyboard Direct Mode · Using system keyboard with live predictions"
+          );
+          return;
         }
         return;
       }
-      // Don't hijack typing inside Keyboard Settings, Clipboard, or Autofill Vault inputs!
-      const target = e.target as HTMLElement | null;
-      if (target && (target.closest(".nf-kbd-settings-panel") || target.closest(".nf-kbd-tray-panel"))) {
+
+      if (!prefs.capturePhysical) return;
+
+      // Never intercept OS dead-key / IME composition or non-ASCII characters produced by macOS/Windows native IME!
+      if (e.isComposing || e.key === "Process" || e.keyCode === 229) {
+        setOsImeDetected(true);
         return;
       }
+      if (e.key && e.key.length === 1 && e.key.charCodeAt(0) > 127) {
+        setOsImeDetected(true);
+        return;
+      }
+      if (osImeDetected && /^[A-Za-z0-9]$/.test(e.key)) {
+        setOsImeDetected(false);
+      }
+
+      const target = (e.target as HTMLElement | null) || (document.activeElement as HTMLElement | null);
+      if (!isEditableElement(target)) return;
+
+      // Navigation / Esc clears pending pre-base composition cleanly without blocking editor movement
+      if (e.code === "Escape") {
+        if (longPressPopup) setLongPressPopup(null);
+        updateCompState({ preBase: "" });
+        return;
+      }
+      if (["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Home", "End", "PageUp", "PageDown", "Tab"].includes(e.code)) {
+        if (compStateRef.current.preBase) {
+          const live = getActualTextBeforeCaret();
+          const flushed = flushMyanmarPreBaseAtWordEnd(live, compStateRef.current.preBase, "");
+          updateCompState({ preBase: "" });
+          if (flushed.emit || flushed.replacePrevChars > 0) {
+            replaceInTarget(flushed.replacePrevChars, flushed.emit);
+          }
+        }
+        updateCurrentWord("");
+        updateRecentTrail("");
+        return;
+      }
+      if (e.code === "Enter" || e.code === "NumpadEnter") {
+        if (compStateRef.current.preBase) {
+          const live = getActualTextBeforeCaret();
+          const flushed = flushMyanmarPreBaseAtWordEnd(live, compStateRef.current.preBase, "");
+          updateCompState({ preBase: "" });
+          if (flushed.emit || flushed.replacePrevChars > 0) {
+            replaceInTarget(flushed.replacePrevChars, flushed.emit);
+          }
+        }
+        updateCurrentWord("");
+        updateRecentTrail("");
+        // Let native editor/TipTap split paragraph or submit form cleanly
+        return;
+      }
+
+      // In English mode, let physical QWERTY run natively at zero latency
+      if (layoutId === "english") return;
+
       unlockKeyboardAudio();
 
       if (e.code === "Space") {
         e.preventDefault();
         e.stopPropagation();
         flashKey("space");
+        flashHwHint("Space");
         emitComposedChar(" ", "space");
         return;
       }
@@ -1689,7 +1830,15 @@ export function MultilingualKeyboardDock({
       }
 
       const mappedCode = PHYSICAL_CODE_TO_KEY[e.code];
-      if (!mappedCode) return;
+      if (!mappedCode) {
+        // Flush pending visual mark if user hits an unmapped punctuation key like '-', '/', '\''
+        if (compStateRef.current.preBase && e.key.length === 1) {
+          const pre = compStateRef.current.preBase;
+          updateCompState({ preBase: "" });
+          replaceInTarget(0, pre);
+        }
+        return;
+      }
 
       for (const row of activeLayout.rows) {
         const found = row.find((k) => k.code === mappedCode);
@@ -1699,6 +1848,7 @@ export function MultilingualKeyboardDock({
           const useShift = e.shiftKey || shifted || capsLock;
           const out = useShift ? found.shift : found.base;
           flashKey(found.code);
+          flashHwHint(`${e.code.replace(/^Key|^Digit/, "")} → ${out}`);
           emitComposedChar(out, "char");
           if (shifted && !capsLock) setShifted(false);
           return;
@@ -1707,21 +1857,32 @@ export function MultilingualKeyboardDock({
     };
 
     window.addEventListener("keydown", onKeyDown, true);
-    return () => window.removeEventListener("keydown", onKeyDown, true);
+    return () => {
+      if (hwHintTimerRef.current) window.clearTimeout(hwHintTimerRef.current);
+      window.removeEventListener("keydown", onKeyDown, true);
+    };
   }, [
-    open,
-    minimized,
+    isActive,
+    layoutId,
     prefs.capturePhysical,
     activeLayout,
     shifted,
     capsLock,
+    osImeDetected,
+    longPressPopup,
     cycleLanguage,
+    updatePref,
     emitComposedChar,
     triggerSmartBackspace,
     flashKey,
+    getActualTextBeforeCaret,
+    replaceInTarget,
+    updateCompState,
+    updateCurrentWord,
+    updateRecentTrail,
   ]);
 
-  // --- Passive Physical / OS Keyboard Context Sync (Works EVEN when full keyboard is collapsed or minimized!) ---
+  // --- Passive Physical / OS Keyboard Context Sync (Works in Companion Bar & OS Direct Mode!) ---
   useEffect(() => {
     if (!isActive) return;
     let timer: number | null = null;
@@ -1730,7 +1891,7 @@ export function MultilingualKeyboardDock({
       if (selTarget && (selTarget.closest(".nf-kbd-dock") || selTarget.closest("button"))) return;
       const before = getActualTextBeforeCaret();
       if (!before) {
-        setCurrentWord("");
+        updateCurrentWord("");
         setPrevWord("");
         return;
       }
@@ -1745,16 +1906,16 @@ export function MultilingualKeyboardDock({
         layoutId === "english" || layoutId === "roman-pali"
           ? beforeActive.match(/([A-Za-zÀ-ỹ\u1E00-\u1EFF']+)$/)
           : beforeActive.match(/([\u1000-\u109F\uAA60-\uAA7F\uA9E0-\uA9FF]+)$/);
-      setCurrentWord(activeTok.slice(-32));
+      updateCurrentWord(activeTok.slice(-32));
       setPrevWord(prevMatch ? prevMatch[1].slice(-24) : "");
-      setRecentTrail(before.slice(-24));
+      updateRecentTrail(before.slice(-32));
     };
     const scheduleSync = (ev: Event) => {
       const t = ev.target as HTMLElement | null;
       if (t && t.closest(".nf-kbd-dock")) return;
-      if (open && !minimized && prefs.capturePhysical) return;
+      if (prefs.capturePhysical && layoutId !== "english" && ev.type === "keyup" && !osImeDetected) return;
       if (timer) window.clearTimeout(timer);
-      timer = window.setTimeout(syncCaretContext, 30);
+      timer = window.setTimeout(syncCaretContext, 25);
     };
     document.addEventListener("keyup", scheduleSync, true);
     document.addEventListener("input", scheduleSync, true);
@@ -1765,7 +1926,7 @@ export function MultilingualKeyboardDock({
       document.removeEventListener("input", scheduleSync, true);
       document.removeEventListener("pointerup", scheduleSync, true);
     };
-  }, [isActive, open, minimized, prefs.capturePhysical, layoutId, getActualTextBeforeCaret]);
+  }, [isActive, prefs.capturePhysical, layoutId, osImeDetected, getActualTextBeforeCaret, updateCurrentWord, updateRecentTrail]);
 
   // --- Touch/Mouse Key Press (instant audible click + Safari unlock) + Long-Press Picker ---
   const handleKeyPointerDown = (e: React.PointerEvent<HTMLButtonElement>, keySpec: KeySpec) => {
@@ -1984,10 +2145,11 @@ export function MultilingualKeyboardDock({
             <button
               type="button"
               className="nf-kbd-method-pill"
+              onPointerDown={(e) => e.preventDefault()}
               onClick={() => {
                 const next: MyanmarInputMethod = prefs.myanmarMethod === "visual" ? "logical" : "visual";
                 updatePref("myanmarMethod", next);
-                setCompState({ preBase: "" });
+                updateCompState({ preBase: "" });
                 emitCuteToast(
                   "info",
                   next === "visual"
@@ -2000,6 +2162,29 @@ export function MultilingualKeyboardDock({
               {prefs.myanmarMethod === "visual" ? "✍️ လက်ရေး" : "🔤 စံ Unicode"}
             </button>
           )}
+          <button
+            type="button"
+            className={`nf-kbd-method-pill ${prefs.capturePhysical ? "is-hw-on" : "is-hw-os"}`}
+            onPointerDown={(e) => e.preventDefault()}
+            onClick={() => {
+              const next = !prefs.capturePhysical;
+              updatePref("capturePhysical", next);
+              setOsImeDetected(false);
+              emitCuteToast(
+                "info",
+                next
+                  ? "⌨️ HW KeyMap ON · Hardware keyboard maps to active layout (Ctrl+Space switches language)"
+                  : "🌐 OS Keyboard Direct · Your system keyboard passes straight through + live suggestions"
+              );
+            }}
+            title="Physical Keyboard Connection Mode (Ctrl+Shift+M): HW KeyMap maps hardware keys to Myanmar/Pāḷi/Shan; OS Direct lets your system IME type directly"
+          >
+            {osImeDetected && prefs.capturePhysical
+              ? "🌐 OS IME Auto"
+              : prefs.capturePhysical
+              ? "⌨️ HW: KeyMap"
+              : "🌐 HW: OS"}
+          </button>
         </div>
 
         <div className="nf-kbd-tabs" role="tablist">
@@ -2013,8 +2198,9 @@ export function MultilingualKeyboardDock({
               onPointerDown={(e) => e.preventDefault()}
               onClick={() => {
                 playKeyboardSound("modifier", prefs.soundProfile, prefs.soundVolume);
-                setCompState({ preBase: "" });
-                setCurrentWord("");
+                updateCompState({ preBase: "" });
+                updateCurrentWord("");
+                updateRecentTrail("");
                 setPrevWord("");
                 setSymbolLayer("letters");
                 setLayoutId(kb.id);
@@ -3219,6 +3405,14 @@ export function MultilingualKeyboardDock({
                 title="Pending visual pre-base mark — tap a consonant next!"
               >
                 {compState.preBase}◌
+              </span>
+            )}
+            {hwLastHint && (
+              <span
+                className="nf-kbd-hw-pulse"
+                title="Active Physical Keyboard Keystroke (Ctrl+Space to switch language)"
+              >
+                ⌨️ {hwLastHint}
               </span>
             )}
             {externalClipBanner && (

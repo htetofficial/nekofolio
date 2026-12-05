@@ -1997,14 +1997,16 @@ export function TiptapEditor({
       if (!editor || editor.isDestroyed) return;
       const snippet = (e as CustomEvent<string>).detail;
       if (!snippet) return;
-      if (snippet === "\n\n") {
+      if (snippet === "\n\n" || (snippet === "\n" && !editor.isActive("codeBlock"))) {
         editor.chain().focus().splitBlock().run();
       } else if (snippet === "\n") {
-        editor.chain().focus().setHardBreak().run();
+        const { from, to } = editor.state.selection;
+        const tr = editor.state.tr.insertText("\n", from, to).scrollIntoView();
+        editor.view.dispatch(tr);
       } else if (snippet.includes("\n")) {
         editor.chain().focus().insertContent(markdownToHtml(snippet)).run();
       } else {
-        // Direct ProseMirror transaction preserves trailing spaces & Myanmar Unicode even if focus moved to DictationBar!
+        // Direct ProseMirror transaction preserves trailing spaces & Myanmar Unicode even if focus moved to DictationBar/Keyboard!
         const { from, to } = editor.state.selection;
         const tr = editor.state.tr.insertText(snippet, from, to).scrollIntoView();
         editor.view.dispatch(tr);
@@ -2041,14 +2043,45 @@ export function TiptapEditor({
       }
     };
 
+    // Walk backward inside the current ProseMirror textblock strictly through contiguous text nodes
+    // so Myanmar syllable replacements NEVER cross <p>, heading, or inline leaf boundaries.
+    const resolveSafeReplaceStart = (delChars: number): number => {
+      if (!editor) return 1;
+      const { from, $from } = editor.state.selection;
+      if (delChars <= 0 || $from.parentOffset <= 0) return from;
+      const blockStart = $from.start();
+      let remaining = Math.min(delChars, $from.parentOffset);
+      let cursor = from;
+      if ($from.textOffset > 0) {
+        const take = Math.min(remaining, $from.textOffset);
+        cursor -= take;
+        remaining -= take;
+      }
+      let idx = $from.index($from.depth) - ($from.textOffset > 0 ? 1 : 0);
+      while (remaining > 0 && idx > 0) {
+        idx -= 1;
+        const child = $from.parent.child(idx);
+        if (!child.isText) break;
+        const take = Math.min(remaining, child.nodeSize);
+        cursor -= take;
+        remaining -= take;
+      }
+      return Math.max(blockStart, cursor);
+    };
+
     const onKbdBackspaceEvt = (ev: Event) => {
       if (!editor || editor.isDestroyed) return;
       const count = Math.max(1, Number((ev as CustomEvent<{ count?: number }>).detail?.count) || 1);
-      const { from, to, empty } = editor.state.selection;
+      const { from, to, empty, $from } = editor.state.selection;
       if (!empty) {
-        editor.chain().focus().deleteSelection().run();
+        editor.view.dispatch(editor.state.tr.deleteSelection().scrollIntoView());
+      } else if ($from.parentOffset > 0) {
+        const delFrom = resolveSafeReplaceStart(count);
+        if (delFrom < to) {
+          editor.view.dispatch(editor.state.tr.delete(delFrom, to).scrollIntoView());
+        }
       } else if (from > 1) {
-        editor.chain().focus().deleteRange({ from: Math.max(1, from - count), to }).run();
+        editor.chain().focus().joinBackward().run();
       }
     };
 
@@ -2058,17 +2091,31 @@ export function TiptapEditor({
       if (!detail) return;
       const del = Math.max(0, Number(detail.deleteCount) || 0);
       const text = detail.insertText ?? "";
-      const { from, to } = editor.state.selection;
-      if (del > 0 && from > 1) {
-        editor
-          .chain()
-          .focus()
-          .deleteRange({ from: Math.max(1, from - del), to })
-          .insertContent(text)
-          .run();
-      } else if (text) {
-        editor.chain().focus().insertContent(text).run();
+      const { from, to, empty } = editor.state.selection;
+      const replaceFrom = !empty ? from : resolveSafeReplaceStart(del);
+      if (text === "\n" && !editor.isActive("codeBlock")) {
+        if (replaceFrom < to) {
+          editor.view.dispatch(editor.state.tr.delete(replaceFrom, to));
+        }
+        editor.chain().focus().splitBlock().run();
+        return;
       }
+      // Single atomic ProseMirror transaction preserves combining marks, trailing spaces, and active text marks!
+      if (replaceFrom < to || text.length > 0) {
+        const tr = editor.state.tr.insertText(text, replaceFrom, to).scrollIntoView();
+        editor.view.dispatch(tr);
+      }
+    };
+
+    const onKbdGetContextEvt = (ev: Event) => {
+      if (!editor || editor.isDestroyed) return;
+      const detail = (ev as CustomEvent<{ maxChars?: number; text?: string; active?: boolean }>).detail;
+      if (!detail) return;
+      const maxChars = Math.max(1, Number(detail.maxChars) || 32);
+      const { $from } = editor.state.selection;
+      const startOff = Math.max(0, $from.parentOffset - maxChars);
+      detail.text = $from.parent.textBetween(startOff, $from.parentOffset, "\n", "\uFFFC");
+      detail.active = true;
     };
 
     const onKbdMoveCursorEvt = (ev: Event) => {
@@ -2091,6 +2138,7 @@ export function TiptapEditor({
     window.addEventListener("inkwell:insert-html", onInsertHtmlEvt);
     window.addEventListener("inkwell:kbd-backspace", onKbdBackspaceEvt);
     window.addEventListener("inkwell:kbd-replace-back", onKbdReplaceBackEvt);
+    window.addEventListener("inkwell:kbd-get-context", onKbdGetContextEvt);
     window.addEventListener("inkwell:kbd-move-cursor", onKbdMoveCursorEvt);
     window.addEventListener("inkwell:dictate-undo", onDictateUndoEvt);
     window.addEventListener("inkwell:replace-selection", onReplaceSelectionEvt);
@@ -2106,6 +2154,7 @@ export function TiptapEditor({
       window.removeEventListener("inkwell:insert-html", onInsertHtmlEvt);
       window.removeEventListener("inkwell:kbd-backspace", onKbdBackspaceEvt);
       window.removeEventListener("inkwell:kbd-replace-back", onKbdReplaceBackEvt);
+      window.removeEventListener("inkwell:kbd-get-context", onKbdGetContextEvt);
       window.removeEventListener("inkwell:kbd-move-cursor", onKbdMoveCursorEvt);
       window.removeEventListener("inkwell:dictate-undo", onDictateUndoEvt);
       window.removeEventListener("inkwell:replace-selection", onReplaceSelectionEvt);

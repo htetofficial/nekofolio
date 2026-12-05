@@ -4735,13 +4735,8 @@ export function App() {
             companionVisible={!showKeyboardDock && showCompanionBar && !showStartScreen && (editorMode === "rich" || editorMode === "markdown")}
             onOpenFull={() => setShowKeyboardDock(true)}
             onInsertChar={(ch) => {
-              if (editorMode === "rich") {
+              if (editorMode === "rich" || editorMode === "markdown") {
                 window.dispatchEvent(new CustomEvent("inkwell:insert-text", { detail: ch }));
-              } else if (editorMode === "markdown") {
-                updateDoc(activeDoc.id, {
-                  markdown: `${activeDoc.markdown}${ch}`,
-                  richHtml: undefined,
-                });
               }
             }}
             onClose={() => {
