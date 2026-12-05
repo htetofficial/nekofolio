@@ -4,6 +4,7 @@ import enAff from "../assets/hunspell/en_US.aff?raw";
 import enDic from "../assets/hunspell/en_US.dic?raw";
 import { getLoadedWriteGood, loadWriteGoodSafe } from "./englishProse";
 import { checkMyanmarTextOffline } from "./myanmarSpellEngine";
+import { checkEnglishTextGrammar } from "./nekoEnglishGrammarEngine";
 
 export type InlineLintSeverity = "spell" | "grammar" | "style";
 
@@ -187,6 +188,20 @@ export function runFastEnglishBlockLint(
         problem: am[0],
         message: `Use “${fixedArt}” before vowel sound “${am[2]}”.`,
         suggestions: [`${fixedArt} ${am[2]}`],
+        source: "Harper",
+      });
+    }
+
+    const nekoGrammarFindings = checkEnglishTextGrammar(text);
+    for (const gf of nekoGrammarFindings.slice(0, 12)) {
+      pushMatch({
+        from: contentStartPos + gf.startOffset,
+        to: contentStartPos + gf.endOffset,
+        severity: gf.category === "punctuation" ? "style" : "grammar",
+        kindLabel: gf.categoryLabel,
+        problem: gf.incorrectText,
+        message: gf.message,
+        suggestions: [gf.replacementText],
         source: "Harper",
       });
     }

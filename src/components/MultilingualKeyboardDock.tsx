@@ -3,6 +3,7 @@ import {
   ArrowLeftRight,
   ArrowUp,
   BookA,
+  BookOpen,
   Check,
   ClipboardList,
   ClipboardPaste,
@@ -46,6 +47,17 @@ import {
   type KeyboardLangId,
   type MyanmarInputMethod,
 } from "../services/unicodeCompositionEngine";
+import {
+  checkEnglishTextGrammar,
+  CONNECTOR_GROUPS,
+  ENGLISH_GRAMMAR_DATASET,
+  getContextualGrammarSuggestions,
+  GRAMMAR_CATEGORY_META,
+  GRAMMAR_NOTATION_GLOSSARY,
+  transformWritingRegister,
+  type GrammarCheckFinding,
+  type GrammarRegisterMode,
+} from "../services/nekoEnglishGrammarEngine";
 import {
   applyVelthuisConversion,
   CATEGORIZED_SYMBOLS,
@@ -756,8 +768,16 @@ export function MultilingualKeyboardDock({
   const [editShiftVal, setEditShiftVal] = useState("");
   const [editAltsVal, setEditAltsVal] = useState("");
 
-  // Copy/Paste Clipboard Manager + Universal Myanmar/Pali/Unicode Studio Drawer
-  const [activeTray, setActiveTray] = useState<"none" | "clipboard" | "vault" | "universal">("none");
+  // Copy/Paste Clipboard Manager + Universal Myanmar/Pali/Unicode Studio + English Grammar Studio Drawer
+  const [activeTray, setActiveTray] = useState<
+    "none" | "clipboard" | "vault" | "universal" | "english-grammar"
+  >("none");
+  const [grammarTab, setGrammarTab] = useState<"assistant" | "patterns" | "connectors">("assistant");
+  const [grammarRegister, setGrammarRegister] = useState<GrammarRegisterMode>("all");
+  const [grammarCategory, setGrammarCategory] = useState<string>("all");
+  const [grammarSearch, setGrammarSearch] = useState("");
+  const [showNotationGuide, setShowNotationGuide] = useState(false);
+  const [sentenceContextText, setSentenceContextText] = useState<string>("");
   const [universalTab, setUniversalTab] = useState<UniversalTab>("pali");
   const [unicodeBlockIdx, setUnicodeBlockIdx] = useState(0);
   const [unicodeSearch, setUnicodeSearch] = useState("");
@@ -1211,14 +1231,14 @@ export function MultilingualKeyboardDock({
 
   // Read REAL text immediately before the blinking cursor (Input/Textarea OR Tiptap ProseMirror OR CodeMirror!)
   // Eliminates stale context bugs across styled <span>/<strong> nodes so ALL typing orders ALWAYS work!
-  const getActualTextBeforeCaret = useCallback((): string => {
+  const getActualTextBeforeCaret = useCallback((maxChars = 32): string => {
     const inp = lastFocusedInputRef.current;
     if (inp && document.contains(inp) && document.activeElement === inp) {
       const pos = inp.selectionStart ?? inp.value.length;
-      return inp.value.slice(Math.max(0, pos - 32), pos);
+      return inp.value.slice(Math.max(0, pos - maxChars), pos);
     }
     try {
-      const detail = { maxChars: 32, text: "", active: false };
+      const detail = { maxChars, text: "", active: false };
       window.dispatchEvent(new CustomEvent("inkwell:kbd-get-context", { detail }));
       if (detail.active) {
         return detail.text;
@@ -1241,18 +1261,35 @@ export function MultilingualKeyboardDock({
           r.setStart(block, 0);
           r.setEnd(sel.anchorNode, sel.anchorOffset);
           const lastLine = r.toString().split("\n").pop() || "";
-          return lastLine.slice(-32);
+          return lastLine.slice(-maxChars);
         }
         if (sel.anchorNode.nodeType === Node.TEXT_NODE && sel.anchorNode.textContent) {
           const off = Math.min(sel.anchorOffset, sel.anchorNode.textContent.length);
-          return sel.anchorNode.textContent.slice(Math.max(0, off - 32), off);
+          return sel.anchorNode.textContent.slice(Math.max(0, off - maxChars), off);
         }
       }
     } catch {
       // fallback to tracked trail
     }
-    return recentTrailRef.current;
+    return recentTrailRef.current.slice(-maxChars);
   }, []);
+
+  const refreshEnglishSentenceContext = useCallback(() => {
+    if (isSensitiveInput) {
+      setSentenceContextText("");
+      return;
+    }
+    const raw = getActualTextBeforeCaret(180);
+    // Keep only the active trailing sentence/clause window so grammar checks stay crisp & fast
+    const boundaryIdx = Math.max(
+      raw.lastIndexOf(". "),
+      raw.lastIndexOf("! "),
+      raw.lastIndexOf("? "),
+      raw.lastIndexOf("\n")
+    );
+    const activeSlice = boundaryIdx >= 0 ? raw.slice(boundaryIdx + 1).replace(/^\s+/, "") : raw;
+    setSentenceContextText(activeSlice);
+  }, [getActualTextBeforeCaret, isSensitiveInput]);
 
   // --- Low-Level Editor / Input Insert, Replace-Back & Smart Backspace ---
   const replaceInTarget = useCallback(
@@ -1277,6 +1314,7 @@ export function MultilingualKeyboardDock({
         } catch {
           // ignore
         }
+        window.setTimeout(refreshEnglishSentenceContext, 0);
         return;
       }
       if (deleteCount > 0) {
@@ -1288,8 +1326,92 @@ export function MultilingualKeyboardDock({
       } else if (insertText) {
         onInsertChar(insertText);
       }
+      window.setTimeout(refreshEnglishSentenceContext, 0);
     },
-    [onInsertChar]
+    [onInsertChar, refreshEnglishSentenceContext]
+  );
+
+  // --- Shared English Grammar Engine Computeds & 1-Tap Fixes ---
+  const showEnglishAssistant =
+    (layoutId === "english" || layoutId === "roman-pali" || activeTray === "english-grammar") &&
+    !isSensitiveInput;
+
+  const grammarFindings: GrammarCheckFinding[] = useMemo(() => {
+    if (!showEnglishAssistant || !sentenceContextText.trim()) return [];
+    return checkEnglishTextGrammar(sentenceContextText);
+  }, [sentenceContextText, showEnglishAssistant]);
+
+  const topGrammarIssue = grammarFindings.length > 0 ? grammarFindings[grammarFindings.length - 1] : null;
+
+  const contextualHint = useMemo(() => {
+    if (!showEnglishAssistant) return null;
+    return getContextualGrammarSuggestions(sentenceContextText, grammarRegister);
+  }, [sentenceContextText, grammarRegister, showEnglishAssistant]);
+
+  const filteredGrammarPatterns = useMemo(() => {
+    const q = grammarSearch.trim().toLowerCase();
+    return ENGLISH_GRAMMAR_DATASET.patterns
+      .filter((p) => {
+        if (grammarCategory !== "all" && p.category !== grammarCategory) return false;
+        if (grammarCategory === "all" && grammarRegister !== "all") {
+          const meta = GRAMMAR_CATEGORY_META[p.category];
+          if (meta && meta.register !== "all" && meta.register !== grammarRegister) return false;
+        }
+        if (!q) return true;
+        return (
+          p.pattern.toLowerCase().includes(q) ||
+          p.example.toLowerCase().includes(q) ||
+          p.category.toLowerCase().includes(q)
+        );
+      })
+      .slice(0, 80);
+  }, [grammarCategory, grammarRegister, grammarSearch]);
+
+  const handleApplyGrammarFix = useCallback(
+    (issue: GrammarCheckFinding) => {
+      if (!issue.replaceFromEndLen || issue.replaceFromEndInsert === undefined) return;
+      playKeyboardSound("space", prefs.soundProfile, prefs.soundVolume);
+      replaceInTarget(issue.replaceFromEndLen, issue.replaceFromEndInsert);
+      emitCuteToast("success", `Fixed: “${issue.incorrectText}” → “${issue.replacementText}” ✓`);
+    },
+    [prefs.soundProfile, prefs.soundVolume, replaceInTarget]
+  );
+
+  const handleFixAllGrammarInSentence = useCallback(() => {
+    if (!sentenceContextText || grammarFindings.length === 0) return;
+    let fixed = sentenceContextText;
+    const sorted = [...grammarFindings].sort((a, b) => b.startOffset - a.startOffset);
+    for (const f of sorted) {
+      fixed = fixed.slice(0, f.startOffset) + f.replacementText + fixed.slice(f.endOffset);
+    }
+    if (fixed !== sentenceContextText) {
+      playKeyboardSound("space", prefs.soundProfile, prefs.soundVolume);
+      replaceInTarget(sentenceContextText.length, fixed);
+      emitCuteToast("success", `Applied ${grammarFindings.length} grammar fixes ✓`);
+    }
+  }, [grammarFindings, prefs.soundProfile, prefs.soundVolume, replaceInTarget, sentenceContextText]);
+
+  const handleApplyRegister = useCallback(
+    (target: "casual" | "formal" | "academic") => {
+      const live = getActualTextBeforeCaret(180);
+      const boundaryIdx = Math.max(live.lastIndexOf(". "), live.lastIndexOf("! "), live.lastIndexOf("? "), live.lastIndexOf("\n"));
+      const slice = boundaryIdx >= 0 ? live.slice(boundaryIdx + 1).replace(/^\s+/, "") : live;
+      if (!slice.trim()) {
+        setGrammarRegister(target);
+        emitCuteToast("info", `Switched English suggestions to ${target.toUpperCase()} tone ✓`);
+        return;
+      }
+      const transformed = transformWritingRegister(slice, target);
+      if (transformed !== slice) {
+        playKeyboardSound("space", prefs.soundProfile, prefs.soundVolume);
+        replaceInTarget(slice.length, transformed);
+        emitCuteToast("success", `Rewrote active clause in ${target.toUpperCase()} style ✓`);
+      } else {
+        setGrammarRegister(target);
+        emitCuteToast("info", `${target.toUpperCase()} tone suggestions active ✓`);
+      }
+    },
+    [getActualTextBeforeCaret, prefs.soundProfile, prefs.soundVolume, replaceInTarget]
   );
 
   // Copy active selection from Document or focused Input/Textarea
@@ -1508,8 +1630,9 @@ export function MultilingualKeyboardDock({
 
       updateRecentTrail(recentTrailRef.current.slice(0, Math.max(0, recentTrailRef.current.length - delCount)));
       updateCurrentWord(currentWordRef.current.slice(0, Math.max(0, currentWordRef.current.length - delCount)));
+      window.setTimeout(refreshEnglishSentenceContext, 0);
     },
-    [getActualTextBeforeCaret, prefs.soundProfile, prefs.soundVolume, updateCompState, updateCurrentWord, updateRecentTrail]
+    [getActualTextBeforeCaret, prefs.soundProfile, prefs.soundVolume, refreshEnglishSentenceContext, updateCompState, updateCurrentWord, updateRecentTrail]
   );
 
   useEffect(() => {
@@ -1909,6 +2032,7 @@ export function MultilingualKeyboardDock({
       updateCurrentWord(activeTok.slice(-32));
       setPrevWord(prevMatch ? prevMatch[1].slice(-24) : "");
       updateRecentTrail(before.slice(-32));
+      refreshEnglishSentenceContext();
     };
     const scheduleSync = (ev: Event) => {
       const t = ev.target as HTMLElement | null;
@@ -2256,6 +2380,20 @@ export function MultilingualKeyboardDock({
             title="Universal Myanmar Script Studio: Pāḷi · ပါဌ်ဆင့် · Symbols · Ethnic · Unicode Explorer"
           >
             <Sparkles size={13} />
+          </button>
+          <button
+            type="button"
+            className={`nf-kbd-mini-btn ${activeTray === "english-grammar" ? "active" : ""} ${grammarFindings.length > 0 ? "has-grammar-alert" : ""}`}
+            onPointerDown={(e) => e.preventDefault()}
+            onClick={() => {
+              refreshEnglishSentenceContext();
+              const next = activeTray === "english-grammar" ? "none" : "english-grammar";
+              setActiveTray(next);
+              if (next === "english-grammar") setShowSettings(false);
+            }}
+            title="English Grammar Assistant, 481 Sentence Patterns, Connectors & Formal/Academic Writer"
+          >
+            <BookOpen size={13} />
           </button>
           <button
             type="button"
@@ -3329,6 +3467,309 @@ export function MultilingualKeyboardDock({
         </div>
       )}
 
+      {/* English Grammar Assistant, 481 Sentence Structures (A1-C2), Connectors & Register Writer */}
+      {activeTray === "english-grammar" && (
+        <div className="nf-kbd-tray-panel nf-kbd-grammar-panel" onPointerDown={(e) => e.stopPropagation()}>
+          <div className="nf-kbd-tray-head">
+            <strong>📘 English Grammar &amp; Sentence Studio ({ENGLISH_GRAMMAR_DATASET.patterns.length} Patterns)</strong>
+            <div className="nf-kbd-seg">
+              {(
+                [
+                  ["assistant", `✨ Live Check (${grammarFindings.length})`],
+                  ["patterns", "📐 481 Patterns"],
+                  ["connectors", "🔗 Connectors & Collocations"],
+                ] as Array<["assistant" | "patterns" | "connectors", string]>
+              ).map(([tid, lbl]) => (
+                <button
+                  key={tid}
+                  type="button"
+                  className={grammarTab === tid ? "active" : ""}
+                  onClick={() => setGrammarTab(tid)}
+                >
+                  {lbl}
+                </button>
+              ))}
+            </div>
+            <button
+              type="button"
+              className="nf-kbd-mini-btn"
+              onClick={() => setActiveTray("none")}
+              aria-label="Close English Grammar Studio"
+            >
+              <X size={13} />
+            </button>
+          </div>
+
+          {grammarTab === "assistant" && (
+            <div className="nf-kbd-uni-body">
+              <div className="nf-kbd-uni-controls">
+                <div className="nf-kbd-seg">
+                  {(
+                    [
+                      ["all", "All Tones"],
+                      ["casual", "Casual"],
+                      ["formal", "Formal"],
+                      ["academic", "Academic C1–C2"],
+                    ] as Array<[GrammarRegisterMode, string]>
+                  ).map(([reg, lbl]) => (
+                    <button
+                      key={reg}
+                      type="button"
+                      className={grammarRegister === reg ? "active" : ""}
+                      onClick={() => setGrammarRegister(reg)}
+                    >
+                      {lbl}
+                    </button>
+                  ))}
+                </div>
+                <div style={{ display: "flex", gap: 4, flexWrap: "wrap" }}>
+                  <button
+                    type="button"
+                    className="nf-kbd-quick-btn"
+                    onPointerDown={(e) => e.preventDefault()}
+                    onClick={() => handleApplyRegister("casual")}
+                    title="Rewrite current clause in everyday Casual style"
+                  >
+                    → Casual
+                  </button>
+                  <button
+                    type="button"
+                    className="nf-kbd-quick-btn"
+                    onPointerDown={(e) => e.preventDefault()}
+                    onClick={() => handleApplyRegister("formal")}
+                    title="Rewrite current clause in polite Formal style"
+                  >
+                    → Formal
+                  </button>
+                  <button
+                    type="button"
+                    className="nf-kbd-quick-btn"
+                    onPointerDown={(e) => e.preventDefault()}
+                    onClick={() => handleApplyRegister("academic")}
+                    title="Rewrite current clause in Academic C1–C2 style"
+                  >
+                    → Academic
+                  </button>
+                  {grammarFindings.length > 1 && (
+                    <button
+                      type="button"
+                      className="nf-kbd-quick-btn active"
+                      onPointerDown={(e) => e.preventDefault()}
+                      onClick={handleFixAllGrammarInSentence}
+                    >
+                      ✨ Fix All ({grammarFindings.length})
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              {sentenceContextText.trim() && (
+                <div className="nf-kbd-gram-ctx-preview">
+                  <small>Active Clause:</small> <span>“{sentenceContextText.slice(-110)}”</span>
+                </div>
+              )}
+
+              {grammarFindings.length > 0 ? (
+                <div className="nf-kbd-gram-findings">
+                  {grammarFindings.map((issue) => (
+                    <div key={issue.id} className="nf-kbd-gram-card">
+                      <div className="nf-kbd-gram-card-info">
+                        <span className="nf-kbd-gram-cat">{issue.categoryLabel}</span>
+                        <strong>{issue.title}</strong>
+                        <small>{issue.message}</small>
+                      </div>
+                      <button
+                        type="button"
+                        className="nf-dd-btn primary"
+                        onPointerDown={(e) => e.preventDefault()}
+                        onClick={() => handleApplyGrammarFix(issue)}
+                      >
+                        Replace with “{issue.replacementText}”
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <div className="nf-kbd-dict-empty">
+                  {sentenceContextText.trim()
+                    ? "✅ No grammar issues detected in active English clause. Try writing or switch to 481 Patterns / Connectors!"
+                    : "Start typing in English — Neko Language Engine checks Agreement, Tenses, Modals, Verb Complements (to V1 / V-ing), Articles, Prepositions & Punctuation offline."}
+                </div>
+              )}
+            </div>
+          )}
+
+          {grammarTab === "patterns" && (
+            <div className="nf-kbd-uni-body">
+              <div className="nf-kbd-uni-controls">
+                <select
+                  value={grammarCategory}
+                  onChange={(e) => setGrammarCategory(e.target.value)}
+                  className="nf-kbd-gram-select"
+                  aria-label="Filter grammar category"
+                >
+                  <option value="all">
+                    All 29 Categories ({ENGLISH_GRAMMAR_DATASET.patterns.length} patterns)
+                  </option>
+                  {Object.values(GRAMMAR_CATEGORY_META).map((cat) => (
+                    <option key={cat.id} value={cat.id}>
+                      {cat.label} — {cat.nativeHint}
+                    </option>
+                  ))}
+                </select>
+                <input
+                  value={grammarSearch}
+                  onChange={(e) => setGrammarSearch(e.target.value)}
+                  placeholder="Search S + V, V-ing, passive, would rather…"
+                  style={{ flex: 1, minWidth: 150 }}
+                />
+                <button
+                  type="button"
+                  className={`nf-kbd-quick-btn ${showNotationGuide ? "active" : ""}`}
+                  onClick={() => setShowNotationGuide((v) => !v)}
+                >
+                  Notation Key
+                </button>
+              </div>
+
+              {showNotationGuide && (
+                <div className="nf-kbd-gram-notation">
+                  {GRAMMAR_NOTATION_GLOSSARY.map((n) => (
+                    <span key={n.symbol} className="nf-kbd-gram-not-chip">
+                      <strong>{n.symbol}</strong> = {n.meaning}
+                    </span>
+                  ))}
+                </div>
+              )}
+
+              <div className="nf-kbd-gram-pattern-grid">
+                {filteredGrammarPatterns.map((pat) => (
+                  <button
+                    key={pat.id}
+                    type="button"
+                    className="nf-kbd-gram-pat-card"
+                    onPointerDown={(e) => e.preventDefault()}
+                    onClick={() => {
+                      playKeyboardSound("space", prefs.soundProfile, prefs.soundVolume);
+                      replaceInTarget(0, `${pat.example} `);
+                      emitCuteToast("info", `Inserted pattern (${pat.pattern}) ✓`);
+                    }}
+                    title={`Click to insert example: "${pat.example}" (${GRAMMAR_CATEGORY_META[pat.category]?.label || pat.category})`}
+                  >
+                    <span className="nf-kbd-gram-pat-meta">
+                      {GRAMMAR_CATEGORY_META[pat.category]?.label || pat.category}
+                    </span>
+                    <strong>{pat.pattern}</strong>
+                    <small>{pat.example}</small>
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {grammarTab === "connectors" && (
+            <div className="nf-kbd-uni-body">
+              {CONNECTOR_GROUPS.map((grp) => (
+                <div key={grp.fn} className="nf-kbd-uni-sec">
+                  <small>{grp.fn}</small>
+                  <div className="nf-kbd-uni-chips">
+                    {grp.words.map((w) => (
+                      <button
+                        key={`${grp.fn}-${w}`}
+                        type="button"
+                        className="nf-kbd-u-btn"
+                        onPointerDown={(e) => e.preventDefault()}
+                        onClick={() => {
+                          playKeyboardSound("space", prefs.soundProfile, prefs.soundVolume);
+                          replaceInTarget(0, `${w} `);
+                        }}
+                      >
+                        {w}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              ))}
+              <div className="nf-kbd-uni-sec">
+                <small>Academic &amp; Business Collocations</small>
+                <div className="nf-kbd-uni-chips">
+                  {ENGLISH_GRAMMAR_DATASET.patterns
+                    .filter((p) => p.category === "lexical_collocations" || p.category === "academic_and_discourse")
+                    .slice(0, 18)
+                    .map((p) => (
+                      <button
+                        key={p.id}
+                        type="button"
+                        className="nf-kbd-u-btn accent"
+                        onPointerDown={(e) => e.preventDefault()}
+                        onClick={() => {
+                          playKeyboardSound("space", prefs.soundProfile, prefs.soundVolume);
+                          replaceInTarget(0, `${p.example} `);
+                        }}
+                        title={p.pattern}
+                      >
+                        {p.pattern.replace(/ \+ /g, " ")}
+                      </button>
+                    ))}
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+
+          {/* English Smart Writing, Register & Grammar Utility Strip (Active in Full & Companion modes!) */}
+          {layoutId === "english" && (
+            <div className="nf-kbd-quick-pali-strip">
+              {(["all", "formal", "academic"] as GrammarRegisterMode[]).map((reg) => (
+                <button
+                  key={reg}
+                  type="button"
+                  className={`nf-kbd-quick-btn ${grammarRegister === reg ? "active" : ""}`}
+                  onPointerDown={(e) => e.preventDefault()}
+                  onClick={() => setGrammarRegister(reg)}
+                  title={`Switch contextual English completions to ${reg} writing style`}
+                >
+                  {reg === "all" ? "General" : reg === "formal" ? "Formal" : "Academic"}
+                </button>
+              ))}
+              {contextualHint && (
+                <>
+                  <span className="nf-kbd-gram-hint-badge" title={contextualHint.hint}>
+                    {contextualHint.badge}
+                  </span>
+                  {contextualHint.completions.slice(0, 5).map((comp) => (
+                    <button
+                      key={comp}
+                      type="button"
+                      className="nf-kbd-quick-btn"
+                      onPointerDown={(e) => e.preventDefault()}
+                      onClick={() => {
+                        playKeyboardSound("space", prefs.soundProfile, prefs.soundVolume);
+                        const addCommaTrim = comp.startsWith(",") && /\s$/.test(sentenceContextText);
+                        replaceInTarget(addCommaTrim ? 1 : 0, `${comp} `);
+                      }}
+                    >
+                      {comp}
+                    </button>
+                  ))}
+                </>
+              )}
+              <button
+                type="button"
+                className={`nf-kbd-quick-btn ${grammarFindings.length > 0 ? "active" : ""}`}
+                onPointerDown={(e) => e.preventDefault()}
+                onClick={() => {
+                  refreshEnglishSentenceContext();
+                  setActiveTray("english-grammar");
+                  setShowSettings(false);
+                }}
+              >
+                📘 {grammarFindings.length > 0 ? `Fix (${grammarFindings.length})` : "481 Patterns"}
+              </button>
+            </div>
+          )}
+
           {/* Quick Monastic Pāḷi, Kinzi, Stacking & Symbols Utility Strip (Always available in Compact Companion Mode too!) */}
           {(layoutId === "myanmar3" || layoutId === "pali" || layoutId === "roman-pali") && (
             <div className="nf-kbd-quick-pali-strip">
@@ -3369,7 +3810,7 @@ export function MultilingualKeyboardDock({
                   onClick={() => {
                     const converted = convertRomanPaliToMyanmar(currentWord.trim());
                     replaceInTarget(currentWord.length, converted);
-                    setCurrentWord(converted);
+                    updateCurrentWord(converted);
                   }}
                 >
                   → {convertRomanPaliToMyanmar(currentWord.trim())}
@@ -3389,8 +3830,22 @@ export function MultilingualKeyboardDock({
             </div>
           )}
 
-          {/* Predictive Text, Sensitive Input Shield, External Clipboard Banner & Smart Autofill */}
+          {/* Predictive Text, Live Grammar Fix Chip, Sensitive Input Shield & Smart Autofill */}
           <div className="nf-kbd-predict-bar" role="region" aria-label="Word Suggestions">
+            {topGrammarIssue && (
+              <button
+                type="button"
+                className="nf-kbd-pred-chip kind-grammar-fix"
+                onPointerDown={(e) => e.preventDefault()}
+                onClick={() => handleApplyGrammarFix(topGrammarIssue)}
+                title={`${topGrammarIssue.categoryLabel}: ${topGrammarIssue.message}`}
+              >
+                <Sparkles size={11} />
+                <span>
+                  {topGrammarIssue.title}: “{topGrammarIssue.replacementText}”
+                </span>
+              </button>
+            )}
             {isSensitiveInput && (
               <span
                 className="nf-kbd-vault-priv"
