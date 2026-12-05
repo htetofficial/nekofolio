@@ -171,9 +171,26 @@ function sortPreBaseString(preBase: string): string {
   return order.filter((m) => preBase.includes(m)).join("");
 }
 
+const MY_OPEN_RA_BASE_RE = /[\u1000-\u1002\u1004\u1015-\u1019\u101E]$/;
+const MY_OPEN_YA_BASE_RE = /[\u1000-\u1002\u1015-\u1019\u101C]$/;
+const MY_OPEN_WA_BASE_RE = /[\u1000-\u1002\u1004\u1005\u1006\u1007\u100A\u1010-\u1019\u101B-\u101E\u101F\u1021]$/;
+const MY_NON_RA_CONSONANT_RE =
+  /^[\u1005-\u100F\u1011\u1013\u1014\u101A-\u101D\u101F-\u1021\u1023-\u102A\u103F]$/;
+
+const CODA_RESCUE_RA_RE =
+  /([\u1000-\u1002\u1004\u1015-\u1019\u101E])([\u1000\u1004\u1005\u100A\u1010\u1014\u1015\u1019\u101A\u101C\u101E])$/;
+const CODA_RESCUE_YA_RE =
+  /([\u1000-\u1002\u1015-\u1019\u101C])([\u1000\u1004\u1005\u100A\u1010\u1014\u1015\u1019\u101A])$/;
+const CODA_RESCUE_WA_RE =
+  /([\u1000-\u1002\u1004\u1005\u1006\u1007\u100A\u1010-\u1019\u101B-\u101E\u101F\u1021])([\u1000\u1004\u1005\u100A\u1010\u1014\u1015\u1019\u101A])$/;
+const CODA_MEDIAL_BEFORE_ASAT_RE =
+  /([\u1000-\u1002\u1004\u1015-\u1019\u101E\u101C\u1010-\u1013\u101F\u1021])([\u1000\u1004\u1005\u100A\u1010\u1014\u1015\u1019\u101A])([\u103B\u103C\u103D])$/;
+const CODA_TRAP_E_BEFORE_ASAT_RE =
+  /([\u1000-\u1021][\u103B-\u103E]*)([\u102B\u102C])([\u1000\u1004\u1005\u100A\u1010\u1014\u1015\u1019\u101A])\u1031$/;
+
 /**
- * Auto-fixes Myanmar visual-order slips anywhere in a Burmese string:
- * e.g. "ေအာင်" -> "အောင်", "ြမင်" -> "မြင်", "ေြပာ" -> "ပြော"
+ * Auto-fixes Myanmar visual-order & transposed coda slips anywhere in a Burmese string:
+ * e.g. "ေအာင်" -> "အောင်", "ြမင်" -> "မြင်", "ေြပာ" -> "ပြော", "မနြ်" -> "မြန်"
  * ONLY for Burmese (`myanmar3`) — never called on Shan/Mon/Karen!
  */
 export function autoFixMyanmarVisualOrder(text: string): string {
@@ -182,7 +199,15 @@ export function autoFixMyanmarVisualOrder(text: string): string {
     .replace(/\u1031\u103C([\u1000-\u1021\u103F])/g, "$1\u103C\u1031")
     .replace(/\u103C\u1031([\u1000-\u1021\u103F])/g, "$1\u103C\u1031")
     .replace(/\u1031([\u1000-\u1021\u103F])/g, "$1\u1031")
-    .replace(/\u103C([\u1000-\u1021\u103F])/g, "$1\u103C");
+    .replace(/\u103C([\u1000-\u1021\u103F])/g, "$1\u103C")
+    .replace(
+      /([\u1000-\u1002\u1004\u1015-\u1019\u101E])([\u1000\u1004\u1005\u100A\u1010\u1014\u1015\u1019\u101A\u101C\u101E])\u103C\u103A/g,
+      "$1\u103C$2\u103A"
+    )
+    .replace(
+      /([\u1000-\u1021][\u103B-\u103E]*)([\u102B\u102C])([\u1000\u1004\u1005\u100A\u1010\u1014\u1015\u1019\u101A])\u1031\u103A/g,
+      "$1\u1031$2$3\u103A"
+    );
 }
 
 /**
@@ -240,6 +265,21 @@ export function composeKeystroke(
   if (state.preBase) {
     if (MY_CONSONANT_RE.test(char)) {
       const orderedPre = sortPreBaseString(state.preBase);
+      // If buffered ြ meets a consonant that CANNOT accept ြ (e.g. န in Visual mode မ+ြ+န+်),
+      // attach ြ onto the preceding open Ra-capable consonant (`မ`) so `မ+ြ+န+်` NEVER becomes `မနြ်`!
+      if (
+        orderedPre.includes("\u103C") &&
+        MY_NON_RA_CONSONANT_RE.test(char) &&
+        MY_OPEN_RA_BASE_RE.test(trailingContext)
+      ) {
+        const restPre = orderedPre.replace("\u103C", "");
+        return {
+          emit: `\u103C${char}${restPre}`,
+          replacePrevChars: 0,
+          nextState: { preBase: "" },
+          normalized: true,
+        };
+      }
       // Also hoist any stray pre-virama marks if this consonant finishes a Pāḷi stack (`ဒေ္` + `ဓ` -> `ဒ္ဓေ`)
       if (TRAILING_VIRAMA_HOIST_RE.test(trailingContext)) {
         const sylMatch = trailingContext.match(TRAILING_SYLLABLE_RE);
@@ -261,7 +301,43 @@ export function composeKeystroke(
       };
     }
     // Dependent vowel / combining mark (e.g. ာ ိ ု ် ့ း) CANNOT start a new syllable!
-    // Fuse buffered preBase + char back onto the preceding syllable (e.g. ပ+ေ+ြ+ာ -> ပြော, သ+ေ+ာ+ြ+် -> ဪ)!
+    // Check coda-before-medial transposition FIRST (`မ+န+ြ+်` -> `မြန်`, `က+န+ျ+်` -> `ကျန်`)
+    if (char === "\u103A" && trailingContext.length >= 2) {
+      if (state.preBase === "\u103C") {
+        const m = trailingContext.match(CODA_RESCUE_RA_RE);
+        if (m) {
+          return {
+            emit: `${m[1]}\u103C${m[2]}\u103A`,
+            replacePrevChars: 2,
+            nextState: { preBase: "" },
+            normalized: true,
+          };
+        }
+      }
+      if (state.preBase === "\u103B") {
+        const m = trailingContext.match(CODA_RESCUE_YA_RE);
+        if (m) {
+          return {
+            emit: `${m[1]}\u103B${m[2]}\u103A`,
+            replacePrevChars: 2,
+            nextState: { preBase: "" },
+            normalized: true,
+          };
+        }
+      }
+      if (state.preBase === "\u103D") {
+        const m = trailingContext.match(CODA_RESCUE_WA_RE);
+        if (m) {
+          return {
+            emit: `${m[1]}\u103D${m[2]}\u103A`,
+            replacePrevChars: 2,
+            nextState: { preBase: "" },
+            normalized: true,
+          };
+        }
+      }
+    }
+    // Otherwise fuse buffered preBase + char back onto the preceding syllable (e.g. ပ+ေ+ြ+ာ -> ပြော, သ+ေ+ာ+ြ+် -> ဪ)!
     if (MY_VOWEL_FOLLOW_RE.test(char) && trailingContext.length > 0) {
       const sylMatch = trailingContext.match(TRAILING_SYLLABLE_RE);
       if (sylMatch) {
@@ -381,7 +457,52 @@ export function composeKeystroke(
     };
   }
 
-  // --- STAGE 3: LIVE UTN #11 COMBINING MARK REORDERING FOR MYANMAR SYLLABLES ---
+  // --- STAGE 3: LIVE UTN #11 COMBINING MARK REORDERING & CODA RESCUE FOR MYANMAR SYLLABLES ---
+  if (char === "\u103A" && trailingContext.length >= 3) {
+    // Hoist coda-trapped medial before Asat: `မနြ + ် -> မြန်`, `မငြ + ် -> မြင်`, `မတြ + ် -> မြတ်`, `ကညျ + ် -> ကျည်`
+    const cm = trailingContext.match(CODA_MEDIAL_BEFORE_ASAT_RE);
+    if (cm && cm.index !== undefined) {
+      const prefix = trailingContext.slice(0, cm.index);
+      const c1 = cm[1];
+      const c2 = cm[2];
+      const med = cm[3];
+      const validC1ForMed =
+        (med === "\u103C" && MY_OPEN_RA_BASE_RE.test(c1)) ||
+        (med === "\u103B" && MY_OPEN_YA_BASE_RE.test(c1)) ||
+        (med === "\u103D" && MY_OPEN_WA_BASE_RE.test(c1));
+      if (validC1ForMed && !prefix.endsWith("\u1039")) {
+        return {
+          emit: `${c1}${med}${c2}\u103A`,
+          replacePrevChars: 3,
+          nextState: { preBase: "" },
+          normalized: true,
+        };
+      }
+    }
+    // Hoist trapped Vowel E after AA before Asat: `အာငေ + ် -> အောင်`, `ကျာငေ + ် -> ကျောင်`
+    const ce = trailingContext.match(CODA_TRAP_E_BEFORE_ASAT_RE);
+    if (ce && ce.index !== undefined && !trailingContext.slice(0, ce.index).endsWith("\u1039")) {
+      return {
+        emit: `${ce[1]}\u1031${ce[2]}${ce[3]}\u103A`,
+        replacePrevChars: ce[0].length,
+        nextState: { preBase: "" },
+        normalized: true,
+      };
+    }
+    // Hoist coda-trapped I / U (`ိ`/`ု`) onto preceding vowel-less open onset before Asat: `ချစိ + ် -> ချစ်`, `လပု + ် -> လုပ်`
+    const ciu = trailingContext.match(
+      /([\u1000-\u1021][\u103B-\u103E]*)([\u1000\u1004\u1005\u100A\u1010\u1014\u1015\u1019\u101A])([\u102D\u102F])$/
+    );
+    if (ciu && ciu.index !== undefined && !trailingContext.slice(0, ciu.index).endsWith("\u1039")) {
+      return {
+        emit: `${ciu[1]}${ciu[3]}${ciu[2]}\u103A`,
+        replacePrevChars: ciu[0].length,
+        nextState: { preBase: "" },
+        normalized: true,
+      };
+    }
+  }
+
   if (MY_COMBINING_RE.test(char) && trailingContext.length > 0) {
     const m = trailingContext.match(TRAILING_SYLLABLE_RE);
     if (m) {
