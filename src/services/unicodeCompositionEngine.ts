@@ -147,18 +147,28 @@ const TRAILING_VIRAMA_HOIST_RE = new RegExp(
 );
 
 /**
- * Checks if `trailingContext` ends with an unfinished base consonant (plus optional medials)
- * that can legitimately accept a logical-order `ေ` or `ြ`.
+ * Checks if `trailingContext` ends with an unfinished base consonant (plus optional marks)
+ * that can legitimately accept the given mark in logical typing order.
  */
-function canTrailingAcceptPreBaseMark(trailingContext: string, mark: "\u1031" | "\u103C"): boolean {
+function canTrailingAcceptPreBaseMark(trailingContext: string, mark: string): boolean {
   if (!trailingContext) return false;
   if (mark === "\u103C") {
     // Medial Ra (ြ) attaches to standard consonants OR virama-stacked တ/ဒ (e.g. အိန္ဒြေ, တန္တြ)
     if (/[\u1000-\u1002\u1004\u1015-\u1019\u101E]$/.test(trailingContext)) return true;
     return /\u1039[\u1010\u1012]$/.test(trailingContext);
   }
+  if (mark === "\u103B" || mark === "\u103D" || mark === "\u103E") {
+    // Other medials (ျ, ွ, ှ) attach immediately to an open consonant (+ optional medials / ေ)
+    return new RegExp(`[${MY_BASE_CHAR_CLASS}][\\u103B-\\u103E\\u1031]*$`).test(trailingContext);
+  }
   // ေ (\u1031) attaches after a base consonant (+ optional medials ျ ြ ွ ှ), NEVER after vowels/asat/tones/existing ေ
   return new RegExp(`[${MY_BASE_CHAR_CLASS}][\\u103B-\\u103E]*$`).test(trailingContext);
+}
+
+function sortPreBaseString(preBase: string): string {
+  // Canonical UTN #11 post-consonant order: ျ < ြ < ွ < ှ < ေ
+  const order = ["\u103B", "\u103C", "\u103D", "\u103E", "\u1031"];
+  return order.filter((m) => preBase.includes(m)).join("");
 }
 
 /**
@@ -198,10 +208,13 @@ export function composeKeystroke(
     };
   }
 
-  // --- STAGE 1: PRE-BASE BUFFERING (Visual mode ALWAYS buffers ေ/ြ; Logical mode ALSO auto-catches orphan leading ေ/ြ!) ---
-  if (char === "\u1031" || char === "\u103C") {
+  // --- STAGE 1: PRE-BASE BUFFERING ---
+  // Visual mode ALWAYS buffers ေ/ြ; Logical mode ALSO auto-catches ANY orphan pre-consonant medial/ေ (`ေ`, `ြ`, `ျ`, `ွ`, `ှ`)!
+  const isPreBufferableMark =
+    char === "\u1031" || char === "\u103B" || char === "\u103C" || char === "\u103D" || char === "\u103E";
+  if (isPreBufferableMark) {
     const shouldBufferAsVisualPreBase =
-      myanmarMethod === "visual" ||
+      (myanmarMethod === "visual" && (char === "\u1031" || char === "\u103C")) ||
       state.preBase.length > 0 ||
       !canTrailingAcceptPreBaseMark(trailingContext, char);
 
@@ -223,20 +236,15 @@ export function composeKeystroke(
     }
   }
 
-  // If we have buffered pre-base mark(s) (e.g. user typed ေ before အ, or ြ before မ, or ေ+ြ before ပ):
+  // If we have buffered pre-base mark(s) (e.g. ေ+အ, ြ+မ, ွ+သ, ှ+မ, ျ+က):
   if (state.preBase) {
     if (MY_CONSONANT_RE.test(char)) {
-      const orderedPre =
-        (state.preBase.includes("\u103C") ? "\u103C" : "") +
-        (state.preBase.includes("\u1031") ? "\u1031" : "");
+      const orderedPre = sortPreBaseString(state.preBase);
       // Also hoist any stray pre-virama marks if this consonant finishes a Pāḷi stack (`ဒေ္` + `ဓ` -> `ဒ္ဓေ`)
       if (TRAILING_VIRAMA_HOIST_RE.test(trailingContext)) {
         const sylMatch = trailingContext.match(TRAILING_SYLLABLE_RE);
         if (sylMatch) {
           const hoisted = normalizeMyanmarSyllable(sylMatch[0] + char + orderedPre);
-          if (hoisted.endsWith("\u101E\u103C\u1031\u102C")) {
-            return { emit: hoisted, replacePrevChars: sylMatch[0].length, nextState: { preBase: "" }, normalized: true };
-          }
           return {
             emit: hoisted,
             replacePrevChars: sylMatch[0].length,
@@ -253,22 +261,13 @@ export function composeKeystroke(
       };
     }
     // Dependent vowel / combining mark (e.g. ာ ိ ု ် ့ း) CANNOT start a new syllable!
-    // Fuse buffered preBase + char back onto the preceding syllable (e.g. ပ+ေ+ြ+ာ -> ပြော, တ+ြ+ိ -> တြိ, သ+ေ+ြ+ာ -> သြော)!
+    // Fuse buffered preBase + char back onto the preceding syllable (e.g. ပ+ေ+ြ+ာ -> ပြော, သ+ေ+ာ+ြ+် -> ဪ)!
     if (MY_VOWEL_FOLLOW_RE.test(char) && trailingContext.length > 0) {
       const sylMatch = trailingContext.match(TRAILING_SYLLABLE_RE);
       if (sylMatch) {
         const currentSyl = sylMatch[0];
         const fused = normalizeMyanmarSyllable(currentSyl + state.preBase + char);
-        // Check `သြော + ် -> ဪ` immediately if ် completed it!
-        if (char === "\u103A" && currentSyl + state.preBase === "\u101E\u103C\u1031\u102C") {
-          return {
-            emit: "\u102A",
-            replacePrevChars: currentSyl.length,
-            nextState: { preBase: "" },
-            normalized: true,
-          };
-        }
-        if (fused === "\u101E\u103C\u1031\u102C\u103A") {
+        if (fused === "\u101E\u103C\u1031\u102C\u103A" || fused === "\u1029\u103A") {
           return {
             emit: "\u102A",
             replacePrevChars: currentSyl.length,
@@ -295,7 +294,6 @@ export function composeKeystroke(
 
   // --- STAGE 2: CATCH ALREADY-EMITTED ORPHAN ေ/ြ OR VIRAMA-TRAPPED MARKS BEFORE CONSONANT ---
   if (MY_CONSONANT_RE.test(char) && trailingContext.length > 0) {
-    // Hoist any marks trapped before `\u1039` when completing a Pāḷi stack (`ဒေ္` + `ဓ` -> `ဒ္ဓေ`)
     if (TRAILING_VIRAMA_HOIST_RE.test(trailingContext)) {
       const sylMatch = trailingContext.match(TRAILING_SYLLABLE_RE);
       if (sylMatch) {
@@ -309,13 +307,11 @@ export function composeKeystroke(
       }
     }
     const orphanMatch = trailingContext.match(
-      /(?:^|[\s\u102B-\u1030\u1032\u1036-\u1038\u103A\u104A\u104B.,!?;:()])(\u1031\u103C|\u103C\u1031|\u1031|\u103C)$/
+      /(?:^|[\s\u102B-\u1030\u1032\u1036-\u1038\u103A\u104A\u104B.,!?;:()])([\u1031\u103B-\u103E]{1,3})$/
     );
     if (orphanMatch) {
       const orphanMarks = orphanMatch[1];
-      const orderedPre =
-        (orphanMarks.includes("\u103C") ? "\u103C" : "") +
-        (orphanMarks.includes("\u1031") ? "\u1031" : "");
+      const orderedPre = sortPreBaseString(orphanMarks);
       return {
         emit: char + orderedPre,
         replacePrevChars: orphanMarks.length,
@@ -325,9 +321,17 @@ export function composeKeystroke(
     }
   }
 
-  // --- STAGE 2B: SIL MYANMAR3 CANONICAL LIGATURES + DOUBLE-ASAT PĀḶI STACKING SHORTCUT ---
-  // 1) သ + ြ + ေ + ာ + ် -> ဪ (\u102A)
+  // --- STAGE 2B: SIL MYANMAR3 CANONICAL LIGATURES + SAFE DOUBLE-ASAT PĀḶI STACKING ---
+  // 1) ဩ + ် -> ဪ (\u102A) AND သ + ြ + ေ + ာ + ် -> ဪ (\u102A)
   if (char === "\u103A") {
+    if (trailingContext.endsWith("\u1029")) {
+      return {
+        emit: "\u102A",
+        replacePrevChars: 1,
+        nextState: { preBase: "" },
+        normalized: true,
+      };
+    }
     const sylMatch = trailingContext.match(TRAILING_SYLLABLE_RE);
     const tailSyl = sylMatch ? normalizeMyanmarSyllable(sylMatch[0]) : "";
     if (tailSyl === "\u101E\u103C\u1031\u102C") {
@@ -348,8 +352,19 @@ export function composeKeystroke(
       normalized: true,
     };
   }
-  // 3) Double-Tap Asat (် + ်) on everyday Myanmar3 layout makes typing Pāḷi instant!
+  // 3) Double-Tap Asat (် + ်) directly after consonant (+ optional medial / trapped visual ေ, NEVER after ော/ေါ + ် like မော်!)
   if (char === "\u103A" && trailingContext.endsWith("\u103A")) {
+    const canDoubleAsatStack = new RegExp(`[${MY_BASE_CHAR_CLASS}][\\u103B-\\u103E]*\\u1031?\\u103A$`).test(
+      trailingContext
+    );
+    if (!canDoubleAsatStack) {
+      return {
+        emit: "",
+        replacePrevChars: 0,
+        nextState: { preBase: "" },
+        normalized: true,
+      };
+    }
     if (trailingContext.endsWith("\u1004\u103A")) {
       return {
         emit: "\u1039",
@@ -402,14 +417,28 @@ export function flushMyanmarPreBaseAtWordEnd(
   preBase: string,
   delimiter: string
 ): { replacePrevChars: number; emit: string } {
+  // Never leave a broken dangling Virama (\u1039) at word end when user presses Space/Enter!
   if (!preBase) {
+    if (trailingContext.endsWith("\u1004\u103A\u1039")) {
+      return { replacePrevChars: 1, emit: delimiter };
+    }
+    if (trailingContext.endsWith("\u1039")) {
+      return { replacePrevChars: 1, emit: "\u103A" + delimiter };
+    }
     return { replacePrevChars: 0, emit: delimiter };
   }
   const sylMatch = trailingContext.match(TRAILING_SYLLABLE_RE);
   if (sylMatch && !sylMatch[0].includes("\u103A") && !sylMatch[0].includes("\u1038")) {
     const syl = sylMatch[0];
-    // Only rescue when trailing syllable ends cleanly in `ါ`/`ာ` + `ေ` typo (e.g. `ဓါ` + `ေ` + Space -> `ဓေါ `)
+    // Rescue `ါ`/`ာ` + `ေ` typo (e.g. `ဓါ` + `ေ` + Space -> `ဓေါ `)
     if (preBase === "\u1031" && /[\u102B\u102C]$/.test(syl) && !syl.includes("\u1031")) {
+      const normalized = normalizeMyanmarSyllable(syl + preBase);
+      if (normalized !== syl + preBase) {
+        return { replacePrevChars: syl.length, emit: normalized + delimiter };
+      }
+    }
+    // Rescue `ပေါ` + `ြ` + Space -> `ပြော `
+    if (preBase === "\u103C" && /[\u1000-\u1002\u1004\u1015-\u1019\u101E]/.test(syl[0]) && !syl.includes("\u103C")) {
       const normalized = normalizeMyanmarSyllable(syl + preBase);
       if (normalized !== syl + preBase) {
         return { replacePrevChars: syl.length, emit: normalized + delimiter };

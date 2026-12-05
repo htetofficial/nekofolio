@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import {
   ArrowLeftRight,
   ArrowUp,
@@ -48,16 +49,20 @@ import {
   type MyanmarInputMethod,
 } from "../services/unicodeCompositionEngine";
 import {
+  analyzeEnglishClauseUD,
   checkEnglishTextGrammar,
   CONNECTOR_GROUPS,
   ENGLISH_GRAMMAR_DATASET,
   getContextualGrammarSuggestions,
   GRAMMAR_CATEGORY_META,
   GRAMMAR_NOTATION_GLOSSARY,
+  IRREGULAR_VERB_LEXICON,
   transformWritingRegister,
+  UD_EWT_METADATA,
   type GrammarCheckFinding,
   type GrammarRegisterMode,
 } from "../services/nekoEnglishGrammarEngine";
+import { classifyHarperKind, getSharedHarperLinter } from "../services/inlineEnglishGrammar";
 import {
   applyVelthuisConversion,
   CATEGORIZED_SYMBOLS,
@@ -743,15 +748,23 @@ export function MultilingualKeyboardDock({
     recentTrailRef.current = next;
   }, []);
 
-  // Long-press character popup state
+  // Long-press character & language popup state (press-and-hold, slide-to-select, desktop right-click, 1..9 quick pick)
   const [longPressPopup, setLongPressPopup] = useState<{
+    kind?: "chars" | "langs";
     code: string;
     chars: string[];
+    langItems?: Array<{ id: EthnicKeyboardId; label: string; badge: string }>;
     x: number;
     y: number;
   } | null>(null);
+  const [longPressActiveIdx, setLongPressActiveIdx] = useState<number>(-1);
+  const [holdingKeyCode, setHoldingKeyCode] = useState<string | null>(null);
   const longPressTimerRef = useRef<number | null>(null);
   const longPressTriggeredRef = useRef(false);
+  const longPressOriginRef = useRef<{ x: number; y: number } | null>(null);
+  const longPressActiveIdxRef = useRef<number>(-1);
+  const spaceHoldTimerRef = useRef<number | null>(null);
+  const spaceHoldTriggeredRef = useRef(false);
 
   // Floating window drag position
   const [floatPos, setFloatPos] = useState<{ x: number; y: number }>(() => {
@@ -772,10 +785,13 @@ export function MultilingualKeyboardDock({
   const [activeTray, setActiveTray] = useState<
     "none" | "clipboard" | "vault" | "universal" | "english-grammar"
   >("none");
-  const [grammarTab, setGrammarTab] = useState<"assistant" | "patterns" | "connectors">("assistant");
+  const [grammarTab, setGrammarTab] = useState<"assistant" | "patterns" | "irregular" | "connectors">("assistant");
   const [grammarRegister, setGrammarRegister] = useState<GrammarRegisterMode>("all");
   const [grammarCategory, setGrammarCategory] = useState<string>("all");
   const [grammarSearch, setGrammarSearch] = useState("");
+  const [verbSearch, setVerbSearch] = useState("");
+  const [verbCat, setVerbCat] = useState<"all" | "base_or_established" | "less_common" | "modals">("all");
+  const [harperFindings, setHarperFindings] = useState<GrammarCheckFinding[]>([]);
   const [showNotationGuide, setShowNotationGuide] = useState(false);
   const [sentenceContextText, setSentenceContextText] = useState<string>("");
   const [universalTab, setUniversalTab] = useState<UniversalTab>("pali");
@@ -1331,15 +1347,104 @@ export function MultilingualKeyboardDock({
     [onInsertChar, refreshEnglishSentenceContext]
   );
 
-  // --- Shared English Grammar Engine Computeds & 1-Tap Fixes ---
+  // --- Shared English Grammar Engine Computeds + Harper WASM + UD_English-EWT + 1-Tap Fixes ---
   const showEnglishAssistant =
     (layoutId === "english" || layoutId === "roman-pali" || activeTray === "english-grammar") &&
     !isSensitiveInput;
 
-  const grammarFindings: GrammarCheckFinding[] = useMemo(() => {
+  useEffect(() => {
+    if (!showEnglishAssistant || !/[A-Za-z]{2,}/.test(sentenceContextText)) {
+      setHarperFindings([]);
+      return;
+    }
+    let cancelled = false;
+    const textSnap = sentenceContextText;
+    const timer = window.setTimeout(async () => {
+      try {
+        const linter = await getSharedHarperLinter();
+        if (!linter || cancelled) return;
+        const lints = await linter.lint(textSnap, { language: "plaintext" });
+        if (cancelled) return;
+        const next: GrammarCheckFinding[] = [];
+        for (const l of lints) {
+          if (next.length >= 12) break;
+          const pretty = l.lint_kind_pretty();
+          const sev = classifyHarperKind(pretty);
+          const sugs = l
+            .suggestions()
+            .slice(0, 3)
+            .map((s) => (s.kind() === 1 ? "" : s.get_replacement_text()))
+            .filter(Boolean);
+          const rep = sugs[0];
+          if (!rep || (sev === "style" && sugs.length === 0)) continue;
+          const sp = l.span();
+          if (sp.end <= sp.start) continue;
+          next.push({
+            id: `hp-kbd-${sp.start}-${sp.end}`,
+            category: sev,
+            categoryLabel: `Harper WASM · ${pretty || (sev === "spell" ? "Spelling" : "Grammar")}`,
+            title: `${pretty || "Suggestion"}: “${rep}”`,
+            message: l.message(),
+            startOffset: sp.start,
+            endOffset: sp.end,
+            incorrectText: l.get_problem_text(),
+            replacementText: rep,
+            replaceFromEndLen: textSnap.length - sp.start,
+            replaceFromEndInsert: rep + textSnap.slice(sp.end),
+          });
+        }
+        setHarperFindings(next);
+      } catch {
+        if (!cancelled) setHarperFindings([]);
+      }
+    }, 140);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [sentenceContextText, showEnglishAssistant]);
+
+  const localGrammarFindings: GrammarCheckFinding[] = useMemo(() => {
     if (!showEnglishAssistant || !sentenceContextText.trim()) return [];
     return checkEnglishTextGrammar(sentenceContextText);
   }, [sentenceContextText, showEnglishAssistant]);
+
+  const grammarFindings: GrammarCheckFinding[] = useMemo(() => {
+    if (localGrammarFindings.length === 0) return harperFindings;
+    if (harperFindings.length === 0) return localGrammarFindings;
+    const merged: GrammarCheckFinding[] = [...localGrammarFindings];
+    for (const hp of harperFindings) {
+      const overlaps = merged.some(
+        (m) => hp.startOffset < m.endOffset && hp.endOffset > m.startOffset
+      );
+      if (!overlaps) merged.push(hp);
+    }
+    return merged.sort((a, b) => a.startOffset - b.startOffset);
+  }, [harperFindings, localGrammarFindings]);
+
+  const udClauseTokens = useMemo(() => {
+    if (!showEnglishAssistant || !sentenceContextText.trim()) return [];
+    return analyzeEnglishClauseUD(sentenceContextText);
+  }, [sentenceContextText, showEnglishAssistant]);
+
+  const filteredIrregularVerbs = useMemo(() => {
+    const q = verbSearch.trim().toLowerCase();
+    return IRREGULAR_VERB_LEXICON.verbs
+      .filter((v) => {
+        if (verbCat === "base_or_established" && v.category !== "base_or_established") return false;
+        if (verbCat === "less_common" && v.category !== "less_common") return false;
+        if (verbCat === "modals") return false;
+        if (!q) return true;
+        return (
+          v.v1.toLowerCase().includes(q) ||
+          v.v2.some((f) => f.toLowerCase().includes(q)) ||
+          v.v3.some((f) => f.toLowerCase().includes(q)) ||
+          v.v4.toLowerCase().includes(q) ||
+          v.v5.toLowerCase().includes(q)
+        );
+      })
+      .slice(0, q ? 120 : 80);
+  }, [verbCat, verbSearch]);
 
   const topGrammarIssue = grammarFindings.length > 0 ? grammarFindings[grammarFindings.length - 1] : null;
 
@@ -1879,6 +1984,43 @@ export function MultilingualKeyboardDock({
         return;
       }
 
+      // Quick Pick 1..9 or Esc when Long-Press Variant Popover is open (works regardless of focus)
+      if (longPressPopup) {
+        if (e.code === "Escape") {
+          e.preventDefault();
+          e.stopPropagation();
+          setLongPressPopup(null);
+          return;
+        }
+        if (/^[1-9]$/.test(e.key)) {
+          const idx = Number(e.key) - 1;
+          if (longPressPopup.kind === "langs" && longPressPopup.langItems?.[idx]) {
+            e.preventDefault();
+            e.stopPropagation();
+            const chosenLang = longPressPopup.langItems[idx];
+            playKeyboardSound("modifier", prefs.soundProfile, prefs.soundVolume);
+            updateCompState({ preBase: "" });
+            updateCurrentWord("");
+            updateRecentTrail("");
+            setPrevWord("");
+            setSymbolLayer("letters");
+            setLayoutId(chosenLang.id);
+            setLongPressPopup(null);
+            emitCuteToast("info", `Language: ${chosenLang.label}`);
+            return;
+          }
+          const pick = longPressPopup.chars[idx];
+          if (pick) {
+            e.preventDefault();
+            e.stopPropagation();
+            emitComposedChar(pick, "char");
+            if (shifted && !capsLock) setShifted(false);
+            setLongPressPopup(null);
+            return;
+          }
+        }
+      }
+
       if (!prefs.capturePhysical) return;
 
       // Never intercept OS dead-key / IME composition or non-ASCII characters produced by macOS/Windows native IME!
@@ -2052,38 +2194,160 @@ export function MultilingualKeyboardDock({
     };
   }, [isActive, prefs.capturePhysical, layoutId, osImeDetected, getActualTextBeforeCaret, updateCurrentWord, updateRecentTrail]);
 
-  // --- Touch/Mouse Key Press (instant audible click + Safari unlock) + Long-Press Picker ---
+  const longPressSlidRef = useRef(false);
+
+  const getPopupButtonIdxAtPoint = (clientX: number, clientY: number): number => {
+    if (typeof document === "undefined" || !document.elementsFromPoint) return -1;
+    const els = document.elementsFromPoint(clientX, clientY);
+    for (const el of els) {
+      const holder = (el as HTMLElement | null)?.closest?.("[data-lp-idx]") as HTMLElement | null;
+      if (holder) {
+        const parsed = Number(holder.getAttribute("data-lp-idx"));
+        if (!Number.isNaN(parsed)) return parsed;
+      }
+    }
+    return -1;
+  };
+
+  const commitLongPressSelection = (idx: number, popupSnap = longPressPopup) => {
+    if (!popupSnap) return;
+    if (popupSnap.kind === "langs" && popupSnap.langItems?.[idx]) {
+      const chosenLang = popupSnap.langItems[idx];
+      playKeyboardSound("modifier", prefs.soundProfile, prefs.soundVolume);
+      updateCompState({ preBase: "" });
+      updateCurrentWord("");
+      updateRecentTrail("");
+      setPrevWord("");
+      setSymbolLayer("letters");
+      setLayoutId(chosenLang.id);
+      setLongPressPopup(null);
+      emitCuteToast("info", `Language: ${chosenLang.label}`);
+      return;
+    }
+    const ch = popupSnap.chars[idx];
+    if (ch) {
+      emitComposedChar(ch, "char");
+      if (shifted && !capsLock) setShifted(false);
+      setLongPressPopup(null);
+    }
+  };
+
+  // Close open long-press popup if tapping anywhere outside it
+  useEffect(() => {
+    if (!longPressPopup) return;
+    const closeOutside = (ev: PointerEvent) => {
+      const target = ev.target as HTMLElement | null;
+      if (target?.closest?.(".nf-kbd-longpress-pop")) return;
+      setLongPressPopup(null);
+    };
+    const t = window.setTimeout(() => {
+      window.addEventListener("pointerdown", closeOutside, true);
+    }, 40);
+    return () => {
+      window.clearTimeout(t);
+      window.removeEventListener("pointerdown", closeOutside, true);
+    };
+  }, [longPressPopup]);
+
+  // --- Touch/Mouse Key Press (0ms audio + Long-Press Picker + Slide-to-Select + Desktop Right-Click) ---
+  const openVariantsForKey = (targetEl: HTMLButtonElement, keySpec: KeySpec) => {
+    const variants = keySpec.alts && keySpec.alts.length > 0 ? keySpec.alts : null;
+    if (!variants) return;
+    const rect = targetEl.getBoundingClientRect();
+    const estW = Math.min(360, variants.length * 44 + 44);
+    const clampedX = Math.max(
+      estW / 2 + 10,
+      Math.min(window.innerWidth - estW / 2 - 10, rect.left + rect.width / 2)
+    );
+    longPressTriggeredRef.current = true;
+    longPressSlidRef.current = false;
+    longPressActiveIdxRef.current = 0;
+    setLongPressActiveIdx(0);
+    setHoldingKeyCode(null);
+    playKeyboardSound("modifier", prefs.soundProfile, prefs.soundVolume);
+    setLongPressPopup({
+      kind: "chars",
+      code: keySpec.code,
+      chars: variants,
+      x: clampedX,
+      y: Math.max(52, rect.top - 56),
+    });
+  };
+
   const handleKeyPointerDown = (e: React.PointerEvent<HTMLButtonElement>, keySpec: KeySpec) => {
+    if (e.button === 2) return; // Handled cleanly by onContextMenu for desktop right-click
     e.preventDefault();
     unlockKeyboardAudio();
     playKeyboardSound("char", prefs.soundProfile, prefs.soundVolume);
     flashKey(keySpec.code);
     longPressTriggeredRef.current = false;
+    longPressSlidRef.current = false;
+    longPressOriginRef.current = { x: e.clientX, y: e.clientY };
     if (longPressTimerRef.current) window.clearTimeout(longPressTimerRef.current);
 
     const variants = keySpec.alts && keySpec.alts.length > 0 ? keySpec.alts : null;
     if (variants) {
-      const rect = e.currentTarget.getBoundingClientRect();
+      const btnEl = e.currentTarget;
+      try {
+        btnEl.setPointerCapture?.(e.pointerId);
+      } catch {
+        // ignore on synthetic events
+      }
+      setHoldingKeyCode(keySpec.code);
       longPressTimerRef.current = window.setTimeout(() => {
-        longPressTriggeredRef.current = true;
-        playKeyboardSound("modifier", prefs.soundProfile, prefs.soundVolume);
-        setLongPressPopup({
-          code: keySpec.code,
-          chars: variants,
-          x: Math.max(16, Math.min(window.innerWidth - 260, rect.left + rect.width / 2)),
-          y: Math.max(54, rect.top - 52),
-        });
-      }, 310);
+        openVariantsForKey(btnEl, keySpec);
+      }, 265);
     }
   };
 
-  const handleKeyPointerUp = (keySpec: KeySpec) => {
+  const handleKeyPointerMove = (e: React.PointerEvent<HTMLButtonElement>) => {
+    if (longPressTriggeredRef.current) {
+      const hitIdx = getPopupButtonIdxAtPoint(e.clientX, e.clientY);
+      if (hitIdx >= 0) {
+        longPressSlidRef.current = true;
+        if (longPressActiveIdxRef.current !== hitIdx) {
+          longPressActiveIdxRef.current = hitIdx;
+          setLongPressActiveIdx(hitIdx);
+        }
+      }
+      return;
+    }
+    if (longPressTimerRef.current && longPressOriginRef.current) {
+      const dx = e.clientX - longPressOriginRef.current.x;
+      const dy = e.clientY - longPressOriginRef.current.y;
+      // Tolerate 28px of natural finger-pad wobble without cancelling press-and-hold!
+      if (Math.hypot(dx, dy) > 28) {
+        window.clearTimeout(longPressTimerRef.current);
+        longPressTimerRef.current = null;
+        setHoldingKeyCode(null);
+      }
+    }
+  };
+
+  const handleKeyPointerUp = (e: React.PointerEvent<HTMLButtonElement>, keySpec: KeySpec) => {
     if (longPressTimerRef.current) {
       window.clearTimeout(longPressTimerRef.current);
       longPressTimerRef.current = null;
     }
+    setHoldingKeyCode(null);
+    longPressOriginRef.current = null;
+    try {
+      if (e.currentTarget.hasPointerCapture?.(e.pointerId)) {
+        e.currentTarget.releasePointerCapture(e.pointerId);
+      }
+    } catch {
+      // ignore
+    }
     if (longPressTriggeredRef.current) {
       longPressTriggeredRef.current = false;
+      const hitIdx = getPopupButtonIdxAtPoint(e.clientX, e.clientY);
+      if (hitIdx >= 0 || longPressSlidRef.current) {
+        const pickIdx = hitIdx >= 0 ? hitIdx : longPressActiveIdxRef.current;
+        if (pickIdx >= 0) {
+          commitLongPressSelection(pickIdx);
+        }
+      }
+      longPressSlidRef.current = false;
       return;
     }
     const ch = shifted || capsLock ? keySpec.shift : keySpec.base;
@@ -2092,10 +2356,72 @@ export function MultilingualKeyboardDock({
     if (shifted && !capsLock) setShifted(false);
   };
 
-  const cancelLongPressTimer = () => {
+  const handleKeyContextMenu = (e: React.MouseEvent<HTMLButtonElement>, keySpec: KeySpec) => {
+    if (!keySpec.alts || keySpec.alts.length === 0) return;
+    e.preventDefault();
     if (longPressTimerRef.current) {
       window.clearTimeout(longPressTimerRef.current);
       longPressTimerRef.current = null;
+    }
+    setHoldingKeyCode(null);
+    openVariantsForKey(e.currentTarget, keySpec);
+  };
+
+  const cancelLongPressTimer = () => {
+    if (longPressTriggeredRef.current) return;
+    if (longPressTimerRef.current) {
+      window.clearTimeout(longPressTimerRef.current);
+      longPressTimerRef.current = null;
+    }
+    setHoldingKeyCode(null);
+  };
+
+  // Spacebar Long-Press Language Switcher
+  const handleSpacePointerDown = (e: React.PointerEvent<HTMLButtonElement>) => {
+    if (e.button === 2) return;
+    e.preventDefault();
+    unlockKeyboardAudio();
+    spaceHoldTriggeredRef.current = false;
+    if (spaceHoldTimerRef.current) window.clearTimeout(spaceHoldTimerRef.current);
+    const rect = e.currentTarget.getBoundingClientRect();
+    spaceHoldTimerRef.current = window.setTimeout(() => {
+      spaceHoldTriggeredRef.current = true;
+      playKeyboardSound("modifier", prefs.soundProfile, prefs.soundVolume);
+      const langItems = visibleKeyboards.map((kb) => ({
+        id: kb.id,
+        label: kb.nativeLabel,
+        badge: kb.shortTag,
+      }));
+      const activeI = Math.max(0, langItems.findIndex((x) => x.id === layoutId));
+      longPressActiveIdxRef.current = activeI;
+      setLongPressActiveIdx(activeI);
+      setLongPressPopup({
+        kind: "langs",
+        code: "space",
+        chars: langItems.map((l) => l.badge),
+        langItems,
+        x: Math.max(160, Math.min(window.innerWidth - 160, rect.left + rect.width / 2)),
+        y: Math.max(52, rect.top - 58),
+      });
+    }, 320);
+  };
+
+  const handleSpacePointerUp = () => {
+    if (spaceHoldTimerRef.current) {
+      window.clearTimeout(spaceHoldTimerRef.current);
+      spaceHoldTimerRef.current = null;
+    }
+    if (spaceHoldTriggeredRef.current) {
+      spaceHoldTriggeredRef.current = false;
+      return;
+    }
+    emitComposedChar(" ", "space");
+  };
+
+  const cancelSpaceHold = () => {
+    if (spaceHoldTimerRef.current) {
+      window.clearTimeout(spaceHoldTimerRef.current);
+      spaceHoldTimerRef.current = null;
     }
   };
 
@@ -2180,11 +2506,12 @@ export function MultilingualKeyboardDock({
   const isFloating = prefs.formFactor === "floating";
   const isOneHand = prefs.formFactor === "onehand-left" || prefs.formFactor === "onehand-right";
 
-  // Helper to render a single letter key button (with visible long-press hint & touch-friendly popup)
+  // Helper to render a single letter key button (with visible long-press hint, hold ring, right-click & slide-to-select)
   const renderLetterKey = (k: KeySpec) => {
     const primary = shifted || capsLock ? k.shift : k.base;
     const secondary = shifted || capsLock ? k.base : k.shift;
     const isPressed = pressedCode === k.code;
+    const isHolding = holdingKeyCode === k.code;
     const alts = k.alts || [];
     const hasAlts = alts.length > 0;
     const extraAltsHint = alts.filter((a) => a !== primary && a !== secondary).slice(0, 2).join(" ");
@@ -2192,12 +2519,15 @@ export function MultilingualKeyboardDock({
       <button
         key={k.code}
         type="button"
-        className={`nf-kbd-key ${isPressed ? "pressed" : ""} ${hasAlts ? "has-alts" : ""}`}
+        data-key-code={k.code}
+        className={`nf-kbd-key ${isPressed ? "pressed" : ""} ${isHolding ? "holding" : ""} ${hasAlts ? "has-alts" : ""}`}
         onPointerDown={(e) => handleKeyPointerDown(e, k)}
-        onPointerUp={() => handleKeyPointerUp(k)}
+        onPointerMove={handleKeyPointerMove}
+        onPointerUp={(e) => handleKeyPointerUp(e, k)}
         onPointerLeave={cancelLongPressTimer}
         onPointerCancel={cancelLongPressTimer}
-        title={`${primary} (Shift: ${secondary})${hasAlts ? ` · Hold: ${alts.join(" ")}` : ""}`}
+        onContextMenu={(e) => handleKeyContextMenu(e, k)}
+        title={`${primary} (Shift: ${secondary})${hasAlts ? ` · Hold / Right-click: ${alts.join(" ")}` : ""}`}
       >
         {hasAlts && (
           <span className="nf-kbd-alt-hint" aria-hidden="true">
@@ -2223,39 +2553,59 @@ export function MultilingualKeyboardDock({
       aria-label="Neko Multilingual Keyboard Engine"
       onPointerDown={() => {
         unlockKeyboardAudio();
-        if (longPressPopup) setLongPressPopup(null);
       }}
     >
-      {/* Long-Press Floating Character Variants Popover */}
-      {longPressPopup && (
-        <div
-          className="nf-kbd-longpress-pop"
-          style={{ left: longPressPopup.x, top: longPressPopup.y }}
-          onPointerDown={(e) => e.stopPropagation()}
-        >
-          {longPressPopup.chars.map((ch) => (
-            <button
-              key={ch}
-              type="button"
-              className="nf-kbd-lp-btn"
-              onClick={() => {
-                emitComposedChar(ch, "char");
-                setLongPressPopup(null);
-              }}
-            >
-              {ch}
-            </button>
-          ))}
-          <button
-            type="button"
-            className="nf-kbd-lp-close"
-            onClick={() => setLongPressPopup(null)}
-            aria-label="Close variants"
+      {/* Long-Press Floating Character Variants & Language Switcher Popover (Portal to document.body for exact viewport coords) */}
+      {longPressPopup &&
+        typeof document !== "undefined" &&
+        createPortal(
+          <div
+            className={`nf-kbd-longpress-pop ${longPressPopup.kind === "langs" ? "is-langs" : ""}`}
+            style={{ left: longPressPopup.x, top: longPressPopup.y }}
+            role="menu"
+            aria-label={longPressPopup.kind === "langs" ? "Switch Language" : "Character Variants"}
+            onPointerDown={(e) => e.stopPropagation()}
           >
-            <X size={12} />
-          </button>
-        </div>
-      )}
+            {longPressPopup.kind === "langs" && longPressPopup.langItems
+              ? longPressPopup.langItems.map((langItem, idx) => (
+                  <button
+                    key={langItem.id}
+                    type="button"
+                    data-lp-idx={idx}
+                    className={`nf-kbd-lp-btn is-lang ${
+                      langItem.id === layoutId || longPressActiveIdx === idx ? "is-highlighted" : ""
+                    }`}
+                    onPointerDown={(e) => e.preventDefault()}
+                    onClick={() => commitLongPressSelection(idx, longPressPopup)}
+                  >
+                    {idx < 9 && <span className="nf-kbd-lp-num">{idx + 1}</span>}
+                    <span>{langItem.label}</span>
+                  </button>
+                ))
+              : longPressPopup.chars.map((ch, idx) => (
+                  <button
+                    key={`${ch}-${idx}`}
+                    type="button"
+                    data-lp-idx={idx}
+                    className={`nf-kbd-lp-btn ${longPressActiveIdx === idx ? "is-highlighted" : ""}`}
+                    onPointerDown={(e) => e.preventDefault()}
+                    onClick={() => commitLongPressSelection(idx, longPressPopup)}
+                  >
+                    {idx < 9 && <span className="nf-kbd-lp-num">{idx + 1}</span>}
+                    <span>{ch}</span>
+                  </button>
+                ))}
+            <button
+              type="button"
+              className="nf-kbd-lp-close"
+              onClick={() => setLongPressPopup(null)}
+              aria-label="Close variants"
+            >
+              <X size={12} />
+            </button>
+          </div>,
+          document.body
+        )}
 
       {/* Top Chrome Bar: Drag Grip (Floating) + Language Tabs + Quick Controls */}
       <div className="nf-kbd-head" onPointerDown={startDragFloating}>
@@ -3467,18 +3817,21 @@ export function MultilingualKeyboardDock({
         </div>
       )}
 
-      {/* English Grammar Assistant, 481 Sentence Structures (A1-C2), Connectors & Register Writer */}
+      {/* English Grammar Assistant, 481 Sentence Structures (A1-C2), 421 Irregular Verbs, Harper WASM & UD_English-EWT */}
       {activeTray === "english-grammar" && (
         <div className="nf-kbd-tray-panel nf-kbd-grammar-panel" onPointerDown={(e) => e.stopPropagation()}>
           <div className="nf-kbd-tray-head">
-            <strong>📘 English Grammar &amp; Sentence Studio ({ENGLISH_GRAMMAR_DATASET.patterns.length} Patterns)</strong>
+            <strong>
+              📘 Grammar Studio · {ENGLISH_GRAMMAR_DATASET.patterns.length} Patterns · {IRREGULAR_VERB_LEXICON.verbs.length} Irregular Verbs
+            </strong>
             <div className="nf-kbd-seg">
               {(
                 [
                   ["assistant", `✨ Live Check (${grammarFindings.length})`],
-                  ["patterns", "📐 481 Patterns"],
-                  ["connectors", "🔗 Connectors & Collocations"],
-                ] as Array<["assistant" | "patterns" | "connectors", string]>
+                  ["patterns", `📐 ${ENGLISH_GRAMMAR_DATASET.patterns.length} Patterns`],
+                  ["irregular", `🔤 ${IRREGULAR_VERB_LEXICON.verbs.length} Verbs`],
+                  ["connectors", "🔗 Connectors"],
+                ] as Array<["assistant" | "patterns" | "irregular" | "connectors", string]>
               ).map(([tid, lbl]) => (
                 <button
                   key={tid}
@@ -3566,6 +3919,21 @@ export function MultilingualKeyboardDock({
               {sentenceContextText.trim() && (
                 <div className="nf-kbd-gram-ctx-preview">
                   <small>Active Clause:</small> <span>“{sentenceContextText.slice(-110)}”</span>
+                </div>
+              )}
+
+              {udClauseTokens.length > 0 && (
+                <div
+                  className="nf-kbd-gram-ud-strip"
+                  title={`${UD_EWT_METADATA.corpus} (${UD_EWT_METADATA.sentences.toLocaleString()} sentences, ${UD_EWT_METADATA.tokens.toLocaleString()} tokens, ${UD_EWT_METADATA.uposCount} UPOS)`}
+                >
+                  <span className="nf-kbd-ud-badge">UD_English-EWT</span>
+                  {udClauseTokens.map((tok, i) => (
+                    <span key={`${tok.word}-${i}`} className={`nf-kbd-ud-tok upos-${tok.upos.toLowerCase()}`}>
+                      <span className="nf-kbd-ud-w">{tok.word}</span>
+                      <small>{tok.upos}·{tok.deprel}</small>
+                    </span>
+                  ))}
                 </div>
               )}
 
@@ -3664,6 +4032,123 @@ export function MultilingualKeyboardDock({
                   </button>
                 ))}
               </div>
+            </div>
+          )}
+
+          {grammarTab === "irregular" && (
+            <div className="nf-kbd-uni-body">
+              <div className="nf-kbd-uni-controls">
+                <div className="nf-kbd-seg">
+                  {(
+                    [
+                      ["all", `All (${IRREGULAR_VERB_LEXICON.verbs.length})`],
+                      ["base_or_established", "Core"],
+                      ["less_common", "Rare & Literary"],
+                      ["modals", `Modals (${IRREGULAR_VERB_LEXICON.modal_auxiliaries.length})`],
+                    ] as Array<["all" | "base_or_established" | "less_common" | "modals", string]>
+                  ).map(([cid, lbl]) => (
+                    <button
+                      key={cid}
+                      type="button"
+                      className={verbCat === cid ? "active" : ""}
+                      onClick={() => setVerbCat(cid)}
+                    >
+                      {lbl}
+                    </button>
+                  ))}
+                </div>
+                {verbCat !== "modals" && (
+                  <input
+                    value={verbSearch}
+                    onChange={(e) => setVerbSearch(e.target.value)}
+                    placeholder="Search V1 / V2 / V3 (e.g. write, wrote, written)…"
+                    style={{ flex: 1, minWidth: 160 }}
+                  />
+                )}
+              </div>
+
+              {verbCat === "modals" ? (
+                <div className="nf-kbd-gram-findings">
+                  {IRREGULAR_VERB_LEXICON.modal_auxiliaries.map((m) => (
+                    <div key={m.base} className="nf-kbd-gram-card">
+                      <div className="nf-kbd-gram-card-info">
+                        <strong>
+                          {m.base}
+                          {m.related_form ? ` / ${m.related_form}` : ""}
+                        </strong>
+                        <small>{m.notes}</small>
+                      </div>
+                      <div style={{ display: "flex", gap: 4 }}>
+                        <button
+                          type="button"
+                          className="nf-kbd-u-btn"
+                          onPointerDown={(e) => e.preventDefault()}
+                          onClick={() => replaceInTarget(0, `${m.base} `)}
+                        >
+                          {m.base}
+                        </button>
+                        {m.related_form && (
+                          <button
+                            type="button"
+                            className="nf-kbd-u-btn accent"
+                            onPointerDown={(e) => e.preventDefault()}
+                            onClick={() => replaceInTarget(0, `${m.related_form} `)}
+                          >
+                            {m.related_form}
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <div className="nf-kbd-verb-table">
+                  {filteredIrregularVerbs.map((v) => (
+                    <div key={v.v1} className="nf-kbd-verb-row">
+                      <button
+                        type="button"
+                        className="nf-kbd-verb-cell is-v1"
+                        onPointerDown={(e) => e.preventDefault()}
+                        onClick={() => replaceInTarget(0, `${v.v1} `)}
+                        title={v.notes || `Insert V1 base: ${v.v1}`}
+                      >
+                        <small>V1</small>
+                        <strong>{v.v1}</strong>
+                      </button>
+                      <button
+                        type="button"
+                        className="nf-kbd-verb-cell"
+                        onPointerDown={(e) => e.preventDefault()}
+                        onClick={() => replaceInTarget(0, `${v.v2[0]} `)}
+                        title={`Insert V2 past: ${v.v2.join(" / ")}`}
+                      >
+                        <small>V2</small>
+                        <span>{v.v2.join(" / ")}</span>
+                      </button>
+                      <button
+                        type="button"
+                        className="nf-kbd-verb-cell"
+                        onPointerDown={(e) => e.preventDefault()}
+                        onClick={() => replaceInTarget(0, `${v.v3[0]} `)}
+                        title={`Insert V3 participle: ${v.v3.join(" / ")}`}
+                      >
+                        <small>V3</small>
+                        <span>{v.v3.join(" / ")}</span>
+                      </button>
+                      <button
+                        type="button"
+                        className="nf-kbd-verb-cell is-minor"
+                        onPointerDown={(e) => e.preventDefault()}
+                        onClick={() => replaceInTarget(0, `${v.v4} `)}
+                        title={`Insert V-ing: ${v.v4}`}
+                      >
+                        <small>V4</small>
+                        <span>{v.v4}</span>
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
           )}
 
@@ -4094,9 +4579,12 @@ export function MultilingualKeyboardDock({
                   <button
                     type="button"
                     className={`nf-kbd-key space-key ${pressedCode === "space" ? "pressed" : ""}`}
-                    onPointerDown={(e) => e.preventDefault()}
-                    onClick={() => emitComposedChar(" ", "space")}
-                    title="Space"
+                    onPointerDown={handleSpacePointerDown}
+                    onPointerUp={handleSpacePointerUp}
+                    onPointerLeave={cancelSpaceHold}
+                    onPointerCancel={cancelSpaceHold}
+                    onContextMenu={(e) => e.preventDefault()}
+                    title="Space (Hold to switch language)"
                   >
                     <Space size={14} /> <span>Space</span>
                   </button>
@@ -4108,9 +4596,12 @@ export function MultilingualKeyboardDock({
                   <button
                     type="button"
                     className={`nf-kbd-key space-key ${pressedCode === "space" ? "pressed" : ""}`}
-                    onPointerDown={(e) => e.preventDefault()}
-                    onClick={() => emitComposedChar(" ", "space")}
-                    title="Spacebar"
+                    onPointerDown={handleSpacePointerDown}
+                    onPointerUp={handleSpacePointerUp}
+                    onPointerLeave={cancelSpaceHold}
+                    onPointerCancel={cancelSpaceHold}
+                    onContextMenu={(e) => e.preventDefault()}
+                    title="Spacebar (Hold to switch language)"
                   >
                     <Space size={15} />
                     <span className="nf-kbd-space-lbl">
@@ -4155,9 +4646,12 @@ export function MultilingualKeyboardDock({
                   <button
                     type="button"
                     className={`nf-kbd-key space-key ${pressedCode === "space" ? "pressed" : ""}`}
-                    onPointerDown={(e) => e.preventDefault()}
-                    onClick={() => emitComposedChar(" ", "space")}
-                    title="Space"
+                    onPointerDown={handleSpacePointerDown}
+                    onPointerUp={handleSpacePointerUp}
+                    onPointerLeave={cancelSpaceHold}
+                    onPointerCancel={cancelSpaceHold}
+                    onContextMenu={(e) => e.preventDefault()}
+                    title="Space (Hold to switch language)"
                   >
                     <Space size={14} /> <span>Space</span>
                   </button>

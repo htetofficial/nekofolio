@@ -22642,8 +22642,11 @@ dialog.nf-device-guide-dialog[open]:not(:modal) {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: 8px 10px;
   flex-wrap: wrap;
+  padding-bottom: 6px;
+  margin-bottom: 4px;
+  border-bottom: 1px solid color-mix(in srgb, var(--border) 65%, transparent);
 }
 
 .nf-kbd-title {
@@ -24782,6 +24785,103 @@ dialog.nf-device-guide-dialog[open]:not(:modal) {
   color: var(--text-muted);
 }
 
+/* UD_English-EWT Syntactic Clause Strip & 421 Irregular Verbs Table */
+.nf-kbd-gram-ud-strip {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+  padding: 6px 8px;
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--bg-app) 85%, var(--bg-surface));
+  border: 1px solid color-mix(in srgb, var(--accent) 22%, var(--border));
+}
+
+.nf-kbd-ud-badge {
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+  color: var(--accent);
+}
+
+.nf-kbd-ud-tok {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 4px;
+  padding: 2px 7px;
+  border-radius: 7px;
+  border: 1px solid var(--border);
+  background: var(--bg-surface);
+  font-size: 11.5px;
+}
+
+.nf-kbd-ud-tok small {
+  font-size: 9.5px;
+  font-weight: 700;
+  color: var(--text-muted);
+  text-transform: uppercase;
+}
+
+.nf-kbd-ud-tok.upos-verb,
+.nf-kbd-ud-tok.upos-aux {
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--border));
+}
+
+.nf-kbd-ud-tok.upos-verb small,
+.nf-kbd-ud-tok.upos-aux small {
+  color: var(--accent);
+}
+
+.nf-kbd-verb-table {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.nf-kbd-verb-row {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 5px;
+}
+
+.nf-kbd-verb-cell {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 8px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--bg-surface);
+  color: var(--text);
+  font-size: 12px;
+  cursor: pointer;
+  text-align: left;
+  transition: border-color 0.12s ease, background 0.12s ease;
+}
+
+.nf-kbd-verb-cell:hover {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 8%, var(--bg-surface));
+}
+
+.nf-kbd-verb-cell small {
+  font-size: 9.5px;
+  font-weight: 800;
+  color: var(--text-muted);
+  min-width: 18px;
+}
+
+.nf-kbd-verb-cell.is-v1 strong {
+  color: var(--accent);
+}
+
+.nf-kbd-verb-cell.is-minor {
+  opacity: 0.88;
+}
+
 .nf-kbd-pred-hint {
   font-size: 11.5px;
   color: var(--text-muted);
@@ -24824,13 +24924,24 @@ dialog.nf-device-guide-dialog[open]:not(:modal) {
   min-height: calc(46px * var(--kbd-scale)) !important;
   padding: 13px 4px 4px !important;
   border-radius: 10px !important;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
   box-shadow: 0 2px 0 color-mix(in srgb, var(--border) 90%, rgba(15, 23, 42, 0.22));
-  transition: transform 0.06s ease, background 0.1s ease, box-shadow 0.08s ease;
+  transition: transform 0.06s ease, background 0.1s ease, box-shadow 0.08s ease, border-color 0.12s ease;
 }
 
-.nf-kbd-key:active {
+.nf-kbd-key:active,
+.nf-kbd-key.pressed {
   transform: translateY(1.5px) scale(0.97);
   box-shadow: 0 0 0 transparent;
+}
+
+.nf-kbd-key.holding {
+  border-color: var(--accent) !important;
+  background: color-mix(in srgb, var(--accent) 14%, var(--bg-app)) !important;
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 28%, transparent);
 }
 
 .nf-kbd-key-main {
@@ -25067,38 +25178,86 @@ dialog.nf-device-guide-dialog[open]:not(:modal) {
   flex: 1;
 }
 
-/* Long-Press Floating Character Variants Popover */
+/* Long-Press Floating Character Variants & Language Popover */
 .nf-kbd-longpress-pop {
   position: fixed;
   transform: translateX(-50%);
   z-index: 1700;
   display: inline-flex;
   align-items: center;
+  flex-wrap: nowrap;
+  max-width: calc(100vw - 24px);
+  overflow-x: auto;
   gap: 4px;
-  padding: 5px 7px;
-  border-radius: 12px;
-  background: var(--bg-surface);
+  padding: 6px 8px;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--bg-surface) 92%, transparent);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
   border: 1.5px solid var(--accent);
-  box-shadow: 0 12px 32px rgba(15, 23, 42, 0.34);
+  box-shadow: 0 14px 36px rgba(15, 23, 42, 0.36);
+  animation: nfKbdPopIn 0.12s cubic-bezier(0.2, 0.9, 0.3, 1.05);
+}
+
+@keyframes nfKbdPopIn {
+  from {
+    opacity: 0;
+    transform: translateX(-50%) translateY(6px) scale(0.94);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0) scale(1);
+  }
 }
 
 .nf-kbd-lp-btn {
-  min-width: 36px;
-  height: 38px;
-  padding: 0 8px;
-  border-radius: 8px;
+  position: relative;
+  min-width: 38px;
+  height: 40px;
+  padding: 0 10px;
+  border-radius: 9px;
   border: 1px solid var(--border);
   background: var(--bg-app);
   color: var(--text);
   font-size: 16px;
   font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
   cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.1s ease, color 0.1s ease, border-color 0.1s ease, transform 0.08s ease;
 }
 
-.nf-kbd-lp-btn:hover {
+.nf-kbd-lp-btn.is-lang {
+  font-size: 12px;
+  height: 34px;
+  padding: 0 11px;
+}
+
+.nf-kbd-lp-num {
+  position: absolute;
+  top: 2px;
+  left: 4px;
+  font-size: 8.5px;
+  line-height: 1;
+  font-weight: 700;
+  opacity: 0.55;
+  pointer-events: none;
+}
+
+.nf-kbd-lp-btn:hover,
+.nf-kbd-lp-btn.is-highlighted {
   background: var(--accent);
   border-color: var(--accent);
   color: #ffffff;
+  transform: translateY(-1px);
+}
+
+.nf-kbd-lp-btn:hover .nf-kbd-lp-num,
+.nf-kbd-lp-btn.is-highlighted .nf-kbd-lp-num {
+  opacity: 0.85;
 }
 
 .nf-kbd-lp-close {

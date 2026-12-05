@@ -7,6 +7,42 @@
  *  3. Contextual smart completions, connectors, lexical collocations & Casual / Formal / Academic register helpers
  */
 import rawGrammarDataset from "../assets/neko-english-grammar.json" with { type: "json" };
+import rawIrregularVerbLexicon from "../assets/neko-irregular-verbs.json" with { type: "json" };
+
+export interface IrregularVerbEntry {
+  v1: string;
+  v2: string[];
+  v3: string[];
+  v4: string;
+  v5: string;
+  category: string;
+  root: string | null;
+  notes: string;
+  present_forms?: string[];
+}
+
+export interface IrregularVerbLexicon {
+  metadata: {
+    name: string;
+    version: string;
+    count: number;
+    language: string;
+    scope: string;
+    reference_urls: string[];
+    notes: string;
+  };
+  verbs: IrregularVerbEntry[];
+  modal_auxiliaries: Array<{
+    base: string;
+    related_form: string | null;
+    past_participle: string | null;
+    ing: string | null;
+    third_person_singular: string;
+    notes: string;
+  }>;
+}
+
+export const IRREGULAR_VERB_LEXICON = rawIrregularVerbLexicon as IrregularVerbLexicon;
 
 export type GrammarRegisterMode = "all" | "casual" | "formal" | "academic";
 
@@ -120,37 +156,45 @@ export interface ContextualGrammarHint {
   completions: string[];
 }
 
-// Irregular verb morphology lookup (V1 <-> V2 <-> V3 <-> V-ing)
-const IRREGULAR_V2_TO_V1: Record<string, string> = {
-  went: "go", saw: "see", ate: "eat", came: "come", took: "take", gave: "give",
-  wrote: "write", spoke: "speak", broke: "break", chose: "choose", drove: "drive",
-  fell: "fall", knew: "know", ran: "run", swam: "swim", threw: "throw", wore: "wear",
-  got: "get", bought: "buy", brought: "bring", thought: "think", taught: "teach",
-  caught: "catch", fought: "fight", made: "make", said: "say", told: "tell",
-  found: "find", left: "leave", felt: "feel", kept: "keep", slept: "sleep",
-  met: "meet", sent: "send", spent: "spend", built: "build", lost: "lose",
-  paid: "pay", heard: "hear", held: "hold", stood: "stand", understood: "understand",
-  began: "begin", drank: "drink", sang: "sing", rang: "ring", forgot: "forget",
-  did: "do", had: "have", was: "be", were: "be",
-};
-
-const IRREGULAR_V2_TO_V3: Record<string, string> = {
-  went: "gone", saw: "seen", ate: "eaten", wrote: "written", spoke: "spoken",
-  broke: "broken", chose: "chosen", drove: "driven", fell: "fallen", gave: "given",
-  knew: "known", took: "taken", threw: "thrown", wore: "worn", forgot: "forgotten",
-  began: "begun", drank: "drunk", sang: "sung", rang: "rung", swam: "swum",
-  did: "done", came: "come", ran: "run", grew: "grown", flew: "flown", blew: "blown",
-};
-
+// Hydrate full 421-verb Irregular Verb Lexicon lookup maps (V1 <-> V2 <-> V3 <-> V4/V5)
+const IRREGULAR_V2_TO_V1: Record<string, string> = {};
+const IRREGULAR_V2_TO_V3: Record<string, string> = {};
 const BASE_TO_V3: Record<string, string> = {
-  go: "gone", see: "seen", eat: "eaten", write: "written", speak: "spoken",
-  break: "broken", choose: "chosen", drive: "driven", fall: "fallen", give: "given",
-  know: "known", take: "taken", throw: "thrown", wear: "worn", forget: "forgotten",
-  begin: "begun", drink: "drunk", sing: "sung", ring: "rung", swim: "swum",
-  do: "done", come: "come", run: "run", grow: "grown", finish: "finished",
-  call: "called", work: "worked", play: "played", study: "studied", repair: "repaired",
-  lock: "locked", clean: "cleaned", sign: "signed", paint: "painted", build: "built",
-  send: "sent", spend: "spent", make: "made", tell: "told", pay: "paid",
+  finish: "finished", call: "called", work: "worked", play: "played", study: "studied",
+  repair: "repaired", lock: "locked", clean: "cleaned", sign: "signed", paint: "painted",
+};
+const BASE_TO_V4: Record<string, string> = {};
+const BASE_TO_V5: Record<string, string> = {};
+
+for (const entry of IRREGULAR_VERB_LEXICON.verbs) {
+  const v1Low = entry.v1.toLowerCase();
+  const primaryV3 = (entry.v3[0] || "").toLowerCase();
+  if (primaryV3) BASE_TO_V3[v1Low] = primaryV3;
+  if (entry.v4) BASE_TO_V4[v1Low] = entry.v4.toLowerCase();
+  if (entry.v5) BASE_TO_V5[v1Low] = entry.v5.toLowerCase();
+  for (const v2Form of entry.v2) {
+    const v2Low = v2Form.toLowerCase();
+    // Skip invariant forms (cut/put/read/hit/set/...) where V2 === V1
+    if (v2Low !== v1Low && !IRREGULAR_V2_TO_V1[v2Low]) {
+      IRREGULAR_V2_TO_V1[v2Low] = v1Low;
+    }
+    // Map wrong V2 -> distinct V3 participle (e.g. wrote->written, went->gone, beat->beaten)
+    if (primaryV3 && v2Low !== primaryV3 && !entry.v3.map((x) => x.toLowerCase()).includes(v2Low)) {
+      if (!IRREGULAR_V2_TO_V3[v2Low]) {
+        IRREGULAR_V2_TO_V3[v2Low] = primaryV3;
+      }
+    }
+  }
+}
+
+const OVERREGULARIZED_VERBS: Record<string, string> = {
+  goed: "went", eated: "ate", writed: "wrote", buyed: "bought", thinked: "thought",
+  catched: "caught", teached: "taught", bringed: "brought", taked: "took", maked: "made",
+  speaked: "spoke", breaked: "broke", sleeped: "slept", keeped: "kept", runned: "ran",
+  swimmed: "swam", knowed: "knew", growed: "grew", falled: "fell", drawed: "drew",
+  drived: "drove", flyed: "flew", gived: "gave", sended: "sent", spended: "spent",
+  finded: "found", holded: "held", standed: "stood", understanded: "understood",
+  weared: "wore", choosed: "chose", frozed: "froze", hided: "hid", rided: "rode",
 };
 
 const IRREGULAR_PLURALS: Record<string, string> = {
@@ -206,6 +250,7 @@ function preserveInitialCase(source: string, replacement: string): string {
 
 function toThirdPersonSingular(v1: string): string {
   const low = v1.toLowerCase();
+  if (BASE_TO_V5[low]) return BASE_TO_V5[low];
   if (low === "have") return "has";
   if (low === "be") return "is";
   if (low === "do") return "does";
@@ -225,6 +270,7 @@ function toPluralNoun(noun: string): string {
 
 function toGerund(v1: string): string {
   const low = v1.toLowerCase();
+  if (BASE_TO_V4[low]) return BASE_TO_V4[low];
   if (low === "lie") return "lying";
   if (low === "die") return "dying";
   if (low === "tie") return "tying";
@@ -606,7 +652,7 @@ export function checkEnglishTextGrammar(text: string): GrammarCheckFinding[] {
     }
   }
   {
-    const re = /\b(have|has|had)\s+(went|ate|saw|wrote|spoke|broke|chose|drove|fell|gave|knew|took|threw|wore|began|drank|sang|rang|swam|did|grew|flew)\b/gi;
+    const re = /\b(have|has|had)\s+([a-z]+)\b/gi;
     let m: RegExpExecArray | null;
     while ((m = re.exec(text)) !== null) {
       const v3 = IRREGULAR_V2_TO_V3[m[2].toLowerCase()];
@@ -1304,6 +1350,86 @@ export function checkEnglishTextGrammar(text: string): GrammarCheckFinding[] {
     }
   }
 
+  // 15. LanguageTool Rules + Irregular Verb Over-regularization
+  {
+    const re = /\b(could|would|should|must|might)\s+of\b/gi;
+    let m: RegExpExecArray | null;
+    while ((m = re.exec(text)) !== null) {
+      add(
+        "modal_base_verb",
+        "Modal Auxiliary (LanguageTool)",
+        `Use "${m[1]} have" instead of "${m[1]} of"`,
+        `Standard written English uses "${m[1]} have" (often contracted as "${m[1]}'ve"), never "${m[1]} of".`,
+        m.index,
+        m.index + m[0].length,
+        `${m[1]} have`
+      );
+    }
+  }
+  {
+    const re = /\b(have|has|had)\s+being\b/gi;
+    let m: RegExpExecArray | null;
+    while ((m = re.exec(text)) !== null) {
+      add(
+        "participle",
+        "Participle Confusion (LanguageTool)",
+        `Use "${m[1]} been" instead of "${m[1]} being"`,
+        `After "${m[1]}", use past participle "been" rather than "being".`,
+        m.index,
+        m.index + m[0].length,
+        `${m[1]} been`
+      );
+    }
+  }
+  {
+    const re = /\b(more|less|better|worse|bigger|smaller|taller|shorter|older|younger|faster|slower|easier|harder|rather)\s+then\b/gi;
+    let m: RegExpExecArray | null;
+    while ((m = re.exec(text)) !== null) {
+      add(
+        "comparison",
+        "Comparison Confusion (LanguageTool)",
+        `Use "${m[1]} than" for comparison`,
+        `Use "than" (not "then") after comparative "${m[1]}".`,
+        m.index,
+        m.index + m[0].length,
+        `${m[1]} than`
+      );
+    }
+  }
+  {
+    const re = /\b(didn't|doesn't|don't|can't|couldn't|won't|never)\s+([a-z]+\s+)?(nothing|nobody|nowhere)\b/gi;
+    let m: RegExpExecArray | null;
+    while ((m = re.exec(text)) !== null) {
+      const repMap: Record<string, string> = { nothing: "anything", nobody: "anybody", nowhere: "anywhere" };
+      const fixedNeg = repMap[m[3].toLowerCase()] || m[3];
+      add(
+        "negation",
+        "Double Negative (LanguageTool)",
+        `Avoid double negative with "${m[3]}"`,
+        `Use "${fixedNeg}" after negative "${m[1]}".`,
+        m.index,
+        m.index + m[0].length,
+        `${m[1]} ${m[2] || ""}${fixedNeg}`
+      );
+    }
+  }
+  {
+    const re = new RegExp(`\\b(${Object.keys(OVERREGULARIZED_VERBS).join("|")})\\b`, "gi");
+    let m: RegExpExecArray | null;
+    while ((m = re.exec(text)) !== null) {
+      const fixed = preserveInitialCase(m[1], OVERREGULARIZED_VERBS[m[1].toLowerCase()]);
+      add(
+        "morphology",
+        "Irregular Verb Inflection",
+        `Use irregular form "${fixed}"`,
+        `"${m[1]}" is over-regularized; standard past form is "${fixed}".`,
+        m.index,
+        m.index + m[0].length,
+        fixed
+      );
+    }
+  }
+
   return findings;
 }
 
@@ -1441,4 +1567,94 @@ export function transformWritingRegister(
       .replace(/\bshow that\b/gi, "demonstrate that");
   }
   return out;
+}
+
+export interface UDTokenTag {
+  word: string;
+  upos: "PRON" | "VERB" | "AUX" | "DET" | "NOUN" | "ADJ" | "ADP" | "ADV" | "CCONJ" | "SCONJ" | "PART" | "NUM";
+  deprel: "nsubj" | "root" | "aux" | "cop" | "obj" | "det" | "amod" | "advmod" | "case" | "mark" | "cc" | "obl" | "nummod" | "compound:prt";
+}
+
+export const UD_EWT_METADATA = {
+  corpus: "Universal Dependencies — English Web Treebank (UD_English-EWT)",
+  license: "CC BY-SA 4.0",
+  sentences: 16622,
+  tokens: 251491,
+  uposCount: 17,
+  url: "https://universaldependencies.org/treebanks/en_ewt/",
+};
+
+const UD_PRON_SUBJ = new Set(["i", "you", "he", "she", "it", "we", "they", "who", "everyone", "everybody", "someone", "anyone"]);
+const UD_PRON_OBJ = new Set(["me", "him", "her", "us", "them", "whom", "myself", "herself", "himself", "themselves"]);
+const UD_AUX = new Set(["am", "is", "are", "was", "were", "be", "been", "being", "do", "does", "did", "have", "has", "had", "can", "could", "will", "would", "shall", "should", "may", "might", "must"]);
+const UD_DET = new Set(["a", "an", "the", "this", "that", "these", "those", "my", "your", "his", "her", "its", "our", "their", "some", "any", "every", "each", "many", "much", "no"]);
+const UD_ADP = new Set(["in", "on", "at", "to", "for", "from", "with", "by", "of", "about", "after", "before", "during", "under", "over", "into", "between"]);
+const UD_CCONJ = new Set(["and", "but", "or", "yet", "so", "nor"]);
+const UD_SCONJ = new Set(["because", "although", "though", "if", "unless", "since", "while", "when", "where", "whether", "that"]);
+
+/**
+ * Lightweight UD_English-EWT compatible POS & dependency role tagger for Neko Keyboard's
+ * Clause Inspector (`nsubj`, `aux`, `cop`, `root`, `obj`, `obl`, `det`, `case`, `mark`, `cc`).
+ */
+export function analyzeEnglishClauseUD(clause: string): UDTokenTag[] {
+  const words = clause.trim().match(/[A-Za-z0-9'’-]+/g) || [];
+  let seenRootVerb = false;
+  let seenPrep = false;
+
+  return words.slice(0, 18).map((word, idx) => {
+    const low = word.toLowerCase();
+    if (UD_PRON_SUBJ.has(low)) {
+      return { word, upos: "PRON", deprel: seenRootVerb ? "obj" : "nsubj" };
+    }
+    if (UD_PRON_OBJ.has(low)) {
+      return { word, upos: "PRON", deprel: seenPrep ? "obl" : "obj" };
+    }
+    if (UD_DET.has(low)) {
+      return { word, upos: "DET", deprel: "det" };
+    }
+    if (UD_AUX.has(low)) {
+      const nextLow = (words[idx + 1] || "").toLowerCase();
+      const isCop = ["am", "is", "are", "was", "were"].includes(low) && (!nextLow || !nextLow.endsWith("ing"));
+      if (isCop) seenRootVerb = true;
+      return { word, upos: "AUX", deprel: isCop ? "cop" : "aux" };
+    }
+    if (UD_ADP.has(low)) {
+      seenPrep = true;
+      return { word, upos: "ADP", deprel: "case" };
+    }
+    if (UD_CCONJ.has(low)) {
+      seenPrep = false;
+      return { word, upos: "CCONJ", deprel: "cc" };
+    }
+    if (UD_SCONJ.has(low)) {
+      seenPrep = false;
+      return { word, upos: "SCONJ", deprel: "mark" };
+    }
+    if (/^(?:not|n't|to)$/.test(low)) {
+      return { word, upos: "PART", deprel: "advmod" };
+    }
+    if (/^\d+$|^(?:one|two|three|four|five|six|seven|eight|nine|ten)$/.test(low)) {
+      return { word, upos: "NUM", deprel: "nummod" };
+    }
+    if (low.endsWith("ly") || /^(?:very|really|often|always|never|daily|yesterday|tomorrow|now|here|there)$/.test(low)) {
+      return { word, upos: "ADV", deprel: "advmod" };
+    }
+    if (
+      !seenRootVerb &&
+      (Boolean(IRREGULAR_V2_TO_V1[low] || BASE_TO_V3[low] || BASE_TO_V4[low] || BASE_TO_V5[low]) ||
+        /^(?:read|reads|write|writes|wrote|enjoy|enjoys|want|wants|like|likes|go|goes|play|plays|work|works|study|studies|help|helps|make|makes|take|takes|give|gives|call|calls|live|lives|stay|stayed|need|needs)$/.test(low) ||
+        (idx >= 1 && low.endsWith("ing")))
+    ) {
+      seenRootVerb = true;
+      return { word, upos: "VERB", deprel: "root" };
+    }
+    if (/^(?:happy|good|great|small|tall|cold|warm|ready|tired|easier|tallest|beautiful|red|blue|new)$/.test(low)) {
+      return { word, upos: "ADJ", deprel: "amod" };
+    }
+    return {
+      word,
+      upos: "NOUN",
+      deprel: !seenRootVerb ? "nsubj" : seenPrep ? "obl" : "obj",
+    };
+  });
 }
