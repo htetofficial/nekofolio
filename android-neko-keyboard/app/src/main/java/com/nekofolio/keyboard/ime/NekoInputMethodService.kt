@@ -2013,7 +2013,8 @@ class NekoInputMethodService : InputMethodService(), NekoKeyboardView.Listener {
         }
     }
 
-    private fun flushPendingPhoneticTop(ic: InputConnection, trailingChar: String = "") {
+    private fun flushPendingPhoneticTop(trailingChar: String = "") {
+        val ic = currentInputConnection ?: return
         if (!isPhoneticMyanglishActive() || phoneticRawBuffer.isEmpty()) return
         val before = ic.getTextBeforeCursor(64, 0)?.toString().orEmpty()
         val prevCtx = if (before.length >= phoneticEditorLen) before.dropLast(phoneticEditorLen) else ""
@@ -2083,7 +2084,7 @@ class NekoInputMethodService : InputMethodService(), NekoKeyboardView.Listener {
                     phoneticLastCommitText = ""
                 } else {
                     if (phoneticRawBuffer.isNotEmpty()) {
-                        flushPendingPhoneticTop(ic, trailingChar = text)
+                        flushPendingPhoneticTop(trailingChar = text)
                     } else {
                         phoneticLastCommitText = ""
                         ic.commitText(text, 1)
@@ -2169,7 +2170,7 @@ class NekoInputMethodService : InputMethodService(), NekoKeyboardView.Listener {
                         phoneticEditorLen = preview.length
                         refreshSuggestions()
                     } else {
-                        flushPendingPhoneticTop(ic)
+                        flushPendingPhoneticTop()
                     }
                 } else if (ic != null) {
                     phoneticLastCommitText = ""
@@ -2236,7 +2237,7 @@ class NekoInputMethodService : InputMethodService(), NekoKeyboardView.Listener {
 
             KeyAction.ENTER -> {
                 mascotView?.pulseHappy()
-                if (ic != null) flushPendingPhoneticTop(ic)
+                if (ic != null) flushPendingPhoneticTop()
                 if (ic != null) {
                     val handled = when (currentImeAction) {
                         EditorInfo.IME_ACTION_SEARCH,
@@ -2258,14 +2259,14 @@ class NekoInputMethodService : InputMethodService(), NekoKeyboardView.Listener {
             KeyAction.SWITCH_LANG -> toggleLanguage()
 
             KeyAction.MODE_SYMBOLS -> {
-                if (ic != null) flushPendingPhoneticTop(ic)
+                if (ic != null) flushPendingPhoneticTop()
                 layer = KeyboardLayer.SYMBOLS
                 shiftState = ShiftState.OFF
                 applyThemeAndLayout()
             }
 
             KeyAction.MODE_SYMBOLS_EXTRA -> {
-                if (ic != null) flushPendingPhoneticTop(ic)
+                if (ic != null) flushPendingPhoneticTop()
                 layer = KeyboardLayer.SYMBOLS_EXTRA
                 shiftState = ShiftState.OFF
                 applyThemeAndLayout()

@@ -102,8 +102,8 @@ class MyanglishPhoneticEngine(
 
         fun normalizeKey(raw: String): String {
             val nfd = Normalizer.normalize(raw, Normalizer.Form.NFD)
-            val noMarks = COMBINING_DIACRITICS_RE.matcher(nfd).replaceAll("")
-            return NON_ALNUM_RE.matcher(noMarks.lowercase()).replaceAll("")
+            val noMarks = COMBINING_DIACRITICS_RE.replace(nfd, "")
+            return NON_ALNUM_RE.replace(noMarks.lowercase(), "")
         }
     }
 
