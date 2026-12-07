@@ -9,6 +9,11 @@
     "v1.1.0-neko-keyboard",
     "v1.2.0-neko-keyboard",
     "v1.2.1-neko-keyboard",
+    "v1.3.0-neko-keyboard",
+    "v1.4.0-neko-keyboard",
+    "v1.5.0-neko-keyboard",
+    "v1.6.0-neko-keyboard",
+    "v1.7.0-neko-keyboard",
     "v1.0.0-neko-mobile",
     "v1.0.0-hub",
     "v1.1.0-hub-ipa",
@@ -213,8 +218,8 @@
       "id": "neko-keyboard",
       "name": "Neko Keyboard",
       "androidPackage": "com.nekofolio.keyboard",
-      "taglineEn": "Cute Pastel Myanmar + English Android Keyboard",
-      "taglineMy": "မြန်မာ + English ချစ်စရာ Android ဖုန်း Keyboard",
+      "taglineEn": "Myanmar · Pāḷi · Myanglish Phonetic & Online Shop Seller Android Keyboard",
+      "taglineMy": "မြန်မာ + ပါဠိ + Phonetic Myanglish + Online Shop Seller Android Keyboard",
       "category": "Input & Mobile",
       "logo": "./app-icons/neko-keyboard.jpg",
       "logoSvg": "./app-icons/neko-keyboard.svg",
@@ -226,73 +231,91 @@
       "primaryAndroidMode": "phone",
       "tagPattern": "neko-keyboard",
       "features": [
-        "Gboard Myanmar Default + 8 Complete Layouts (Monastic Pāḷi ☸ & Roman Pāḷi IAST)",
-        "100% Offline Ornagai EN↔MY + WordNet Dictionary · Real-time Autocorrect",
-        "Apple Liquid Glass + Material 3 UI · Long-Press Hints · Elderly Large Mode · Key Remapper"
+        "Online Shop Seller Mode (311+ Replies, 👩 ရှင့် / 👨 ခင်ဗျာ Tone Switcher, ;mg Shortcuts & Invoice Calc)",
+        "Hybrid Phonetic Myanglish IME + 9+ Layouts (Pāḷi Monastic, Roman Pāḷi Velthuis, UTN #11 Visual/Logical)",
+        "335,000+ Offline Ornagai EN↔MY + WordNet + Tipiṭaka Pāḷi Dict · 650+ EN/MY Emojis · SoundPool · Voice STT/TTS"
       ],
       "featuresMy": [
-        "Gboard Default + Layout ၈ မျိုး (ပါဠိ Monastic ☸ & Roman Pāḷi + ပါဌ်ဆင့် ၃၇ မျိုး)",
-        "အင်တာနက်မလို Ornagai EN↔MY + WordNet အဘိဓာန် · Spacebar Autocorrect",
-        "Apple Liquid Glass UI · ဖိနှိပ်အက္ခရာပြ · ခလုတ်ကြီးစနစ် · Custom Key Remapper"
+        "🛍️ Online Shop Seller Mode (Reply ၃၁၁ ခု, Tone ၃ မျိုး, ;mg shortcuts, Invoice Calculator & Order Form)",
+        "💬 Phonetic Myanglish IME + Layout ၉+ မျိုး (ပါဠိ Monastic, Roman Pāḷi, Gboard Default, UTN #11 Fix)",
+        "📖 335,000+ Offline အဘိဓာန် · 🎀 Emoji ၆၅၀+ ရှာဖွေ · 🔊 SoundPool · 🎙️ Voice STT/TTS · App Tools"
       ],
       "channels": {
         "alpha-stable": {
-          "version": "1.3.1",
-          "tag": "v1.3.1-neko-keyboard",
-          "date": "2026-12-04",
-          "size": "21.37 MiB",
-          "notesEn": "Authentic open-source integrations: Official Unicode Character Database (331 codepoints), Path Nirvana Foundation 17-script Pāḷi Converter (with UTN#11 ဗုဒ္ဓေါ fix), SIL Myanmar3 ligatures, Yuttadhammo 12k Tipiṭaka Pāḷi lexicon, Offline Ornagai+WordNet Dictionary, Autocorrect & Apple Liquid Glass UI.",
-          "notesMy": "Link များမှ Official Unicode UCD 331 codepoints၊ PNFO Pāḷi ဘာသာစုံပြောင်းစနစ် (ဗုဒ္ဓေါ fix)၊ SIL Myanmar3 ဥ+ီ→ဦ/သြော+်→ဪ၊ Yuttadhammo ပါဠိ ၁၂,၀၀၀ နှင့် Ornagai+WordNet အဘိဓာန် + Liquid Glass UI။",
+          "version": "1.9.0",
+          "tag": "v1.9.0-neko-keyboard",
+          "date": "2026-12-07",
+          "size": "21.61 MiB",
+          "notesEn": "Added 100% Offline Online Shop Seller Mode (311 Myanmar replies, Female/Male/Neutral tones, 31 ;shortcuts, Invoice Calculator, Order Form, Promo Captions, Vocab) alongside Hybrid Phonetic Myanglish IME, fixed 335,891-entry Offline Dictionary (AssetDataOpener), 650+ EN/MY searchable emojis, SoundPool audio, Voice STT/TTS & App Tools.",
+          "notesMy": "Online Shop Seller Mode (Reply ၃၁၁ ခု, ရှင့်/ခင်ဗျာ/Neutral Tone, ;mg shortcuts, Invoice Calculator, Order Form)၊ Phonetic Myanglish IME၊ 335,891 Offline အဘိဓာန်၊ Emoji ၆၅၀+ ရှာဖွေမှု၊ SoundPool အသံ နှင့် Voice STT/TTS များ အပြည့်အစုံ ပါဝင်သည်။",
           "downloads": {
             "android-phone": {
-              "file": "Neko-Keyboard_1.3.1_Android.apk",
-              "url": "https://github.com/htetofficial/nekofolio/releases/download/v1.3.1-neko-keyboard/Neko-Keyboard_1.3.1_Android.apk",
-              "size": "21.37 MiB"
+              "file": "Neko-Keyboard_1.9.0_Android.apk",
+              "url": "https://github.com/htetofficial/nekofolio/releases/download/v1.9.0-neko-keyboard/Neko-Keyboard_1.9.0_Android.apk",
+              "size": "21.61 MiB"
             },
             "android-tablet": {
-              "file": "Neko-Keyboard_1.3.1_Android.apk",
-              "url": "https://github.com/htetofficial/nekofolio/releases/download/v1.3.1-neko-keyboard/Neko-Keyboard_1.3.1_Android.apk",
-              "size": "21.37 MiB"
+              "file": "Neko-Keyboard_1.9.0_Android.apk",
+              "url": "https://github.com/htetofficial/nekofolio/releases/download/v1.9.0-neko-keyboard/Neko-Keyboard_1.9.0_Android.apk",
+              "size": "21.61 MiB"
             }
           }
         },
         "alpha-beta": {
-          "version": "1.3.1",
-          "tag": "v1.3.1-neko-keyboard",
-          "date": "2026-12-04",
-          "size": "21.37 MiB",
-          "notesEn": "Synced with v1.3.1 (PNFO Pāḷi Converter, Unicode UCD, Yuttadhammo 12k, Ornagai+WordNet & Liquid Glass UI).",
-          "notesMy": "v1.3.1 နှင့် ချိတ်ဆက်ထားပြီး PNFO Pāḷi, Unicode UCD, ပါဠိ ၁၂,၀၀၀, Offline အဘိဓာန် ပါဝင်သည်။",
+          "version": "1.9.0",
+          "tag": "v1.9.0-neko-keyboard",
+          "date": "2026-12-07",
+          "size": "21.61 MiB",
+          "notesEn": "Latest v1.9.0 release with Online Shop Seller Mode, Myanglish Phonetic IME, 335k Offline Dict, 650+ Emojis & SoundPool.",
+          "notesMy": "v1.9.0 နောက်ဆုံးဗားရှင်း — Seller Mode 🛍️, Phonetic Myanglish, 335k အဘိဓာန်, Emoji ၆၅၀+ & SoundPool ပါဝင်သည်။",
           "downloads": {
             "android-phone": {
-              "file": "Neko-Keyboard_1.3.1_Android.apk",
-              "url": "https://github.com/htetofficial/nekofolio/releases/download/v1.3.1-neko-keyboard/Neko-Keyboard_1.3.1_Android.apk",
-              "size": "21.37 MiB"
+              "file": "Neko-Keyboard_1.9.0_Android.apk",
+              "url": "https://github.com/htetofficial/nekofolio/releases/download/v1.9.0-neko-keyboard/Neko-Keyboard_1.9.0_Android.apk",
+              "size": "21.61 MiB"
             },
             "android-tablet": {
-              "file": "Neko-Keyboard_1.3.1_Android.apk",
-              "url": "https://github.com/htetofficial/nekofolio/releases/download/v1.3.1-neko-keyboard/Neko-Keyboard_1.3.1_Android.apk",
-              "size": "21.37 MiB"
+              "file": "Neko-Keyboard_1.9.0_Android.apk",
+              "url": "https://github.com/htetofficial/nekofolio/releases/download/v1.9.0-neko-keyboard/Neko-Keyboard_1.9.0_Android.apk",
+              "size": "21.61 MiB"
             }
           }
         },
         "alpha-nightly": {
-          "version": "1.3.1",
-          "tag": "v1.3.1-neko-keyboard",
-          "date": "2026-12-04",
-          "size": "21.37 MiB",
-          "notesEn": "Universal Myanmar/Pāḷi + PNFO + Unicode UCD + Yuttadhammo 12k + Ornagai/WordNet + Liquid Glass UI release.",
-          "notesMy": "Universal Myanmar/Pāḷi + PNFO + Unicode UCD + ပါဠိ ၁၂,၀၀၀ + Offline Ornagai/WordNet + Liquid Glass UI။",
+          "version": "1.9.0",
+          "tag": "v1.9.0-neko-keyboard",
+          "date": "2026-12-07",
+          "size": "21.61 MiB",
+          "notesEn": "Latest v1.9.0 with Online Shop Seller Mode, Myanglish Phonetic IME, 335k Offline Dict & SoundPool.",
+          "notesMy": "Seller Mode 🛍️, Phonetic Myanglish IME, 335k Offline အဘိဓာန် နှင့် SoundPool အသံပါ v1.9.0 ဗားရှင်း။",
           "downloads": {
             "android-phone": {
-              "file": "Neko-Keyboard_1.3.1_Android.apk",
-              "url": "https://github.com/htetofficial/nekofolio/releases/download/v1.3.1-neko-keyboard/Neko-Keyboard_1.3.1_Android.apk",
-              "size": "21.37 MiB"
+              "file": "Neko-Keyboard_1.9.0_Android.apk",
+              "url": "https://github.com/htetofficial/nekofolio/releases/download/v1.9.0-neko-keyboard/Neko-Keyboard_1.9.0_Android.apk",
+              "size": "21.61 MiB"
             }
           }
         }
       },
       "history": [
+        {
+          "version": "1.9.0",
+          "tag": "v1.9.0-neko-keyboard",
+          "channel": "alpha-stable",
+          "date": "2026-12-07",
+          "size": "21.61 MiB",
+          "url": "https://github.com/htetofficial/nekofolio/releases/download/v1.9.0-neko-keyboard/Neko-Keyboard_1.9.0_Android.apk",
+          "summary": "Online Shop Seller Mode (311 Replies, Tones, Calc, ;shortcuts) + Phonetic Myanglish + 335k Offline Dict + 650+ Emojis"
+        },
+        {
+          "version": "1.8.0",
+          "tag": "v1.8.0-neko-keyboard",
+          "channel": "alpha-stable",
+          "date": "2026-12-07",
+          "size": "21.57 MiB",
+          "url": "https://github.com/htetofficial/nekofolio/releases/download/v1.8.0-neko-keyboard/Neko-Keyboard_1.8.0_Android.apk",
+          "summary": "Fixed 335k Offline Dictionary & Phonetic Myanglish .gz Assets + 650+ Searchable Emojis + Phonetic Guide Tables + SoundPool"
+        },
         {
           "version": "1.3.1",
           "tag": "v1.3.1-neko-keyboard",
@@ -301,15 +324,6 @@
           "size": "21.37 MiB",
           "url": "https://github.com/htetofficial/nekofolio/releases/download/v1.3.1-neko-keyboard/Neko-Keyboard_1.3.1_Android.apk",
           "summary": "PNFO Multi-Script Pāḷi Converter + Official Unicode UCD (331) + SIL Myanmar3 + Yuttadhammo 12k Pāḷi Lexicon"
-        },
-        {
-          "version": "1.3.0",
-          "tag": "v1.3.0-neko-keyboard",
-          "channel": "alpha-stable",
-          "date": "2026-12-04",
-          "size": "21.26 MiB",
-          "url": "https://github.com/htetofficial/nekofolio/releases/download/v1.3.0-neko-keyboard/Neko-Keyboard_1.3.0_Android.apk",
-          "summary": "Universal Myanmar & Pāḷi + Offline Ornagai/WordNet Dictionary + Autocorrect + Liquid Glass UI"
         },
         {
           "version": "1.2.2",

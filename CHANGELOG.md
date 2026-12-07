@@ -4,6 +4,33 @@ All notable changes to **NekoFolio** are documented in this file. Format follows
 
 ---
 
+## [Neko Keyboard v1.9.0 & Web Keyboard Studio] — 2026-12-07
+
+### Added — Online Shop Seller Mode (`🛍️ Seller Mode`, Web & Android `v1.9.0`)
+- [Official published release (`v1.9.0-neko-keyboard`)](https://github.com/htetofficial/nekofolio/releases/tag/v1.9.0-neko-keyboard) — **100% Offline Online Shop Assistant** synced between Web (`nekoSellerEngine.ts`) and Native Android (`SellerAssistantEngine.kt` + bundled `neko_seller_data.json`).
+- **311 Ready Myanmar Replies (16 Categories) + Tone Switcher:** Switch instantly between **👩 `ရှင့်`**, **👨 `ခင်ဗျာ`**, and **⚪ Neutral** across all templates, `;` shortcuts, forms, and invoices.
+- **31 Quick `;shortcut` Expansions (`;mg`, `;ty`, `;price`, `;ss`, `;form`, `;bye`) + Custom Shortcuts:** Expand cleanly on `Space` (or Suggestion Bar chip tap) in any language mode.
+- **Interactive Seller Invoice Calculator (`🧮 Calc`):** Computes `Unit Price × Qty − Discount % + Delivery Fee − Deposit = Total & Balance Due` and inserts formatted Myanmar receipts in 1 tap.
+- **Order Forms, Promo Captions, Bilingual Vocab & Seller Word Banks:** Includes 101 Shop/Fashion/Cosmetics terms, 12 payment abbreviations (`COD`, `KPay`, `Wave`…), festival promo packs, local Shop Profile storage, and predictive Seller word enrichment.
+
+---
+
+## [Neko Keyboard v1.8.0] — 2026-12-06
+
+### Fixed & Added — Offline 335k Dictionary, Myanglish Phonetic, Guides & 650+ Emojis
+- [Official published release (`v1.8.0-neko-keyboard`)](https://github.com/htetofficial/nekofolio/releases/tag/v1.8.0-neko-keyboard) — Retired broken intermediate builds (`v1.3.0`, `v1.4.0–v1.7.0`).
+- **Resolved Android `aapt2` `.gz`-Stripping Root Cause (`AssetDataOpener.kt`):** Fixed "Not Found" dictionary lookups and broken Myanglish assets so all **335,891** offline entries (**Ornagai EN↔MY** `111,232`, **Yuttadhammo Pāḷi** `12,000`, **Open English WordNet** `212,659`) and **Hybrid Phonetic Myanglish** (`3,349` entries / `7,541` aliases) load reliably on Android.
+- **Complete Guides, Arrow-Key Picker & SoundPool Audio:** Added built-in Phonetic Myanglish tables, `↓ / → / ← + Enter` candidate navigation, `CuteSoundEngine` WAV `SoundPool` audio, ANSI/ISO/JIS/Numpad hardware support, `650+` EN/MY searchable emojis, App-Aware tools, Voice STT/TTS, and Apache-2.0 **Neko Myanmar Standard (`NMS-1.0`)**.
+
+---
+
+## [Neko Keyboard v1.3.1] — 2026-12-04
+
+### Added — Universal Myanmar & Pāḷi Upgrade
+- [Official published release (`v1.3.1-neko-keyboard`)](https://github.com/htetofficial/nekofolio/releases/tag/v1.3.1-neko-keyboard) — Dedicated Pāḷi Monastic (`ပါဠိ`) & Roman Pāḷi (IAST + Velthuis) layouts, 17-script Pāḷi converter, Unicode UCD 331 codepoints, SIL Myanmar3 ligatures, Yuttadhammo 12k lexicon, Ornagai+WordNet bundles, and Apple Liquid Glass companion app UI.
+
+---
+
 ## [🧪 Alpha Nightly: Neko Connect — Cross-Platform Device Ecosystem (`v0.1.0-nightly`)] — 2026-12-04
 
 ### Added — Neko Connect (`public/connect/`, `src-tauri-connect/`, `src/services/nekoConnectSdk.ts`)

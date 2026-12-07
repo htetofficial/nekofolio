@@ -81,21 +81,22 @@ jobs:
           node <<'NODE_EOF'
           const fs = require("fs");
           const tag = process.env.TAG || "v1.3.1-neko-keyboard";
-          const ver = tag.replace(/^v/, "").replace(/-neko-keyboard$/, "") || "1.3.1";
+          const ver = tag.replace(/^v/, "").replace(/-neko-keyboard$/, "") || "1.9.0";
           const apkName = `Neko-Keyboard_${ver}_Android.apk`;
           const sums = fs.readFileSync("release-assets/SHA256SUMS.txt", "utf8").trim();
+          const title = `Neko Keyboard v${ver} — Online Shop Seller Mode 🛍️ · Myanglish Phonetic · 335k Offline Dict · 650+ Emojis`;
           const notes = [
-            `## 🐱🎀 Neko Keyboard (\`${tag}\`) — Universal Myanmar & Pāḷi · Offline Ornagai+WordNet Dictionary · Liquid Glass`,
+            `## 🐱🎀 Neko Keyboard (\`${tag}\`) — Universal Myanmar & Pāḷi · Online Shop Seller Mode · 335k Offline Dict`,
             "",
-            `### ✨ What's New in \`v${ver}\``,
-            "- **☸ Universal Myanmar & Monastic Pāḷi Upgrade:** Dedicated **Pāḷi Monastic (`ပါဠိ`)** & **Roman Pāḷi IAST + Velthuis** layouts, 1-tap Stacking (`◌္`) & Kinzi (`င်္`), 37 ပါဌ်ဆင့် conjuncts, Sanskrit (`U+1050–1059`), 9 Ethnic scripts, 7 Categorized Symbol sets (Religious, Literary, Math, Arrows, Checks, Currency, `@` Standard), and Full 4-Block Unicode Explorer (`U+1000–109F`, `U+AA60–AA7F`, `U+A9E0–A9FE`, `U+116D0–116FF`)!",
-            "- **📖 Bundled Offline Ornagai EN↔MY + Open English WordNet Dictionary:** Search words & definitions 100% offline directly inside both the Keyboard Toolbar (`📖`) and Companion App!",
-            "- **✨ Real-Time Myanmar + English Autocorrect + Long-Press Hints + `@` Easy Access + Elderly Large Mode (`👵`) + Custom Key Remapper**!",
-            "- **🪟 Apple Design + Liquid Glass + Material 3 Companion App:** Ambient radial glow orbs, frosted translucent glass cards with specular rims, Apple inset grouped rows, and floating translucent Liquid Glass navigation bar!",
+            `### ✨ Highlights in \`v${ver}\``,
+            "- **🛍️ Online Shop Assistant / Seller Mode (`neko_seller_data.json`):** 16 reply categories (`311` Myanmar templates) with adaptive **👩 ရှင့် / 👨 ခင်ဗျာ / ⚪ Neutral** tone switcher, **31** live `;shortcut` expansions (`;mg`, `;ty`, `;price`, `;ss`, `;form`, `;bye`) + custom shortcuts, interactive **Invoice Calculator**, Complete Order Form, Promo Caption Generator, 101 Shop/Fashion/Cosmetics terms, 12 payment abbreviations, and local Shop Profile settings.",
+            "- **💬 Hybrid Phonetic Myanglish (`MY · Phonetic`) & Guide Tables:** Type natural Myanglish (`mingalarpar`, `naykaunglar`, `chit tal`) with Space/Enter conversion, Live/Mixed/Phrase modes, and built-in Phonetic reference tables.",
+            "- **📖 335,000+ Offline Dictionary (`AssetDataOpener` `.gz`-safe):** Full bundled Ornagai EN↔MY (`111,232`), Yuttadhammo Tipiṭaka Pāḷi (`12,000`), Open English WordNet (`212,659`), 65k Myanmar word predictions, 481 English Grammar patterns + 421 Irregular Verbs.",
+            "- **🎀 650+ Searchable Emojis (EN/MY) · 🔊 SoundPool Audio · 🎙️ Voice STT/TTS · 🚀 App Tools · UTN #11 Pāḷi & Ethnic Scripts:** Bilingual emoji search (`cat`, `heart`, `ချစ်`, `ပန်း`), low-latency `SoundPool` feedback, arrow-key candidate picker, Spacebar Neko layout switcher & long-press `🌐` system IME switcher.",
             "",
             "### 📲 How to Install / Update on Android",
             `1. If upgrading from an earlier version signed differently, uninstall first, then install \`${apkName}\`.`,
-            "2. Open **Neko Keyboard 🐱🎀** → Enable & Switch → Enjoy Universal Myanmar & Pāḷi + Offline Dictionary + Liquid Glass UI!",
+            "2. Open **Neko Keyboard 🐱🎀** → Enable & Switch → Configure your Shop Profile / Tone / Theme and enjoy!",
             "",
             "### 🔒 SHA-256 Verification",
             "```",
@@ -103,12 +104,14 @@ jobs:
             "```"
           ].join("\n");
           fs.writeFileSync("/tmp/neko-kb-notes.md", notes);
+          fs.writeFileSync("/tmp/neko-kb-title.txt", title);
           NODE_EOF
+          TITLE=$(cat /tmp/neko-kb-title.txt)
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" release-assets/* --clobber
-            gh release edit "$TAG" --notes-file /tmp/neko-kb-notes.md
+            gh release edit "$TAG" --title "$TITLE" --notes-file /tmp/neko-kb-notes.md
           else
             gh release create "$TAG" release-assets/* \
-              --title "Neko Keyboard v${TAG#v} — PNFO Pāḷi · Unicode UCD · Yuttadhammo 12k · Ornagai · Liquid Glass" \
+              --title "$TITLE" \
               --notes-file /tmp/neko-kb-notes.md
           fi
