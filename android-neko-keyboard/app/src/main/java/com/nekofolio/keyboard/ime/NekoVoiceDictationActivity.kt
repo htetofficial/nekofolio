@@ -50,7 +50,7 @@ class NekoVoiceDictationActivity : Activity() {
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
         if (requestCode == REQ_SPEECH && resultCode == RESULT_OK) {
-            val matches = data?.getStringArrayListExtra(RecognizerIntent.RESULTS_RECOGNITION)
+            val matches = data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)
             val raw = matches?.firstOrNull()?.trim().orEmpty()
             if (raw.isNotEmpty()) {
                 val formatted = SpeechAndVoiceEngine.applyVoiceFormatting(raw, captureMode)
