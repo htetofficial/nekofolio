@@ -5129,18 +5129,21 @@ export function MultilingualKeyboardDock({
                   </div>
                 );
               }
-              return items.map((glyph, idx) => (
-                <button
-                  key={`${glyph}-${idx}`}
-                  type="button"
-                  className={`nf-kbd-emoji-btn ${glyph.length > 4 ? "is-wide" : ""}`}
-                  onPointerDown={(e) => e.preventDefault()}
-                  onClick={() => handleInsertEmojiGlyph(glyph)}
-                  title={`Insert ${glyph}`}
-                >
-                  {glyph}
-                </button>
-              ));
+              return items.map((glyph, idx) => {
+                const isWideTile = glyph.length > 3 && /[A-Za-z0-9\u1000-\u109F()_\-•┈︵꒰]/.test(glyph);
+                return (
+                  <button
+                    key={`${glyph}-${idx}`}
+                    type="button"
+                    className={`nf-kbd-emoji-btn ${isWideTile ? "is-wide" : ""}`}
+                    onPointerDown={(e) => e.preventDefault()}
+                    onClick={() => handleInsertEmojiGlyph(glyph)}
+                    title={`Insert ${glyph}`}
+                  >
+                    {glyph}
+                  </button>
+                );
+              });
             })()}
           </div>
         </div>
@@ -5442,7 +5445,7 @@ export function MultilingualKeyboardDock({
                 }}
                 title="Add custom Myanglish aliases or reset learned preferences"
               >
-                + Custom Alias
+                + Alias
               </button>
               <button
                 type="button"
@@ -5455,7 +5458,7 @@ export function MultilingualKeyboardDock({
                 }}
                 title="Open complete Phonetic (Myanglish) typing guide & tables"
               >
-                📖 Myanglish Tables
+                📖 Tables
               </button>
             </div>
           )}

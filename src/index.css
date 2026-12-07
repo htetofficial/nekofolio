@@ -24394,11 +24394,29 @@ dialog.nf-device-guide-dialog[open]:not(:modal) {
    ============================================================================ */
 .nf-kbd-dock {
   --kbd-scale: 1;
+  font-family: "Pyidaungsu", "Noto Sans Myanmar", "Padauk", system-ui, -apple-system, sans-serif;
   user-select: none;
   -webkit-user-select: none;
   touch-action: manipulation;
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
+  background: color-mix(in srgb, var(--bg-surface) 90%, rgba(255, 255, 255, 0.72));
+  border: 1px solid color-mix(in srgb, var(--border) 82%, rgba(255, 255, 255, 0.55));
+  border-radius: 20px;
+  padding: 10px 14px 12px;
+  box-shadow:
+    0 22px 58px rgba(15, 23, 42, 0.22),
+    0 4px 16px rgba(15, 23, 42, 0.08),
+    inset 0 1px 0 rgba(255, 255, 255, 0.55);
+  backdrop-filter: blur(24px) saturate(160%);
+  -webkit-backdrop-filter: blur(24px) saturate(160%);
+  gap: 6px;
+}
+
+.dark .nf-kbd-dock,
+[data-theme="dark"] .nf-kbd-dock {
+  background: color-mix(in srgb, var(--bg-surface) 92%, rgba(15, 23, 42, 0.85));
+  box-shadow:
+    0 24px 64px rgba(0, 0, 0, 0.52),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
 }
 
 /* 5 Native Form Factors */
@@ -24456,10 +24474,27 @@ dialog.nf-device-guide-dialog[open]:not(:modal) {
   color: var(--accent);
 }
 
+.nf-kbd-active-pill {
+  height: 24px;
+  display: inline-flex;
+  align-items: center;
+  padding: 0 9px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 700;
+  background: color-mix(in srgb, var(--accent) 12%, var(--bg-app));
+  color: var(--accent);
+  border: 1px solid color-mix(in srgb, var(--accent) 26%, var(--border));
+  white-space: nowrap;
+}
+
 .nf-kbd-script-tag {
+  height: 22px;
+  display: inline-flex;
+  align-items: center;
   font-size: 10.5px;
-  font-weight: 750;
-  padding: 2px 7px;
+  font-weight: 700;
+  padding: 0 8px;
   border-radius: 999px;
   background: var(--bg-app);
   border: 1px solid var(--border);
@@ -24469,15 +24504,19 @@ dialog.nf-device-guide-dialog[open]:not(:modal) {
 
 .nf-kbd-method-pill {
   height: 24px;
-  padding: 0 9px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 10px;
   border-radius: 999px;
-  border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--border));
-  background: color-mix(in srgb, var(--accent) 13%, var(--bg-surface));
+  border: 1px solid color-mix(in srgb, var(--accent) 42%, var(--border));
+  background: color-mix(in srgb, var(--accent) 11%, var(--bg-surface));
   color: var(--accent);
   font-size: 11px;
-  font-weight: 750;
+  font-weight: 700;
   cursor: pointer;
   white-space: nowrap;
+  transition: background 0.14s ease, color 0.14s ease, transform 0.08s ease;
 }
 
 .nf-kbd-method-pill:hover {
@@ -24488,7 +24527,11 @@ dialog.nf-device-guide-dialog[open]:not(:modal) {
 .nf-kbd-actions {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: 3px;
+  padding: 3px;
+  border-radius: 11px;
+  background: color-mix(in srgb, var(--bg-app) 84%, transparent);
+  border: 1px solid color-mix(in srgb, var(--border) 75%, transparent);
   flex-shrink: 0;
 }
 
@@ -24496,18 +24539,19 @@ dialog.nf-device-guide-dialog[open]:not(:modal) {
   width: 28px;
   height: 28px;
   border-radius: 8px;
-  border: 1px solid var(--border);
-  background: var(--bg-app);
+  border: 1px solid transparent;
+  background: transparent;
   color: var(--text-muted);
   display: inline-flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
+  transition: background 0.12s ease, color 0.12s ease, border-color 0.12s ease, transform 0.08s ease;
 }
 
 .nf-kbd-mini-btn:hover,
 .nf-kbd-mini-btn.active {
-  border-color: var(--accent);
+  border-color: color-mix(in srgb, var(--accent) 40%, var(--border));
   color: var(--accent);
   background: color-mix(in srgb, var(--accent) 12%, var(--bg-surface));
 }
@@ -24517,7 +24561,10 @@ dialog.nf-device-guide-dialog[open]:not(:modal) {
   display: flex;
   align-items: center;
   gap: 6px;
-  padding: 5px 4px 7px;
+  padding: 5px 8px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--bg-app) 76%, transparent);
+  border: 1px solid color-mix(in srgb, var(--border) 68%, transparent);
   margin-bottom: 4px;
   border-bottom: 1px solid var(--border);
   overflow-x: auto;
@@ -24943,12 +24990,31 @@ dialog.nf-device-guide-dialog[open]:not(:modal) {
   min-height: calc(46px * var(--kbd-scale)) !important;
   padding: 13px 4px 4px !important;
   border-radius: 10px !important;
+  border: 1px solid color-mix(in srgb, var(--border) 90%, rgba(15, 23, 42, 0.08)) !important;
+  background: color-mix(in srgb, var(--bg-app) 94%, #ffffff) !important;
   touch-action: none;
   user-select: none;
   -webkit-user-select: none;
   -webkit-touch-callout: none;
-  box-shadow: 0 2px 0 color-mix(in srgb, var(--border) 90%, rgba(15, 23, 42, 0.22));
+  box-shadow:
+    0 2px 0 color-mix(in srgb, var(--border) 95%, rgba(15, 23, 42, 0.22)),
+    inset 0 1px 0 rgba(255, 255, 255, 0.65);
   transition: transform 0.06s ease, background 0.1s ease, box-shadow 0.08s ease, border-color 0.12s ease;
+}
+
+.nf-kbd-key.fn-key {
+  background: color-mix(in srgb, var(--bg-surface) 84%, var(--bg-app)) !important;
+}
+
+.nf-kbd-key.enter-key {
+  background: var(--accent) !important;
+  border-color: var(--accent) !important;
+  color: #ffffff !important;
+  box-shadow: 0 2px 6px color-mix(in srgb, var(--accent) 32%, transparent) !important;
+}
+
+.nf-kbd-key.enter-key:hover {
+  filter: brightness(1.06);
 }
 
 .nf-kbd-key:active,
@@ -25018,24 +25084,30 @@ dialog.nf-device-guide-dialog[open]:not(:modal) {
   gap: 5px;
   overflow-x: auto;
   scrollbar-width: none;
-  padding: 4px 2px 6px;
+  padding: 3px 10px 4px 2px;
 }
 
 .nf-kbd-universal-panel {
-  max-height: 330px;
-  overflow-y: auto;
-  padding: 12px 14px;
-  border-radius: 14px;
-  border: 1px solid color-mix(in srgb, var(--accent) 22%, var(--border));
-  background: color-mix(in srgb, var(--bg-surface) 94%, var(--bg-app));
-  backdrop-filter: blur(18px);
+  max-height: 365px !important;
+  overflow: hidden !important;
+  padding: 12px 14px !important;
+  border-radius: 16px !important;
+  border: 1px solid color-mix(in srgb, var(--accent) 24%, var(--border)) !important;
+  background: color-mix(in srgb, var(--bg-surface) 96%, var(--bg-app)) !important;
+  backdrop-filter: blur(20px);
+  display: flex;
+  flex-direction: column;
+  gap: 7px !important;
 }
 
 .nf-kbd-guide-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
   gap: 8px;
-  padding-top: 8px;
+  padding: 6px 2px 4px;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
 }
 
 .nf-kbd-guide-card {
@@ -25091,38 +25163,49 @@ dialog.nf-device-guide-dialog[open]:not(:modal) {
 }
 
 .nf-kbd-emoji-search-row {
-  padding: 6px 0 4px;
+  padding: 2px 0;
+  flex-shrink: 0;
 }
 
 .nf-kbd-emoji-search-input {
   width: 100%;
-  padding: 6px 10px;
-  border-radius: 9px;
+  box-sizing: border-box;
+  height: 34px;
+  padding: 0 12px;
+  border-radius: 10px;
   border: 1px solid var(--border);
   background: var(--bg-app);
   color: var(--text);
-  font-size: 12px;
+  font-size: 12.5px;
   outline: none;
+  transition: border-color 0.14s ease, box-shadow 0.14s ease;
 }
 
 .nf-kbd-emoji-search-input:focus {
   border-color: var(--accent);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 20%, transparent);
 }
 
 .nf-kbd-emoji-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(38px, 1fr));
-  gap: 5px;
-  padding-top: 6px;
+  grid-template-columns: repeat(auto-fill, minmax(40px, 1fr));
+  gap: 6px;
+  padding: 4px 2px 6px;
+  flex: 1 1 auto;
+  min-height: 150px;
+  max-height: 215px;
+  overflow-y: auto;
+  align-content: start;
 }
 
 .nf-kbd-emoji-btn {
-  height: 36px;
-  border-radius: 8px;
-  border: 1px solid var(--border);
+  height: 38px;
+  border-radius: 10px;
+  border: 1px solid color-mix(in srgb, var(--border) 82%, transparent);
   background: var(--bg-app);
   color: var(--text);
   font-size: 20px;
+  line-height: 1;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -25133,13 +25216,13 @@ dialog.nf-device-guide-dialog[open]:not(:modal) {
 .nf-kbd-emoji-btn:hover {
   border-color: var(--accent);
   background: color-mix(in srgb, var(--accent) 12%, var(--bg-surface));
-  transform: scale(1.06);
+  transform: scale(1.07);
 }
 
 .nf-kbd-emoji-btn.is-wide {
   grid-column: span 3;
-  font-size: 11.5px;
-  padding: 0 8px;
+  font-size: 12px;
+  padding: 0 10px;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -25149,7 +25232,10 @@ dialog.nf-device-guide-dialog[open]:not(:modal) {
   display: flex;
   flex-direction: column;
   gap: 10px;
-  padding-top: 8px;
+  padding-top: 6px;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
 }
 
 .nf-kbd-uni-cats {
@@ -25158,7 +25244,9 @@ dialog.nf-device-guide-dialog[open]:not(:modal) {
   gap: 6px;
   overflow-x: auto;
   scrollbar-width: none;
-  padding: 2px 1px 4px;
+  padding: 3px 2px 5px;
+  min-height: 36px;
+  flex-shrink: 0;
   flex-wrap: nowrap;
 }
 
@@ -25936,13 +26024,16 @@ dialog.nf-device-guide-dialog[open]:not(:modal) {
 .nf-kbd-tabs {
   display: flex;
   align-items: center;
-  gap: 4px;
-  flex: 1 1 240px;
+  gap: 3px;
+  flex: 1 1 220px;
   min-width: 0;
   max-width: 100%;
   overflow-x: auto;
   scrollbar-width: none;
-  padding: 1px 0;
+  padding: 3px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--bg-app) 84%, transparent);
+  border: 1px solid color-mix(in srgb, var(--border) 75%, transparent);
 }
 
 .nf-kbd-tabs::-webkit-scrollbar {
@@ -25952,32 +26043,41 @@ dialog.nf-device-guide-dialog[open]:not(:modal) {
 .nf-kbd-tab {
   flex-shrink: 0;
   white-space: nowrap;
-  padding: 4px 8px;
+  height: 24px;
+  display: inline-flex;
+  align-items: center;
+  padding: 0 10px;
   border-radius: 999px;
-  border: 1px solid var(--border);
-  background: var(--bg-app);
-  color: var(--text);
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-muted);
   font-size: 11.5px;
   font-weight: 650;
   cursor: pointer;
-  transition: background 0.12s ease, border-color 0.12s ease, color 0.12s ease;
+  transition: background 0.12s ease, border-color 0.12s ease, color 0.12s ease, box-shadow 0.12s ease;
 }
 
 .nf-kbd-tab:hover {
-  border-color: var(--accent);
+  color: var(--text);
+  background: color-mix(in srgb, var(--bg-surface) 80%, transparent);
 }
 
 .nf-kbd-tab.active {
   background: var(--accent);
   border-color: var(--accent);
   color: #ffffff;
+  box-shadow: 0 2px 6px color-mix(in srgb, var(--accent) 34%, transparent);
 }
 
 .nf-kbd-actions {
   display: inline-flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 4px;
+  gap: 3px;
+  padding: 3px;
+  border-radius: 11px;
+  background: color-mix(in srgb, var(--bg-app) 84%, transparent);
+  border: 1px solid color-mix(in srgb, var(--border) 75%, transparent);
   max-width: 100%;
   flex-shrink: 0;
 }
@@ -26062,15 +26162,15 @@ dialog.nf-device-guide-dialog[open]:not(:modal) {
 }
 
 .nf-kbd-tray-panel {
-  margin: 5px 0 7px;
-  border-radius: 12px;
+  margin: 4px 0 6px;
+  border-radius: 14px;
   border: 1px solid var(--border);
   background: var(--bg-app);
-  padding: 9px 10px;
+  padding: 10px 12px;
   display: flex;
   flex-direction: column;
   gap: 8px;
-  max-height: 245px;
+  max-height: 290px;
   overflow-y: auto;
 }
 
@@ -26079,7 +26179,8 @@ dialog.nf-device-guide-dialog[open]:not(:modal) {
   align-items: center;
   gap: 8px;
   flex-wrap: wrap;
-  font-size: 12px;
+  flex-shrink: 0;
+  font-size: 12.5px;
   color: var(--text);
 }
 
