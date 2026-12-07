@@ -2,7 +2,7 @@
 
 **Language / ဘာသာစကား:** [English](#nekofolio-roadmap) · [မြန်မာဘာသာ](#myanmar-roadmap)
 
-> NekoFolio & the **Neko Ecosystem** are actively evolving, open-source bilingual apps for Myanmar and global users. Latest shipped releases: **[Neko Hub `v1.1.0`](https://github.com/htetofficial/nekofolio/releases/tag/v1.1.0-hub)** (Material 3 Android, Windows, macOS, Linux, Web), **[NekoMobile `v1.1.0`](https://github.com/htetofficial/nekofolio/releases/tag/v1.1.0-neko-mobile)** (Android Phone), **[Neko Keyboard `v1.2.2`](https://github.com/htetofficial/nekofolio/releases/tag/v1.2.2-neko-keyboard)** (Android Phone), **[Neko Desktop Lite `v0.3.2-lite`](https://github.com/htetofficial/nekofolio/releases/tag/v0.3.2-lite)**, and **Full macOS / Web `v0.3.1`**. Roadmap targets are provisional.
+> NekoFolio & the **Neko Ecosystem** are actively evolving, open-source bilingual apps for Myanmar and global users. Latest shipped releases: **[Neko Hub `v1.1.0`](https://github.com/htetofficial/nekofolio/releases/tag/v1.1.0-hub)** (Material 3 Android, Windows, macOS, Linux, Web), **[NekoMobile `v1.1.0`](https://github.com/htetofficial/nekofolio/releases/tag/v1.1.0-neko-mobile)** (Android Phone), **[Neko Keyboard `v1.9.0`](https://github.com/htetofficial/nekofolio/releases/tag/v1.9.0-neko-keyboard)** (Android Phone), **[Neko Desktop Lite `v0.3.2-lite`](https://github.com/htetofficial/nekofolio/releases/tag/v0.3.2-lite)**, and **Full macOS / Web `v0.3.1`**. Roadmap targets are provisional.
 
 ---
 
@@ -17,11 +17,11 @@
 
 ---
 
-## ✅ Shipped — Mobile Suite, Neko Hub v1.1.0 (incl. iPad `.ipa`), Keyboard v1.2.2 & Alpha Nightly Releases (December 3, 2026)
+## ✅ Shipped — Mobile Suite, Neko Hub v1.1.0 (incl. iPad `.ipa`), Keyboard v1.9.0 & Alpha Nightly Releases
 
 - **🤖 Neko Hub & Launcher `v1.1.0`**: Native Material Design 3 Android app + **iPad / iOS `.ipa` (`2.74 MiB`)** + Windows (`.exe`/`.msi`), macOS (`.dmg`), Linux (`.deb`/`.AppImage`), and Live Web Hub (`/hub/`) featuring Alpha Stable/Beta/Nightly channels, live Auto-Discovery, automated GitHub Releases catalog sync, Android push notifications (`WorkManager`), and in-app APK installer with SHA-256 verification.
 - **📱 NekoMobile `v1.1.0`**: Ground-up native mobile-first Android smartphone app with live WYSIWYG Text Styles right above Neko Keyboard, Desktop-compatible offline dictionary packs (957K+ entries), mobile databases (Card & Table + CSV), full folder/file import/export & backup, realistic page-flip E-Book Reader, smart back navigation, and Settings.
-- **🎀 Neko Keyboard `v1.2.2`**: Native Android Myanmar + English keyboard with Gboard Myanmar Default + 6 complete layouts (zero missing characters), `ပ+ါ+ေ+စ → ပါစေ` visual reorder fix, 83,000+ offline predictive words + offline English Grammar Engine, 16 girly themes, live NekoMobile sync bridge, and Android 15 safe insets.
+- **🎀 Neko Keyboard `v1.9.0`**: Native Android Myanmar + Pāḷi + English + Online Shop Seller keyboard with 311 Myanmar shop replies (`👩 ရှင့်` / `👨 ခင်ဗျာ` / Neutral), 31 `;` shortcuts, Seller Invoice Calculator, Hybrid Phonetic Myanglish IME + tables, 335,891 offline dictionary entries, UTN #11 visual/logical repair, 650+ EN/MY searchable emojis, `SoundPool` audio, Voice STT/TTS, App-Aware tools, 16 themes, and live NekoMobile sync bridge.
 - **🧪 Alpha Nightly (Experimental) Shipped:**
   - **🐧 Neko Desktop Lite Linux (`v0.3.3-nightly-lite`)**: Native Linux x86_64 `.deb` (`19.16 MiB`) and portable `.AppImage` (`94.17 MiB`) shipping all 6 Office apps + 17 Myanmar fonts.
   - **📝 Standalone Neko Note (`v1.0.0-nightly-neko-note`)**: Dedicated Android Phone APK (`4.81 MiB`), Tri-Pane Android Tablet APK (`4.81 MiB`), Apple Pencil iPad `.ipa` (`1.71 MiB`), and Live Nightly Studio (`/neko-note/`) with Sketch Canvas, `[[Wiki-Links]]` & Backlinks, AES-256-GCM Note Lock, 5 bilingual templates, and zero Internet permission on Android.
@@ -109,11 +109,11 @@ These are planned research and development goals, not currently shipped features
 - **စာမျက်နှာမြင်ကွင်း ပြင်ဆင်မှု** — စာတည်းဖြတ်မျက်နှာပြင်တစ်ခုလုံးတွင် အပြာရောင် Focus ဘောင် မပေါ်စေဘဲ View → Show Margin Guides မှ လိုအပ်သလို အနားသတ်မျဉ်းများ ပြသနိုင်ခြင်း။
 - **ပွင့်လင်းမြင်သာသော စီမံခန့်ခွဲမှု** — Apache-2.0 လိုင်စင်၊ ပြင်ပနည်းပညာများ၏ လိုင်စင်နှင့် အသိအမှတ်ပြုချက်များ၊ ကိုယ်ရေးအချက်အလက်မူဝါဒ၊ လုံခြုံရေးနှင့် နည်းပညာဖွဲ့စည်းပုံ မှတ်တမ်းများ၊ ပံ့ပိုးလှူဒါန်းခြင်းနှင့် မျှဝေခြင်းစနစ်။
 
-## ✅ ထုတ်ဝေပြီး — NekoMobile v1.1.0, Neko Hub v1.1.0 (+ iPad `.ipa`), Keyboard v1.2.2 နှင့် Alpha Nightly အသစ်များ (၂၀၂၆ ဒီဇင်ဘာ ၃)
+## ✅ ထုတ်ဝေပြီး — NekoMobile v1.1.0, Neko Hub v1.1.0 (+ iPad `.ipa`), Keyboard v1.9.0 နှင့် Alpha Nightly အသစ်များ
 
 - **🤖 Neko Hub & Launcher `v1.1.0`**: Android Material Design 3 Native App + **iPad / iOS `.ipa` (`2.74 MiB`)** + Windows / macOS / Linux / Web — Alpha Stable/Beta/Nightly စနစ်၊ App အသစ် Auto-Discovery၊ Android Push Notification နှင့် ဗားရှင်းစိတ်ကြိုက်ပြောင်းလဲနိုင်မှု။
 - **📱 NekoMobile `v1.1.0`**: ဖုန်းအတွက် သီးသန့် Native Mobile-First App — Keyboard စာရိုက်နေရင်း Live Rich Text Styles၊ Desktop NekoFolio အဘိဓာန်များ (Ornagai 50K+, WordNet 155K+)၊ Mobile Databases (Card/Table + CSV)၊ File/Folder စနစ်၊ စာရွက်လှန် E-Book Reader၊ Smart Back နှင့် Settings အပြည့်အစုံ။
-- **🎀 Neko Keyboard `v1.2.2`**: Gboard မြန်မာ Default + Layout ၆ မျိုး၊ `ပ+ါ+ေ+စ = ပါစေ` ပြင်ဆင်မှု၊ စကားလုံး ၈၃,၀၀၀+ ခန့်မှန်း + English Grammar Engine၊ Theme ၁၆ မျိုး၊ NekoMobile Live Sync နှင့် Android 15 Safe Insets။
+- **🎀 Neko Keyboard `v1.9.0`**: Online Shop Seller Mode (`🛍️` Reply ၃၁၁ ခု, ရှင့်/ခင်ဗျာ, `;mg`, Invoice Calc)၊ Phonetic Myanglish IME + ဇယားများ၊ Offline အဘိဓာန် 335,891 ခု၊ Emoji ၆၅၀+ ရှာဖွေမှု၊ SoundPool အသံ၊ Voice STT/TTS၊ App Tools နှင့် Pāḷi/UTN #11 စနစ်။
 - **🧪 Alpha Nightly (Experimental) ထုတ်ဝေပြီး:**
   - **🐧 Neko Desktop Lite Linux (`v0.3.3-nightly-lite`)**: Office App ၆ ခုလုံးပါဝင်သော Native Linux `.deb` (`19.16 MiB`) နှင့် `.AppImage` (`94.17 MiB`)။
   - **📝 Standalone Neko Note (`v1.0.0-nightly-neko-note`)**: Android ဖုန်း APK (`4.81 MiB`), Tri-Pane Android Tablet APK (`4.81 MiB`), Apple Pencil iPad `.ipa` (`1.71 MiB`) နှင့် Web Studio (`/neko-note/`) — ပုံဆွဲ Canvas, `[[Wiki-Links]]` & Backlinks, AES-256 Lock နှင့် Template ၅ မျိုး ပါဝင်။

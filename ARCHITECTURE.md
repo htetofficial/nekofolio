@@ -92,7 +92,7 @@ flowchart TD
 
 ---
 
-## 3. Native Android Mobile Suite & Unified Neko Hub Architecture (`v1.1.0` / `v1.2.2`)
+## 3. Native Android Mobile Suite & Unified Neko Hub Architecture (`v1.1.0` / `v1.9.0`)
 
 ```mermaid
 flowchart LR
@@ -100,7 +100,7 @@ flowchart LR
     GH --> HubAnd["Neko Hub Android (Kotlin Material 3 + WorkManager)"]
     GH --> HubWeb["Neko Hub Web & Desktop (public/hub + src-tauri-hub)"]
     HubAnd -->|FileProvider APK Install + Push Noti| Mob["NekoMobile v1.1.0 (com.nekofolio.mobile)"]
-    HubAnd -->|FileProvider APK Install + Push Noti| KB["Neko Keyboard v1.2.2 (com.nekofolio.keyboard)"]
+    HubAnd -->|FileProvider APK Install + Push Noti| KB["Neko Keyboard v1.9.0 (com.nekofolio.keyboard)"]
     Mob <-->|ACTION_NEKO_SYNC Live Bridge| KB
     PagesDict["Official Offline Packs (.tsv.gz, 957K entries)"] -.->|On-Demand Download| Mob
 ```
@@ -113,7 +113,7 @@ flowchart LR
 - **Structured Mobile Databases & Vault (`MobileVaultRepository.kt`)**: Local JSON vault for folders, rich docs, sticky notes/checklists, databases (Card + Table + CSV import/export), books, settings, and full JSON vault backup/restore.
 
 ### K. Neko Keyboard Native Android IME (`android-neko-keyboard/`, `com.nekofolio.keyboard`)
-- System-wide `InputMethodService` with 6 complete Myanmar layouts (Gboard Standard default), `MyanmarReorderEngine` (`ပ+ါ+ေ+စ → ပါစေ`), `LexicalSuggestionEngine` (65K Myanmar + 4.5K bigrams + 18K English), offline `EnglishGrammarEngine`, 16 girly pastel/dark themes, and exported `NekoMobileBridgeReceiver` (`ACTION_NEKO_SYNC`) for strictly validated live sync with NekoMobile.
+- System-wide `InputMethodService` (`v1.9.0`) with **Online Shop Seller Mode (`SellerAssistantEngine`)**, Hybrid **Phonetic Myanglish IME**, `AssetDataOpener` (`aapt2` `.gz`-safe) loading `335,891` offline dictionary entries, `MyanmarReorderEngine` (UTN #11 `မနြ်မာ → မြန်မာ` & Pāḷi stacking), 481-pattern + 421-verb `EnglishGrammarEngine`, `CuteSoundEngine` (`SoundPool`), `SpeechAndVoiceEngine` (STT/TTS), App-Aware Tools, `650+` EN/MY searchable emojis, 16 themes, and exported `NekoMobileBridgeReceiver` (`ACTION_NEKO_SYNC`).
 
 ### L. Native Material 3 Neko Hub & Zero-Touch Auto-Discovery (`android-neko-hub/`, `public/hub/`, `src-tauri-hub/`)
 - **Native Android Material 3 (`android-neko-hub/`)**: Uses `Theme.Material3.DayNight.NoActionBar`, optional Android 12+ Material You Dynamic Color, `HubCatalogRepository` (remote `channels.json` + GitHub Releases auto-discovery + `PackageManager` installed version lookup), `ApkDownloaderInstaller` (SHA-256 verification + `FileProvider`), `HubNotificationHelper` (`NotificationCompat`), and `HubSyncWorker` (`WorkManager` periodic background checks).

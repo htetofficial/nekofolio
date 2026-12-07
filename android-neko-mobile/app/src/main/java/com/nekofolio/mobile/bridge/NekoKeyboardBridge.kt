@@ -23,7 +23,7 @@ object NekoKeyboardBridge {
     const val EXTRA_ADD_WORD = "add_word"
 
     const val KEYBOARD_DOWNLOAD_URL =
-        "https://github.com/htetofficial/nekofolio/releases/download/v1.2.2-neko-keyboard/Neko-Keyboard_1.2.2_Android.apk"
+        "https://github.com/htetofficial/nekofolio/releases/download/v1.9.0-neko-keyboard/Neko-Keyboard_1.9.0_Android.apk"
     const val NEKO_HUB_WEB_URL = "https://htetofficial.github.io/nekofolio/hub/"
 
     enum class ConnectionState {

@@ -129,7 +129,7 @@ INSTALLER FOOTPRINT COMPARISON (Logarithmic Visual Scale)
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
 | **🐱 Neko Hub `v1.1.0`** | ✅ Native | ✅ Native | ✅ Native `.ipa` | ✅ Native | ✅ Native | ✅ Native | 🌐 Web PWA |
 | **📱 NekoMobile `v1.1.0`** | ✅ Native | ✅ Native | — | — | — | — | — |
-| **🎀 Neko Keyboard `v1.2.2`** | ✅ Native | ✅ Native | — | — | — | — | — |
+| **🎀 Neko Keyboard `v1.9.0`** | ✅ Native | ✅ Native | — | — | — | — | — |
 | **📝 Neko Note (`v1.0.0 🧪`)** | 🧪 Nightly APK | 🧪 Nightly APK | 🧪 Nightly `.ipa` | 🪶 Via Lite | ✅ Full & Lite | 🧪 Nightly Lite | 🌐 `/neko-note/` |
 | **🪶 Neko Desktop Lite** | — | ✅ Native | 🪶 `.ipa` / PWA | ✅ Native | ✅ Native | 🧪 Nightly Native | 🌐 Web PWA |
 | **✍️ NekoFolio** | 🌐 Web PWA | 🪶 Via Lite | 🪶 Lite / PWA | 🪶 Via Lite | ✅ Full & Lite | 🧪 Via Lite | 🌐 Web PWA |
@@ -248,7 +248,7 @@ Hi! I'm **Htet**, the independent creator of the **Neko Ecosystem** — a free, 
 
 1. **🐱 Neko Hub & Launcher (`v1.1.0`)** — Native Material Design 3 Android App နှင့် Windows/macOS/Linux/Web ဗဟို App Manager။ App အသစ်ထွက်တိုင်း အလိုအလျောက် စာရင်းတိုးခြင်း (Auto-Discovery)၊ Push Notification စနစ်၊ Alpha Stable/Beta/Nightly ရွေးချယ်မှုနှင့် SHA-256 လုံခြုံရေးစစ်ဆေးမှု ပါဝင်သည်။
 2. **📱 NekoMobile (`v1.1.0`)** — Android ဖုန်းအတွက် သီးသန့်တည်ဆောက်ထားသော Native Mobile-First App။ Keyboard ရိုက်နေရင်း Live Text Styles (Bold/Italic/H1–H3/Color/Highlight)၊ Desktop-grade Offline အဘိဓာန်များ (Ornagai 50K+, WordNet 155K+)၊ Mobile Databases (Card/Table + CSV)၊ File/Folder စနစ် နှင့် စာရွက်လှန် Page-Flip E-Book Reader ပါဝင်သည်။
-3. **🎀 Neko Keyboard (`v1.2.2`)** — 100% Offline (Internet permission လုံးဝမယူသော) Android မြန်မာ + English Keyboard။ Gboard မြန်မာစံ Default အပါအဝင် Layout ၆ မျိုး၊ `ပ+ါ+ေ+စ = ပါစေ` Visual Reorder ပြင်ဆင်မှု၊ စကားလုံး ၈၃,၀၀၀+ ခန့်မှန်းစနစ်၊ Offline English Grammar Engine၊ Theme ၁၆ မျိုးနှင့် NekoMobile Live Sync ပါဝင်သည်။
+3. **🎀 Neko Keyboard (`v1.9.0`)** — 100% Offline (Internet permission လုံးဝမယူသော) Android မြန်မာ + ပါဠိ + Myanglish Phonetic + Online Shop Seller Keyboard (`🛍️` Reply ၃၁၁ ခု, Tone ၃ မျိုး, `;mg`, Invoice Calc, Offline အဘိဓာန် 335k+, Emoji ၆၅၀+, SoundPool & Voice STT/TTS)။
 4. **💻 Office & Book Publishing Suite (`Neko Desktop Lite ~20 MB` & `Full macOS`)** —
    - **✍️ NekoFolio:** စာမျက်နှာ ၅၀၀ အထိ မြန်ဆန်သော Word/Manuscript Studio (`.docx`, `.pdf`, `.epub`, `.md`), မြန်မာ 68.5K Spellcheck, ဘာသာ ၅ မျိုး အဘိဓာန် (`957,710` entries), Zotero/APA/MLA Citations, Local AI & OCR။
    - **📊 NekoGrid:** Excel ဖော်မြူလာ ၃၅+ မျိုး + မြန်မာဖော်မြူလာ ၇ မျိုး (`MMWORDS`, `VISS2KG`, `MMKFORMAT`…), Offline Charts နှင့် `.xlsx`။
@@ -280,7 +280,7 @@ Dear Partner / Team,
 I am writing to introduce the **Neko Ecosystem** — an independent, free, open-source (`Apache-2.0`) digital technology ecosystem built in Myanmar — and to warmly invite your organization or team to explore partnering with us.
 
 #### 1. What Is Already Built & Shipped (10 Live Applications Across 7 Platforms)
-- **📱 Native Android Smartphone Suite (`Kotlin 2.0` · `Material Design 3` · `Android SDK 35`):** **Neko Hub (`v1.1.0`)**, **NekoMobile (`v1.1.0`)**, and **Neko Keyboard (`v1.2.2`)** (zero network permission).
+- **📱 Native Android Smartphone Suite (`Kotlin 2.0` · `Material Design 3` · `Android SDK 35`):** **Neko Hub (`v1.1.0`)**, **NekoMobile (`v1.1.0`)**, and **Neko Keyboard (`v1.9.0`)** (zero network permission).
 - **💻 Desktop, Tablet & Web Office Suite (`React` · `TypeScript` · `ProseMirror` · `Rust / Tauri v2`):** **NekoFolio**, **NekoGrid**, **NekoFrame**, **NekoPress**, **NekoReader**, **NekoNote**, and compact **~20 MB Neko Desktop Lite** — plus a 6-script keyboard supporting **English, Myanmar, Shan, Sgaw Karen, Geba Karen, and Mon**.
 
 #### 2. Future Roadmap: Upgrading Live Apps & Growing Into 6 New Ecosystem Apps

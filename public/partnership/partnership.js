@@ -41,13 +41,13 @@ const APPS_DATA = [
     id: "neko-keyboard",
     group: "mobile",
     name: "Neko Keyboard",
-    version: "v1.2.2",
+    version: "v1.9.0",
     icon: "../hub/app-icons/neko-keyboard.jpg",
     platforms: "Android Phone IME (0 Internet Perm)",
-    descBi: "Gboard Myanmar Default · Layout ၆ မျိုး · စကားလုံး ၈၃,၀၀၀+ · Eng Grammar · Theme ၁၆ မျိုး",
-    descMy: "100% Offline မြန်မာ + English Keyboard · ပါစေ reorder fix · NekoMobile တိုက်ရိုက်ချိတ်ဆက်",
-    descEn: "Zero-network-permission Android IME with 6 Myanmar layouts, 83K+ offline predictions, English grammar & 16 themes.",
-    url: "https://github.com/htetofficial/nekofolio/releases/tag/v1.2.2-neko-keyboard",
+    descBi: "Online Shop Seller Mode 🛍️ · Myanglish Phonetic · 335k Offline Dict · 650+ Emojis · SoundPool",
+    descMy: "100% Offline Online Shop Seller Mode (Reply 311+, Calc, ;mg), Myanglish, 335k အဘိဓာန် & Voice STT/TTS",
+    descEn: "Zero-network-permission Android IME with Online Shop Seller Mode, Myanglish Phonetic, 335k offline dict & 650+ emojis.",
+    url: "https://github.com/htetofficial/nekofolio/releases/tag/v1.9.0-neko-keyboard",
   },
   {
     id: "neko-lite",
@@ -412,7 +412,7 @@ const PLATFORM_SPEC_ROWS = [
 const MATRIX_ROWS = [
   { app: "🐱 Neko Hub v1.1.0", cells: ["native", "native", "native", "native", "native", "native", "web"] },
   { app: "📱 NekoMobile v1.1.0", cells: ["native", "native", "none", "none", "none", "none", "none"] },
-  { app: "🎀 Neko Keyboard v1.2.2", cells: ["native", "native", "none", "none", "none", "none", "none"] },
+  { app: "🎀 Neko Keyboard v1.9.0", cells: ["native", "native", "none", "none", "none", "none", "none"] },
   { app: "📝 Neko Note (v1.0.0 🧪)", cells: ["nightly", "nightly", "nightly", "lite", "native", "nightly", "web"] },
   { app: "🪶 Neko Desktop Lite", cells: ["none", "native", "lite", "native", "native", "nightly", "web"] },
   { app: "✍️ NekoFolio", cells: ["web", "lite", "lite", "lite", "native", "nightly", "web"] },
@@ -433,19 +433,19 @@ const PLATFORM_LIST_CARDS = [
     summaryEn: "Purpose-built native Kotlin smartphone experience — never a cramped desktop shrink-down.",
     bulletsBi: [
       "NekoMobile v1.1.0 (4.98 MiB): Keyboard အပေါ် Live Text Styles, 957K Desktop Dicts, Databases, File System & Page-Flip Reader",
-      "Neko Keyboard v1.2.2 (5.50 MiB): Zero Internet Permission · Gboard Default · 83K+ Words · Eng Grammar · 16 Themes",
+      "Neko Keyboard v1.9.0 (21.61 MiB): Zero Internet · Seller Mode 🛍️ · Myanglish · 335k Dict · 650+ Emojis",
       "Neko Hub v1.1.0 (5.28 MiB): Native Material 3 Auto-Updater, App အသစ် Auto-Discovery & Push Notifications",
       "🧪 Neko Note Phone v1.0.0-nightly (4.81 MiB · Alpha Nightly): Zero-Net standalone notes with Sketch Canvas, [[Wiki-Links]], AES-256 PIN Lock & Templates",
     ],
     bulletsMy: [
       "NekoMobile v1.1.0 (4.98 MiB): Live Text Styles, 957K အဘိဓာန်၊ Database, File System နှင့် စာရွက်လှန် E-Book Reader",
-      "Neko Keyboard v1.2.2 (5.50 MiB): အင်တာနက်ခွင့်ပြုချက် လုံးဝမယူ · Gboard Default · 83K+ ခန့်မှန်း · Eng Grammar",
+      "Neko Keyboard v1.9.0 (21.61 MiB): Offline Seller Mode 🛍️ · Myanglish · 335k အဘိဓာန် · 650+ Emojis",
       "Neko Hub v1.1.0 (5.28 MiB): Material 3 Auto-Updater, App အသစ် Auto-Discovery နှင့် Android Push Noti",
       "🧪 Neko Note ဖုန်း v1.0.0-nightly (4.81 MiB · Alpha Nightly): ပုံဆွဲ Canvas, [[Wiki-Links]], AES-256 Lock & Template ၅ မျိုး",
     ],
     bulletsEn: [
       "NekoMobile v1.1.0 (4.98 MiB): Live WYSIWYG styles above keyboard, 957K offline dicts, databases & finger-drag page-flip reader",
-      "Neko Keyboard v1.2.2 (5.50 MiB): Zero network permission, 6 Myanmar layouts, 83K+ words, English grammar & 16 themes",
+      "Neko Keyboard v1.9.0 (21.61 MiB): Zero network, Online Shop Seller Mode, Myanglish Phonetic, 335k offline dict & 650+ emojis",
       "Neko Hub v1.1.0 (5.28 MiB): Native Material 3 app manager with WorkManager background sync & push alerts",
       "🧪 Neko Note Phone v1.0.0-nightly (4.81 MiB · Alpha Nightly): Zero-internet standalone notes with Sketch Canvas, Wiki-Links, AES-256 lock & voice notes",
     ],
@@ -960,7 +960,7 @@ ${OFFICIAL_INTRO_MY}
 ၂။ လက်ရှိ ထုတ်ဝေပြီးစီးထားသော App ၁၀ ခု (7 Platforms):
 - Neko Hub v1.1.0 (Native Material 3 Android + Desktop + Web · Auto-Discovery + Push Notifications)
 - NekoMobile v1.1.0 (Android ဖုန်းသီးသန့် Live Styles စာရေး · 957K Offline Dictionaries · Databases · Page-Flip E-Book Reader)
-- Neko Keyboard v1.2.2 (100% Offline · Gboard Default · 83K Words · Eng Grammar · Theme ၁၆ မျိုး)
+- Neko Keyboard v1.9.0 (100% Offline · Seller Mode 🛍️ · Myanglish · 335k Dict · 650+ Emojis · SoundPool)
 - NekoFolio Suite & Neko Desktop Lite (~20 MB · NekoFolio, NekoGrid, NekoFrame, NekoPress, NekoReader, NekoNote · ဘာသာ ၆ မျိုး Keyboard)
 
 ၃။ အနာဂတ်မျှော်မှန်းချက်နှင့် လာမည့် App များ:
@@ -987,7 +987,7 @@ I am writing to introduce the Neko Ecosystem — an independent, free, open-sour
 No student should lose access to essential educational software due to subscription fees. No teacher should be unable to prepare lessons without internet. No writer, researcher, or local community should have their creativity limited by lack of language support. Technology should be a resource accessible to everyone, not a privilege for a few.
 
 2. Already Built & Shipped (10 Live Apps Across 7 Platforms):
-- Native Android Suite (Kotlin 2.0 · Material Design 3 · SDK 35): Neko Hub v1.1.0 (live auto-discovery, WorkManager background sync & push notifications), NekoMobile v1.1.0 (mobile-first live WYSIWYG writer, 957K offline dictionary packs, databases & page-flip EPUB reader), and Neko Keyboard v1.2.2 (zero internet permission, 6 Myanmar layouts, 83K words & English grammar engine).
+- Native Android Suite (Kotlin 2.0 · Material Design 3 · SDK 35): Neko Hub v1.1.0 (live auto-discovery, WorkManager background sync & push notifications), NekoMobile v1.1.0 (mobile-first live WYSIWYG writer, 957K offline dictionary packs, databases & page-flip EPUB reader), and Neko Keyboard v1.9.0 (zero internet permission, Online Shop Seller Mode, Myanglish Phonetic, 335k offline dictionary & 650+ searchable emojis).
 - Desktop, Tablet & Web Office Suite (React · ProseMirror · Rust/Tauri v2): NekoFolio (500-page Word/book studio), NekoGrid, NekoFrame, NekoPress (Paged.js + EPUB 3.3 validator), NekoReader, NekoNote, and compact ~20 MB Neko Desktop Lite, plus a 6-script keyboard (English, Myanmar, Shan, Sgaw Karen, Geba Karen & Mon).
 
 3. Future Vision & Roadmap:

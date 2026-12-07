@@ -1,6 +1,6 @@
 # Privacy Policy — NekoFolio
 
-*Documentation updated: December 3, 2026 (Neko Hub v1.1.0, NekoMobile v1.1.0, Neko Keyboard v1.2.2, Lite v0.3.2-lite, Full/Web v0.3.1).*
+*Documentation updated: December 7, 2026 (Neko Hub v1.1.0, NekoMobile v1.1.0, Neko Keyboard v1.9.0, Lite v0.3.2-lite, Full/Web v0.3.1).*
 
 **Short Version (အကျဉ်းချုပ်):**
 **NekoFolio is local-first: core writing and office features do not require an account or automatic cloud manuscript storage. Optional online features may transmit data to their selected services.**
