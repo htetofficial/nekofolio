@@ -1,0 +1,30 @@
+{
+  "name": "@neko-standard/myanmar",
+  "version": "1.0.0",
+  "description": "Neko Myanmar Standard (NMS-1.0): UTN #11 canonical normalization, visual-order auto-fix, coda-medial rescue (မနြ်မာ -> မြန်မာ), and composition engine.",
+  "type": "module",
+  "main": "./index.mjs",
+  "types": "./index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./index.d.ts",
+      "import": "./index.mjs"
+    }
+  },
+  "keywords": [
+    "myanmar",
+    "burmese",
+    "unicode",
+    "utn11",
+    "keyboard",
+    "ime",
+    "myanglish",
+    "neko-myanmar-standard"
+  ],
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/htetofficial/nekofolio.git",
+    "directory": "neko-myanmar-standard/packages/js"
+  }
+}

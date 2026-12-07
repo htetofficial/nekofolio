@@ -1,0 +1,61 @@
+{
+  "standard": "Neko Myanmar Standard",
+  "version": "1.0.0",
+  "normalizeSyllable": [
+    { "id": "NMS-01-a", "input": "မ\u1031\u103C", "expected": "မြေ" },
+    { "id": "NMS-01-b", "input": "က\u103A\u102F\u102D\u103B", "expected": "က\u103B\u102D\u102F\u103A" },
+    { "id": "NMS-01-c", "input": "က\u1037\u1036\u1038\u1036", "expected": "က\u1036\u1037\u1038" },
+    { "id": "NMS-01-d", "input": "\u1004\u103A\u1039က\u1038\u1036", "expected": "\u1004\u103A\u1039က\u1036\u1038" }
+  ],
+  "autoFixVisualOrder": [
+    { "id": "NMS-03-a", "input": "\u1031အ\u102Cင\u103A", "expected": "အောင်" },
+    { "id": "NMS-03-b", "input": "\u103Cမင\u103A", "expected": "မြင်" },
+    { "id": "NMS-03-c", "input": "\u1031\u103Cပ\u102C", "expected": "ပြော" },
+    { "id": "NMS-04-a", "input": "မန\u103C\u103Aမ\u102C", "expected": "မြန်မာ" },
+    { "id": "NMS-04-b", "input": "ပင\u103C\u103A", "expected": "ပြင်" }
+  ],
+  "composeKeystrokes": [
+    {
+      "id": "NMS-03-visual-flow",
+      "lang": "myanmar3",
+      "method": "visual",
+      "keys": ["\u1031", "\u103C", "ပ", "ာ"],
+      "expected": "ပြော"
+    },
+    {
+      "id": "NMS-04-live-coda-rescue",
+      "lang": "myanmar3",
+      "method": "logical",
+      "keys": ["မ", "န", "\u103C", "\u103A", "မ", "ာ"],
+      "expected": "မြန်မာ"
+    },
+    {
+      "id": "NMS-05-double-asat-stack",
+      "lang": "myanmar3",
+      "method": "logical",
+      "keys": ["မ", "\u103A", "\u103A", "မ"],
+      "expected": "မ္မ"
+    },
+    {
+      "id": "NMS-05-kinzi",
+      "lang": "myanmar3",
+      "method": "logical",
+      "keys": ["အ", "င", "\u103A", "\u103A", "လ", "ိ", "ပ", "\u103A"],
+      "expected": "အင်္လိပ်"
+    },
+    {
+      "id": "NMS-05-au",
+      "lang": "myanmar3",
+      "method": "logical",
+      "keys": ["\u1029", "\u103A"],
+      "expected": "\u102A"
+    },
+    {
+      "id": "NMS-06-shan-isolation",
+      "lang": "shan",
+      "method": "logical",
+      "keys": ["တ", "\u1086", "း"],
+      "expected": "တ\u1086း"
+    }
+  ]
+}

@@ -81,6 +81,7 @@ class NekoInputMethodService : InputMethodService(), NekoKeyboardView.Listener {
         CALCULATOR,
         RESIZE,
         CLIPBOARD,
+        GUIDE,
     }
 
     private lateinit var prefs: KeyboardPrefs
@@ -135,6 +136,8 @@ class NekoInputMethodService : InputMethodService(), NekoKeyboardView.Listener {
     private var phoneticLastCommitRaw: String = ""
     private var phoneticLastCommitText: String = ""
     private var phoneticLastCommitCands: List<MyanglishCandidate> = emptyList()
+    private val candidateNavActions = mutableListOf<() -> Unit>()
+    private var candidateNavIdx: Int = -1
 
     private val density get() = resources.displayMetrics.density
     private fun dp(v: Float): Int = (v * density).toInt()
@@ -165,6 +168,7 @@ class NekoInputMethodService : InputMethodService(), NekoKeyboardView.Listener {
     override fun onCreate() {
         super.onCreate()
         prefs = KeyboardPrefs(this)
+        soundEngine.attachContext(this)
         activeLang = prefs.activeLang
         myanmarTypeface = try {
             Typeface.createFromAsset(assets, "fonts/Pyidaungsu-Regular.ttf")
@@ -231,6 +235,7 @@ class NekoInputMethodService : InputMethodService(), NekoKeyboardView.Listener {
 
     override fun onDestroy() {
         super.onDestroy()
+        soundEngine.release()
         if (::voiceEngine.isInitialized) voiceEngine.shutdown()
         getSharedPreferences(KeyboardPrefs.PREFS_NAME, Context.MODE_PRIVATE)
             .unregisterOnSharedPreferenceChangeListener(prefListener)
@@ -534,6 +539,7 @@ class NekoInputMethodService : InputMethodService(), NekoKeyboardView.Listener {
         addToolBtn("𝒜", SubPanel.FANCY_FONT, active = fancyActive, textSizeSp = 15f) { toggleSubPanel(SubPanel.FANCY_FONT) }
         addToolBtn("🧮", SubPanel.CALCULATOR) { toggleSubPanel(SubPanel.CALCULATOR) }
         addToolBtn("📋", SubPanel.CLIPBOARD) { toggleSubPanel(SubPanel.CLIPBOARD) }
+        addToolBtn("📘", SubPanel.GUIDE) { toggleSubPanel(SubPanel.GUIDE) }
         addToolBtn("✋", active = prefs.oneHandedMode != OneHandedMode.OFF) {
             prefs.oneHandedMode = when (prefs.oneHandedMode) {
                 OneHandedMode.OFF -> OneHandedMode.RIGHT
@@ -595,8 +601,76 @@ class NekoInputMethodService : InputMethodService(), NekoKeyboardView.Listener {
             SubPanel.CALCULATOR -> buildCalculatorPanel(t)
             SubPanel.RESIZE -> buildResizePanel(t)
             SubPanel.CLIPBOARD -> buildClipboardPanel(t)
+            SubPanel.GUIDE -> buildGuidePanel(t)
             SubPanel.NONE -> Unit
         }
+    }
+
+    // ==================== SUB-PANEL 12: 📘 COMPLETE KEYBOARD GUIDE ====================
+
+    private fun buildGuidePanel(t: KeyboardTheme) {
+        val header = makePanelHeader("📘 Keyboard Guide · အသုံးပြုနည်း အပြည့်အစုံ", t)
+        header.addView(
+            makeChipButton("🔊 Test Sound", t.accentBg, t.accentText) {
+                playFeedback(isSpecial = true)
+            }
+        )
+        subPanelContainer.addView(header)
+
+        val body = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(12f), dp(4f), dp(12f), dp(12f))
+        }
+        val sections = listOf(
+            "1️⃣ Phonetic Myanglish (💬 MY·Ph)" to
+                "mingalarpar, naykaunglar, chit tal လို့ English လို ရိုက်ပြီး Space နှိပ်ရုံဖြင့် မြန်မာစာ ပြောင်းပေးသည်။ Bulk Convert ဖြင့် စာပိုဒ်လိုက် ပြောင်းနိုင်သည်။",
+            "2️⃣ UTN #11 Myanmar & ပါဌ်ဆင့် (◌္ / င်္)" to
+                "f (်) ကို ၂ ချက် ဆက်နှိပ်လျှင် ◌္ Stacking ရသည် (မ+f+f+မ → မ္မ)။ င+f+f ဖြင့် ကင်းစီး င်္ ရသည်။ မနြ်မာ လို စာလုံးစီအမှားကို အလိုအလျောက် ပြင်ပေးသည်။",
+            "3️⃣ Arrow Keys ဖြင့် စာလုံးရွေးခြင်း (Hardware/OTG)" to
+                "Bluetooth/USB Hardware Keyboard တွင် ↓ သို့ → / ← နှိပ်၍ Suggestion Bar ထဲက စာလုံးရွေးပြီး Enter သို့ Space ဖြင့် ရိုက်ထည့်နိုင်သည်။",
+            "4️⃣ Space & 🌐 ကြာကြာဖိ၍ Keyboard ပြောင်းခြင်း" to
+                "Space ကို ဖိထားလျှင် Neko Layout များပြောင်းနိုင်ပြီး 🌐 ကို ဖိထားလျှင် Gboard/Samsung စသော အခြား Android Keyboard သို့ ပြောင်းနိုင်သည်။",
+            "5️⃣ Voice STT+TTS 🎙️ · Dict 📖 · App Smart Tools 🚀" to
+                "🎙️ ဖြင့် မြန်မာ/English အသံဖြင့် စာရိုက်နိုင်ပြီး 🔊 Read Aloud ဖြင့် စာဖတ်ပြနိုင်သည်။ Facebook, YouTube, Telegram, Chrome အတွက် Smart Tools ပါဝင်သည်။",
+            "6️⃣ Open Standard (neko-myanmar-standard)" to
+                "Developer များ အခမဲ့သုံးနိုင်ရန် GitHub (htetofficial/nekofolio) တွင် Kotlin & JS SDK ထုတ်ပေးထားသည်။ Bugs -> htethtet2025ideahub@gmail.com",
+        )
+        for ((title, desc) in sections) {
+            val card = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                setPadding(dp(10f), dp(8f), dp(10f), dp(8f))
+                background = pillDrawable(t.keyBg, dp(10f).toFloat(), t.keyBorder)
+                layoutParams = LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT,
+                ).apply { bottomMargin = dp(6f) }
+            }
+            card.addView(
+                TextView(this).apply {
+                    text = title
+                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.8f)
+                    setTextColor(t.accentBg)
+                    typeface = myanmarTypeface
+                    paint.isFakeBoldText = true
+                }
+            )
+            card.addView(
+                TextView(this).apply {
+                    text = desc
+                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 10.8f)
+                    setTextColor(t.keyText)
+                    typeface = myanmarTypeface
+                    setPadding(0, dp(2f), 0, 0)
+                }
+            )
+            body.addView(card)
+        }
+        subPanelContainer.addView(
+            ScrollView(this).apply {
+                layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f)
+                addView(body)
+            }
+        )
     }
 
     // ==================== SUB-PANEL 1: EMOJI, KAOMOJI & SWEET CHAT ====================
@@ -2618,9 +2692,13 @@ class NekoInputMethodService : InputMethodService(), NekoKeyboardView.Listener {
 
     // ==================== 83,000+ WORD PREDICTIVE SUGGESTIONS ====================
 
-    private fun refreshSuggestions() {
+    private fun refreshSuggestions(preserveCandidateNav: Boolean = false) {
         if (!::suggestionContainer.isInitialized) return
         val t = currentTheme()
+        if (!preserveCandidateNav) {
+            candidateNavIdx = -1
+        }
+        candidateNavActions.clear()
         suggestionContainer.removeAllViews()
 
         if (isPasswordField) {
@@ -2670,8 +2748,16 @@ class NekoInputMethodService : InputMethodService(), NekoKeyboardView.Listener {
         val suggestions = lexicalEngine.suggest(activeLang, before, maxResults = 8)
 
         for ((idx, item) in suggestions.withIndex()) {
+            val isNavSelected = idx == candidateNavIdx
             val isTop = idx == 0
-            val isHighlight = item.isGrammarFix || item.isAutoCorrect
+            val isHighlight = isNavSelected || item.isGrammarFix || item.isAutoCorrect
+            val action: () -> Unit = {
+                playFeedback(isSpecial = false)
+                mascotView?.pulseHappy()
+                candidateNavIdx = -1
+                applySuggestion(item)
+            }
+            candidateNavActions.add(action)
             val chip = TextView(this).apply {
                 text = if (item.isAutoCorrect && !item.display.startsWith("✨")) {
                     "✨ ${item.display}"
@@ -2697,17 +2783,13 @@ class NekoInputMethodService : InputMethodService(), NekoKeyboardView.Listener {
                         else -> t.keyBg
                     },
                     dp(99f).toFloat(),
-                    if (isHighlight) null else t.keyBorder,
+                    if (isNavSelected) t.accentText else if (isHighlight) null else t.keyBorder,
                 )
                 layoutParams = LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.WRAP_CONTENT,
                     dp(28f),
                 ).apply { marginEnd = dp(6f) }
-                setOnClickListener {
-                    playFeedback(isSpecial = false)
-                    mascotView?.pulseHappy()
-                    applySuggestion(item)
-                }
+                setOnClickListener { action() }
             }
             suggestionContainer.addView(chip)
         }
@@ -2809,38 +2891,57 @@ class NekoInputMethodService : InputMethodService(), NekoKeyboardView.Listener {
             val prevCtx = if (before.length >= phoneticEditorLen) before.dropLast(phoneticEditorLen) else ""
             val comp = myanglishEngine.compose(phoneticRawBuffer.trimEnd(), prefs.myanglishMode, prevCtx, limit = 8)
 
-            suggestionContainer.addView(
-                makeChipButton("$phoneticRawBuffer →", t.keyBg, t.hintText) {
-                    // Tap raw Latin to commit raw text
-                    commitPhoneticCandidate(phoneticRawBuffer.trimEnd(), isRawAscii = true)
-                }
-            )
             for ((idx, cand) in comp.candidates.withIndex()) {
+                val isNavSelected = idx == candidateNavIdx
                 val isTop = idx == 0
+                val isActive = isNavSelected || (candidateNavIdx < 0 && isTop)
+                val action: () -> Unit = {
+                    candidateNavIdx = -1
+                    commitPhoneticCandidate(cand.text, isRawAscii = cand.source == "raw")
+                }
+                candidateNavActions.add(action)
                 suggestionContainer.addView(
                     makeChipButton(
                         if (isTop) "✨ ${cand.text}" else cand.text,
-                        if (isTop) t.accentBg else t.keyBg,
-                        if (isTop) t.accentText else t.keyText,
-                    ) {
-                        commitPhoneticCandidate(cand.text, isRawAscii = cand.source == "raw")
-                    }
+                        if (isActive) t.accentBg else t.keyBg,
+                        if (isActive) t.accentText else t.keyText,
+                        action,
+                    )
                 )
             }
+            val rawIdx = comp.candidates.size
+            val rawAction: () -> Unit = {
+                candidateNavIdx = -1
+                commitPhoneticCandidate(phoneticRawBuffer.trimEnd(), isRawAscii = true)
+            }
+            candidateNavActions.add(rawAction)
+            val isRawSelected = candidateNavIdx == rawIdx
+            suggestionContainer.addView(
+                makeChipButton(
+                    "${phoneticRawBuffer.trimEnd()} (EN)",
+                    if (isRawSelected) t.accentBg else t.keyBg,
+                    if (isRawSelected) t.accentText else t.hintText,
+                    rawAction,
+                )
+            )
             return
         }
 
         if (phoneticLastCommitText.isNotEmpty() && before.endsWith(phoneticLastCommitText) && phoneticLastCommitCands.size > 1) {
-            for (cand in phoneticLastCommitCands.take(6)) {
-                val isSelected = cand.text == phoneticLastCommitText
+            for ((idx, cand) in phoneticLastCommitCands.take(6).withIndex()) {
+                val isSelected = idx == candidateNavIdx || (candidateNavIdx < 0 && cand.text == phoneticLastCommitText)
+                val action: () -> Unit = {
+                    candidateNavIdx = -1
+                    swapLastPhoneticCommit(cand.text)
+                }
+                candidateNavActions.add(action)
                 suggestionContainer.addView(
                     makeChipButton(
                         cand.text,
                         if (isSelected) t.accentBg else t.keyBg,
                         if (isSelected) t.accentText else t.keyText,
-                    ) {
-                        swapLastPhoneticCommit(cand.text)
-                    }
+                        action,
+                    )
                 )
             }
             return
@@ -3317,5 +3418,58 @@ class NekoInputMethodService : InputMethodService(), NekoKeyboardView.Listener {
             }
         }
         applyThemeAndLayout()
+    }
+
+    override fun onKeyDown(keyCode: Int, event: KeyEvent?): Boolean {
+        if (candidateNavActions.isNotEmpty()) {
+            val count = candidateNavActions.size
+            val phoneticComposing = isPhoneticMyanglishActive() && phoneticRawBuffer.isNotEmpty()
+            when (keyCode) {
+                KeyEvent.KEYCODE_DPAD_DOWN -> {
+                    candidateNavIdx = if (candidateNavIdx < 0) 0 else (candidateNavIdx + 1) % count
+                    playFeedback(isSpecial = true)
+                    refreshSuggestions(preserveCandidateNav = true)
+                    return true
+                }
+                KeyEvent.KEYCODE_DPAD_RIGHT -> {
+                    if (candidateNavIdx >= 0 || phoneticComposing) {
+                        candidateNavIdx = if (candidateNavIdx < 0) {
+                            if (count > 1) 1 else 0
+                        } else {
+                            (candidateNavIdx + 1) % count
+                        }
+                        playFeedback(isSpecial = true)
+                        refreshSuggestions(preserveCandidateNav = true)
+                        return true
+                    }
+                }
+                KeyEvent.KEYCODE_DPAD_LEFT -> {
+                    if (candidateNavIdx >= 0 || phoneticComposing) {
+                        candidateNavIdx = if (candidateNavIdx < 0) {
+                            count - 1
+                        } else {
+                            (candidateNavIdx - 1 + count) % count
+                        }
+                        playFeedback(isSpecial = true)
+                        refreshSuggestions(preserveCandidateNav = true)
+                        return true
+                    }
+                }
+                KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_ESCAPE -> {
+                    if (candidateNavIdx >= 0) {
+                        candidateNavIdx = -1
+                        refreshSuggestions(preserveCandidateNav = true)
+                        return true
+                    }
+                }
+                KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_NUMPAD_ENTER, KeyEvent.KEYCODE_TAB, KeyEvent.KEYCODE_SPACE -> {
+                    if (candidateNavIdx in candidateNavActions.indices && (keyCode != KeyEvent.KEYCODE_SPACE || phoneticComposing)) {
+                        candidateNavActions[candidateNavIdx].invoke()
+                        return true
+                    }
+                }
+            }
+        }
+        return super.onKeyDown(keyCode, event)
     }
 }

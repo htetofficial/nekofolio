@@ -23,7 +23,20 @@
 > - **📧 Error များ တင်ပြရန်:** အသုံးပြုရာတွင် Error များ တွေ့ရှိပါက **[`htethtet2025ideahub@gmail.com`](mailto:htethtet2025ideahub@gmail.com)** (Email) သို့ အချိန်မရွေး လာရောက်ပြောကြားနိုင်ပါသည်။
 > - **🌱 ဆက်လက်လုပ်ဆောင်နေမည်:** **App Community တည်ဆောက်ခြင်း** နှင့် **သုံးစွဲသူအသစ်များ ရှာဖွေချိတ်ဆက်ခြင်း** တို့ကိုမူ ဆက်လက်လုပ်ဆောင်နေမည် ဖြစ်ပါသည်။
 >
-> **🇬🇧 English:** Active feature development is **temporarily paused** while the developer focuses on **article writing and academic/education preparation** *(all existing Web & Native apps remain live and free)*. If you spot any errors or bugs, please reach out via Email at **[`htethtet2025ideahub@gmail.com`](mailto:htethtet2025ideahub@gmail.com)**. Building our **App Community** and **user outreach** will continue actively.
+> **🌐 English:** Active feature development is **temporarily paused** while the developer focuses on **article writing and academic/education preparation** *(all existing Web & Native apps remain live and free)*. If you spot any errors or bugs, please reach out via Email at **[`htethtet2025ideahub@gmail.com`](mailto:htethtet2025ideahub@gmail.com)**. Building our **App Community** and **user outreach** will continue actively.
+
+---
+
+## 🇲🇲 Open-Source Call: Neko Myanmar Standard (`NMS-1.0`) & Complete Keyboard Guide
+
+> [!TIP]
+> **Developers, App Authors & Community Builder များသို့ ဖိတ်ခေါ်စာ (Call for Developers & Community Adoption):**
+>
+> မြန်မာစာ Unicode 100% မှန်ကန်စေရန် **“မနြ်မာ → မြန်မာ”** Coda-Medial Auto-Fix၊ Visual (`ေ/ြ` အရင်ရိုက်) + Logical Unicode စနစ် ၂ မျိုးလုံး ပေါင်းစပ်မှု၊ `် + ် → ◌္` Stacking၊ Phonetic Myanglish (`mingalarpar → မင်္ဂလာပါ`) နှင့် ANSI/ISO/JIS/Numpad Desktop Physical Keyboard စံနှုန်းများကို **Apache-2.0 Open Source** အဖြစ် ထုတ်ဝေပေးလိုက်ပါပြီ!
+>
+> 👉 **မိမိ၏ Website, Mobile App, Keyboard IME များတွင် အခမဲ့ ယူသုံးရန်:**
+> - **📜 Open Specification & SDKs:** **[`neko-myanmar-standard/`](./neko-myanmar-standard/README.md)** ([Specification](./neko-myanmar-standard/SPECIFICATION.md) · [JavaScript / TypeScript SDK](./neko-myanmar-standard/packages/js/index.mjs) · [Android Kotlin SDK](./neko-myanmar-standard/packages/kotlin/NekoMyanmarStandard.kt) · [Conformance Tests](./neko-myanmar-standard/vectors/conformance.json))
+> - **📘 Complete Keyboard Guide (Web & Android `v1.7.0`):** Keyboard Toolbar ထဲက **❓ / 📘 Guide** ခလုတ်ကို နှိပ်၍ Phonetic Myanglish, Arrow-Key Candidate Picker (`↓ / → / ← + Enter`), `f+f` Stacking, Desktop ANSI/ISO/JIS/Numpad & Sound Fixes များကို အပြည့်အစုံ ကြည့်ရှုနိုင်ပါပြီ။
 
 ---
 
@@ -42,7 +55,7 @@
 | **🌐 Web (မည်သည့်စက်မဆို)** | **NekoFolio Web App** | Office App ၆ ခုလုံး Browser မှာတန်းသုံး (Offline PWA) | **[🇲🇲 Open Web App (Vercel No-VPN)](https://inkwell-studio-ten.vercel.app)** · [GitHub Mirror](https://htetofficial.github.io/nekofolio/) · [Cloudflare](https://nekofolio.pages.dev) | Instant |
 | **📱 Android ဖုန်း** | **🐱 Neko Hub** *(အရင်သွင်းရန်)* | Native Material 3 App Manager · App အသစ် Noti · Auto-Update | **[⬇️ Download `Neko-Hub_1.1.0_Android.apk`](https://github.com/htetofficial/nekofolio/releases/download/v1.1.0-hub/Neko-Hub_1.1.0_Android.apk)** | `5.28 MiB` |
 | **📱 Android ဖုန်း** | **📱 NekoMobile** | ဖုန်းသီးသန့် စာရေး (Live Styles) · မှတ်စု · အဘိဓာန် · Database · စာရွက်လှန် Ebook Reader | **[⬇️ Download `NekoMobile_1.1.0_Android.apk`](https://github.com/htetofficial/nekofolio/releases/download/v1.1.0-neko-mobile/NekoMobile_1.1.0_Android.apk)** | `4.98 MiB` |
-| **📱 Android ဖုန်း** | **🎀 Neko Keyboard** | မြန်မာ + ပါဠိ + English Keyboard (PNFO 17-Script Pāḷi · Unicode UCD · ပါဠိ ၁၂,၀၀၀ · Ornagai/WordNet · Liquid Glass) | **[⬇️ Download `Neko-Keyboard_1.3.1_Android.apk`](https://github.com/htetofficial/nekofolio/releases/download/v1.3.1-neko-keyboard/Neko-Keyboard_1.3.1_Android.apk)** | `21.37 MiB` |
+| **📱 Android ဖုန်း** | **🎀 Neko Keyboard** | မြန်မာ + ပါဠိ + English Keyboard (Myanglish · UTN11 · Arrow Picker · Voice STT/TTS · Liquid Glass) | **[⬇️ Download `Neko-Keyboard_1.7.0_Android.apk`](https://github.com/htetofficial/nekofolio/releases/download/v1.7.0-neko-keyboard/Neko-Keyboard_1.7.0_Android.apk)** | `~21 MiB` |
 | **📲 Android Tablet** | **🪶 Neko Desktop Lite** | Tablet မျက်နှာပြင်ကျယ်အတွက် Office App ၆ ခုလုံးပါ | **[⬇️ Download Tablet APK (`v0.3.2-lite`)](https://github.com/htetofficial/nekofolio/releases/download/v0.3.2-lite/Neko-Desktop-Lite_0.3.2_Android-Tablet_arm64.apk)** | `21.88 MiB` |
 | **📲 Apple iPad** | **🐱 Neko Hub** | iPad / iOS App Manager *(⚠️ `.ipa` သည် လူတိုင်းအတွက်မဟုတ် — Sideload/Pro သီးသန့်)* | **[⬇️ Download iPad `.ipa` (`v1.1.0`)](https://github.com/htetofficial/nekofolio/releases/download/v1.1.0-hub/Neko-Hub_1.1.0_iPad.ipa)** *(သာမန် User များ Safari PWA သုံးပါ)* | `2.74 MiB` |
 | **📲 Apple iPad** | **🪶 Neko Desktop Lite** | iPad Office App ၆ ခုလုံး *(⚠️ `.ipa` သည် လူတိုင်းအတွက်မဟုတ် — Sideload/Pro သီးသန့်)* | **[⬇️ Download iPad `.ipa` (`v0.3.2-lite`)](https://github.com/htetofficial/nekofolio/releases/download/v0.3.2-lite/Neko-Desktop-Lite_0.3.2_iPad.ipa)** *(သာမန် User များ Safari မှ Web App သုံးပါ)* | `18.9 MB` |

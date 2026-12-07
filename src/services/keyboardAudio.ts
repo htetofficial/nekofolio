@@ -1,13 +1,13 @@
 /**
- * Neko Multilingual Keyboard — Tactile Web Audio Sound Synthesizer v2
+ * Neko Multilingual Keyboard — Tactile Web Audio Sound Synthesizer & TTS v3
  *
- * Fixed for Safari / iPadOS / Android / Desktop audibility:
- * 1. Explicit `unlockKeyboardAudio()` pre-warms & unlocks Safari WebKit AudioContext on first user gesture
- *    using a 1-sample silent buffer so sounds are NEVER dropped on iPad/iPhone!
- * 2. If AudioContext is suspended when a key is tapped, waits for `resume()` before scheduling the tone
- *    so even the very first tap plays cleanly.
- * 3. Clear, audible, realistic OS-style keycap transient + body thock with soft-clipping gain
- *    (clearly audible on laptop, iPad, and phone speakers without harshness).
+ * Fixes silent audio on Safari / macOS / Chrome / iPadOS / Android browsers:
+ * 1. Properly tracks `ctx.state === "running"` before marking unlocked (never stalls in "suspended" or "interrupted").
+ * 2. Registers a lightweight global capture unlocker (`pointerdown` + `keydown`) so even the user's
+ *    very first physical keypress or touch tap produces audible crisp sound.
+ * 3. Pre-generates tiny cached mono WAV Data-URI `<audio>` fallbacks (`HTMLAudioElement` pool)
+ *    so tactile clicks still play even if WebAudio `AudioContext` is temporarily gated by autoplay policy.
+ * 4. Tuned harmonic envelope (780Hz–2200Hz over 26–44ms) clearly audible on laptop & desktop speakers.
  */
 
 export type KeyboardSoundProfile = "soft" | "mechanical" | "off";
@@ -15,7 +15,78 @@ export type KeySoundKind = "char" | "space" | "backspace" | "enter" | "modifier"
 
 let audioCtx: AudioContext | null = null;
 let noiseBuffer: AudioBuffer | null = null;
-let isUnlocked = false;
+let globalUnlockInstalled = false;
+
+const WAV_URI_CACHE: Partial<Record<string, string>> = {};
+
+function buildWavDataUri(startHz: number, endHz: number, durationMs: number, gain: number): string {
+  const sampleRate = 22050;
+  const numSamples = Math.max(200, Math.floor((sampleRate * durationMs) / 1000));
+  const dataBytes = numSamples * 2;
+  const buf = new ArrayBuffer(44 + dataBytes);
+  const view = new DataView(buf);
+
+  const writeStr = (off: number, s: string) => {
+    for (let i = 0; i < s.length; i++) view.setUint8(off + i, s.charCodeAt(i));
+  };
+  writeStr(0, "RIFF");
+  view.setUint32(4, 36 + dataBytes, true);
+  writeStr(8, "WAVE");
+  writeStr(12, "fmt ");
+  view.setUint32(16, 16, true);
+  view.setUint16(20, 1, true);
+  view.setUint16(22, 1, true);
+  view.setUint32(24, sampleRate, true);
+  view.setUint32(28, sampleRate * 2, true);
+  view.setUint16(32, 2, true);
+  view.setUint16(34, 16, true);
+  writeStr(36, "data");
+  view.setUint32(40, dataBytes, true);
+
+  let phase = 0;
+  for (let i = 0; i < numSamples; i++) {
+    const t = i / numSamples;
+    const freq = startHz + (endHz - startHz) * t;
+    phase += (2 * Math.PI * freq) / sampleRate;
+    const env = Math.sin(Math.PI * t) * Math.exp(-3.4 * t);
+    const click = i < 48 ? (Math.sin(i * 1.4) * 0.35 * (1 - i / 48)) : 0;
+    const s = Math.max(-1, Math.min(1, (Math.sin(phase) * env + click) * gain));
+    view.setInt16(44 + i * 2, Math.round(s * 32767), true);
+  }
+
+  const bytes = new Uint8Array(buf);
+  let bin = "";
+  for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+  return `data:audio/wav;base64,${btoa(bin)}`;
+}
+
+function getFallbackWavUri(kind: KeySoundKind, profile: KeyboardSoundProfile): string | null {
+  if (typeof btoa !== "function") return null;
+  const key = `${profile}:${kind}`;
+  if (!WAV_URI_CACHE[key]) {
+    const isMech = profile === "mechanical";
+    const startHz =
+      kind === "space" ? (isMech ? 440 : 380) : kind === "backspace" ? 640 : isMech ? 980 : 760;
+    const endHz = startHz * 0.42;
+    const ms = kind === "space" ? 42 : isMech ? 34 : 26;
+    const g = isMech ? 0.65 : 0.48;
+    WAV_URI_CACHE[key] = buildWavDataUri(startHz, endHz, ms, g);
+  }
+  return WAV_URI_CACHE[key] || null;
+}
+
+function playFallbackWav(kind: KeySoundKind, profile: KeyboardSoundProfile, volume: number): void {
+  if (typeof Audio === "undefined") return;
+  try {
+    const uri = getFallbackWavUri(kind, profile);
+    if (!uri) return;
+    const el = new Audio(uri);
+    el.volume = Math.max(0.08, Math.min(1, volume));
+    void el.play().catch(() => undefined);
+  } catch {
+    // ignore
+  }
+}
 
 function getAudioContext(): AudioContext | null {
   if (typeof window === "undefined") return null;
@@ -33,11 +104,11 @@ function getAudioContext(): AudioContext | null {
   if (!noiseBuffer && audioCtx) {
     try {
       const sampleRate = audioCtx.sampleRate;
-      const len = Math.floor(sampleRate * 0.03); // 30ms crisp transient
+      const len = Math.floor(sampleRate * 0.032);
       const buf = audioCtx.createBuffer(1, len, sampleRate);
       const data = buf.getChannelData(0);
       for (let i = 0; i < len; i++) {
-        const decay = Math.exp(-i / (len * 0.24));
+        const decay = Math.exp(-i / (len * 0.28));
         data[i] = (Math.random() * 2 - 1) * decay;
       }
       noiseBuffer = buf;
@@ -48,23 +119,33 @@ function getAudioContext(): AudioContext | null {
   return audioCtx;
 }
 
+export function installGlobalAudioUnlock(): void {
+  if (globalUnlockInstalled || typeof window === "undefined") return;
+  globalUnlockInstalled = true;
+  const onGesture = () => {
+    unlockKeyboardAudio();
+  };
+  window.addEventListener("pointerdown", onGesture, { capture: true, passive: true });
+  window.addEventListener("keydown", onGesture, { capture: true, passive: true });
+}
+
 /**
- * Call inside any touchstart / pointerdown / click gesture to immediately unlock Safari/iPadOS Web Audio.
+ * Call inside any touchstart / pointerdown / keydown gesture to wake suspended or interrupted AudioContext.
  */
 export function unlockKeyboardAudio(): void {
+  installGlobalAudioUnlock();
   const ctx = getAudioContext();
   if (!ctx) return;
   try {
-    if (ctx.state === "suspended") {
+    if (ctx.state !== "running") {
       void ctx.resume().catch(() => undefined);
     }
-    if (!isUnlocked) {
+    if (ctx.state === "running") {
       const silent = ctx.createBuffer(1, 1, 22050);
       const src = ctx.createBufferSource();
       src.buffer = silent;
       src.connect(ctx.destination);
       src.start(0);
-      isUnlocked = true;
     }
   } catch {
     // ignore
@@ -78,12 +159,12 @@ function triggerSynthesizedClick(
   volume: number
 ): void {
   const now = ctx.currentTime;
-  const vol = Math.max(0.05, Math.min(1, volume));
-  const masterGain = vol * (profile === "mechanical" ? 0.72 : 0.52);
+  const vol = Math.max(0.08, Math.min(1, volume));
+  const masterGain = vol * (profile === "mechanical" ? 0.88 : 0.68);
   const jitter = 0.96 + Math.random() * 0.08;
 
   try {
-    // 1. Crisp keycap strike transient (clearly audible click!)
+    // 1. Crisp keycap transient click
     if (noiseBuffer) {
       const src = ctx.createBufferSource();
       src.buffer = noiseBuffer;
@@ -92,18 +173,18 @@ function triggerSynthesizedClick(
       filter.type = "bandpass";
       const centerFreq =
         kind === "space"
-          ? profile === "mechanical" ? 1050 : 1350
+          ? profile === "mechanical" ? 1150 : 1450
           : kind === "backspace"
-          ? 2100
+          ? 2200
           : kind === "enter" || kind === "modifier"
-          ? 1650
-          : profile === "mechanical" ? 2800 : 2300;
+          ? 1750
+          : profile === "mechanical" ? 2900 : 2350;
       filter.frequency.setValueAtTime(centerFreq * jitter, now);
-      filter.Q.setValueAtTime(profile === "mechanical" ? 1.8 : 1.1, now);
+      filter.Q.setValueAtTime(profile === "mechanical" ? 1.5 : 1.0, now);
 
       const g = ctx.createGain();
-      g.gain.setValueAtTime(masterGain * 0.95, now);
-      g.gain.exponentialRampToValueAtTime(0.001, now + (profile === "mechanical" ? 0.026 : 0.018));
+      g.gain.setValueAtTime(masterGain, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + (profile === "mechanical" ? 0.032 : 0.024));
 
       src.connect(filter);
       filter.connect(g);
@@ -111,47 +192,46 @@ function triggerSynthesizedClick(
       src.start(now);
     }
 
-    // 2. Audible tactile key body pop / thock (gives iOS/Android/Mechanical realism)
+    // 2. Audible body resonance tuned for MacBook/Windows/Mobile speakers (550Hz–960Hz fundamental)
     const osc = ctx.createOscillator();
     const oscGain = ctx.createGain();
     osc.type = profile === "mechanical" ? "triangle" : "sine";
 
     const startHz =
       kind === "space"
-        ? 260 * jitter
+        ? 410 * jitter
         : kind === "backspace"
-        ? 440 * jitter
+        ? 620 * jitter
         : kind === "enter"
-        ? 340 * jitter
+        ? 480 * jitter
         : kind === "modifier"
-        ? 390 * jitter
-        : (profile === "mechanical" ? 560 : 480) * jitter;
-    const endHz = startHz * 0.34;
-    const dur = kind === "space" ? 0.042 : profile === "mechanical" ? 0.032 : 0.024;
+        ? 540 * jitter
+        : (profile === "mechanical" ? 860 : 720) * jitter;
+    const endHz = startHz * 0.36;
+    const dur = kind === "space" ? 0.046 : profile === "mechanical" ? 0.036 : 0.028;
 
     osc.frequency.setValueAtTime(startHz, now);
-    osc.frequency.exponentialRampToValueAtTime(Math.max(60, endHz), now + dur);
+    osc.frequency.exponentialRampToValueAtTime(Math.max(120, endHz), now + dur);
 
-    oscGain.gain.setValueAtTime(masterGain * (kind === "space" ? 0.85 : 0.62), now);
+    oscGain.gain.setValueAtTime(masterGain * (kind === "space" ? 0.9 : 0.72), now);
     oscGain.gain.exponentialRampToValueAtTime(0.001, now + dur);
 
     osc.connect(oscGain);
     oscGain.connect(ctx.destination);
     osc.start(now);
-    osc.stop(now + dur + 0.006);
+    osc.stop(now + dur + 0.008);
   } catch {
-    // Never disrupt typing if audio fails
+    playFallbackWav(kind, profile, volume);
   }
 }
 
 export function playKeyboardSound(
   kind: KeySoundKind,
   profile: KeyboardSoundProfile,
-  volume = 0.72
+  volume = 0.78
 ): void {
   if (profile === "off" || volume <= 0.01) return;
 
-  // Optional gentle haptic pulse on Android touch devices
   try {
     if (typeof navigator !== "undefined" && typeof navigator.vibrate === "function") {
       navigator.vibrate(kind === "space" || kind === "enter" ? 10 : 6);
@@ -161,18 +241,45 @@ export function playKeyboardSound(
   }
 
   const ctx = getAudioContext();
-  if (!ctx) return;
+  if (!ctx) {
+    playFallbackWav(kind, profile, volume);
+    return;
+  }
 
-  if (ctx.state === "suspended") {
+  if (ctx.state !== "running") {
     void ctx
       .resume()
       .then(() => {
-        isUnlocked = true;
-        triggerSynthesizedClick(ctx, kind, profile, volume);
+        if (ctx.state === "running") {
+          triggerSynthesizedClick(ctx, kind, profile, volume);
+        } else {
+          playFallbackWav(kind, profile, volume);
+        }
       })
-      .catch(() => undefined);
+      .catch(() => {
+        playFallbackWav(kind, profile, volume);
+      });
     return;
   }
 
   triggerSynthesizedClick(ctx, kind, profile, volume);
+}
+
+/**
+ * Built-in Web Speech Synthesis helper so users can hear words / sentences read aloud on Web too.
+ */
+export function speakKeyboardTextWeb(text: string, rate = 1.0): boolean {
+  const clean = text.trim();
+  if (!clean || typeof window === "undefined" || !("speechSynthesis" in window)) return false;
+  try {
+    window.speechSynthesis.cancel();
+    const utter = new SpeechSynthesisUtterance(clean);
+    const hasMyanmar = /[\u1000-\u109F]/.test(clean);
+    utter.lang = hasMyanmar ? "my-MM" : "en-US";
+    utter.rate = Math.max(0.65, Math.min(1.5, rate));
+    window.speechSynthesis.speak(utter);
+    return true;
+  } catch {
+    return false;
+  }
 }

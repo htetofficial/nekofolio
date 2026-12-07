@@ -16,6 +16,7 @@ import {
   EyeOff,
   Globe,
   GripHorizontal,
+  HelpCircle,
   KeyRound,
   Keyboard,
   Mail,
@@ -93,7 +94,9 @@ import {
   type UnicodeBlockMeta,
 } from "../services/paliUniversalEngine";
 import {
+  installGlobalAudioUnlock,
   playKeyboardSound,
+  speakKeyboardTextWeb,
   unlockKeyboardAudio,
   type KeyboardSoundProfile,
 } from "../services/keyboardAudio";
@@ -166,6 +169,7 @@ interface KeyboardPrefs {
   allowExternalClipboard: boolean; // Security-first: OFF by default until user grants opt-in!
   suppressOsKeyboard: boolean;
   capturePhysical: boolean;
+  physicalStandard: "auto" | "ansi" | "iso" | "jis";
   customOverrides: Partial<Record<EthnicKeyboardId, Record<string, CustomKeyOverride>>>;
 }
 
@@ -188,6 +192,7 @@ const DEFAULT_PREFS: KeyboardPrefs = {
   allowExternalClipboard: false, // Opt-in ONLY! Never reads external OS clipboard silently without consent.
   suppressOsKeyboard: true,
   capturePhysical: true,
+  physicalStandard: "auto",
   customOverrides: {},
 };
 
@@ -713,6 +718,39 @@ const PHYSICAL_CODE_TO_KEY: Record<string, string> = {
   KeyN: "n", KeyM: "m", Comma: ",", Period: ".",
 };
 
+// Extra hardware keys across Laptop & Desktop standards (ANSI, ISO, JIS, Full-Size Numpad)
+// that sit outside the compact 36-key mobile grid.
+const PHYSICAL_EXTRA_PUNCT: Record<string, { base: string; shift: string; label: string }> = {
+  Backquote: { base: "`", shift: "~", label: "`" },
+  Minus: { base: "-", shift: "_", label: "-" },
+  Equal: { base: "=", shift: "+", label: "=" },
+  BracketRight: { base: "]", shift: "}", label: "]" },
+  Backslash: { base: "\\", shift: "|", label: "\\" },
+  IntlBackslash: { base: "\\", shift: "|", label: "ISO \\" }, // UK / EU / Nordic ISO key beside Left Shift
+  IntlYen: { base: "¥", shift: "|", label: "JIS ¥" },       // Japanese JIS yen key beside Backspace
+  IntlRo: { base: "\\", shift: "_", label: "JIS ろ" },      // Japanese JIS ro key beside Right Shift
+  Quote: { base: "'", shift: "\"", label: "'" },
+  Slash: { base: "/", shift: "?", label: "/" },
+};
+
+const PHYSICAL_NUMPAD_KEYS: Record<string, { digit?: string; sym?: string; label: string }> = {
+  Numpad0: { digit: "0", label: "Num0" },
+  Numpad1: { digit: "1", label: "Num1" },
+  Numpad2: { digit: "2", label: "Num2" },
+  Numpad3: { digit: "3", label: "Num3" },
+  Numpad4: { digit: "4", label: "Num4" },
+  Numpad5: { digit: "5", label: "Num5" },
+  Numpad6: { digit: "6", label: "Num6" },
+  Numpad7: { digit: "7", label: "Num7" },
+  Numpad8: { digit: "8", label: "Num8" },
+  Numpad9: { digit: "9", label: "Num9" },
+  NumpadDecimal: { sym: ".", label: "Num." },
+  NumpadAdd: { sym: "+", label: "Num+" },
+  NumpadSubtract: { sym: "-", label: "Num-" },
+  NumpadMultiply: { sym: "*", label: "Num*" },
+  NumpadDivide: { sym: "/", label: "Num/" },
+};
+
 interface MultilingualKeyboardDockProps {
   open: boolean;
   companionVisible?: boolean;
@@ -751,6 +789,7 @@ export function MultilingualKeyboardDock({
   const hwHintTimerRef = useRef<number | null>(null);
   const [osImeDetected, setOsImeDetected] = useState(false);
   const [predictions, setPredictions] = useState<PredictionCandidate[]>([]);
+  const predictionsRef = useRef<PredictionCandidate[]>([]);
   const predictionsWordRef = useRef<string>("");
   const predictionsLayoutRef = useRef<EthnicKeyboardId>("myanmar3");
   const pendingReqMetaRef = useRef<Record<number, { word: string; lang: EthnicKeyboardId }>>({});
@@ -788,18 +827,35 @@ export function MultilingualKeyboardDock({
   } | null>(null);
   const [phoneticCustomWord, setPhoneticCustomWord] = useState("");
   const [phoneticCustomAlias, setPhoneticCustomAlias] = useState("");
+  const [candNavIdx, setCandNavIdx] = useState<number>(-1);
+  const candNavIdxRef = useRef<number>(-1);
 
-  const updatePhoneticRaw = useCallback((next: string, editorLenOrPreview?: number | string) => {
-    phoneticRawRef.current = next;
-    setPhoneticRaw(next);
-    if (typeof editorLenOrPreview === "string") {
-      phoneticExpectedEditorRef.current = editorLenOrPreview;
-      phoneticEditorLenRef.current = editorLenOrPreview.length;
-    } else if (typeof editorLenOrPreview === "number") {
-      phoneticEditorLenRef.current = editorLenOrPreview;
-      if (editorLenOrPreview === 0) phoneticExpectedEditorRef.current = "";
-    }
+  const updateCandNavIdx = useCallback((next: number) => {
+    candNavIdxRef.current = next;
+    setCandNavIdx(next);
   }, []);
+
+  useEffect(() => {
+    predictionsRef.current = predictions;
+    updateCandNavIdx(-1);
+  }, [predictions, updateCandNavIdx]);
+
+  const updatePhoneticRaw = useCallback(
+    (next: string, editorLenOrPreview?: number | string) => {
+      phoneticRawRef.current = next;
+      setPhoneticRaw(next);
+      candNavIdxRef.current = -1;
+      setCandNavIdx(-1);
+      if (typeof editorLenOrPreview === "string") {
+        phoneticExpectedEditorRef.current = editorLenOrPreview;
+        phoneticEditorLenRef.current = editorLenOrPreview.length;
+      } else if (typeof editorLenOrPreview === "number") {
+        phoneticEditorLenRef.current = editorLenOrPreview;
+        if (editorLenOrPreview === 0) phoneticExpectedEditorRef.current = "";
+      }
+    },
+    []
+  );
 
   /**
    * Keeps the Phonetic composing buffer 100% locked in sync with the actual text
@@ -846,8 +902,9 @@ export function MultilingualKeyboardDock({
     []
   );
 
-  // Hydrate persisted adaptive Myanglish learning once on mount
+  // Hydrate persisted adaptive Myanglish learning & install global audio unlock listeners once on mount
   useEffect(() => {
+    installGlobalAudioUnlock();
     try {
       const saved = localStorage.getItem(MYANGLISH_LEARN_STORAGE_KEY);
       if (saved) {
@@ -905,13 +962,14 @@ export function MultilingualKeyboardDock({
     return () => window.removeEventListener("resize", handleResize);
   }, []);
 
-  // Reset active phonetic buffer cleanly whenever layout switches away from myanglish
+  // Reset active phonetic buffer & arrow candidate selection cleanly when layout changes
   useEffect(() => {
+    updateCandNavIdx(-1);
     if (layoutId !== "myanglish" && phoneticRawRef.current) {
       updatePhoneticRaw("", "");
       updatePhoneticLastCommit(null);
     }
-  }, [layoutId, updatePhoneticLastCommit, updatePhoneticRaw]);
+  }, [layoutId, updateCandNavIdx, updatePhoneticLastCommit, updatePhoneticRaw]);
 
   // Personal Dictionary records (IndexedDB) + Custom Layout Editor state
   const [personalEntries, setPersonalEntries] = useState<PersonalDictRecord[]>([]);
@@ -921,9 +979,9 @@ export function MultilingualKeyboardDock({
   const [editShiftVal, setEditShiftVal] = useState("");
   const [editAltsVal, setEditAltsVal] = useState("");
 
-  // Copy/Paste Clipboard Manager + Universal Myanmar/Pali/Unicode Studio + English Grammar Studio Drawer
+  // Copy/Paste Clipboard Manager + Universal Myanmar/Pali/Unicode Studio + English Grammar + Complete Guide Drawer
   const [activeTray, setActiveTray] = useState<
-    "none" | "clipboard" | "vault" | "universal" | "english-grammar"
+    "none" | "clipboard" | "vault" | "universal" | "english-grammar" | "guide"
   >("none");
   const [grammarTab, setGrammarTab] = useState<"assistant" | "patterns" | "irregular" | "connectors">("assistant");
   const [grammarRegister, setGrammarRegister] = useState<GrammarRegisterMode>("all");
@@ -2209,6 +2267,7 @@ export function MultilingualKeyboardDock({
   const handleSelectPrediction = useCallback(
     (cand: PredictionCandidate) => {
       playKeyboardSound("space", prefs.soundProfile, prefs.soundVolume);
+      updateCandNavIdx(-1);
       updateCompState({ preBase: "" });
       const addSpace = layoutId === "english" ? " " : "";
       replaceInTarget(cand.replaceLen, cand.text + addSpace);
@@ -2217,7 +2276,7 @@ export function MultilingualKeyboardDock({
       updateRecentTrail("");
       void maybeLearnWordLocally(cand.text, layoutId);
     },
-    [layoutId, maybeLearnWordLocally, prefs.soundProfile, prefs.soundVolume, replaceInTarget, updateCompState, updateCurrentWord, updateRecentTrail]
+    [layoutId, maybeLearnWordLocally, prefs.soundProfile, prefs.soundVolume, replaceInTarget, updateCandNavIdx, updateCompState, updateCurrentWord, updateRecentTrail]
   );
 
   // Live Neko Phonetic Candidates (active composing buffer OR post-commit swap options!)
@@ -2235,6 +2294,7 @@ export function MultilingualKeyboardDock({
   const handleSelectPhoneticCandidate = useCallback(
     (text: string, isRawFallback = false) => {
       playKeyboardSound("space", prefs.soundProfile, prefs.soundVolume);
+      updateCandNavIdx(-1);
       const isAscii = isRawFallback || /^[A-Za-z0-9]/.test(text);
       if (phoneticRawRef.current) {
         const rawClean = phoneticRawRef.current.trimEnd();
@@ -2275,6 +2335,7 @@ export function MultilingualKeyboardDock({
       prefs.soundProfile,
       prefs.soundVolume,
       replaceInTarget,
+      updateCandNavIdx,
       updateCurrentWord,
       updatePhoneticLastCommit,
       updatePhoneticRaw,
@@ -2371,12 +2432,34 @@ export function MultilingualKeyboardDock({
         return;
       }
 
-      // Quick Pick 1..9 or Esc when Long-Press Variant Popover is open (works regardless of focus)
+      // Quick Pick 1..9, Arrow Left/Right/Up/Down, Enter/Space or Esc when Long-Press Variant Popover is open
       if (longPressPopup) {
+        const totalItems =
+          longPressPopup.kind === "langs"
+            ? longPressPopup.langItems?.length || 0
+            : longPressPopup.chars.length;
         if (e.code === "Escape") {
           e.preventDefault();
           e.stopPropagation();
           setLongPressPopup(null);
+          return;
+        }
+        if (totalItems > 0 && ["ArrowRight", "ArrowDown", "ArrowLeft", "ArrowUp"].includes(e.code)) {
+          e.preventDefault();
+          e.stopPropagation();
+          const cur = longPressActiveIdxRef.current >= 0 ? longPressActiveIdxRef.current : 0;
+          const delta = e.code === "ArrowRight" || e.code === "ArrowDown" ? 1 : -1;
+          const next = (cur + delta + totalItems) % totalItems;
+          longPressActiveIdxRef.current = next;
+          setLongPressActiveIdx(next);
+          playKeyboardSound("modifier", prefs.soundProfile, prefs.soundVolume);
+          return;
+        }
+        if (totalItems > 0 && (e.code === "Enter" || e.code === "NumpadEnter" || e.code === "Space")) {
+          const pickIdx = longPressActiveIdxRef.current >= 0 ? longPressActiveIdxRef.current : 0;
+          e.preventDefault();
+          e.stopPropagation();
+          commitLongPressSelection(pickIdx, longPressPopup);
           return;
         }
         if (/^[1-9]$/.test(e.key)) {
@@ -2426,8 +2509,54 @@ export function MultilingualKeyboardDock({
       const target = (e.target as HTMLElement | null) || (document.activeElement as HTMLElement | null);
       if (!isEditableElement(target)) return;
 
-      // Navigation / Esc clears pending pre-base composition (or commits raw Latin in Phonetic mode)
+      // Helper: true when caret is on a single-line input or at the end of the editor text (no lines below)
+      const isAtEditorBottom = (): boolean => {
+        if (!target) return true;
+        if (target.tagName === "INPUT") return true;
+        if (target.tagName === "TEXTAREA") {
+          const ta = target as HTMLTextAreaElement;
+          const after = ta.value.slice(ta.selectionEnd ?? ta.value.length);
+          return !after.includes("\n");
+        }
+        const sel = window.getSelection();
+        if (!sel || sel.rangeCount === 0) return true;
+        const range = sel.getRangeAt(0);
+        const block = target.closest(".ProseMirror, .cm-content, [contenteditable='true']") || target;
+        try {
+          const afterRange = document.createRange();
+          afterRange.setStart(range.endContainer, range.endOffset);
+          afterRange.setEnd(block, block.childNodes.length);
+          const trailing = afterRange.toString();
+          return !trailing.includes("\n");
+        } catch {
+          return true;
+        }
+      };
+
+      // Helper: build synchronous list of live Phonetic Myanglish candidates + raw fallback
+      const getPhoneticNavItems = (): Array<{ text: string; isRaw: boolean }> => {
+        const rawCur = phoneticRawRef.current.trimEnd();
+        if (!rawCur) return [];
+        const liveBefore = getActualTextBeforeCaret(64);
+        const prevCtx = liveBefore.slice(0, Math.max(0, liveBefore.length - phoneticEditorLenRef.current));
+        const comp = myanglishEngine.compose(rawCur, {
+          mode: prefs.myanglishMode === "mixed" ? "mixed" : "myanglish",
+          prevMyanmarContext: prevCtx,
+          limit: 8,
+        });
+        const list = comp.candidates.map((c) => ({ text: c.text, isRaw: false }));
+        list.push({ text: rawCur, isRaw: true });
+        return list;
+      };
+
+      // Esc clears active candidate selection, long-press popup, or raw Latin in Phonetic mode
       if (e.code === "Escape") {
+        if (candNavIdxRef.current >= 0) {
+          e.preventDefault();
+          e.stopPropagation();
+          updateCandNavIdx(-1);
+          return;
+        }
         if (longPressPopup) setLongPressPopup(null);
         if (layoutId === "myanglish" && phoneticRawRef.current) {
           replaceInTarget(phoneticEditorLenRef.current, phoneticRawRef.current);
@@ -2437,7 +2566,94 @@ export function MultilingualKeyboardDock({
         updateCompState({ preBase: "" });
         return;
       }
+
+      // Arrow-key Candidate Picker (Phonetic Myanglish active buffer OR general prediction bar)
+      if (["ArrowLeft", "ArrowRight", "ArrowDown", "ArrowUp"].includes(e.code)) {
+        if (layoutId === "myanglish" && phoneticRawRef.current) {
+          const items = getPhoneticNavItems();
+          if (items.length > 0) {
+            if (e.code === "ArrowUp") {
+              if (candNavIdxRef.current >= 0) {
+                e.preventDefault();
+                e.stopPropagation();
+                updateCandNavIdx(-1);
+                return;
+              }
+            } else {
+              e.preventDefault();
+              e.stopPropagation();
+              const cur = candNavIdxRef.current;
+              let nextIdx = 0;
+              if (e.code === "ArrowDown") {
+                nextIdx = cur < 0 ? 0 : (cur + 1) % items.length;
+              } else if (e.code === "ArrowRight") {
+                nextIdx = cur < 0 ? (items.length > 1 ? 1 : 0) : (cur + 1) % items.length;
+              } else {
+                // ArrowLeft
+                nextIdx = cur < 0 ? items.length - 1 : (cur - 1 + items.length) % items.length;
+              }
+              updateCandNavIdx(nextIdx);
+              playKeyboardSound("modifier", prefs.soundProfile, prefs.soundVolume);
+              return;
+            }
+          }
+        } else {
+          const predList = predictionsRef.current;
+          if (predList.length > 0) {
+            if (candNavIdxRef.current >= 0) {
+              if (e.code === "ArrowUp") {
+                e.preventDefault();
+                e.stopPropagation();
+                updateCandNavIdx(-1);
+                return;
+              }
+              e.preventDefault();
+              e.stopPropagation();
+              const cur = candNavIdxRef.current;
+              const delta = e.code === "ArrowLeft" ? -1 : 1;
+              const nextIdx = (cur + delta + predList.length) % predList.length;
+              updateCandNavIdx(nextIdx);
+              playKeyboardSound("modifier", prefs.soundProfile, prefs.soundVolume);
+              return;
+            }
+            if (e.code === "ArrowDown" && isAtEditorBottom()) {
+              e.preventDefault();
+              e.stopPropagation();
+              updateCandNavIdx(0);
+              playKeyboardSound("modifier", prefs.soundProfile, prefs.soundVolume);
+              return;
+            }
+          }
+        }
+      }
+
+      // Commit arrow-selected candidate via Enter, Tab, or Space
+      if (
+        candNavIdxRef.current >= 0 &&
+        (e.code === "Enter" || e.code === "NumpadEnter" || e.code === "Tab" || e.code === "Space")
+      ) {
+        if (layoutId === "myanglish" && phoneticRawRef.current) {
+          const items = getPhoneticNavItems();
+          const picked = items[candNavIdxRef.current];
+          if (picked) {
+            e.preventDefault();
+            e.stopPropagation();
+            handleSelectPhoneticCandidate(picked.text, picked.isRaw);
+            return;
+          }
+        } else if (e.code !== "Space") {
+          const picked = predictionsRef.current[candNavIdxRef.current];
+          if (picked) {
+            e.preventDefault();
+            e.stopPropagation();
+            handleSelectPrediction(picked);
+            return;
+          }
+        }
+      }
+
       if (["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Home", "End", "PageUp", "PageDown", "Tab"].includes(e.code)) {
+        updateCandNavIdx(-1);
         if (layoutId === "myanglish" && phoneticRawRef.current) {
           updatePhoneticRaw("", 0);
           updatePhoneticLastCommit(null);
@@ -2455,6 +2671,7 @@ export function MultilingualKeyboardDock({
         return;
       }
       if (e.code === "Enter" || e.code === "NumpadEnter") {
+        updateCandNavIdx(-1);
         if (layoutId === "myanglish" && phoneticRawRef.current) {
           const rawClean = phoneticRawRef.current.trimEnd();
           const liveBefore = getActualTextBeforeCaret(64);
@@ -2486,10 +2703,19 @@ export function MultilingualKeyboardDock({
         return;
       }
 
-      // In English mode, let physical QWERTY run natively at zero latency
-      if (layoutId === "english") return;
-
       unlockKeyboardAudio();
+
+      // In English mode, let physical QWERTY run natively at zero latency while keeping audio feedback alive
+      if (layoutId === "english") {
+        if (prefs.soundProfile !== "off" && !e.repeat && (e.key.length === 1 || e.code === "Backspace" || e.code === "Space")) {
+          playKeyboardSound(
+            e.code === "Space" ? "space" : e.code === "Backspace" ? "backspace" : "char",
+            prefs.soundProfile,
+            prefs.soundVolume
+          );
+        }
+        return;
+      }
 
       if (e.code === "Space") {
         e.preventDefault();
@@ -2513,6 +2739,34 @@ export function MultilingualKeyboardDock({
 
       const mappedCode = PHYSICAL_CODE_TO_KEY[e.code];
       if (!mappedCode) {
+        // Desktop Full-Size Numpad keys (0-9, ., +, -, *, / when NumLock is active)
+        const numpadSpec = PHYSICAL_NUMPAD_KEYS[e.code];
+        if (numpadSpec) {
+          if (numpadSpec.digit && !/^[0-9]$/.test(e.key)) {
+            // NumLock is OFF — let browser treat Numpad as Arrow/Home/End navigation
+            return;
+          }
+          e.preventDefault();
+          e.stopPropagation();
+          const out = numpadSpec.digit ?? numpadSpec.sym ?? e.key;
+          flashHwHint(`${numpadSpec.label} → ${out}`);
+          emitComposedChar(out, "char");
+          return;
+        }
+
+        // ANSI / ISO (IntlBackslash) / JIS (IntlYen, IntlRo) / Laptop & Desktop Extra Hardware Keys
+        const extraPunct = PHYSICAL_EXTRA_PUNCT[e.code];
+        if (extraPunct) {
+          e.preventDefault();
+          e.stopPropagation();
+          const useShift = e.shiftKey || shifted;
+          const out = useShift ? extraPunct.shift : extraPunct.base;
+          flashHwHint(`${extraPunct.label} → ${out}`);
+          emitComposedChar(out, "char");
+          if (shifted && !capsLock) setShifted(false);
+          return;
+        }
+
         if (layoutId === "myanglish" && (e.key === "'" || e.key === "-" || e.key === "’")) {
           e.preventDefault();
           e.stopPropagation();
@@ -2564,7 +2818,16 @@ export function MultilingualKeyboardDock({
     triggerSmartBackspace,
     flashKey,
     getActualTextBeforeCaret,
+    handleSelectPhoneticCandidate,
+    handleSelectPrediction,
+    isSensitiveInput,
+    myanglishEngine,
+    persistMyanglishLearning,
+    prefs.myanglishMode,
+    prefs.soundProfile,
+    prefs.soundVolume,
     replaceInTarget,
+    updateCandNavIdx,
     updateCompState,
     updateCurrentWord,
     updateRecentTrail,
@@ -3253,6 +3516,18 @@ export function MultilingualKeyboardDock({
           </button>
           <button
             type="button"
+            className={`nf-kbd-mini-btn ${activeTray === "guide" ? "active" : ""}`}
+            onClick={() => {
+              setActiveTray((t) => (t === "guide" ? "none" : "guide"));
+              setShowSettings(false);
+            }}
+            title="Complete Keyboard Guide · ကီးဘုတ်အသုံးပြုနည်း အပြည့်အစုံ"
+            aria-label="Keyboard Guide"
+          >
+            <HelpCircle size={13} />
+          </button>
+          <button
+            type="button"
             className={`nf-kbd-mini-btn ${showSettings ? "active" : ""}`}
             onClick={() => {
               setShowSettings((v) => {
@@ -3731,8 +4006,41 @@ export function MultilingualKeyboardDock({
                     >
                       <Volume2 size={12} /> Test Sound
                     </button>
+                    <button
+                      type="button"
+                      className="nf-dd-btn"
+                      onClick={() => {
+                        const spoke = speakKeyboardTextWeb("Mingalaba! Neko Keyboard voice is ready.", 1.0);
+                        if (!spoke) emitCuteToast("info", "Web Speech TTS not supported in this browser");
+                      }}
+                    >
+                      🗣️ Test Voice
+                    </button>
                   </>
                 )}
+              </div>
+
+              <div className="nf-kbd-set-row">
+                <strong>Laptop &amp; Desktop Physical Standard (Hardware Keyboard):</strong>
+                <div className="nf-kbd-seg">
+                  {(
+                    [
+                      ["auto", "Auto (ANSI / ISO / JIS / Numpad)"],
+                      ["ansi", "US ANSI"],
+                      ["iso", "EU/UK ISO"],
+                      ["jis", "Japan JIS"],
+                    ] as Array<[KeyboardPrefs["physicalStandard"], string]>
+                  ).map(([std, lbl]) => (
+                    <button
+                      key={std}
+                      type="button"
+                      className={prefs.physicalStandard === std ? "active" : ""}
+                      onClick={() => updatePref("physicalStandard", std)}
+                    >
+                      {lbl}
+                    </button>
+                  ))}
+                </div>
               </div>
             </div>
           )}
@@ -4694,6 +5002,82 @@ export function MultilingualKeyboardDock({
         </div>
       )}
 
+      {/* Complete Bilingual Keyboard Guide Drawer */}
+      {activeTray === "guide" && !minimized && (
+        <div className="nf-kbd-tray-panel nf-kbd-universal-panel nf-kbd-guide-panel" onPointerDown={(e) => e.stopPropagation()}>
+          <div className="nf-kbd-tray-head">
+            <strong>
+              <HelpCircle size={13} /> Neko Keyboard Complete Guide · ကီးဘုတ်အသုံးပြုနည်း အပြည့်အစုံ
+            </strong>
+            <div className="nf-kbd-tray-acts">
+              <button
+                type="button"
+                className="nf-dd-btn"
+                onClick={() => {
+                  unlockKeyboardAudio();
+                  playKeyboardSound("char", prefs.soundProfile === "off" ? "soft" : prefs.soundProfile, prefs.soundVolume);
+                  emitCuteToast("success", "Audio Engine Active 🔊");
+                }}
+              >
+                <Volume2 size={11} /> Test Sound
+              </button>
+              <button
+                type="button"
+                className="nf-dd-btn"
+                onClick={() => speakKeyboardTextWeb("Neko Myanmar Keyboard audio and voice guide ready.", 1.0)}
+              >
+                🗣️ Voice Test
+              </button>
+              <button type="button" className="nf-kbd-mini-btn" onClick={() => setActiveTray("none")}>
+                <X size={13} />
+              </button>
+            </div>
+          </div>
+          <div className="nf-kbd-guide-grid">
+            <div className="nf-kbd-guide-card">
+              <h4>1. ဘာသာစကားနှင့် Layout များ (11 Languages)</h4>
+              <ul>
+                <li><strong>MY · Phonetic (Myanglish):</strong> <code>mingalarpar</code>, <code>naykaunglar</code>, <code>chit tal</code> ရိုက်ပြီး <code>Space</code> နှိပ်ရုံဖြင့် မြန်မာစာ ပြောင်းပေးသည်။</li>
+                <li><strong>မြန်မာ Unicode (UTN #11):</strong> <strong>လက်ရေး (Visual ေ/ြ အရင်)</strong> နှင့် <strong>Myanmar3 (Logical)</strong> ၂ မျိုးလုံးပါဝင်ပြီး <em>မနြ်မာ</em> လို စာလုံးစီအမှားကို အလိုအလျောက် ပြင်ပေးသည်။</li>
+                <li><strong>တိုင်းရင်းသားနှင့် Pāḷi:</strong> မွန်၊ ရှမ်း၊ စကောကရင်၊ ဂေဘားကရင်၊ ရခိုင်၊ ကယား၊ ပါဠိ၊ Roman Pāḷi (Velthuis)။</li>
+              </ul>
+            </div>
+            <div className="nf-kbd-guide-card">
+              <h4>2. Arrow Key ဖြင့် စာလုံးရွေးနည်း (Candidate Picker)</h4>
+              <ul>
+                <li><strong>MY · Phonetic / Predictions:</strong> <code>↓</code> သို့မဟုတ် <code>→</code> / <code>←</code> ဖြင့် Suggestion bar ထဲက စာလုံးရွေးပြီး <code>Enter</code> (သို့) <code>Space</code> ဖြင့် ရိုက်ထည့်ပါ။</li>
+                <li><strong>Long-Press (ဖိနှိပ်) / Right-Click:</strong> ကီးကို ဖိထားလျှင် ပေါ်လာသော ပါဌ်ဆင့်/သင်္ကေတများကို <code>1–9</code> (သို့) <code>← → ↑ ↓</code> + <code>Enter</code> ဖြင့် ရွေးနိုင်သည်။</li>
+                <li><strong>Space / 🌐 ဖိထားခြင်း:</strong> ဘာသာစကားစာရင်း အမြန်ပြောင်း Menu ပွင့်လာမည်။</li>
+              </ul>
+            </div>
+            <div className="nf-kbd-guide-card">
+              <h4>3. မြန်မာ ပါဌ်ဆင့် နှင့် အထူးစာလုံးများ (UTN #11)</h4>
+              <ul>
+                <li><strong>ပါဌ်ဆင့် ◌္:</strong> <code>်</code> (<code>f</code>) ကို ၂ ချက် ဆက်တိုက်နှိပ်ပါ (<code>် + ် → ◌္</code>)။ ဥပမာ <code>မ + f + f + မ → မ္မ</code>။</li>
+                <li><strong>ကင်းစီး င်္:</strong> <code>င + ် + ်</code> နှိပ်ပါ (ဥပမာ <code>အ + င + f + f + လ + ိ + ပ + f → အင်္ဂလိပ်</code>)။</li>
+                <li><strong>Visual Coda-Medial Auto-Fix:</strong> <em>မနြ်မာ → မြန်မာ</em> လို ြ/ျ/ွ/ှ နောက်ကျသွားလျှင်လည်း Neko Myanmar Standard Engine က အလိုအလျောက် စီပေးသည်။</li>
+              </ul>
+            </div>
+            <div className="nf-kbd-guide-card">
+              <h4>4. Laptop &amp; Desktop Physical Keyboard Standard</h4>
+              <ul>
+                <li><strong>Shortcuts:</strong> <code>Ctrl+Space</code> / <code>Alt+Space</code> (ဘာသာစကားပြောင်း), <code>Ctrl+Shift+M</code> (HW KeyMap On/Off)။</li>
+                <li><strong>ANSI / ISO / JIS / Numpad Full Support:</strong> US Laptop (ANSI), UK/EU ISO (<code>IntlBackslash</code>), Japan JIS (<code>¥</code>, <code>ろ</code>), Full-Size Desktop <strong>Numpad</strong> (<code>0-9 . + - * / Enter</code>) အားလုံး Auto Support ဖြစ်သည်။</li>
+                <li><strong>Responsive Modes:</strong> Docked · Floating · Split (၂ ခြမ်း) · 1-Hand Left/Right · Compact Companion Bar။</li>
+              </ul>
+            </div>
+            <div className="nf-kbd-guide-card">
+              <h4>5. English Grammar (481 Patterns) + Audio + Open Standard</h4>
+              <ul>
+                <li><strong>English Writing Assistant:</strong> A1–C2 Grammar Checking, General/Formal/Academic tone, 421 Irregular Verbs။</li>
+                <li><strong>Sound Issue Fixed:</strong> Web Audio Synthesizer + Mono WAV fallback ကြောင့် Safari/Chrome/Laptop Speaker အားလုံးတွင် 0ms အသံထွက်သည်။</li>
+                <li><strong>Neko Myanmar Standard (Open Source):</strong> Developer များနှင့် App များတွင် အခမဲ့သုံးရန် GitHub (<code>neko-myanmar-standard/</code>) တွင် JS/TS &amp; Kotlin SDK ထုတ်ပေးထားသည်။</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      )}
+
           {/* English Smart Writing, Register & Grammar Utility Strip (Active in Full & Companion modes!) */}
           {layoutId === "english" && (
             <div className="nf-kbd-quick-pali-strip">
@@ -4959,10 +5343,10 @@ export function MultilingualKeyboardDock({
                       idx === 0 || (phoneticLastCommit && cand.text === phoneticLastCommit.committed)
                         ? "kind-spell"
                         : "kind-dict"
-                    }`}
+                    } ${candNavIdx === idx ? "is-kbd-selected" : ""}`}
                     onPointerDown={(e) => e.preventDefault()}
                     onClick={() => handleSelectPhoneticCandidate(cand.text)}
-                    title={`${cand.source} · Tap to ${phoneticRaw ? "commit" : "swap"} “${cand.text}”`}
+                    title={`${cand.source} · Tap or Arrow (←/→/↓) + Enter to ${phoneticRaw ? "commit" : "swap"} “${cand.text}”`}
                   >
                     {idx === 0 && <Sparkles size={11} />}
                     <span>{cand.text}</span>
@@ -4971,7 +5355,11 @@ export function MultilingualKeyboardDock({
                 {(phoneticRaw || phoneticLastCommit?.raw) && (
                   <button
                     type="button"
-                    className="nf-kbd-pred-chip kind-dict"
+                    className={`nf-kbd-pred-chip kind-dict ${
+                      candNavIdx === (phoneticCompose?.candidates ?? phoneticLastCommit?.candidates ?? []).length
+                        ? "is-kbd-selected"
+                        : ""
+                    }`}
                     onPointerDown={(e) => e.preventDefault()}
                     onClick={() =>
                       handleSelectPhoneticCandidate((phoneticRaw || phoneticLastCommit?.raw || "").trimEnd(), true)
@@ -4981,6 +5369,11 @@ export function MultilingualKeyboardDock({
                     <span>{(phoneticRaw || phoneticLastCommit?.raw || "").trimEnd()}</span>
                   </button>
                 )}
+                {phoneticRaw && (
+                  <span className="nf-kbd-kbdnav-hint" title="Use Arrow keys (↓ / → / ←) + Enter or Space to pick candidate">
+                    ← → ↵
+                  </span>
+                )}
                 <span className="nf-kbd-model-badge" title={`${MYANGLISH_STATS.lexiconEntries} entries · ${MYANGLISH_STATS.totalAliases} Myanglish aliases`}>
                   {MYANGLISH_STATS.lexiconEntries.toLocaleString()}
                 </span>
@@ -4988,35 +5381,40 @@ export function MultilingualKeyboardDock({
             ) : layoutId === "myanglish" ? (
               <>
                 <span className="nf-kbd-pred-hint">
-                  Type Myanglish (e.g. <code>mingalarpar</code>, <code>chit tal</code>, <code>naykaunglar</code>) · Space commits top match
+                  Type Myanglish (e.g. <code>mingalarpar</code>, <code>chit tal</code>, <code>naykaunglar</code>) · Space commits · ↓/→ selects
                 </span>
                 <span className="nf-kbd-model-badge" title={`Hybrid Rules (${MYANGLISH_STATS.onsets} onsets × ${MYANGLISH_STATS.rimes} rimes) + ${MYANGLISH_STATS.lexiconEntries} entries`}>
                   {MYANGLISH_STATS.lexiconEntries.toLocaleString()}
                 </span>
               </>
             ) : predictions.length > 0 ? (
-              predictions.map((cand, idx) => (
-                <button
-                  key={`${cand.text}-${idx}`}
-                  type="button"
-                  className={`nf-kbd-pred-chip kind-${cand.kind}`}
-                  onPointerDown={(e) => e.preventDefault()}
-                  onClick={() => handleSelectPrediction(cand)}
-                  title={
-                    cand.kind === "spell"
-                      ? "Myanmar Spelling Auto-Correction"
-                      : cand.kind === "personal"
-                      ? "From Your Local Personal Dictionary"
-                      : cand.kind === "next"
-                      ? "Next-Word Suggestion (N-gram)"
-                      : "Predictive Completion (Trie)"
-                  }
-                >
-                  {cand.kind === "spell" && <Sparkles size={11} />}
-                  {cand.kind === "personal" && <span>★</span>}
-                  <span>{cand.text}</span>
-                </button>
-              ))
+              <>
+                {predictions.map((cand, idx) => (
+                  <button
+                    key={`${cand.text}-${idx}`}
+                    type="button"
+                    className={`nf-kbd-pred-chip kind-${cand.kind} ${candNavIdx === idx ? "is-kbd-selected" : ""}`}
+                    onPointerDown={(e) => e.preventDefault()}
+                    onClick={() => handleSelectPrediction(cand)}
+                    title={
+                      cand.kind === "spell"
+                        ? "Myanmar Spelling Auto-Correction"
+                        : cand.kind === "personal"
+                        ? "From Your Local Personal Dictionary"
+                        : cand.kind === "next"
+                        ? "Next-Word Suggestion (N-gram)"
+                        : "Predictive Completion (Trie)"
+                    }
+                  >
+                    {cand.kind === "spell" && <Sparkles size={11} />}
+                    {cand.kind === "personal" && <span>★</span>}
+                    <span>{cand.text}</span>
+                  </button>
+                ))}
+                <span className="nf-kbd-kbdnav-hint" title="Use ↓ / ← / → + Enter to pick prediction">
+                  ↓ ← → ↵
+                </span>
+              </>
             ) : (
               <span className="nf-kbd-pred-hint">
                 {loadedModels[activeLayout.id]

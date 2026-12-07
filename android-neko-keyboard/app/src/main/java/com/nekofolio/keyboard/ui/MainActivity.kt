@@ -107,6 +107,7 @@ class MainActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         WindowCompat.setDecorFitsSystemWindows(window, false)
         prefs = KeyboardPrefs(this)
+        soundEngine.attachContext(this)
         offlineDict = OfflineDictionaryEngine(this)
         voiceEngine = SpeechAndVoiceEngine(this).apply { ensureTtsInitialized() }
         myanmarTypeface = try {
@@ -189,6 +190,7 @@ class MainActivity : AppCompatActivity() {
 
     override fun onDestroy() {
         super.onDestroy()
+        soundEngine.release()
         if (::voiceEngine.isInitialized) voiceEngine.shutdown()
         dictExecutor.shutdownNow()
     }
@@ -281,7 +283,7 @@ class MainActivity : AppCompatActivity() {
 
         rootContainer.addView(
             TextView(this).apply {
-                text = "🎀 Neko Keyboard v1.6.0 · Apple Liquid Glass + Material 3\nMyanglish Phonetic · Voice STT/TTS · Offline Dict · Facebook/YouTube/Telegram/Chrome ✨"
+                text = "🎀 Neko Keyboard v1.7.0 · Apple Liquid Glass + Material 3\nMyanglish Phonetic · Arrow Picker · SoundPool Audio · Neko Myanmar Standard ✨"
                 setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f)
                 setTextColor(t.hintText)
                 typeface = myanmarTypeface
@@ -300,6 +302,7 @@ class MainActivity : AppCompatActivity() {
         rootContainer.addView(buildSetupCard(t, enabled, selected))
         rootContainer.addView(buildTestBoxCard(t))
         rootContainer.addView(buildQuickSettingsGroupedCard(t))
+        rootContainer.addView(buildKeyboardGuideCard(t))
         rootContainer.addView(buildDeveloperNoticeCard(t))
     }
 
@@ -340,7 +343,7 @@ class MainActivity : AppCompatActivity() {
         )
         col.addView(
             TextView(this).apply {
-                text = "v1.6.0 · Voice STT+TTS 🎙️🔊 · Offline Dict 📖 · Facebook/YouTube/Telegram/Chrome 🚀 · Myanglish 💬"
+                text = "v1.7.0 · Phonetic 💬 · Arrow Picker ⌨️ · SoundPool 🔊 · Voice STT+TTS 🎙️ · App Tools 🚀"
                 setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.8f)
                 setTextColor(t.hintText)
                 typeface = myanmarTypeface
@@ -387,6 +390,61 @@ class MainActivity : AppCompatActivity() {
         return card
     }
 
+    private fun buildKeyboardGuideCard(t: KeyboardTheme): View {
+        val card = makeGlassCard(t)
+        card.addView(makeAppleSectionHeader("📘", "Complete Keyboard Guide · အသုံးပြုနည်း အပြည့်အစုံ", t))
+        card.addView(
+            TextView(this).apply {
+                text = """
+                    1️⃣ Phonetic Myanglish (💬 MY·Ph): mingalarpar, naykaunglar, chit tal လို့ English လို ရိုက်ပြီး Space နှိပ်ရုံဖြင့် မြန်မာစာ ပြောင်းပေးသည်။ Bulk Convert ဖြင့် စာပိုဒ်လိုက် ပြောင်းနိုင်သည်။
+
+                    2️⃣ UTN #11 Myanmar & ပါဌ်ဆင့် (◌္ / င်္): f (်) ကို ၂ ချက် ဆက်နှိပ်လျှင် ◌္ Stacking (မ+f+f+မ → မ္မ) ရပြီး င+f+f ဖြင့် င်္ ရသည်။ "မနြ်မာ → မြန်မာ" လို စာလုံးစီအမှားကို အလိုအလျောက် ပြင်ပေးသည်။
+
+                    3️⃣ Arrow Keys ဖြင့် စာလုံးရွေးနည်း: Bluetooth/USB Hardware Keyboard တွင် ↓ သို့ → / ← နှိပ်၍ Suggestion Bar ထဲက စာလုံးရွေးပြီး Enter / Space ဖြင့် ရိုက်ထည့်နိုင်သည်။
+
+                    4️⃣ Space & 🌐 ကြာကြာဖိ၍ ပြောင်းခြင်း: Space ကို ဖိထားလျှင် Neko Layout များပြောင်းနိုင်ပြီး 🌐 ကို ဖိထားလျှင် Gboard/Samsung စသော Android Keyboard များသို့ ပြောင်းနိုင်သည်။
+
+                    5️⃣ Audio Engine Fixed (🔊): Android SoundPool WAV synthesizer (USAGE_MEDIA) ကြောင့် Sound ON ထားလျှင် တိကျချိုသာသော Typing Sound အမြဲထွက်သည်။
+
+                    6️⃣ Neko Myanmar Standard: Developer များနှင့် Community အတွက် Open Specification + JS/Kotlin SDK ကို GitHub (htetofficial/nekofolio) တွင် ထုတ်ပေးထားသည်။
+                """.trimIndent()
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.4f)
+                setTextColor(t.keyText)
+                typeface = myanmarTypeface
+                setPadding(0, 0, 0, dp(10f))
+            }
+        )
+        val btnRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        btnRow.addView(
+            makeActionButton("🔊 Test Key Sound", t.accentBg, t.accentText) {
+                soundEngine.play(
+                    if (prefs.soundStyle == SoundStyle.SILENT) SoundStyle.SOFT_POP else prefs.soundStyle,
+                    isSpecialKey = true,
+                )
+            }.apply {
+                layoutParams = LinearLayout.LayoutParams(0, dp(40f), 1f).apply { marginEnd = dp(8f) }
+            }
+        )
+        btnRow.addView(
+            makeActionButton("🚀 Neko Myanmar Std", t.specialKeyBg, t.specialKeyText) {
+                try {
+                    startActivity(
+                        Intent(
+                            Intent.ACTION_VIEW,
+                            Uri.parse("https://github.com/htetofficial/nekofolio/tree/main/neko-myanmar-standard"),
+                        )
+                    )
+                } catch (_: Exception) {
+                    copyToClipboard("https://github.com/htetofficial/nekofolio/tree/main/neko-myanmar-standard")
+                }
+            }.apply {
+                layoutParams = LinearLayout.LayoutParams(0, dp(40f), 1f)
+            }
+        )
+        card.addView(btnRow)
+        return card
+    }
+
     private fun buildDeveloperNoticeCard(t: KeyboardTheme): View {
         val card = makeGlassCard(t)
         card.addView(makeAppleSectionHeader("📢", "Developer Notice & Community", t))
@@ -405,7 +463,7 @@ class MainActivity : AppCompatActivity() {
                 try {
                     val intent = Intent(Intent.ACTION_SENDTO).apply {
                         data = Uri.parse("mailto:htethtet2025ideahub@gmail.com")
-                        putExtra(Intent.EXTRA_SUBJECT, "Neko Keyboard Android v1.6.0 Feedback / Bug Report")
+                        putExtra(Intent.EXTRA_SUBJECT, "Neko Keyboard Android v1.7.0 Feedback / Bug Report")
                     }
                     startActivity(intent)
                 } catch (_: Exception) {
