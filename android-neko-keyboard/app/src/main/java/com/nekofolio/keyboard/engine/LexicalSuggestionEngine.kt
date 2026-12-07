@@ -217,24 +217,21 @@ class LexicalSuggestionEngine(
             myanmarWordCount = count
         }
 
-                    val biObj = obj.optJSONObject("b")
-                    if (biObj != null) {
-                        val map = HashMap<String, List<String>>(biObj.length())
-                        val keys = biObj.keys()
-                        while (keys.hasNext()) {
-                            val k = keys.next()
-                            val bArr = biObj.optJSONArray(k) ?: continue
-                            val nexts = ArrayList<String>(bArr.length())
-                            for (j in 0 until bArr.length()) {
-                                val nw = bArr.optString(j).trim()
-                                if (nw.isNotEmpty()) nexts.add(nw)
-                            }
-                            if (nexts.isNotEmpty()) map[k] = nexts
-                        }
-                        myBigrams = map
-                    }
+        val biObj = obj.optJSONObject("b")
+        if (biObj != null) {
+            val map = HashMap<String, List<String>>(biObj.length())
+            val keys = biObj.keys()
+            while (keys.hasNext()) {
+                val k = keys.next()
+                val bArr = biObj.optJSONArray(k) ?: continue
+                val nexts = ArrayList<String>(bArr.length())
+                for (j in 0 until bArr.length()) {
+                    val nw = bArr.optString(j).trim()
+                    if (nw.isNotEmpty()) nexts.add(nw)
                 }
+                if (nexts.isNotEmpty()) map[k] = nexts
             }
+            myBigrams = map
         }
     }
 
