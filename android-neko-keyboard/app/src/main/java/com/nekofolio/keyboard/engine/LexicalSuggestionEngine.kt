@@ -4,10 +4,7 @@ import android.content.Context
 import com.nekofolio.keyboard.model.KeyboardPrefs
 import com.nekofolio.keyboard.model.MyanmarLayoutType
 import org.json.JSONObject
-import java.io.BufferedReader
-import java.io.InputStreamReader
 import java.util.concurrent.Executors
-import java.util.zip.GZIPInputStream
 
 data class SuggestionItem(
     val display: String,
@@ -76,10 +73,10 @@ class LexicalSuggestionEngine(
             try {
                 PaliUniversalEngine.ensureUnicodeLoaded(context)
                 EnglishGrammarEngine.ensureLoaded(context)
-                loadEnglishModel("keyboard-models/english.json.gz")
-                loadMyanmar65kModel("keyboard-models/myanmar_65k.json.gz")
-                mergeExtraJsonModel("dictionaries/myanmar3.json.gz")
-                loadPaliWords("dictionaries/pali-words.tsv.gz")
+                loadEnglishModel("keyboard-models/english.json")
+                loadMyanmar65kModel("keyboard-models/myanmar_65k.json")
+                mergeExtraJsonModel("dictionaries/myanmar3.json")
+                loadPaliWords("dictionaries/pali-words.tsv")
                 offlineDict.ensureLoaded()
                 mergeEnglishHeadwords(offlineDict.getAllEnglishHeadwords())
                 dictionaryEntryCount = offlineDict.totalEntryCount
@@ -95,18 +92,14 @@ class LexicalSuggestionEngine(
         try {
             val roList = ArrayList<String>(12000)
             val mmList = ArrayList<String>(12000)
-            context.assets.open(assetPath).use { raw ->
-                GZIPInputStream(raw).use { gz ->
-                    BufferedReader(InputStreamReader(gz, Charsets.UTF_8)).use { br ->
-                        br.forEachLine { line ->
-                            val parts = line.split('\t')
-                            if (parts.size < 2) return@forEachLine
-                            val ro = parts[0].trim()
-                            val mm = parts[1].trim()
-                            if (ro.isNotEmpty()) roList.add(ro)
-                            if (mm.isNotEmpty()) mmList.add(mm)
-                        }
-                    }
+            AssetDataOpener.openReader(context, assetPath).use { br ->
+                br.forEachLine { line ->
+                    val parts = line.split('\t')
+                    if (parts.size < 2) return@forEachLine
+                    val ro = parts[0].trim()
+                    val mm = parts[1].trim()
+                    if (ro.isNotEmpty()) roList.add(ro)
+                    if (mm.isNotEmpty()) mmList.add(mm)
                 }
             }
             paliRomanWords = roList
@@ -156,88 +149,73 @@ class LexicalSuggestionEngine(
 
     private fun mergeExtraJsonModel(assetPath: String) {
         try {
-            context.assets.open(assetPath).use { raw ->
-                GZIPInputStream(raw).use { gz ->
-                    BufferedReader(InputStreamReader(gz, Charsets.UTF_8)).use { br ->
-                        val obj = JSONObject(br.readText())
-                        val nextBuckets = HashMap<Char, ArrayList<String>>(64)
-                        val nextVocab = HashSet<String>(myVocabSet.size + 25000)
-                        for ((k, v) in myBuckets) nextBuckets[k] = ArrayList(v)
-                        nextVocab.addAll(myVocabSet)
+            val obj = JSONObject(AssetDataOpener.readText(context, assetPath))
+            val nextBuckets = HashMap<Char, ArrayList<String>>(64)
+            val nextVocab = HashSet<String>(myVocabSet.size + 25000)
+            for ((k, v) in myBuckets) nextBuckets[k] = ArrayList(v)
+            nextVocab.addAll(myVocabSet)
 
-                        for (pw in PaliUniversalEngine.PALI_SUGGESTION_WORDS) {
-                            if (nextVocab.add(pw)) {
-                                nextBuckets.getOrPut(pw[0]) { ArrayList(400) }.add(0, pw)
-                            }
-                        }
+            for (pw in PaliUniversalEngine.PALI_SUGGESTION_WORDS) {
+                if (nextVocab.add(pw)) {
+                    nextBuckets.getOrPut(pw[0]) { ArrayList(400) }.add(0, pw)
+                }
+            }
 
-                        val uni = obj.optJSONArray("unigrams")
-                        if (uni != null) {
-                            for (i in 0 until uni.length()) {
-                                val w = uni.optJSONArray(i)?.optString(0)?.trim() ?: continue
-                                if (w.isNotEmpty() && nextVocab.add(w)) {
-                                    nextBuckets.getOrPut(w[0]) { ArrayList(1000) }.add(w)
-                                }
-                            }
-                        }
-                        myBuckets = nextBuckets
-                        myVocabSet = nextVocab
-                        myanmarWordCount = nextVocab.size
+            val uni = obj.optJSONArray("unigrams")
+            if (uni != null) {
+                for (i in 0 until uni.length()) {
+                    val w = uni.optJSONArray(i)?.optString(0)?.trim() ?: continue
+                    if (w.isNotEmpty() && nextVocab.add(w)) {
+                        nextBuckets.getOrPut(w[0]) { ArrayList(1000) }.add(w)
                     }
                 }
             }
+            myBuckets = nextBuckets
+            myVocabSet = nextVocab
+            myanmarWordCount = nextVocab.size
         } catch (_: Exception) {
             // optional extra enrichment
         }
     }
 
     private fun loadEnglishModel(assetPath: String) {
-        context.assets.open(assetPath).use { raw ->
-            GZIPInputStream(raw).use { gz ->
-                BufferedReader(InputStreamReader(gz, Charsets.UTF_8)).use { br ->
-                    val obj = JSONObject(br.readText())
-                    val arr = obj.optJSONArray("unigrams") ?: return
-                    val buckets = HashMap<Char, ArrayList<String>>(32)
-                    val vocab = HashSet<String>(arr.length() + 1000)
-                    var count = 0
-                    for (i in 0 until arr.length()) {
-                        val w = arr.optJSONArray(i)?.optString(0)?.trim() ?: continue
-                        if (w.isEmpty()) continue
-                        val first = w[0].lowercaseChar()
-                        buckets.getOrPut(first) { ArrayList(600) }.add(w)
-                        vocab.add(w.lowercase())
-                        count++
-                    }
-                    enBuckets = buckets
-                    enVocabSet = vocab
-                    englishWordCount = count
-                }
-            }
+        val obj = JSONObject(AssetDataOpener.readText(context, assetPath))
+        val arr = obj.optJSONArray("unigrams") ?: return
+        val buckets = HashMap<Char, ArrayList<String>>(32)
+        val vocab = HashSet<String>(arr.length() + 1000)
+        var count = 0
+        for (i in 0 until arr.length()) {
+            val w = arr.optJSONArray(i)?.optString(0)?.trim() ?: continue
+            if (w.isEmpty()) continue
+            val first = w[0].lowercaseChar()
+            buckets.getOrPut(first) { ArrayList(600) }.add(w)
+            vocab.add(w.lowercase())
+            count++
         }
+        enBuckets = buckets
+        enVocabSet = vocab
+        englishWordCount = count
     }
 
     private fun loadMyanmar65kModel(assetPath: String) {
-        context.assets.open(assetPath).use { raw ->
-            GZIPInputStream(raw).use { gz ->
-                BufferedReader(InputStreamReader(gz, Charsets.UTF_8)).use { br ->
-                    val obj = JSONObject(br.readText())
-                    val arr = obj.optJSONArray("u")
-                    if (arr != null) {
-                        val buckets = HashMap<Char, ArrayList<String>>(64)
-                        val vocab = HashSet<String>(arr.length() + 500)
-                        var count = 0
-                        for (i in 0 until arr.length()) {
-                            val w = arr.optString(i).trim()
-                            if (w.isEmpty()) continue
-                            val first = w[0]
-                            buckets.getOrPut(first) { ArrayList(1200) }.add(w)
-                            vocab.add(w)
-                            count++
-                        }
-                        myBuckets = buckets
-                        myVocabSet = vocab
-                        myanmarWordCount = count
-                    }
+        val obj = JSONObject(AssetDataOpener.readText(context, assetPath))
+        val arr = obj.optJSONArray("u")
+        if (arr != null) {
+            val buckets = HashMap<Char, ArrayList<String>>(64)
+            val vocab = HashSet<String>(arr.length() + 500)
+            var count = 0
+            for (i in 0 until arr.length()) {
+                val w = arr.optString(i).trim()
+                if (w.isEmpty()) continue
+                val first = w[0]
+                buckets.getOrPut(first) { ArrayList(1200) }.add(w)
+                vocab.add(w)
+                count++
+            }
+            myBuckets = buckets
+            myVocabSet = vocab
+            myanmarWordCount = count
+        }
 
                     val biObj = obj.optJSONObject("b")
                     if (biObj != null) {

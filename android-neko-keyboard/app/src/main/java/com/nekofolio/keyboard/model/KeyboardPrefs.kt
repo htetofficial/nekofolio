@@ -161,6 +161,21 @@ class KeyboardPrefs(context: Context) {
         writeStringList("recent_dict_searches", list.take(12))
     }
 
+    fun getRecentEmojis(): List<String> {
+        val stored = readStringList("recent_emojis")
+        if (stored.isNotEmpty()) return stored
+        return listOf("😊", "❤️", "🙏", "🌸", "🎀", "✨", "👍", "😭", "🔥", "🎉", "🐱", "☕")
+    }
+
+    fun pushRecentEmoji(emoji: String) {
+        val clean = emoji.trim()
+        if (clean.isEmpty() || clean.length > 32) return
+        val list = getRecentEmojis().toMutableList()
+        list.remove(clean)
+        list.add(0, clean)
+        writeStringList("recent_emojis", list.take(36))
+    }
+
     fun getPersonalWords(): List<String> = readStringList("personal_words")
 
     fun addPersonalWord(word: String) {

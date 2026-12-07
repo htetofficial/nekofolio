@@ -4,12 +4,9 @@ import android.content.Context
 import com.nekofolio.keyboard.model.KeyboardPrefs
 import org.json.JSONArray
 import org.json.JSONObject
-import java.io.BufferedReader
-import java.io.InputStreamReader
 import java.text.Normalizer
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.Executors
-import java.util.zip.GZIPInputStream
 import kotlin.math.ln
 import kotlin.math.min
 
@@ -122,11 +119,7 @@ class MyanglishPhoneticEngine(
     fun ensureLoaded() {
         if (loaded) return
         try {
-            val rawText = context.assets.open("keyboard-models/neko_myanglish.json.gz").use { raw ->
-                GZIPInputStream(raw).use { gz ->
-                    BufferedReader(InputStreamReader(gz, Charsets.UTF_8)).readText()
-                }
-            }
+            val rawText = AssetDataOpener.readText(context, "keyboard-models/neko_myanglish.json")
             val bundle = JSONObject(rawText)
             val rules = bundle.getJSONObject("rules")
 

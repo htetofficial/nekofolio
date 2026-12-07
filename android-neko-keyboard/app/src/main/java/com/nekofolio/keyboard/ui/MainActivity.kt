@@ -227,7 +227,7 @@ class MainActivity : AppCompatActivity() {
                 dictResults = offlineDict.search(dictQuery, 24)
             }
             runOnUiThread {
-                if (activeTab == 1) refreshDictionaryResultsView()
+                if (activeTab == 1) renderAll()
             }
         }
     }
@@ -283,7 +283,7 @@ class MainActivity : AppCompatActivity() {
 
         rootContainer.addView(
             TextView(this).apply {
-                text = "🎀 Neko Keyboard v1.7.0 · Apple Liquid Glass + Material 3\nMyanglish Phonetic · Arrow Picker · SoundPool Audio · Neko Myanmar Standard ✨"
+                text = "🎀 Neko Keyboard v1.8.0 · Apple Liquid Glass + Material 3\n335,000+ Offline Dictionary · Myanglish Phonetic + Tables · 600+ Searchable Emojis ✨"
                 setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f)
                 setTextColor(t.hintText)
                 typeface = myanmarTypeface
@@ -301,6 +301,7 @@ class MainActivity : AppCompatActivity() {
         rootContainer.addView(buildHeroCard(t, enabled, selected))
         rootContainer.addView(buildSetupCard(t, enabled, selected))
         rootContainer.addView(buildTestBoxCard(t))
+        rootContainer.addView(buildPhoneticGuideCard(t))
         rootContainer.addView(buildQuickSettingsGroupedCard(t))
         rootContainer.addView(buildKeyboardGuideCard(t))
         rootContainer.addView(buildDeveloperNoticeCard(t))
@@ -343,7 +344,7 @@ class MainActivity : AppCompatActivity() {
         )
         col.addView(
             TextView(this).apply {
-                text = "v1.7.0 · Phonetic 💬 · Arrow Picker ⌨️ · SoundPool 🔊 · Voice STT+TTS 🎙️ · App Tools 🚀"
+                text = "v1.8.0 · 335k Dict 📖 · Myanglish Phonetic 💬 · 600+ Emojis 🎀 · SoundPool 🔊"
                 setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.8f)
                 setTextColor(t.hintText)
                 typeface = myanmarTypeface
@@ -386,6 +387,118 @@ class MainActivity : AppCompatActivity() {
                     ViewGroup.LayoutParams.WRAP_CONTENT,
                 ).apply { topMargin = dp(12f) }
             }
+        )
+        return card
+    }
+
+    private fun buildPhoneticGuideCard(t: KeyboardTheme): View {
+        val card = makeGlassCard(t)
+        card.addView(makeAppleSectionHeader("💬", "Phonetic (Myanglish) စာရိုက်နည်း ဇယားများ", t))
+        card.addView(
+            TextView(this).apply {
+                text = "English QWERTY ဖြင့် မြန်မာအသံထွက်အတိုင်း ရိုက်ရုံဖြင့် မြန်မာစာ ပြောင်းပေးပါသည်။ Keyboard Toolbar ထဲက 「💬 Ph」 ကို ၁ ချက်နှိပ်ရုံဖြင့် ချက်ချင်းသုံးနိုင်ပါပြီ!"
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.4f)
+                setTextColor(t.keyText)
+                typeface = myanmarTypeface
+                setPadding(0, 0, 0, dp(8f))
+            }
+        )
+
+        val isPh = prefs.activeLang == "my" && prefs.myanmarLayout == MyanmarLayoutType.PHONETIC_MYANGLISH
+        card.addView(
+            makeActionButton(
+                if (isPh) "✓ Myanglish Phonetic Active Now (💬 Ph)" else "💬 Turn On Phonetic (Myanglish) Now",
+                t.accentBg,
+                t.accentText,
+            ) {
+                soundEngine.play(prefs.soundStyle, isSpecialKey = true)
+                prefs.myanmarLayout = MyanmarLayoutType.PHONETIC_MYANGLISH
+                prefs.activeLang = "my"
+                renderAll()
+                Toast.makeText(this, "Myanglish Phonetic (💬 Ph) Activated ✓", Toast.LENGTH_SHORT).show()
+            }.apply {
+                layoutParams = LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    dp(42f),
+                ).apply { bottomMargin = dp(10f) }
+            }
+        )
+
+        fun renderCompactTable(caption: String, rows: List<List<String>>) {
+            card.addView(
+                TextView(this).apply {
+                    text = caption
+                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
+                    setTextColor(t.accentBg)
+                    typeface = myanmarTypeface
+                    paint.isFakeBoldText = true
+                    setPadding(0, dp(4f), 0, dp(4f))
+                }
+            )
+            val box = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                background = innerGlassWellBg(t)
+                setPadding(dp(8f), dp(6f), dp(8f), dp(6f))
+                layoutParams = LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT,
+                ).apply { bottomMargin = dp(8f) }
+            }
+            for ((rIdx, cols) in rows.withIndex()) {
+                val r = LinearLayout(this).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    setPadding(dp(4f), dp(4f), dp(4f), dp(4f))
+                    if (rIdx == 0) setBackgroundColor(t.specialKeyBg)
+                }
+                for (c in cols) {
+                    r.addView(
+                        TextView(this).apply {
+                            text = c
+                            setTextSize(TypedValue.COMPLEX_UNIT_SP, if (rIdx == 0) 10.6f else 11.2f)
+                            setTextColor(if (rIdx == 0) t.accentBg else t.keyText)
+                            typeface = myanmarTypeface
+                            paint.isFakeBoldText = rIdx == 0
+                            layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+                        }
+                    )
+                }
+                box.addView(r)
+            }
+            card.addView(box)
+        }
+
+        renderCompactTable(
+            "၁။ ဗျည်းအစ ဇယား (Consonant Onsets)",
+            listOf(
+                listOf("Myanglish", "မြန်မာ", "Myanglish", "မြန်မာ"),
+                listOf("k / kh / g", "က / ခ / ဂ", "t / ht / d", "တ / ထ / ဒ"),
+                listOf("ng / ny / n", "င / ည / န", "p / ph / b", "ပ / ဖ / ဗ-ဘ"),
+                listOf("s, c / hs / z", "စ / ဆ / ဇ", "y, r / l / w", "ယ-ရ / လ / ဝ"),
+                listOf("th / h / a", "သ / ဟ / အ", "ky, ch / sh", "ကျ-ချ / ရှ"),
+            )
+        )
+        renderCompactTable(
+            "၂။ သရနှင့် အသတ် ဇယား (Vowels & Rhymes)",
+            listOf(
+                listOf("Ending", "Unicode", "Example", "Output"),
+                listOf("-a / -ar, -aa", "အ / ာ-ါ", "mingalarpar", "မင်္ဂလာပါ"),
+                listOf("-i, -ee / -u, -oo", "ိ-ီ / ု-ူ", "ma thi bu", "မသိဘူး"),
+                listOf("-ay, -e / -ae", "ေ / ဲ-ယ်", "nay / chit tae", "နေ / ချစ်တယ်"),
+                listOf("-aw / -o, -oe", "ော / ို-ိုး", "pyaw / min ko", "ပြော / မင်းကို"),
+                listOf("-auk / -aung / -aing", "ောက် / ောင် / ိုင်", "kaung / naing", "ကောင်း / နိုင်"),
+            )
+        )
+        renderCompactTable(
+            "၃။ နေ့စဉ်သုံး ဝါကျ ဥပမာများ (Tap Keyboard to Practice)",
+            listOf(
+                listOf("Type in English QWERTY", "Myanmar Result"),
+                listOf("mingalarpar", "မင်္ဂလာပါ"),
+                listOf("naykaunglar", "နေကောင်းလား"),
+                listOf("kyayzutinpar / kyayzu", "ကျေးဇူးတင်ပါတယ် / ကျေးဇူး"),
+                listOf("chit tal / chit tae / chittal", "ချစ်တယ်"),
+                listOf("nga ma thi bu / sa yay nay tal", "ငါမသိဘူး / စာရေးနေတယ်"),
+                listOf("myanmar naing ngan / di mo ka ya si", "မြန်မာနိုင်ငံ / ဒီမိုကရေစီ"),
+            )
         )
         return card
     }
@@ -463,7 +576,7 @@ class MainActivity : AppCompatActivity() {
                 try {
                     val intent = Intent(Intent.ACTION_SENDTO).apply {
                         data = Uri.parse("mailto:htethtet2025ideahub@gmail.com")
-                        putExtra(Intent.EXTRA_SUBJECT, "Neko Keyboard Android v1.7.0 Feedback / Bug Report")
+                        putExtra(Intent.EXTRA_SUBJECT, "Neko Keyboard Android v1.8.0 Feedback / Bug Report")
                     }
                     startActivity(intent)
                 } catch (_: Exception) {
@@ -718,11 +831,16 @@ class MainActivity : AppCompatActivity() {
 
         // 2. Built-in Offline Ornagai + Open English WordNet Dictionary Search
         val dictCard = makeGlassCard(t)
-        dictCard.addView(makeAppleSectionHeader("📖", "Offline Dictionary (Ornagai EN↔MY + WordNet)", t))
+        val countStats = if (offlineDict.totalEntryCount > 0) {
+            "Ornagai ${offlineDict.ornagaiEntryCount} + Pāḷi ${offlineDict.paliEntryCount} + WordNet ${offlineDict.wordnetEntryCount} (= ${offlineDict.totalEntryCount} entries)"
+        } else {
+            "Loading Ornagai + Pāḷi + WordNet offline databases…"
+        }
+        dictCard.addView(makeAppleSectionHeader("📖", "Offline Dictionary (${offlineDict.totalEntryCount} words)", t))
         dictCard.addView(
             TextView(this).apply {
-                text = "အင်တာနက်မလိုဘဲ အင်္ဂလိပ်-မြန်မာ (Ornagai) နှင့် English WordNet အဓိပ္ပာယ်များကို တိုက်ရိုက်ရှာဖွေနိုင်ပါသည် ✨"
-                setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f)
+                text = "အင်တာနက်မလိုဘဲ အင်္ဂလိပ်-မြန်မာ (Ornagai)၊ ပါဠိ နှင့် WordNet တို့ကို တိုက်ရိုက်ရှာနိုင်ပါသည်\n📦 $countStats"
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.2f)
                 setTextColor(t.hintText)
                 typeface = myanmarTypeface
                 setPadding(0, 0, 0, dp(8f))
@@ -810,13 +928,13 @@ class MainActivity : AppCompatActivity() {
             override fun afterTextChanged(s: Editable?) {
                 val q = s?.toString()?.trim().orEmpty()
                 dictQuery = q
-                if (offlineDict.isPrimaryReady) {
+                if (offlineDict.isPrimaryReady && offlineDict.isSecondaryReady) {
                     dictLoadedCount = offlineDict.totalEntryCount
                     dictResults = if (q.isNotEmpty()) offlineDict.search(q, 24) else emptyList()
                     refreshDictionaryResultsView()
                 } else {
                     dictExecutor.execute {
-                        offlineDict.ensureLoaded()
+                        offlineDict.ensureAllLoadedSync()
                         dictLoadedCount = offlineDict.totalEntryCount
                         val found = if (q.isNotEmpty()) offlineDict.search(q, 24) else emptyList()
                         runOnUiThread {
@@ -972,6 +1090,7 @@ class MainActivity : AppCompatActivity() {
                 setOnClickListener {
                     soundEngine.play(prefs.soundStyle, isSpecialKey = true)
                     prefs.myanmarLayout = layout
+                    prefs.activeLang = "my"
                     renderAll()
                 }
             }

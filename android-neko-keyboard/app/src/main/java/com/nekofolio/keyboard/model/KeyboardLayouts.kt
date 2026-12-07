@@ -31,6 +31,12 @@ data class CuteEmojiTab(
     val titleEn: String,
     val titleMy: String,
     val items: List<String>,
+    val keywords: String = "",
+)
+
+data class EmojiSearchEntry(
+    val glyph: String,
+    val tags: String,
 )
 
 object KeyboardLayouts {
@@ -639,21 +645,120 @@ object KeyboardLayouts {
 
     val CUTE_EMOJI_TABS: List<CuteEmojiTab> = listOf(
         CuteEmojiTab(
+            icon = "😊",
+            titleEn = "Smileys",
+            titleMy = "မျက်နှာများ",
+            keywords = "smile happy laugh cry love face mood emotion ပြုံး ပျော် ငို ရယ် ချစ် စိတ်",
+            items = listOf(
+                "😀", "😃", "😄", "😁", "😆", "🥹", "😅", "😂", "🤣", "😊",
+                "😇", "🙂", "🙃", "😉", "😌", "😍", "🥰", "😘", "😗", "😙",
+                "😚", "😋", "😛", "😜", "🤪", "😝", "🤑", "🤗", "🤭", "🫢",
+                "🫣", "🤫", "🤔", "🫡", "🤐", "🤨", "😐", "😑", "😶", "🫥",
+                "😏", "😒", "🙄", "😬", "😮‍💨", "🤥", "🫠", "😴", "😪", "🤤",
+                "😵", "🤯", "🥳", "🥸", "😎", "🤓", "🧐", "😕", "😟", "🙁",
+                "☹️", "😮", "😯", "😲", "😳", "🥺", "😦", "😨", "😰", "😥",
+                "😢", "😭", "😱", "😖", "😣", "😞", "😓", "😩", "😫", "🥱",
+                "😤", "😡", "😠", "🤬", "😈", "💀", "👻", "👽", "🤖",
+            ),
+        ),
+        CuteEmojiTab(
+            icon = "💖",
+            titleEn = "Hearts & Hands",
+            titleMy = "အသည်းနှင့် လက်",
+            keywords = "heart love hand gesture please thanks ok thumbs pray အသည်း ချစ် မေတ္တာ လက် ကျေးဇူး",
+            items = listOf(
+                "❤️", "🩷", "🧡", "💛", "💚", "💙", "🩵", "💜", "🤎", "🖤",
+                "🩶", "🤍", "💖", "💗", "💓", "💞", "💕", "💘", "💝", "❣️",
+                "❤️‍🔥", "❤️‍🩹", "💔", "🫶", "💌", "💋", "💒", "🙏", "👍", "👎",
+                "👏", "🙌", "🤝", "👌", "🤌", "✌️", "🤞", "🫰", "🤟", "🤘",
+                "🤙", "👋", "🤚", "✋", "🖖", "✍️", "💪", "🫂", "👆", "👇",
+                "👈", "👉", "☝️", "🫵", "✊", "👊",
+            ),
+        ),
+        CuteEmojiTab(
             icon = "🎀",
             titleEn = "Girly & Cute",
             titleMy = "ချစ်စရာလေးများ",
+            keywords = "cute girly kawaii ribbon sparkle pink flower crown ချစ်စရာ ဖဲကြိုး ပန်း",
             items = listOf(
-                "🎀", "🌸", "💖", "💗", "💓", "💞", "💕", "💘", "💝", "🩷",
-                "🌷", "🌺", "🌹", "🌼", "💐", "🦋", "🐱", "🐾", "🐰", "🧸",
-                "🍓", "🍒", "🍑", "🧁", "🍰", "🍡", "🧋", "🍵", "✨", "🌟",
-                "💫", "🌙", "☁️", "🌈", "👑", "💎", "🩰", "🪞", "💌", "🕊️",
-                "🫧", "🦢", "🪷", "🪻", "🐚", "🫧", "💒", "🎠",
+                "🎀", "🌸", "🪷", "🪻", "🌷", "🌺", "🌹", "🌼", "💐", "🦋",
+                "🦢", "🕊️", "🐱", "🐾", "🐰", "🧸", "🩰", "🪞", "👑", "💎",
+                "💍", "👛", "🛍️", "✨", "🌟", "💫", "🌙", "☁️", "🌈", "🫧",
+                "🐚", "🎠", "🎡", "🎨", "🍓", "🍒", "🍑", "🧁", "🍰", "🍡",
+                "🧋", "🍵", "💌",
+            ),
+        ),
+        CuteEmojiTab(
+            icon = "🐱",
+            titleEn = "Animals & Nature",
+            titleMy = "တိရစ္ဆာန်/သဘာဝ",
+            keywords = "cat dog animal pet tree sun moon weather rain flower star ကြောင် ခွေး ပန်း မိုး နေ လ",
+            items = listOf(
+                "🐱", "🐈", "🐈‍⬛", "🐶", "🐕", "🐩", "🐰", "🐇", "🦊", "🐻",
+                "🐼", "🐨", "🐯", "🦁", "🐮", "🐷", "🐸", "🐵", "🙈", "🙉",
+                "🙊", "🐔", "🐧", "🐦", "🐣", "🦆", "🦅", "🦉", "🐺", "🐴",
+                "🦄", "🐝", "🦋", "🐞", "🐢", "🐙", "🐠", "🐬", "🐳", "🐘",
+                "🦒", "🦚", "🦜", "🦩", "🦢", "🕊️", "🌞", "☀️", "⛅", "☁️",
+                "🌧️", "⛈️", "❄️", "🌈", "☔", "⚡", "🔥", "💧", "🌊", "🌍",
+                "🌙", "⭐", "🌟", "🌱", "🌿", "🍀", "🌲", "🌴", "🌵", "🌻",
+            ),
+        ),
+        CuteEmojiTab(
+            icon = "🍰",
+            titleEn = "Food & Cafe",
+            titleMy = "မုန့်နှင့် ကော်ဖီ",
+            keywords = "food drink eat fruit cake coffee tea rice noodles boba စား သောက် မုန့် ကော်ဖီ ထမင်း",
+            items = listOf(
+                "🍏", "🍎", "🍐", "🍊", "🍋", "🍌", "🍉", "🍇", "🍓", "🫐",
+                "🍒", "🍑", "🥭", "🍍", "🥥", "🥝", "🍅", "🥑", "🌽", "🌶️",
+                "🥐", "🍞", "🧀", "🍳", "🥞", "🍔", "🍟", "🍕", "🌮", "🍜",
+                "🍝", "🍲", "🍛", "🍣", "🍱", "🥟", "🍤", "🍚", "🍦", "🍨",
+                "🍩", "🍪", "🎂", "🍰", "🧁", "🥧", "🍫", "🍬", "🍭", "🍮",
+                "🍯", "🥛", "☕", "🫖", "🍵", "🧋", "🧃", "🥤", "🍻", "🥂",
+            ),
+        ),
+        CuteEmojiTab(
+            icon = "🎉",
+            titleEn = "Party & Music",
+            titleMy = "ပွဲ/ဂီတ/ကစား",
+            keywords = "party celebrate birthday music song sport game art trophy ပွဲ ဂီတ သီချင်း မွေးနေ့",
+            items = listOf(
+                "🎉", "🎊", "🎈", "🎂", "🎁", "🎆", "🎇", "🧨", "🎄", "🎃",
+                "🏆", "🥇", "🥈", "🥉", "🏅", "⚽", "🏀", "🏐", "🏸", "🏓",
+                "🎮", "🕹️", "🎲", "🎯", "🎵", "🎶", "🎼", "🎤", "🎧", "🎸",
+                "🎹", "🥁", "🎺", "🎻", "🎬", "🎭", "🎨", "📸", "📷", "🎥",
+            ),
+        ),
+        CuteEmojiTab(
+            icon = "🚀",
+            titleEn = "Tech & Work",
+            titleMy = "နည်းပညာနှင့် ရုံး",
+            keywords = "tech laptop phone computer book work office car plane travel time money lock ဖုန်း စာအုပ် အလုပ် ခရီး",
+            items = listOf(
+                "💻", "🖥️", "⌨️", "🖱️", "📱", "☎️", "🔋", "💡", "📡", "🛰️",
+                "🚀", "✈️", "🚆", "🚗", "🚕", "🚲", "🛵", "🚢", "🗺️", "🏖️",
+                "📚", "📖", "📝", "✏️", "✒️", "📒", "📘", "📋", "📌", "📍",
+                "🔗", "✂️", "🔒", "🔓", "🔑", "🔍", "📧", "📨", "📦", "📅",
+                "⏰", "⏳", "💰", "💵", "💳", "🪙",
+            ),
+        ),
+        CuteEmojiTab(
+            icon = "🪷",
+            titleEn = "Culture & Flags",
+            titleMy = "ဘာသာ/အလံ",
+            keywords = "myanmar flag buddhism dharma lotus prayer peace religion asia မြန်မာ အလံ ဘုရား တရား ကြာပန်း",
+            items = listOf(
+                "☸️", "☸", "🪷", "🙏", "🕯️", "🛕", "🕍", "🕌", "⛪", "⛩️",
+                "📿", "🔔", "☮️", "☯️", "🕉️", "🪔", "🇲🇲", "🇹🇭", "🇸🇬", "🇯🇵",
+                "🇰🇷", "🇺🇸", "🇬🇧", "🇫🇷", "🇩🇪", "🇦🇺", "🇨🇦", "🇮🇳", "🇨🇳", "🇻🇳",
+                "🇱🇦", "🇰🇭", "🇲🇾", "🇮🇩", "🇵🇭", "🇳🇿", "🏳️‍🌈", "🏳️",
             ),
         ),
         CuteEmojiTab(
             icon = "🐱",
             titleEn = "Kaomoji",
-            titleMy = "ချစ်စရာ Kaomoji",
+            titleMy = "Kaomoji",
+            keywords = "kaomoji text face neko bear cute happy shrug ချစ်စရာ",
             items = listOf(
                 "(｡•̀ᴗ-)✧", "(づ｡◕‿‿◕｡)づ", "ʕ •ᴥ•ʔ", "(⁎⁍̴̛ᴗ⁍̴̛⁎)",
                 "(✿◠‿◠)", "(っ˘ω˘ς )", "(*ฅ́˘ฅ̀*)♡", "(｡♥‿♥｡)",
@@ -661,54 +766,110 @@ object KeyboardLayouts {
                 "꒰ঌ(ˊ˘ˋ )໒꒱", "(人 •͈ᴗ•͈)", "(´,,•ω•,,)♡", "(*≧ω≦*)",
                 "(╥﹏╥)", "(っ´▽`)っ", "☆*:.｡.o(≧▽≦)o.｡.:*☆", "( ˶ˆᗜˆ˵ )",
                 "(˶ᵔ ᵕ ᵔ˶)", "( ⸝⸝•ᴗ•⸝⸝ )੭⁾⁾", "૮ ˶ᵔ ᵕ ᵔ˶ ა", "˚₊‧꒰ა ☆ ໒꒱ ‧₊˚",
+                "¯\\_(ツ)_/¯", "(☞ﾟヮﾟ)☞", "(•̀ᴗ•́)و ̑̑", "(つ✧ω✧)つ",
             ),
         ),
         CuteEmojiTab(
             icon = "✨",
             titleEn = "Aesthetic",
             titleMy = "စာအလှဆင်",
+            keywords = "aesthetic sparkle divider star border flower heart decor အလှ ကြယ် ပန်း",
             items = listOf(
                 "♡₊˚ 🦢・₊✧", "˚ ༘♡ ⋆｡˚", "୨୧ ‧₊˚ ⋅", "⋆｡°✩",
                 "✿ ₊˚⊹", "✧.*ೃ༄", "⋆ ˚｡⋆୨୧˚", "♡˗ˏ✎*ೃ˚",
                 "•°. *࿐", "·˚ ༘₊· ͟͟͞͞꒰➳", "── ♡ ──", "｡ﾟ•┈୨♡୧┈•ﾟ｡",
                 "⋆˙⟡♡⟡˙⋆", "︵‿︵୨˚̣̣̣͙୧‿︵‿", "꒰ 🎀 ꒱", "₊˚⊹♡ ⊹˚₊",
-                "♡", "♥", "✿", "❀", "✦", "✧", "✩", "⋆",
+                "♡", "♥", "❥", "❦", "✿", "❀", "✦", "✧", "✩", "✪", "⋆", "୨୧",
             ),
         ),
         CuteEmojiTab(
             icon = "💌",
             titleEn = "Sweet Chat",
-            titleMy = "ချစ်စရာစာတို",
+            titleMy = "နှုတ်ဆက်စာတို",
+            keywords = "myanmar burmese chat greeting mingalarpar thank love morning night မင်္ဂလာပါ ကျေးဇူး ချစ်",
             items = listOf(
-                "မင်္ဂလာပါ 🌸", "ဟုတ်ကဲ့ရှင့် 🎀",
-                "ကျေးဇူးပါနော် 💖", "အရမ်းချစ်တယ် 🩷",
+                "မင်္ဂလာပါ 🌸", "နေကောင်းလား 😊", "ဟုတ်ကဲ့ရှင့် 🎀", "ဟုတ်ကဲ့ခင်ဗျ 🙏",
+                "ကျေးဇူးအများကြီးတင်ပါတယ် 💖", "အရမ်းချစ်တယ် 🩷",
                 "ကောင်းသောညပါ 🌙✨", "အိပ်မက်လှလှမက်ပါ 🧸",
                 "ဂရုစိုက်နော် 🌷", "ခဏလေးနော် 🐾",
                 "ရပါတယ်ရှင့် 🫧", "ပျော်ရွှင်ပါစေ 🦋",
-                "Miss you so much ♡", "Good night sweetie 🌙",
+                "အောင်မြင်ပါစေ 🌟", "ဘေးကင်းပါစေ 🙏",
+                "Good morning ☀️", "Good night 🌙✨",
+                "Miss you so much ♡", "Thank you 💖",
             ),
         ),
         CuteEmojiTab(
-            icon = "😊",
-            titleEn = "Faces",
-            titleMy = "မျက်နှာလေးများ",
+            icon = "🔢",
+            titleEn = "Checks & Arrows",
+            titleMy = "အမှတ်/မြှား",
+            keywords = "check cross arrow badge warning status star math currency ok error အမှန် မြှား",
             items = listOf(
-                "😊", "🥰", "😍", "😘", "🥺", "🥹", "🤭", "😌", "😇", "🥳",
-                "🤩", "😋", "🫶", "🤗", "🫣", "😳", "😭", "😂", "🤣", "😆",
-                "😉", "😎", "😴", "🤧", "😷", "🤯", "🙏", "👏", "👍", "🤍",
-                "🩷", "🩵",
-            ),
-        ),
-        CuteEmojiTab(
-            icon = "🍰",
-            titleEn = "Cafe & Treats",
-            titleMy = "မုန့်နှင့် ကော်ဖီ",
-            items = listOf(
-                "🍰", "🧁", "🎂", "🍮", "🍩", "🍪", "🍫", "🍬", "🍭", "🍡",
-                "🍦", "🍧", "🍨", "🍓", "🍒", "🍑", "🍇", "🍉", "🥐", "🥞",
-                "🧋", "🍵", "☕", "🫖", "🥛", "🧃", "🥂", "🎀", "🕯️", "📖",
-                "🍨", "🍓",
+                "✅", "☑️", "✔️", "❌", "❎", "❓", "❗", "‼️", "⚠️", "🚫",
+                "💯", "🆕", "🆓", "🆙", "🆗", "🆘", "🔴", "🟠", "🟡", "🟢",
+                "🔵", "🟣", "⚫", "⚪", "⬆️", "↗️", "➡️", "↘️", "⬇️", "↙️",
+                "⬅️", "↖️", "↕️", "↔️", "🔄", "▶️", "➕", "➖", "✖️", "➗",
+                "♾️", "™️", "©️", "®️", "💲", "€", "£", "¥", "₹", "฿",
             ),
         ),
     )
+
+    private val EMOJI_SEARCH_ALIAS_MAP: List<EmojiSearchEntry> = listOf(
+        EmojiSearchEntry("❤️💖🩷💕💗💓💞💘💝🫶", "heart love romantic like crush affection ချစ် အသည်း မေတ္တာ"),
+        EmojiSearchEntry("💔😢😭🥺😿", "sad cry heartbreak tears sorry ငို ဝမ်းနည်း"),
+        EmojiSearchEntry("😊😀😄😁😂🤣🥰🥳🤭😌😎", "smile happy laugh lol glad funny fun cool ပျော် ပြုံး ရယ် မိုက်"),
+        EmojiSearchEntry("😡😠🤬😤", "angry mad fury rage စိတ်ဆိုး"),
+        EmojiSearchEntry("😴🥱💤🛌", "sleep tired night zzz bed အိပ် ည"),
+        EmojiSearchEntry("🐱🐈🐈‍⬛🐾(=^･ω･^=)ฅ^•ﻌ•^ฅ", "cat neko kitty meow paw ကြောင်"),
+        EmojiSearchEntry("🐶🐕🐰🐻🐼🐯🦁🦊🦋🦢🕊️", "dog puppy rabbit bear animal pet flower bird butterfly ခွေး တိရစ္ဆာန်"),
+        EmojiSearchEntry("🌸🪷🌹🌷🌺🌼💐🌻🌿", "flower blossom rose lotus sakura plant ကြာပန်း ပန်း"),
+        EmojiSearchEntry("☀️🌞🌙⭐🌟✨🌈☁️🌧️⛈️❄️🔥💧🌊", "sun moon star sparkle rainbow cloud rain storm snow fire water နေ လ ကြယ် မိုး"),
+        EmojiSearchEntry("☕🍵🧋🍰🧁🎂🍓🍒🍑🍕🍔🍜🍛🍚🍩🍪", "coffee tea boba cake dessert fruit pizza noodles rice food drink ကော်ဖီ မုန့် ထမင်း စား သောက်"),
+        EmojiSearchEntry("💻🖥️📱⌨️🚀✈️🚗📚📖📝💡🔑🔒📧💰💵", "laptop computer phone keyboard rocket plane car book write bulb key lock email money work ဖုန်း စာအုပ် အလုပ် ပိုက်ဆံ"),
+        EmojiSearchEntry("☸️☸🪷🙏🕯️🛕🇲🇲", "myanmar flag buddhism dharma lotus pray temple candle peace မြန်မာ ဘုရား တရား အလံ"),
+        EmojiSearchEntry("🎉🎊🎈🎁🏆🥇🎵🎶🎧🎮", "party celebrate birthday gift trophy medal music song game ပွဲ မွေးနေ့ ဂီတ"),
+        EmojiSearchEntry("✅✔️❌⚠️💯🔥👍👎👏🙏🤝✌️💪", "check yes ok cross no warn hundred clap pray hand strong good အမှန် အိုကေ ကျေးဇူး"),
+        EmojiSearchEntry("⬆️⬇️⬅️➡️↗️↘️↙️↖️↔️↕️🔄", "arrow up down left right direction repeat မြှား"),
+    )
+
+    fun searchEmojis(query: String, limit: Int = 80): List<String> {
+        val q = query.trim().lowercase()
+        val out = LinkedHashSet<String>()
+        if (q.isEmpty()) {
+            for (tab in CUTE_EMOJI_TABS) out.addAll(tab.items)
+            return out.take(limit)
+        }
+        for (entry in EMOJI_SEARCH_ALIAS_MAP) {
+            if (entry.tags.contains(q)) {
+                var i = 0
+                while (i < entry.glyph.length) {
+                    val cp = entry.glyph.codePointAt(i)
+                    val charCount = Character.charCount(cp)
+                    // Capture ZWJ/VS16 sequences when present
+                    var end = i + charCount
+                    while (end < entry.glyph.length) {
+                        val next = entry.glyph.codePointAt(end)
+                        if (next == 0xFE0F || next == 0x200D) {
+                            end += Character.charCount(next)
+                            if (next == 0x200D && end < entry.glyph.length) {
+                                end += Character.charCount(entry.glyph.codePointAt(end))
+                            }
+                        } else break
+                    }
+                    out.add(entry.glyph.substring(i, end))
+                    i = end
+                }
+            }
+        }
+        for (tab in CUTE_EMOJI_TABS) {
+            val tabMatch = tab.titleEn.lowercase().contains(q) ||
+                tab.titleMy.lowercase().contains(q) ||
+                tab.keywords.lowercase().contains(q)
+            for (item in tab.items) {
+                if (tabMatch || item.lowercase().contains(q)) {
+                    out.add(item)
+                }
+            }
+        }
+        return out.take(limit)
+    }
 }

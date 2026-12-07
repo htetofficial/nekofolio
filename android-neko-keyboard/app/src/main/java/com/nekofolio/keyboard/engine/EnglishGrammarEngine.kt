@@ -2,10 +2,7 @@ package com.nekofolio.keyboard.engine
 
 import android.content.Context
 import org.json.JSONObject
-import java.io.BufferedReader
-import java.io.InputStreamReader
 import java.util.concurrent.ConcurrentHashMap
-import java.util.zip.GZIPInputStream
 
 /**
  * Offline English Grammar-Aware Prediction & Correction Engine for Neko Keyboard v1.2.0.
@@ -96,11 +93,7 @@ object EnglishGrammarEngine {
 
     private fun loadIrregularVerbsAsset(context: Context) {
         try {
-            val rawJson = context.assets.open("dictionaries/neko_irregular_verbs.json.gz").use { raw ->
-                GZIPInputStream(raw).use { gz ->
-                    BufferedReader(InputStreamReader(gz, Charsets.UTF_8)).readText()
-                }
-            }
+            val rawJson = AssetDataOpener.readText(context, "dictionaries/neko_irregular_verbs.json")
             val root = JSONObject(rawJson)
             val arr = root.optJSONArray("verbs") ?: return
             val list = ArrayList<IrregularVerbEntry>(arr.length())
@@ -154,11 +147,7 @@ object EnglishGrammarEngine {
 
     private fun loadGrammarPatternsAsset(context: Context) {
         try {
-            val rawJson = context.assets.open("dictionaries/neko_english_grammar.json.gz").use { raw ->
-                GZIPInputStream(raw).use { gz ->
-                    BufferedReader(InputStreamReader(gz, Charsets.UTF_8)).readText()
-                }
-            }
+            val rawJson = AssetDataOpener.readText(context, "dictionaries/neko_english_grammar.json")
             val root = JSONObject(rawJson)
             val arr = root.optJSONArray("patterns") ?: return
             val list = ArrayList<GrammarPatternEntry>(arr.length())

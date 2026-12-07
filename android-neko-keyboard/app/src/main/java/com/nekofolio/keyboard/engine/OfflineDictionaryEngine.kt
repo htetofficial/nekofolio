@@ -1,12 +1,9 @@
 package com.nekofolio.keyboard.engine
 
 import android.content.Context
-import java.io.BufferedReader
-import java.io.InputStreamReader
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.Executors
-import java.util.zip.GZIPInputStream
 
 data class OfflineDictEntry(
     val headword: String,
@@ -34,20 +31,33 @@ class OfflineDictionaryEngine(context: Context) {
     val totalEntryCount: Int
         get() = SharedStore.ornagaiCount + SharedStore.paliCount + SharedStore.wordnetCount
 
+    val ornagaiEntryCount: Int get() = SharedStore.ornagaiCount
+    val wordnetEntryCount: Int get() = SharedStore.wordnetCount
+    val paliEntryCount: Int get() = SharedStore.paliCount
+
     val isPrimaryReady: Boolean
         get() = SharedStore.primaryLoaded
+
+    val isSecondaryReady: Boolean
+        get() = SharedStore.wordnetLoaded
 
     fun ensureLoaded() {
         SharedStore.ensurePrimaryLoaded(appContext)
         SharedStore.ensureSecondaryLoadedAsync(appContext)
     }
 
+    fun ensureAllLoadedSync() {
+        SharedStore.ensurePrimaryLoaded(appContext)
+        SharedStore.ensureSecondaryLoadedSync(appContext)
+    }
+
     fun preloadAsync(onReady: (() -> Unit)? = null) {
         if (onReady != null) {
-            if (SharedStore.primaryLoaded) {
+            if (SharedStore.primaryLoaded && SharedStore.wordnetLoaded) {
                 onReady()
             } else {
-                SharedStore.addListener(onReady)
+                if (SharedStore.primaryLoaded) onReady() else SharedStore.addListener(onReady)
+                if (!SharedStore.wordnetLoaded) SharedStore.addSecondaryListener(onReady)
             }
         }
         SharedStore.startBackgroundLoad(appContext)
@@ -158,25 +168,30 @@ class OfflineDictionaryEngine(context: Context) {
         val prefix = ArrayList<OfflineDictEntry>(limit)
         val contains = ArrayList<OfflineDictEntry>(8)
 
-        fun scanBucket(list: List<String>?, sourceLabel: String) {
+        fun scanBucket(list: List<String>?, sourceLabel: String, exactOnlyLimit: Int = 8) {
             if (list == null) return
             for (raw in list) {
                 val tab = raw.indexOf('\t')
                 if (tab <= 0) continue
                 val hwLow = raw.substring(0, tab).trim().lowercase()
                 when {
-                    hwLow == q -> parseRawLine(raw, sourceLabel)?.let { exact.add(it) }
+                    hwLow == q && exact.size < exactOnlyLimit -> parseRawLine(raw, sourceLabel)?.let { exact.add(it) }
                     hwLow.startsWith(q) && prefix.size < limit -> parseRawLine(raw, sourceLabel)?.let { prefix.add(it) }
-                    q.length >= 4 && contains.size < 6 && exact.isEmpty() && hwLow.contains(q) -> {
+                    q.length >= 3 && contains.size < 8 && exact.isEmpty() && hwLow.contains(q) -> {
                         parseRawLine(raw, sourceLabel)?.let { contains.add(it) }
                     }
                 }
-                if (exact.size >= 6 && exact.size + prefix.size >= limit) break
+                if (exact.size >= exactOnlyLimit && exact.size + prefix.size >= limit) break
             }
         }
 
         val bucketKey = q[0]
-        scanBucket(SharedStore.ornagaiBuckets[bucketKey], "Ornagai EN→MY")
+        scanBucket(SharedStore.ornagaiBuckets[bucketKey], "Ornagai EN→MY", exactOnlyLimit = 6)
+
+        // Check WordNet exact matches too so rich EN definitions appear even when Ornagai has prefix hits
+        if (SharedStore.wordnetLoaded) {
+            scanBucket(SharedStore.wordnetBuckets[bucketKey], "WordNet EN", exactOnlyLimit = 10)
+        }
 
         // Also include matching Roman Pāḷi dictionary words (e.g., metta, dhamma, nibbana)
         if (exact.size + prefix.size < limit) {
@@ -193,9 +208,20 @@ class OfflineDictionaryEngine(context: Context) {
             }
         }
 
-        // Fill remaining slots with Open English WordNet
-        if (exact.size + prefix.size < limit && SharedStore.wordnetLoaded) {
-            scanBucket(SharedStore.wordnetBuckets[bucketKey], "WordNet EN")
+        // Cross-bucket substring fallback (e.g. searching phrase/compound or inner word >= 4 chars)
+        if (exact.isEmpty() && prefix.isEmpty() && contains.isEmpty() && q.length >= 4) {
+            for (bucket in SharedStore.ornagaiBuckets.values) {
+                if (contains.size >= limit) break
+                for (raw in bucket) {
+                    val tab = raw.indexOf('\t')
+                    if (tab <= 0) continue
+                    val hwLow = raw.substring(0, tab).lowercase()
+                    if (hwLow.contains(q)) {
+                        parseRawLine(raw, "Ornagai EN→MY")?.let { contains.add(it) }
+                        if (contains.size >= limit) break
+                    }
+                }
+            }
         }
 
         return (exact + prefix + contains).take(limit)
@@ -277,6 +303,7 @@ class OfflineDictionaryEngine(context: Context) {
     private object SharedStore {
         private val loaderExecutor = Executors.newSingleThreadExecutor()
         private val listeners = CopyOnWriteArrayList<() -> Unit>()
+        private val secondaryListeners = CopyOnWriteArrayList<() -> Unit>()
 
         @Volatile
         var primaryLoaded: Boolean = false
@@ -309,10 +336,14 @@ class OfflineDictionaryEngine(context: Context) {
             listeners.add(cb)
         }
 
+        fun addSecondaryListener(cb: () -> Unit) {
+            secondaryListeners.add(cb)
+        }
+
         fun startBackgroundLoad(context: Context) {
             loaderExecutor.execute {
                 ensurePrimaryLoaded(context)
-                ensureSecondaryLoaded(context)
+                ensureSecondaryLoadedSync(context)
             }
         }
 
@@ -321,7 +352,7 @@ class OfflineDictionaryEngine(context: Context) {
             synchronized(this) {
                 if (primaryLoaded) return
                 loadPali(context)
-                loadBucketedTsv(context, "dictionaries/ornagai-en-my.tsv.gz", ornagaiBuckets) { count ->
+                loadBucketedTsv(context, "dictionaries/ornagai-en-my.tsv", ornagaiBuckets) { count ->
                     ornagaiCount = count
                 }
                 primaryLoaded = true
@@ -339,34 +370,39 @@ class OfflineDictionaryEngine(context: Context) {
 
         fun ensureSecondaryLoadedAsync(context: Context) {
             if (wordnetLoaded) return
-            loaderExecutor.execute { ensureSecondaryLoaded(context) }
+            loaderExecutor.execute { ensureSecondaryLoadedSync(context) }
         }
 
-        private fun ensureSecondaryLoaded(context: Context) {
+        fun ensureSecondaryLoadedSync(context: Context) {
             if (wordnetLoaded) return
             synchronized(wordnetBuckets) {
                 if (wordnetLoaded) return
-                loadBucketedTsv(context, "dictionaries/oewn-en.tsv.gz", wordnetBuckets) { count ->
+                loadBucketedTsv(context, "dictionaries/oewn-en.tsv", wordnetBuckets) { count ->
                     wordnetCount = count
                 }
                 wordnetLoaded = true
+                val snapshot = secondaryListeners.toList()
+                secondaryListeners.clear()
+                snapshot.forEach {
+                    try {
+                        it()
+                    } catch (_: Exception) {
+                        // ignore listener error
+                    }
+                }
             }
         }
 
         private fun loadPali(context: Context) {
             try {
                 val list = ArrayList<String>(12500)
-                context.assets.open("dictionaries/pali-words.tsv.gz").use { raw ->
-                    GZIPInputStream(raw).use { gz ->
-                        BufferedReader(InputStreamReader(gz, Charsets.UTF_8)).use { br ->
-                            var line = br.readLine()
-                            while (line != null) {
-                                if (line.indexOf('\t') > 0) {
-                                    list.add(line)
-                                }
-                                line = br.readLine()
-                            }
+                AssetDataOpener.openReader(context, "dictionaries/pali-words.tsv").use { br ->
+                    var line = br.readLine()
+                    while (line != null) {
+                        if (line.indexOf('\t') > 0) {
+                            list.add(line)
                         }
+                        line = br.readLine()
                     }
                 }
                 paliRawLines = list
@@ -385,20 +421,16 @@ class OfflineDictionaryEngine(context: Context) {
             var count = 0
             try {
                 val localMap = HashMap<Char, ArrayList<String>>(32)
-                context.assets.open(assetPath).use { raw ->
-                    GZIPInputStream(raw).use { gz ->
-                        BufferedReader(InputStreamReader(gz, Charsets.UTF_8)).use { br ->
-                            var line = br.readLine()
-                            while (line != null) {
-                                val firstTab = line.indexOf('\t')
-                                if (firstTab > 0) {
-                                    val key = line[0].lowercaseChar()
-                                    localMap.getOrPut(key) { ArrayList(2000) }.add(line)
-                                    count++
-                                }
-                                line = br.readLine()
-                            }
+                AssetDataOpener.openReader(context, assetPath).use { br ->
+                    var line = br.readLine()
+                    while (line != null) {
+                        val firstTab = line.indexOf('\t')
+                        if (firstTab > 0) {
+                            val key = line[0].lowercaseChar()
+                            localMap.getOrPut(key) { ArrayList(2000) }.add(line)
+                            count++
                         }
+                        line = br.readLine()
                     }
                 }
                 targetBuckets.putAll(localMap)

@@ -1,9 +1,6 @@
 package com.nekofolio.keyboard.engine
 
 import android.content.Context
-import java.io.BufferedReader
-import java.io.InputStreamReader
-import java.util.zip.GZIPInputStream
 
 /**
  * Universal Myanmar Script, Monastic Pāḷi/Sanskrit, Roman Pāḷi, Multi-Script PNFO Converter,
@@ -82,31 +79,27 @@ object PaliUniversalEngine {
             if (ucdEntriesByBlock.isNotEmpty()) return
             try {
                 val map = HashMap<String, ArrayList<UnicodeCharEntry>>(4)
-                context.assets.open("dictionaries/myanmar_ucd.tsv.gz").use { raw ->
-                    GZIPInputStream(raw).use { gz ->
-                        BufferedReader(InputStreamReader(gz, Charsets.UTF_8)).use { br ->
-                            br.forEachLine { line ->
-                                val parts = line.split('\t')
-                                if (parts.size < 4) return@forEachLine
-                                val hex = parts[0]
-                                val name = parts[1]
-                                val cat = parts[2]
-                                val block = parts[3]
-                                val cp = hex.toIntOrNull(16) ?: return@forEachLine
-                                val ch = String(Character.toChars(cp))
-                                val isMark = cat == "Mn" || cat == "Mc" || isCombiningCodepoint(cp)
-                                map.getOrPut(block) { ArrayList(64) }.add(
-                                    UnicodeCharEntry(
-                                        cp = cp,
-                                        hex = "U+$hex",
-                                        char = ch,
-                                        display = if (isMark) "\u25CC$ch" else ch,
-                                        name = name,
-                                        category = cat,
-                                    )
-                                )
-                            }
-                        }
+                AssetDataOpener.openReader(context, "dictionaries/myanmar_ucd.tsv").use { br ->
+                    br.forEachLine { line ->
+                        val parts = line.split('\t')
+                        if (parts.size < 4) return@forEachLine
+                        val hex = parts[0]
+                        val name = parts[1]
+                        val cat = parts[2]
+                        val block = parts[3]
+                        val cp = hex.toIntOrNull(16) ?: return@forEachLine
+                        val ch = String(Character.toChars(cp))
+                        val isMark = cat == "Mn" || cat == "Mc" || isCombiningCodepoint(cp)
+                        map.getOrPut(block) { ArrayList(64) }.add(
+                            UnicodeCharEntry(
+                                cp = cp,
+                                hex = "U+$hex",
+                                char = ch,
+                                display = if (isMark) "\u25CC$ch" else ch,
+                                name = name,
+                                category = cat,
+                            )
+                        )
                     }
                 }
                 if (map.isNotEmpty()) ucdEntriesByBlock = map

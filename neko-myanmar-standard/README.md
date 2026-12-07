@@ -77,6 +77,7 @@ If you build a Python, Rust, Swift, Go, Dart/Flutter, or C++ port, run your impl
 neko-myanmar-standard/
 ├── README.md                          # Bilingual overview & developer call to adopt
 ├── SPECIFICATION.md                   # Formal NMS-1.0 rules (NMS-01 .. NMS-07)
+├── MYANGLISH-GUIDE.md                 # Complete Phonetic (Myanglish) tables & examples
 ├── test.mjs                           # Automated conformance test runner
 ├── vectors/
 │   └── conformance.json               # Portable cross-language test vectors
@@ -88,6 +89,8 @@ neko-myanmar-standard/
     └── kotlin/
         └── NekoMyanmarStandard.kt     # Zero-dependency Android / JVM Kotlin implementation
 ```
+
+- **📘 Phonetic Myanglish Complete Guide & Tables:** Read **[`MYANGLISH-GUIDE.md`](./MYANGLISH-GUIDE.md)** for full consonant, medial, vowel, tone & everyday phrase tables!
 
 ---
 

@@ -34,10 +34,10 @@
 > We published **Neko Myanmar Standard (`NMS-1.0`)** under **Apache-2.0** so every web app, Android/iOS keyboard, editor, and NLP tool can share clean, deterministic **UTN #11 Myanmar Unicode** composition, automatic visual/coda-medial repair (`မနြ်မာ → မြန်မာ`), dual Visual + Logical typing, rapid `် + ် → ◌္` stacking, Phonetic Myanglish transliteration, Arrow-key candidate picking (`↓ / → / ← + Enter`), and full Laptop/Desktop **ANSI / ISO / JIS / Numpad** physical keyboard handling.
 >
 > 👉 **Adopt or Embed Today (`0` dependencies):**
-> - **📜 Docs & Conformance Suite:** **[`neko-myanmar-standard/README.md`](./neko-myanmar-standard/README.md)** · **[Formal Spec (`SPECIFICATION.md`)](./neko-myanmar-standard/SPECIFICATION.md)**
+> - **📜 Docs & Conformance Suite:** **[`neko-myanmar-standard/README.md`](./neko-myanmar-standard/README.md)** · **[Formal Spec (`SPECIFICATION.md`)](./neko-myanmar-standard/SPECIFICATION.md)** · **[💬 Phonetic Myanglish Tables (`MYANGLISH-GUIDE.md`)](./neko-myanmar-standard/MYANGLISH-GUIDE.md)**
 > - **🟨 JavaScript / TypeScript SDK:** [`neko-myanmar-standard/packages/js/`](./neko-myanmar-standard/packages/js/index.mjs) (`@neko-standard/myanmar`)
 > - **🤖 Android / JVM Kotlin SDK:** [`NekoMyanmarStandard.kt`](./neko-myanmar-standard/packages/kotlin/NekoMyanmarStandard.kt)
-> - **📘 Built-in Keyboard Guide (`v1.7.0`):** Tap **❓ / 📘 Guide** inside NekoFolio Web Keyboard or Neko Keyboard Android for complete bilingual tips, audio/TTS test controls, and hardware shortcuts!
+> - **📘 Built-in Keyboard Guide & Emojis (`v1.8.0`):** Tap **❓ / 📘 Guide** or **😊 / 🎀 Emojis** inside NekoFolio Web Keyboard or Neko Keyboard Android for Phonetic Myanglish typing tables, 650+ searchable emojis, 335k+ offline dictionary, audio/TTS tests, and hardware shortcuts!
 
 ---
 
@@ -56,7 +56,7 @@
 | **🌐 Web (Any Device)** | **NekoFolio Web App** | All 6 Office apps right in your browser (Offline PWA) | **[✨ Open Web App (Vercel)](https://inkwell-studio-ten.vercel.app)** · [GitHub Pages](https://htetofficial.github.io/nekofolio/) · [Cloudflare](https://nekofolio.pages.dev) | Instant |
 | **📱 Android Phone** | **🐱 Neko Hub** *(Install First)* | Native Material 3 App Manager · New-App Push Alerts · Auto-Updater | **[⬇️ Download `Neko-Hub_1.1.0_Android.apk`](https://github.com/htetofficial/nekofolio/releases/download/v1.1.0-hub/Neko-Hub_1.1.0_Android.apk)** | `5.28 MiB` |
 | **📱 Android Phone** | **📱 NekoMobile** | Native Mobile-First Writer (Live Styles), Notes, Dictionary, Databases & Page-Flip E-Book Reader | **[⬇️ Download `NekoMobile_1.1.0_Android.apk`](https://github.com/htetofficial/nekofolio/releases/download/v1.1.0-neko-mobile/NekoMobile_1.1.0_Android.apk)** | `4.98 MiB` |
-| **📱 Android Phone** | **🎀 Neko Keyboard** | Universal Myanmar + Pāḷi + English Keyboard (Myanglish · UTN11 · Arrow Picker · Voice STT/TTS · Liquid Glass) | **[⬇️ Download `Neko-Keyboard_1.7.0_Android.apk`](https://github.com/htetofficial/nekofolio/releases/download/v1.7.0-neko-keyboard/Neko-Keyboard_1.7.0_Android.apk)** | `~21 MiB` |
+| **📱 Android Phone** | **🎀 Neko Keyboard** | Universal Myanmar + Pāḷi + English Keyboard (Myanglish + Tables · 335k Dict · 650+ Searchable Emojis · Arrow Picker · Voice STT/TTS) | **[⬇️ Download `Neko-Keyboard_1.8.0_Android.apk`](https://github.com/htetofficial/nekofolio/releases/download/v1.8.0-neko-keyboard/Neko-Keyboard_1.8.0_Android.apk)** | `~21 MiB` |
 | **📲 Android Tablet** | **🪶 Neko Desktop Lite** | Full 6-app Office workspace sized for large Android tablets | **[⬇️ Download Tablet APK (`v0.3.2-lite`)](https://github.com/htetofficial/nekofolio/releases/download/v0.3.2-lite/Neko-Desktop-Lite_0.3.2_Android-Tablet_arm64.apk)** | `21.88 MiB` |
 | **📲 Apple iPad** | **🐱 Neko Hub** | iPad / iOS App Manager *(⚠️ `.ipa` is NOT for everyday users — Sideload/Pro only)* | **[⬇️ Download iPad `.ipa` (`v1.1.0`)](https://github.com/htetofficial/nekofolio/releases/download/v1.1.0-hub/Neko-Hub_1.1.0_iPad.ipa)** *(Everyday users: use Safari PWA)* | `2.74 MiB` |
 | **📲 Apple iPad** | **🪶 Neko Desktop Lite** | 6-app Office workspace *(⚠️ `.ipa` is NOT for everyday users — Sideload/Pro only)* | **[⬇️ Download iPad `.ipa` (`v0.3.2-lite`)](https://github.com/htetofficial/nekofolio/releases/download/v0.3.2-lite/Neko-Desktop-Lite_0.3.2_iPad.ipa)** *(Everyday users: add Web App in Safari)* | `18.9 MB` |

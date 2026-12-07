@@ -32,6 +32,7 @@ import {
   Settings,
   ShieldCheck,
   Sliders,
+  Smile,
   Space,
   Sparkles,
   Trash2,
@@ -100,6 +101,7 @@ import {
   unlockKeyboardAudio,
   type KeyboardSoundProfile,
 } from "../services/keyboardAudio";
+import { NEKO_EMOJI_CATEGORIES, searchNekoEmojis } from "../services/nekoEmojiCatalog";
 import {
   studioDb,
   type AutofillCategory,
@@ -979,10 +981,25 @@ export function MultilingualKeyboardDock({
   const [editShiftVal, setEditShiftVal] = useState("");
   const [editAltsVal, setEditAltsVal] = useState("");
 
-  // Copy/Paste Clipboard Manager + Universal Myanmar/Pali/Unicode Studio + English Grammar + Complete Guide Drawer
+  // Copy/Paste Clipboard Manager + Universal Myanmar/Pali/Unicode Studio + English Grammar + Complete Guide + Searchable Emojis
   const [activeTray, setActiveTray] = useState<
-    "none" | "clipboard" | "vault" | "universal" | "english-grammar" | "guide"
+    "none" | "clipboard" | "vault" | "universal" | "english-grammar" | "guide" | "emoji"
   >("none");
+  const [guideTab, setGuideTab] = useState<"phonetic" | "overview">("phonetic");
+  const [emojiSearchQuery, setEmojiSearchQuery] = useState("");
+  const [emojiCategoryId, setEmojiCategoryId] = useState<string>("smileys");
+  const [recentEmojis, setRecentEmojis] = useState<string[]>(() => {
+    try {
+      const saved = localStorage.getItem("nekofolio_kbd_recent_emojis_v1");
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+      }
+    } catch {
+      // ignore
+    }
+    return ["😊", "❤️", "🙏", "🌸", "🎀", "✨", "👍", "😭", "🔥", "🎉", "🐱", "☕"];
+  });
   const [grammarTab, setGrammarTab] = useState<"assistant" | "patterns" | "irregular" | "connectors">("assistant");
   const [grammarRegister, setGrammarRegister] = useState<GrammarRegisterMode>("all");
   const [grammarCategory, setGrammarCategory] = useState<string>("all");
@@ -2263,6 +2280,24 @@ export function MultilingualKeyboardDock({
     }
   };
 
+  const handleInsertEmojiGlyph = useCallback(
+    (glyph: string) => {
+      unlockKeyboardAudio();
+      playKeyboardSound("char", prefs.soundProfile, prefs.soundVolume);
+      replaceInTarget(0, glyph);
+      setRecentEmojis((prev) => {
+        const next = [glyph, ...prev.filter((x) => x !== glyph)].slice(0, 36);
+        try {
+          localStorage.setItem("nekofolio_kbd_recent_emojis_v1", JSON.stringify(next));
+        } catch {
+          // ignore
+        }
+        return next;
+      });
+    },
+    [prefs.soundProfile, prefs.soundVolume, replaceInTarget]
+  );
+
   // Apply 1-tap Prediction / Spelling Correction / Next-Word Suggestion
   const handleSelectPrediction = useCallback(
     (cand: PredictionCandidate) => {
@@ -3513,6 +3548,18 @@ export function MultilingualKeyboardDock({
             title={`Keyboard Sound: ${prefs.soundProfile} (Click to switch Soft / Mechanical / Off)`}
           >
             {prefs.soundProfile === "off" ? <VolumeX size={13} /> : <Volume2 size={13} />}
+          </button>
+          <button
+            type="button"
+            className={`nf-kbd-mini-btn ${activeTray === "emoji" ? "active" : ""}`}
+            onClick={() => {
+              setActiveTray((t) => (t === "emoji" ? "none" : "emoji"));
+              setShowSettings(false);
+            }}
+            title="Searchable Emojis, Kaomoji, Hearts, Flags & Symbols (650+)"
+            aria-label="Emoji Picker"
+          >
+            <Smile size={13} />
           </button>
           <button
             type="button"
@@ -5002,12 +5049,109 @@ export function MultilingualKeyboardDock({
         </div>
       )}
 
-      {/* Complete Bilingual Keyboard Guide Drawer */}
+      {/* Searchable 650+ Emojis, Kaomoji, Symbols & Myanmar Sweet Chat Drawer */}
+      {activeTray === "emoji" && !minimized && (
+        <div className="nf-kbd-tray-panel nf-kbd-universal-panel nf-kbd-emoji-panel" onPointerDown={(e) => e.stopPropagation()}>
+          <div className="nf-kbd-tray-head">
+            <strong>
+              <Smile size={13} /> Emojis, Kaomoji &amp; Symbols (650+ · Search EN / မြန်မာ)
+            </strong>
+            <div className="nf-kbd-tray-acts">
+              {emojiSearchQuery && (
+                <button
+                  type="button"
+                  className="nf-dd-btn"
+                  onClick={() => setEmojiSearchQuery("")}
+                >
+                  Clear Search
+                </button>
+              )}
+              <button type="button" className="nf-kbd-mini-btn" onClick={() => setActiveTray("none")}>
+                <X size={13} />
+              </button>
+            </div>
+          </div>
+          <div className="nf-kbd-emoji-search-row">
+            <input
+              type="text"
+              className="nf-kbd-emoji-search-input"
+              value={emojiSearchQuery}
+              onChange={(e) => setEmojiSearchQuery(e.target.value)}
+              placeholder="Search emoji by English or မြန်မာ keyword (e.g. heart, cat, flower, food, myanmar, ချစ်, ပန်း)…"
+              aria-label="Search Emojis"
+            />
+          </div>
+          <div className="nf-kbd-uni-cats">
+            {["heart", "smile", "cat", "flower", "food", "party", "tech", "myanmar", "check", "arrow", "ချစ်", "ပန်း"].map((tag) => (
+              <button
+                key={tag}
+                type="button"
+                className={`nf-kbd-pill-tab ${emojiSearchQuery.toLowerCase() === tag ? "active" : ""}`}
+                onClick={() => setEmojiSearchQuery((prev) => (prev.toLowerCase() === tag ? "" : tag))}
+              >
+                #{tag}
+              </button>
+            ))}
+          </div>
+          {!emojiSearchQuery.trim() && (
+            <div className="nf-kbd-uni-cats">
+              <button
+                type="button"
+                className={`nf-kbd-pill-tab ${emojiCategoryId === "recent" ? "active" : ""}`}
+                onClick={() => setEmojiCategoryId("recent")}
+              >
+                🕒 Recent
+              </button>
+              {NEKO_EMOJI_CATEGORIES.map((cat) => (
+                <button
+                  key={cat.id}
+                  type="button"
+                  className={`nf-kbd-pill-tab ${emojiCategoryId === cat.id ? "active" : ""}`}
+                  onClick={() => setEmojiCategoryId(cat.id)}
+                  title={`${cat.titleEn} · ${cat.titleMy}`}
+                >
+                  {cat.icon} {cat.titleEn}
+                </button>
+              ))}
+            </div>
+          )}
+          <div className="nf-kbd-emoji-grid">
+            {(() => {
+              const items = emojiSearchQuery.trim()
+                ? searchNekoEmojis(emojiSearchQuery).map((x) => x.char)
+                : emojiCategoryId === "recent"
+                ? recentEmojis
+                : (NEKO_EMOJI_CATEGORIES.find((c) => c.id === emojiCategoryId)?.items.map((x) => x.char) ?? []);
+              if (items.length === 0) {
+                return (
+                  <div className="nf-kbd-dict-empty">
+                    No emojis found for “{emojiSearchQuery}”. Try <code>heart</code>, <code>cat</code>, <code>flower</code>, <code>myanmar</code>, <code>ချစ်</code>.
+                  </div>
+                );
+              }
+              return items.map((glyph, idx) => (
+                <button
+                  key={`${glyph}-${idx}`}
+                  type="button"
+                  className={`nf-kbd-emoji-btn ${glyph.length > 4 ? "is-wide" : ""}`}
+                  onPointerDown={(e) => e.preventDefault()}
+                  onClick={() => handleInsertEmojiGlyph(glyph)}
+                  title={`Insert ${glyph}`}
+                >
+                  {glyph}
+                </button>
+              ));
+            })()}
+          </div>
+        </div>
+      )}
+
+      {/* Complete Bilingual Keyboard & Phonetic Myanglish Guide Drawer */}
       {activeTray === "guide" && !minimized && (
         <div className="nf-kbd-tray-panel nf-kbd-universal-panel nf-kbd-guide-panel" onPointerDown={(e) => e.stopPropagation()}>
           <div className="nf-kbd-tray-head">
             <strong>
-              <HelpCircle size={13} /> Neko Keyboard Complete Guide · ကီးဘုတ်အသုံးပြုနည်း အပြည့်အစုံ
+              <HelpCircle size={13} /> Neko Keyboard &amp; Phonetic Guide · စာရိုက်နည်း ဇယားများ
             </strong>
             <div className="nf-kbd-tray-acts">
               <button
@@ -5033,48 +5177,166 @@ export function MultilingualKeyboardDock({
               </button>
             </div>
           </div>
-          <div className="nf-kbd-guide-grid">
-            <div className="nf-kbd-guide-card">
-              <h4>1. ဘာသာစကားနှင့် Layout များ (11 Languages)</h4>
-              <ul>
-                <li><strong>MY · Phonetic (Myanglish):</strong> <code>mingalarpar</code>, <code>naykaunglar</code>, <code>chit tal</code> ရိုက်ပြီး <code>Space</code> နှိပ်ရုံဖြင့် မြန်မာစာ ပြောင်းပေးသည်။</li>
-                <li><strong>မြန်မာ Unicode (UTN #11):</strong> <strong>လက်ရေး (Visual ေ/ြ အရင်)</strong> နှင့် <strong>Myanmar3 (Logical)</strong> ၂ မျိုးလုံးပါဝင်ပြီး <em>မနြ်မာ</em> လို စာလုံးစီအမှားကို အလိုအလျောက် ပြင်ပေးသည်။</li>
-                <li><strong>တိုင်းရင်းသားနှင့် Pāḷi:</strong> မွန်၊ ရှမ်း၊ စကောကရင်၊ ဂေဘားကရင်၊ ရခိုင်၊ ကယား၊ ပါဠိ၊ Roman Pāḷi (Velthuis)။</li>
-              </ul>
-            </div>
-            <div className="nf-kbd-guide-card">
-              <h4>2. Arrow Key ဖြင့် စာလုံးရွေးနည်း (Candidate Picker)</h4>
-              <ul>
-                <li><strong>MY · Phonetic / Predictions:</strong> <code>↓</code> သို့မဟုတ် <code>→</code> / <code>←</code> ဖြင့် Suggestion bar ထဲက စာလုံးရွေးပြီး <code>Enter</code> (သို့) <code>Space</code> ဖြင့် ရိုက်ထည့်ပါ။</li>
-                <li><strong>Long-Press (ဖိနှိပ်) / Right-Click:</strong> ကီးကို ဖိထားလျှင် ပေါ်လာသော ပါဌ်ဆင့်/သင်္ကေတများကို <code>1–9</code> (သို့) <code>← → ↑ ↓</code> + <code>Enter</code> ဖြင့် ရွေးနိုင်သည်။</li>
-                <li><strong>Space / 🌐 ဖိထားခြင်း:</strong> ဘာသာစကားစာရင်း အမြန်ပြောင်း Menu ပွင့်လာမည်။</li>
-              </ul>
-            </div>
-            <div className="nf-kbd-guide-card">
-              <h4>3. မြန်မာ ပါဌ်ဆင့် နှင့် အထူးစာလုံးများ (UTN #11)</h4>
-              <ul>
-                <li><strong>ပါဌ်ဆင့် ◌္:</strong> <code>်</code> (<code>f</code>) ကို ၂ ချက် ဆက်တိုက်နှိပ်ပါ (<code>် + ် → ◌္</code>)။ ဥပမာ <code>မ + f + f + မ → မ္မ</code>။</li>
-                <li><strong>ကင်းစီး င်္:</strong> <code>င + ် + ်</code> နှိပ်ပါ (ဥပမာ <code>အ + င + f + f + လ + ိ + ပ + f → အင်္ဂလိပ်</code>)။</li>
-                <li><strong>Visual Coda-Medial Auto-Fix:</strong> <em>မနြ်မာ → မြန်မာ</em> လို ြ/ျ/ွ/ှ နောက်ကျသွားလျှင်လည်း Neko Myanmar Standard Engine က အလိုအလျောက် စီပေးသည်။</li>
-              </ul>
-            </div>
-            <div className="nf-kbd-guide-card">
-              <h4>4. Laptop &amp; Desktop Physical Keyboard Standard</h4>
-              <ul>
-                <li><strong>Shortcuts:</strong> <code>Ctrl+Space</code> / <code>Alt+Space</code> (ဘာသာစကားပြောင်း), <code>Ctrl+Shift+M</code> (HW KeyMap On/Off)။</li>
-                <li><strong>ANSI / ISO / JIS / Numpad Full Support:</strong> US Laptop (ANSI), UK/EU ISO (<code>IntlBackslash</code>), Japan JIS (<code>¥</code>, <code>ろ</code>), Full-Size Desktop <strong>Numpad</strong> (<code>0-9 . + - * / Enter</code>) အားလုံး Auto Support ဖြစ်သည်။</li>
-                <li><strong>Responsive Modes:</strong> Docked · Floating · Split (၂ ခြမ်း) · 1-Hand Left/Right · Compact Companion Bar။</li>
-              </ul>
-            </div>
-            <div className="nf-kbd-guide-card">
-              <h4>5. English Grammar (481 Patterns) + Audio + Open Standard</h4>
-              <ul>
-                <li><strong>English Writing Assistant:</strong> A1–C2 Grammar Checking, General/Formal/Academic tone, 421 Irregular Verbs။</li>
-                <li><strong>Sound Issue Fixed:</strong> Web Audio Synthesizer + Mono WAV fallback ကြောင့် Safari/Chrome/Laptop Speaker အားလုံးတွင် 0ms အသံထွက်သည်။</li>
-                <li><strong>Neko Myanmar Standard (Open Source):</strong> Developer များနှင့် App များတွင် အခမဲ့သုံးရန် GitHub (<code>neko-myanmar-standard/</code>) တွင် JS/TS &amp; Kotlin SDK ထုတ်ပေးထားသည်။</li>
-              </ul>
-            </div>
+          <div className="nf-kbd-uni-cats">
+            <button
+              type="button"
+              className={`nf-kbd-pill-tab ${guideTab === "phonetic" ? "active" : ""}`}
+              onClick={() => setGuideTab("phonetic")}
+            >
+              💬 Phonetic (Myanglish) Tables · စာရိုက်နည်းဇယား
+            </button>
+            <button
+              type="button"
+              className={`nf-kbd-pill-tab ${guideTab === "overview" ? "active" : ""}`}
+              onClick={() => setGuideTab("overview")}
+            >
+              📘 Full Keyboard &amp; Hardware Guide
+            </button>
+            {layoutId !== "myanglish" && (
+              <button
+                type="button"
+                className="nf-kbd-pill-tab"
+                onClick={() => {
+                  setLayoutId("myanglish");
+                  emitCuteToast("success", "Switched to MY · Phonetic 💬");
+                }}
+              >
+                ⚡ Try MY · Phonetic Now
+              </button>
+            )}
           </div>
+          {guideTab === "phonetic" ? (
+            <div className="nf-kbd-guide-grid">
+              <div className="nf-kbd-guide-card">
+                <h4>၁။ ဗျည်းအစ ဇယား (Consonant Onsets)</h4>
+                <table className="nf-kbd-table">
+                  <thead>
+                    <tr>
+                      <th>Myanglish</th>
+                      <th>မြန်မာ</th>
+                      <th>Myanglish</th>
+                      <th>မြန်မာ</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr><td><code>k / kh / g</code></td><td>က / ခ / ဂ</td><td><code>t / ht / d</code></td><td>တ / ထ / ဒ</td></tr>
+                    <tr><td><code>ng / ny / n</code></td><td>င / ည / န</td><td><code>p / ph / b</code></td><td>ပ / ဖ / ဗ-ဘ</td></tr>
+                    <tr><td><code>s, c / hs / z</code></td><td>စ / ဆ / ဇ</td><td><code>y, r / l / w</code></td><td>ယ-ရ / လ / ဝ</td></tr>
+                    <tr><td><code>th / h / a</code></td><td>သ / ဟ / အ</td><td><code>ky, ch / sh</code></td><td>ကျ-ချ / ရှ</td></tr>
+                    <tr><td><code>py / my / hw</code></td><td>ပြ-ဖျ / မြ-မျ / ဟွ-ဝှ</td><td><code>htw / khw / sw</code></td><td>ထွ / ခွ / စွ</td></tr>
+                  </tbody>
+                </table>
+              </div>
+              <div className="nf-kbd-guide-card">
+                <h4>၂။ သရနှင့် အသတ် ဇယား (Vowels, Rhymes &amp; Tones)</h4>
+                <table className="nf-kbd-table">
+                  <thead>
+                    <tr>
+                      <th>Ending</th>
+                      <th>Unicode</th>
+                      <th>Example</th>
+                      <th>Output</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr><td><code>-a / -ar, -aa</code></td><td>အ / ာ-ါ</td><td><code>ka / lar</code></td><td>က / လာ</td></tr>
+                    <tr><td><code>-i, -ee / -u, -oo</code></td><td>ိ-ီ / ု-ူ</td><td><code>ma thi bu</code></td><td>မသိဘူး</td></tr>
+                    <tr><td><code>-ay, -e / -ae, -el</code></td><td>ေ / ဲ-ယ်</td><td><code>nay / chit tae</code></td><td>နေ / ချစ်တယ်</td></tr>
+                    <tr><td><code>-aw / -o, -oe</code></td><td>ော / ို-ိုး</td><td><code>pyaw / min ko</code></td><td>ပြော / မင်းကို</td></tr>
+                    <tr><td><code>-in / -an, -am</code></td><td>င် / န်-မ်</td><td><code>min / lan</code></td><td>မင် / လန်</td></tr>
+                    <tr><td><code>-at, -ut / -auk</code></td><td>တ်-ပ် / ောက်</td><td><code>chit / thout</code></td><td>ချစ် / သောက်</td></tr>
+                    <tr><td><code>-aung / -aing</code></td><td>ောင် / ိုင်</td><td><code>kaung / naing</code></td><td>ကောင်း / နိုင်</td></tr>
+                  </tbody>
+                </table>
+              </div>
+              <div className="nf-kbd-guide-card" style={{ gridColumn: "1 / -1" }}>
+                <h4>၃။ နေ့စဉ်သုံး ဝါကျ ဥပမာများ (1-Click Try or Type in MY·Phonetic)</h4>
+                <table className="nf-kbd-table">
+                  <thead>
+                    <tr>
+                      <th>Myanglish Input</th>
+                      <th>Myanmar Output</th>
+                      <th>Variants Supported</th>
+                      <th>Try</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {[
+                      { raw: "mingalarpar", my: "မင်္ဂလာပါ", alts: "mingalaba, min ga lar par" },
+                      { raw: "naykaunglar", my: "နေကောင်းလား", alts: "nay kaung lar, naykaungla" },
+                      { raw: "kyayzutinpar", my: "ကျေးဇူးတင်ပါတယ်", alts: "kyay zu tin par tal, kyayzu" },
+                      { raw: "chit tal", my: "ချစ်တယ်", alts: "chit tel, chit tae, chittal" },
+                      { raw: "nga ma thi bu", my: "ငါမသိဘူး", alts: "ngamathibu, ma thi bu" },
+                      { raw: "sa yay nay tal", my: "စာရေးနေတယ်", alts: "sayaynaytal, sa yay nay tae" },
+                      { raw: "myanmar naing ngan", my: "မြန်မာနိုင်ငံ", alts: "myanmarnaingngan" },
+                      { raw: "a myo tha mee", my: "အမျိုးသမီး", alts: "amyothamee, a khwin a yay (အခွင့်အရေး)" },
+                    ].map((row) => (
+                      <tr key={row.raw}>
+                        <td><code>{row.raw}</code></td>
+                        <td><strong>{row.my}</strong></td>
+                        <td><small>{row.alts}</small></td>
+                        <td>
+                          <button
+                            type="button"
+                            className="nf-dd-btn"
+                            onPointerDown={(e) => e.preventDefault()}
+                            onClick={() => {
+                              playKeyboardSound("space", prefs.soundProfile, prefs.soundVolume);
+                              replaceInTarget(0, `${row.my} `);
+                            }}
+                          >
+                            Insert →
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          ) : (
+            <div className="nf-kbd-guide-grid">
+              <div className="nf-kbd-guide-card">
+                <h4>1. ဘာသာစကားနှင့် Layout များ (11 Languages)</h4>
+                <ul>
+                  <li><strong>MY · Phonetic (Myanglish):</strong> <code>mingalarpar</code>, <code>naykaunglar</code>, <code>chit tal</code> ရိုက်ပြီး <code>Space</code> နှိပ်ရုံဖြင့် မြန်မာစာ ပြောင်းပေးသည်။</li>
+                  <li><strong>မြန်မာ Unicode (UTN #11):</strong> <strong>လက်ရေး (Visual ေ/ြ အရင်)</strong> နှင့် <strong>Myanmar3 (Logical)</strong> ၂ မျိုးလုံးပါဝင်ပြီး <em>မနြ်မာ</em> လို စာလုံးစီအမှားကို အလိုအလျောက် ပြင်ပေးသည်။</li>
+                  <li><strong>တိုင်းရင်းသားနှင့် Pāḷi:</strong> မွန်၊ ရှမ်း၊ စကောကရင်၊ ဂေဘားကရင်၊ ရခိုင်၊ ကယား၊ ပါဠိ၊ Roman Pāḷi (Velthuis)။</li>
+                </ul>
+              </div>
+              <div className="nf-kbd-guide-card">
+                <h4>2. Arrow Key ဖြင့် စာလုံးရွေးနည်း (Candidate Picker)</h4>
+                <ul>
+                  <li><strong>MY · Phonetic / Predictions:</strong> <code>↓</code> သို့မဟုတ် <code>→</code> / <code>←</code> ဖြင့် Suggestion bar ထဲက စာလုံးရွေးပြီး <code>Enter</code> (သို့) <code>Space</code> ဖြင့် ရိုက်ထည့်ပါ။</li>
+                  <li><strong>Long-Press (ဖိနှိပ်) / Right-Click:</strong> ကီးကို ဖိထားလျှင် ပေါ်လာသော ပါဌ်ဆင့်/သင်္ကေတများကို <code>1–9</code> (သို့) <code>← → ↑ ↓</code> + <code>Enter</code> ဖြင့် ရွေးနိုင်သည်။</li>
+                  <li><strong>Space / 🌐 ဖိထားခြင်း:</strong> ဘာသာစကားစာရင်း အမြန်ပြောင်း Menu ပွင့်လာမည်။</li>
+                </ul>
+              </div>
+              <div className="nf-kbd-guide-card">
+                <h4>3. မြန်မာ ပါဌ်ဆင့် နှင့် အထူးစာလုံးများ (UTN #11)</h4>
+                <ul>
+                  <li><strong>ပါဌ်ဆင့် ◌္:</strong> <code>်</code> (<code>f</code>) ကို ၂ ချက် ဆက်တိုက်နှိပ်ပါ (<code>် + ် → ◌္</code>)။ ဥပမာ <code>မ + f + f + မ → မ္မ</code>။</li>
+                  <li><strong>ကင်းစီး င်္:</strong> <code>င + ် + ်</code> နှိပ်ပါ (ဥပမာ <code>အ + င + f + f + လ + ိ + ပ + f → အင်္ဂလိပ်</code>)။</li>
+                  <li><strong>Visual Coda-Medial Auto-Fix:</strong> <em>မနြ်မာ → မြန်မာ</em> လို ြ/ျ/ွ/ှ နောက်ကျသွားလျှင်လည်း Neko Myanmar Standard Engine က အလိုအလျောက် စီပေးသည်။</li>
+                </ul>
+              </div>
+              <div className="nf-kbd-guide-card">
+                <h4>4. Laptop &amp; Desktop Physical Keyboard Standard</h4>
+                <ul>
+                  <li><strong>Shortcuts:</strong> <code>Ctrl+Space</code> / <code>Alt+Space</code> (ဘာသာစကားပြောင်း), <code>Ctrl+Shift+M</code> (HW KeyMap On/Off)။</li>
+                  <li><strong>ANSI / ISO / JIS / Numpad Full Support:</strong> US Laptop (ANSI), UK/EU ISO (<code>IntlBackslash</code>), Japan JIS (<code>¥</code>, <code>ろ</code>), Full-Size Desktop <strong>Numpad</strong> (<code>0-9 . + - * / Enter</code>) အားလုံး Auto Support ဖြစ်သည်။</li>
+                  <li><strong>Searchable 650+ Emojis (😊):</strong> Toolbar ထဲက 😊 ကို နှိပ်၍ English / မြန်မာ ဖြင့် Emoji များကို အမြန်ရှာနိုင်သည်။</li>
+                </ul>
+              </div>
+              <div className="nf-kbd-guide-card">
+                <h4>5. English Grammar (481 Patterns) + Audio + Open Standard</h4>
+                <ul>
+                  <li><strong>English Writing Assistant:</strong> A1–C2 Grammar Checking, General/Formal/Academic tone, 421 Irregular Verbs။</li>
+                  <li><strong>Neko Myanmar Standard (Open Source):</strong> Developer များနှင့် App များတွင် အခမဲ့သုံးရန် GitHub (<code>neko-myanmar-standard/</code>) တွင် JS/TS &amp; Kotlin SDK + <code>MYANGLISH-GUIDE.md</code> ထုတ်ပေးထားသည်။</li>
+                </ul>
+              </div>
+            </div>
+          )}
         </div>
       )}
 
@@ -5181,6 +5443,19 @@ export function MultilingualKeyboardDock({
                 title="Add custom Myanglish aliases or reset learned preferences"
               >
                 + Custom Alias
+              </button>
+              <button
+                type="button"
+                className={`nf-kbd-quick-btn ${activeTray === "guide" ? "active" : ""}`}
+                onPointerDown={(e) => e.preventDefault()}
+                onClick={() => {
+                  setGuideTab("phonetic");
+                  setActiveTray("guide");
+                  setShowSettings(false);
+                }}
+                title="Open complete Phonetic (Myanglish) typing guide & tables"
+              >
+                📖 Myanglish Tables
               </button>
             </div>
           )}

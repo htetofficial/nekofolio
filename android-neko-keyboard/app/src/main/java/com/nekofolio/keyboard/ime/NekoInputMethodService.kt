@@ -116,6 +116,8 @@ class NekoInputMethodService : InputMethodService(), NekoKeyboardView.Listener {
     private var dictFilterPrefix: String = ""
     private var dictSearchBuffer: String = ""
     private var dictShowKeypad: Boolean = false
+    private var emojiSearchQuery: String = ""
+    private var emojiShowKeypad: Boolean = false
     private var activeGrammarTab: Int = 0
     private var grammarFilter: String = ""
     private var activeAppProfile: AppContextProfile = AppContextEngine.detect(null)
@@ -489,6 +491,38 @@ class NekoInputMethodService : InputMethodService(), NekoKeyboardView.Listener {
         }
         toolbarRow.addView(langPill)
 
+        // 2B. 1-Tap Myanglish Phonetic Quick Switcher Pill (instant jump to MY·Phonetic!)
+        val isPhActive = activeLang == "my" && prefs.myanmarLayout == MyanmarLayoutType.PHONETIC_MYANGLISH
+        val phQuickPill = TextView(this).apply {
+            text = "💬 Ph"
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 10.5f)
+            setTextColor(if (isPhActive) t.accentText else t.keyText)
+            paint.isFakeBoldText = true
+            gravity = Gravity.CENTER
+            setPadding(dp(8f), dp(3f), dp(8f), dp(3f))
+            background = pillDrawable(if (isPhActive) t.accentBg else t.keyBg, dp(99f).toFloat(), if (isPhActive) null else t.keyBorder)
+            layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+                dp(26f),
+            ).apply { marginEnd = dp(4f) }
+            setOnClickListener {
+                playFeedback(isSpecial = true)
+                mascotView?.pulseHappy()
+                if (isPhActive) {
+                    prefs.myanmarLayout = MyanmarLayoutType.GBOARD_STANDARD
+                } else {
+                    prefs.myanmarLayout = MyanmarLayoutType.PHONETIC_MYANGLISH
+                    activeLang = "my"
+                    prefs.activeLang = "my"
+                }
+                phoneticRawBuffer = ""
+                phoneticEditorLen = 0
+                layer = KeyboardLayer.LETTERS
+                applyThemeAndLayout()
+            }
+        }
+        toolbarRow.addView(phQuickPill)
+
         // 3. Scrollable Cute Tool Icons
         val toolsRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -622,18 +656,16 @@ class NekoInputMethodService : InputMethodService(), NekoKeyboardView.Listener {
             setPadding(dp(12f), dp(4f), dp(12f), dp(12f))
         }
         val sections = listOf(
-            "1️⃣ Phonetic Myanglish (💬 MY·Ph)" to
-                "mingalarpar, naykaunglar, chit tal လို့ English လို ရိုက်ပြီး Space နှိပ်ရုံဖြင့် မြန်မာစာ ပြောင်းပေးသည်။ Bulk Convert ဖြင့် စာပိုဒ်လိုက် ပြောင်းနိုင်သည်။",
+            "1️⃣ Phonetic Myanglish (💬 Ph / MY·Ph)" to
+                "Toolbar ထဲက 💬 Ph ကို ၁ ချက်နှိပ်ပြီး mingalarpar, naykaunglar, chit tal လို့ English လိုရိုက်ကာ Space နှိပ်ရုံဖြင့် မြန်မာစာ ပြောင်းပေးသည်။\nModes: 💬 Phonetic (Space နှိပ်မှပြောင်း) · ⚡ Live (တိုက်ရိုက်) · 🌐 Mixed (EN+မြန်မာ) · 📝 Phrase ON (ဝါကျရှည်)",
             "2️⃣ UTN #11 Myanmar & ပါဌ်ဆင့် (◌္ / င်္)" to
                 "f (်) ကို ၂ ချက် ဆက်နှိပ်လျှင် ◌္ Stacking ရသည် (မ+f+f+မ → မ္မ)။ င+f+f ဖြင့် ကင်းစီး င်္ ရသည်။ မနြ်မာ လို စာလုံးစီအမှားကို အလိုအလျောက် ပြင်ပေးသည်။",
             "3️⃣ Arrow Keys ဖြင့် စာလုံးရွေးခြင်း (Hardware/OTG)" to
                 "Bluetooth/USB Hardware Keyboard တွင် ↓ သို့ → / ← နှိပ်၍ Suggestion Bar ထဲက စာလုံးရွေးပြီး Enter သို့ Space ဖြင့် ရိုက်ထည့်နိုင်သည်။",
-            "4️⃣ Space & 🌐 ကြာကြာဖိ၍ Keyboard ပြောင်းခြင်း" to
-                "Space ကို ဖိထားလျှင် Neko Layout များပြောင်းနိုင်ပြီး 🌐 ကို ဖိထားလျှင် Gboard/Samsung စသော အခြား Android Keyboard သို့ ပြောင်းနိုင်သည်။",
-            "5️⃣ Voice STT+TTS 🎙️ · Dict 📖 · App Smart Tools 🚀" to
-                "🎙️ ဖြင့် မြန်မာ/English အသံဖြင့် စာရိုက်နိုင်ပြီး 🔊 Read Aloud ဖြင့် စာဖတ်ပြနိုင်သည်။ Facebook, YouTube, Telegram, Chrome အတွက် Smart Tools ပါဝင်သည်။",
-            "6️⃣ Open Standard (neko-myanmar-standard)" to
-                "Developer များ အခမဲ့သုံးနိုင်ရန် GitHub (htetofficial/nekofolio) တွင် Kotlin & JS SDK ထုတ်ပေးထားသည်။ Bugs -> htethtet2025ideahub@gmail.com",
+            "4️⃣ Searchable Emojis (🎀 / 😊) & Switcher (🌐)" to
+                "🎀 ထဲတွင် Search (🔍) ဖြင့် English / မြန်မာ စကားလုံး (heart, cat, ချစ်, ပန်း) ဖြင့် Emoji ၆၀၀+ ရှာနိုင်သည်။ Space ကြာကြာဖိ၍ Neko Layout များ၊ 🌐 ကြာကြာဖိ၍ Gboard/Samsung သို့ ပြောင်းနိုင်သည်။",
+            "5️⃣ Built-in Offline Dictionary (📖 335,000+ Words)" to
+                "Ornagai EN↔MY (111,232) + Pāḷi (12,000) + Open English WordNet (212,659) တို့ Offline အပြည့်အစုံ ပါဝင်သည်။",
         )
         for ((title, desc) in sections) {
             val card = LinearLayout(this).apply {
@@ -665,6 +697,88 @@ class NekoInputMethodService : InputMethodService(), NekoKeyboardView.Listener {
             )
             body.addView(card)
         }
+
+        // Phonetic Myanglish Quick Reference Tables (Tap any example to insert!)
+        fun addGuideTable(title: String, rows: List<List<String>>, tapInsertLastCol: Boolean = false) {
+            body.addView(makeSectionLabel(title, t))
+            val table = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                background = pillDrawable(t.keyBg, dp(10f).toFloat(), t.keyBorder)
+                setPadding(dp(6f), dp(4f), dp(6f), dp(4f))
+                layoutParams = LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT,
+                ).apply { bottomMargin = dp(8f) }
+            }
+            for ((rIdx, cols) in rows.withIndex()) {
+                val rLayout = LinearLayout(this).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    setPadding(dp(4f), dp(4f), dp(4f), dp(4f))
+                    if (rIdx == 0) setBackgroundColor(t.specialKeyBg)
+                    if (tapInsertLastCol && rIdx > 0 && cols.isNotEmpty()) {
+                        setOnClickListener {
+                            playFeedback(isSpecial = false)
+                            currentInputConnection?.commitText(cols.last() + " ", 1)
+                            showSubPanel(SubPanel.NONE)
+                        }
+                    }
+                }
+                for (cText in cols) {
+                    rLayout.addView(
+                        TextView(this).apply {
+                            text = cText
+                            setTextSize(TypedValue.COMPLEX_UNIT_SP, if (rIdx == 0) 10.2f else 10.8f)
+                            setTextColor(if (rIdx == 0) t.accentBg else t.keyText)
+                            typeface = myanmarTypeface
+                            paint.isFakeBoldText = rIdx == 0
+                            layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+                        }
+                    )
+                }
+                table.addView(rLayout)
+            }
+            body.addView(table)
+        }
+
+        addGuideTable(
+            "📊 ဗျည်းဇယား (Consonants Onsets)",
+            listOf(
+                listOf("Myanglish", "မြန်မာ", "Myanglish", "မြန်မာ"),
+                listOf("k / kh", "က / ခ", "t / ht / d", "တ / ထ / ဒ"),
+                listOf("g / ng", "ဂ / င", "p / ph / b", "ပ / ဖ / ဗ-ဘ"),
+                listOf("s, c / hs / z", "စ / ဆ / ဇ", "y, r / l / w", "ယ-ရ / လ / ဝ"),
+                listOf("ny / n / m", "ည / န / မ", "th / h / a", "သ / ဟ / အ"),
+                listOf("ky, ch / py / my", "ကျ-ချ / ပြ-ဖျ / မြ-မျ", "sh / hw", "ရှ / ဟွ-ဝှ"),
+            )
+        )
+        addGuideTable(
+            "📊 သရနှင့် အသတ်ဇယား (Vowels & Rhymes)",
+            listOf(
+                listOf("Input", "မြန်မာ", "Example", "Result"),
+                listOf("-a / -ar, -aa", "အ / ာ-ါ", "ka / lar", "က / လာ"),
+                listOf("-i, -ee / -u, -oo", "ိ-ီ / ု-ူ", "thi / thu", "သိ / သူ"),
+                listOf("-ay, -e / -ae, -el", "ေ / ဲ-ယ်", "nay / tae", "နေ / တယ်"),
+                listOf("-aw / -o, -oe", "ော / ို-ိုး", "pyaw / ko", "ပြော / ကို"),
+                listOf("-in / -an, -am", "င် / န်-မ်", "min / lan", "မင် / လန်"),
+                listOf("-at, -ut / -auk", "တ်-ပ် / ောက်", "chit / thout", "ချစ် / သောက်"),
+                listOf("-aung / -aing", "ောင် / ိုင်", "kaung / naing", "ကောင်း / နိုင်"),
+            )
+        )
+        addGuideTable(
+            "📊 အသင့်သုံး ဥပမာများ (Tap to Type!)",
+            listOf(
+                listOf("Myanglish ရိုက်ပုံ", "မြန်မာ Output (နှိပ်၍ရိုက်ပါ)"),
+                listOf("mingalarpar", "မင်္ဂလာပါ"),
+                listOf("naykaunglar", "နေကောင်းလား"),
+                listOf("kyayzutinpar", "ကျေးဇူးတင်ပါတယ်"),
+                listOf("chit tal / chit tae", "ချစ်တယ်"),
+                listOf("min ko chit tal", "မင်းကိုချစ်တယ်"),
+                listOf("nga ma thi bu", "ငါမသိဘူး"),
+                listOf("sa yay nay tal", "စာရေးနေတယ်"),
+                listOf("myanmar naing ngan", "မြန်မာနိုင်ငံ"),
+            ),
+            tapInsertLastCol = true,
+        )
         subPanelContainer.addView(
             ScrollView(this).apply {
                 layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f)
@@ -673,23 +787,136 @@ class NekoInputMethodService : InputMethodService(), NekoKeyboardView.Listener {
         )
     }
 
-    // ==================== SUB-PANEL 1: EMOJI, KAOMOJI & SWEET CHAT ====================
+    // ==================== SUB-PANEL 1: EMOJI, KAOMOJI, SYMBOLS & SEARCH ====================
 
     private fun buildEmojiPanel(t: KeyboardTheme) {
+        val header = makePanelHeader("🎀 Emojis & Kaomoji (600+)", t)
+        header.addView(
+            makeChipButton(if (emojiShowKeypad) "🔍 Hide Keys" else "🔍 Search", if (emojiShowKeypad) t.accentBg else t.specialKeyBg, if (emojiShowKeypad) t.accentText else t.specialKeyText) {
+                playFeedback(isSpecial = true)
+                emojiShowKeypad = !emojiShowKeypad
+                showSubPanel(SubPanel.EMOJI)
+            }
+        )
+        header.addView(
+            makeChipButton("⌫", t.specialKeyBg, t.specialKeyText) {
+                onBackspaceTick(false)
+            }
+        )
+        subPanelContainer.addView(header)
+
+        // Built-in instant search box + mini QWERTY keypad (works across English & Burmese keywords!)
+        if (emojiShowKeypad || emojiSearchQuery.isNotEmpty()) {
+            val searchRow = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding(dp(8f), dp(2f), dp(8f), dp(3f))
+            }
+            searchRow.addView(
+                TextView(this).apply {
+                    text = if (emojiSearchQuery.isEmpty()) "🔍 Search emoji (e.g. heart, cat, food)…" else "🔍 \"$emojiSearchQuery\""
+                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
+                    setTextColor(if (emojiSearchQuery.isEmpty()) t.hintText else t.accentBg)
+                    typeface = myanmarTypeface
+                    paint.isFakeBoldText = emojiSearchQuery.isNotEmpty()
+                    setPadding(dp(10f), dp(5f), dp(10f), dp(5f))
+                    background = pillDrawable(t.keyBg, dp(10f).toFloat(), t.keyBorder)
+                    layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
+                        marginEnd = dp(6f)
+                    }
+                }
+            )
+            if (emojiSearchQuery.isNotEmpty()) {
+                searchRow.addView(
+                    makeChipButton("⌫", t.specialKeyBg, t.specialKeyText) {
+                        emojiSearchQuery = emojiSearchQuery.dropLast(1)
+                        showSubPanel(SubPanel.EMOJI)
+                    }
+                )
+                searchRow.addView(
+                    makeChipButton("✕", t.keyBg, t.keyText) {
+                        emojiSearchQuery = ""
+                        showSubPanel(SubPanel.EMOJI)
+                    }
+                )
+            }
+            subPanelContainer.addView(searchRow)
+
+            // Quick Keyword Filter Chips
+            val tagRow = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                setPadding(dp(8f), dp(1f), dp(8f), dp(3f))
+            }
+            for (tag in listOf("heart", "smile", "cat", "flower", "food", "party", "tech", "myanmar", "check", "arrow", "ချစ်", "ပန်း")) {
+                val active = emojiSearchQuery.equals(tag, ignoreCase = true)
+                tagRow.addView(
+                    makeChipButton("#$tag", if (active) t.accentBg else t.keyBg, if (active) t.accentText else t.keyText) {
+                        playFeedback(isSpecial = true)
+                        emojiSearchQuery = if (active) "" else tag
+                        showSubPanel(SubPanel.EMOJI)
+                    }
+                )
+            }
+            subPanelContainer.addView(
+                HorizontalScrollView(this).apply {
+                    isHorizontalScrollBarEnabled = false
+                    addView(tagRow)
+                }
+            )
+
+            if (emojiShowKeypad) {
+                for (rowChars in listOf("qwertyuiop", "asdfghjkl", "zxcvbnm")) {
+                    val rLayout = LinearLayout(this).apply {
+                        orientation = LinearLayout.HORIZONTAL
+                        setPadding(dp(6f), dp(1f), dp(6f), dp(2f))
+                    }
+                    for (ch in rowChars) {
+                        rLayout.addView(
+                            TextView(this).apply {
+                                text = ch.toString()
+                                setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
+                                setTextColor(t.keyText)
+                                gravity = Gravity.CENTER
+                                setPadding(0, dp(3f), 0, dp(3f))
+                                background = pillDrawable(t.keyBg, dp(7f).toFloat(), t.keyBorder)
+                                layoutParams = LinearLayout.LayoutParams(0, dp(24f), 1f).apply {
+                                    setMargins(dp(1.5f), 0, dp(1.5f), 0)
+                                }
+                                setOnClickListener {
+                                    playFeedback(isSpecial = false)
+                                    emojiSearchQuery += ch
+                                    showSubPanel(SubPanel.EMOJI)
+                                }
+                            }
+                        )
+                    }
+                    subPanelContainer.addView(rLayout)
+                }
+            }
+        }
+
+        val tabs = KeyboardLayouts.CUTE_EMOJI_TABS
         val tabBar = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(8f), dp(6f), dp(8f), dp(4f))
+            setPadding(dp(8f), dp(2f), dp(8f), dp(4f))
         }
-
-        tabBar.addView(makeChipButton("⌨️", t.specialKeyBg, t.specialKeyText) {
-            playFeedback(isSpecial = true)
-            showSubPanel(SubPanel.NONE)
-        })
-
-        val tabs = KeyboardLayouts.CUTE_EMOJI_TABS
+        // Index -1 represents Recent Emojis!
+        val recentSelected = emojiSearchQuery.isEmpty() && activeEmojiTab == -1
+        tabBar.addView(
+            makeChipButton(
+                "🕒 Recent",
+                if (recentSelected) t.accentBg else t.keyBg,
+                if (recentSelected) t.accentText else t.keyText,
+            ) {
+                playFeedback(isSpecial = true)
+                emojiSearchQuery = ""
+                activeEmojiTab = -1
+                showSubPanel(SubPanel.EMOJI)
+            }
+        )
         tabs.forEachIndexed { idx, tab ->
-            val selected = idx == activeEmojiTab
+            val selected = emojiSearchQuery.isEmpty() && idx == activeEmojiTab
             tabBar.addView(
                 makeChipButton(
                     "${tab.icon} ${tab.titleEn}",
@@ -697,16 +924,12 @@ class NekoInputMethodService : InputMethodService(), NekoKeyboardView.Listener {
                     if (selected) t.accentText else t.keyText,
                 ) {
                     playFeedback(isSpecial = true)
+                    emojiSearchQuery = ""
                     activeEmojiTab = idx
                     showSubPanel(SubPanel.EMOJI)
                 }
             )
         }
-
-        tabBar.addView(makeChipButton("⌫", t.specialKeyBg, t.specialKeyText) {
-            onBackspaceTick(false)
-        })
-
         subPanelContainer.addView(
             HorizontalScrollView(this).apply {
                 isHorizontalScrollBarEnabled = false
@@ -714,36 +937,52 @@ class NekoInputMethodService : InputMethodService(), NekoKeyboardView.Listener {
             }
         )
 
-        val currentTab = tabs[activeEmojiTab.coerceIn(tabs.indices)]
-        val isWideItem = (currentTab.items.firstOrNull()?.length ?: 0) > 3
-        val cols = if (isWideItem) 2 else 8
+        val displayItems = when {
+            emojiSearchQuery.isNotBlank() -> KeyboardLayouts.searchEmojis(emojiSearchQuery, limit = 120)
+            activeEmojiTab == -1 -> prefs.getRecentEmojis()
+            else -> tabs[activeEmojiTab.coerceIn(tabs.indices)].items
+        }
+        val isWideItem = displayItems.any { it.length > 3 }
+        val cols = if (isWideItem && emojiSearchQuery.isBlank()) 2 else if (isWideItem) 4 else 8
 
         val grid = GridLayout(this).apply {
             columnCount = cols
             setPadding(dp(8f), dp(4f), dp(8f), dp(10f))
         }
-        for (item in currentTab.items) {
-            val cell = TextView(this).apply {
-                text = item
-                setTextSize(TypedValue.COMPLEX_UNIT_SP, if (isWideItem) 12.5f else 22f)
-                setTextColor(t.keyText)
-                typeface = myanmarTypeface
-                gravity = Gravity.CENTER
-                setPadding(dp(6f), dp(8f), dp(6f), dp(8f))
-                background = pillDrawable(t.keyBg, dp(10f).toFloat(), t.keyBorder)
-                layoutParams = GridLayout.LayoutParams().apply {
-                    width = 0
-                    height = ViewGroup.LayoutParams.WRAP_CONTENT
-                    columnSpec = GridLayout.spec(GridLayout.UNDEFINED, 1f)
-                    setMargins(dp(3f), dp(3f), dp(3f), dp(3f))
+        if (displayItems.isEmpty()) {
+            grid.addView(
+                TextView(this).apply {
+                    text = "No matching emoji for \"$emojiSearchQuery\". Try: heart, smile, cat, flower, food, myanmar"
+                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
+                    setTextColor(t.hintText)
+                    setPadding(dp(8f), dp(12f), dp(8f), dp(12f))
                 }
-                setOnClickListener {
-                    playFeedback(isSpecial = false)
-                    mascotView?.pulseHappy()
-                    currentInputConnection?.commitText(item, 1)
+            )
+        } else {
+            for (item in displayItems) {
+                val cell = TextView(this).apply {
+                    text = item
+                    setTextSize(TypedValue.COMPLEX_UNIT_SP, if (item.length > 3) 12.2f else 21f)
+                    setTextColor(t.keyText)
+                    typeface = myanmarTypeface
+                    gravity = Gravity.CENTER
+                    setPadding(dp(4f), dp(7f), dp(4f), dp(7f))
+                    background = pillDrawable(t.keyBg, dp(10f).toFloat(), t.keyBorder)
+                    layoutParams = GridLayout.LayoutParams().apply {
+                        width = 0
+                        height = ViewGroup.LayoutParams.WRAP_CONTENT
+                        columnSpec = GridLayout.spec(GridLayout.UNDEFINED, 1f)
+                        setMargins(dp(2.5f), dp(2.5f), dp(2.5f), dp(2.5f))
+                    }
+                    setOnClickListener {
+                        playFeedback(isSpecial = false)
+                        mascotView?.pulseHappy()
+                        prefs.pushRecentEmoji(item)
+                        currentInputConnection?.commitText(item, 1)
+                    }
                 }
+                grid.addView(cell)
             }
-            grid.addView(cell)
         }
 
         subPanelContainer.addView(
@@ -2963,6 +3202,12 @@ class NekoInputMethodService : InputMethodService(), NekoKeyboardView.Listener {
                 bulkConvertBeforeCursor()
             }
         )
+        suggestionContainer.addView(
+            makeChipButton("📖 Guide", t.specialKeyBg, t.specialKeyText) {
+                playFeedback(isSpecial = true)
+                toggleSubPanel(SubPanel.GUIDE)
+            }
+        )
     }
 
     private fun commitPhoneticCandidate(text: String, isRawAscii: Boolean = false, trailingChar: String = "") {
@@ -3468,6 +3713,37 @@ class NekoInputMethodService : InputMethodService(), NekoKeyboardView.Listener {
                         return true
                     }
                 }
+            }
+        }
+        // Route external / emulator / Bluetooth physical keyboard A-Z keys into Phonetic Myanglish when active
+        if (event != null && isPhoneticMyanglishActive() &&
+            (event.metaState and (KeyEvent.META_CTRL_ON or KeyEvent.META_ALT_ON or KeyEvent.META_META_ON)) == 0
+        ) {
+            if (keyCode in KeyEvent.KEYCODE_A..KeyEvent.KEYCODE_Z) {
+                val u = event.unicodeChar
+                val ch = if (u > 0) u.toChar().toString() else ('a' + (keyCode - KeyEvent.KEYCODE_A)).toString()
+                onKeyCommit(ch, isSpecial = false)
+                return true
+            }
+            if (keyCode == KeyEvent.KEYCODE_APOSTROPHE) {
+                onKeyCommit("'", isSpecial = false)
+                return true
+            }
+            if (keyCode == KeyEvent.KEYCODE_MINUS) {
+                onKeyCommit("-", isSpecial = false)
+                return true
+            }
+            if (keyCode == KeyEvent.KEYCODE_DEL && phoneticRawBuffer.isNotEmpty()) {
+                onBackspaceTick(fastBurst = false)
+                return true
+            }
+            if (keyCode == KeyEvent.KEYCODE_SPACE && phoneticRawBuffer.isNotEmpty()) {
+                onActionKey(KeyAction.SPACE)
+                return true
+            }
+            if ((keyCode == KeyEvent.KEYCODE_ENTER || keyCode == KeyEvent.KEYCODE_NUMPAD_ENTER) && phoneticRawBuffer.isNotEmpty()) {
+                onActionKey(KeyAction.ENTER)
+                return true
             }
         }
         return super.onKeyDown(keyCode, event)
