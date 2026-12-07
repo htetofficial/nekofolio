@@ -1,9 +1,11 @@
 package com.nekofolio.keyboard.ui
 
+import android.Manifest
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
@@ -17,6 +19,7 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
+import android.speech.RecognizerIntent
 import android.text.Editable
 import android.text.TextUtils
 import android.text.TextWatcher
@@ -37,6 +40,8 @@ import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.widget.SwitchCompat
+import androidx.core.app.ActivityCompat
+import androidx.core.content.ContextCompat
 import androidx.core.graphics.ColorUtils
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
@@ -46,6 +51,7 @@ import com.nekofolio.keyboard.engine.CuteSoundEngine
 import com.nekofolio.keyboard.engine.OfflineDictEntry
 import com.nekofolio.keyboard.engine.OfflineDictionaryEngine
 import com.nekofolio.keyboard.engine.PaliUniversalEngine
+import com.nekofolio.keyboard.engine.SpeechAndVoiceEngine
 import com.nekofolio.keyboard.model.KeyShape
 import com.nekofolio.keyboard.model.KeyboardPrefs
 import com.nekofolio.keyboard.model.KeyboardTheme
@@ -68,6 +74,7 @@ class MainActivity : AppCompatActivity() {
 
     private lateinit var prefs: KeyboardPrefs
     private lateinit var offlineDict: OfflineDictionaryEngine
+    private lateinit var voiceEngine: SpeechAndVoiceEngine
     private val dictExecutor = Executors.newSingleThreadExecutor()
     private val soundEngine = CuteSoundEngine()
     private var myanmarTypeface: Typeface = Typeface.DEFAULT
@@ -79,7 +86,8 @@ class MainActivity : AppCompatActivity() {
     private lateinit var bottomDockWrapper: FrameLayout
 
     private var activeTab: Int = 0
-    private var dictQuery: String = "metta"
+    private var dictQuery: String = "happy"
+    private var dictSearchInputRef: EditText? = null
     private var dictResults: List<OfflineDictEntry> = emptyList()
     private var dictLoadedCount: Int = 0
     private var dictResultsContainer: LinearLayout? = null
@@ -100,6 +108,7 @@ class MainActivity : AppCompatActivity() {
         WindowCompat.setDecorFitsSystemWindows(window, false)
         prefs = KeyboardPrefs(this)
         offlineDict = OfflineDictionaryEngine(this)
+        voiceEngine = SpeechAndVoiceEngine(this).apply { ensureTtsInitialized() }
         myanmarTypeface = try {
             Typeface.createFromAsset(assets, "fonts/Pyidaungsu-Regular.ttf")
         } catch (_: Exception) {
@@ -180,20 +189,43 @@ class MainActivity : AppCompatActivity() {
 
     override fun onDestroy() {
         super.onDestroy()
+        if (::voiceEngine.isInitialized) voiceEngine.shutdown()
         dictExecutor.shutdownNow()
     }
 
-    private fun warmUpDictionaryAsync() {
-        dictExecutor.execute {
-            try {
-                offlineDict.ensureLoaded()
-                dictLoadedCount = offlineDict.totalEntryCount
-                dictResults = offlineDict.search(dictQuery, 24)
-                runOnUiThread {
-                    if (activeTab == 1) refreshDictionaryResultsView()
+    @Suppress("DEPRECATION")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == 4099 && resultCode == RESULT_OK) {
+            val spoken = data?.getStringArrayListExtra(RecognizerIntent.RESULTS_RECOGNITION)
+                ?.firstOrNull()?.trim().orEmpty()
+            if (spoken.isNotEmpty()) {
+                val word = spoken.split(Regex("\\s+")).firstOrNull().orEmpty()
+                if (word.isNotEmpty()) {
+                    dictQuery = word
+                    prefs.addRecentDictSearch(word)
+                    dictSearchInputRef?.setText(word)
+                    dictSearchInputRef?.setSelection(word.length)
                 }
-            } catch (_: Exception) {
-                // optional graceful fallback
+            }
+        }
+    }
+
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == 401) {
+            renderAll()
+        }
+    }
+
+    private fun warmUpDictionaryAsync() {
+        offlineDict.preloadAsync {
+            dictLoadedCount = offlineDict.totalEntryCount
+            if (dictQuery.isNotBlank()) {
+                dictResults = offlineDict.search(dictQuery, 24)
+            }
+            runOnUiThread {
+                if (activeTab == 1) refreshDictionaryResultsView()
             }
         }
     }
@@ -249,7 +281,7 @@ class MainActivity : AppCompatActivity() {
 
         rootContainer.addView(
             TextView(this).apply {
-                text = "🎀 Neko Keyboard v1.5.0 · Apple Liquid Glass + Material 3\nMyanglish Phonetic · 481 Grammar · 421 Verbs · Long-Press Keyboard Switcher ✨"
+                text = "🎀 Neko Keyboard v1.6.0 · Apple Liquid Glass + Material 3\nMyanglish Phonetic · Voice STT/TTS · Offline Dict · Facebook/YouTube/Telegram/Chrome ✨"
                 setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f)
                 setTextColor(t.hintText)
                 typeface = myanmarTypeface
@@ -308,7 +340,7 @@ class MainActivity : AppCompatActivity() {
         )
         col.addView(
             TextView(this).apply {
-                text = "v1.5.0 · Myanglish Phonetic 💬 · UTN11 Unicode 18 · 481 Grammar + 421 Verbs · Long-Press Switcher"
+                text = "v1.6.0 · Voice STT+TTS 🎙️🔊 · Offline Dict 📖 · Facebook/YouTube/Telegram/Chrome 🚀 · Myanglish 💬"
                 setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.8f)
                 setTextColor(t.hintText)
                 typeface = myanmarTypeface
@@ -373,7 +405,7 @@ class MainActivity : AppCompatActivity() {
                 try {
                     val intent = Intent(Intent.ACTION_SENDTO).apply {
                         data = Uri.parse("mailto:htethtet2025ideahub@gmail.com")
-                        putExtra(Intent.EXTRA_SUBJECT, "Neko Keyboard Android v1.5.0 Feedback / Bug Report")
+                        putExtra(Intent.EXTRA_SUBJECT, "Neko Keyboard Android v1.6.0 Feedback / Bug Report")
                     }
                     startActivity(intent)
                 } catch (_: Exception) {
@@ -490,6 +522,46 @@ class MainActivity : AppCompatActivity() {
         card.addView(makeAppleSwitchRow("🔢", "#3B82F6", "Number Row Always Visible", "အပေါ်ဆုံး ဂဏန်းတန်း (၁-၀ / 1-0 & @) အမြဲပြမည်", prefs.showNumberRow, t) {
             prefs.showNumberRow = it
         })
+        card.addView(makeAppleDivider(t))
+        card.addView(makeAppleSwitchRow("🚀", "#0EA5E9", "Popular Apps Smart Bar (FB / YT / TG / Chrome)", "Facebook, YouTube, Telegram, Chrome, TikTok တို့အတွက် အထူးခလုတ်များ အလိုအလျောက်ပြမည်", prefs.appSmartStripEnabled, t) {
+            prefs.appSmartStripEnabled = it
+        })
+        card.addView(makeAppleDivider(t))
+        card.addView(makeAppleSwitchRow("🔊", "#F43F5E", "Auto-Speak Typed Words (Android TTS)", "စာလုံးတစ်လုံးရိုက်ပြီး Space နှိပ်တိုင်း Android အသံထွက်ဖြင့် ဖတ်ပြပေးမည်", prefs.speakTypedWords, t) {
+            prefs.speakTypedWords = it
+        })
+
+        val micGranted = ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
+        val voiceRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            setPadding(0, dp(10f), 0, 0)
+        }
+        voiceRow.addView(
+            makeActionButton(
+                label = if (micGranted) "✓ Mic Permission Ready (🎙️)" else "🎙️ Grant Mic for Inline STT",
+                bg = if (micGranted) t.specialKeyBg else t.accentBg,
+                fg = if (micGranted) t.specialKeyText else t.accentText,
+            ) {
+                if (micGranted) {
+                    Toast.makeText(this, "Live Inline Speech-to-Text is enabled in Keyboard 🎙️", Toast.LENGTH_SHORT).show()
+                } else {
+                    ActivityCompat.requestPermissions(this, arrayOf(Manifest.permission.RECORD_AUDIO), 401)
+                }
+            }.apply {
+                layoutParams = LinearLayout.LayoutParams(0, dp(38f), 1f).apply { marginEnd = dp(8f) }
+            }
+        )
+        voiceRow.addView(
+            makeActionButton("🔊 Test TTS", t.specialKeyBg, t.specialKeyText) {
+                val ok = voiceEngine.speak("Hello! Neko Keyboard offline dictionary and speech assistant are ready.", prefs.ttsSpeechRate)
+                if (!ok) {
+                    Toast.makeText(this, "Android TTS initializing — tap again in a second", Toast.LENGTH_SHORT).show()
+                }
+            }.apply {
+                layoutParams = LinearLayout.LayoutParams(dp(110f), dp(38f))
+            }
+        )
+        card.addView(voiceRow)
         return card
     }
 
@@ -599,6 +671,14 @@ class MainActivity : AppCompatActivity() {
             }
         )
 
+        val searchRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+            ).apply { bottomMargin = dp(8f) }
+        }
         val searchInput = EditText(this).apply {
             setText(dictQuery)
             hint = "Search English or Myanmar word (e.g. happy, wisdom, မေတ္တာ)…"
@@ -609,12 +689,30 @@ class MainActivity : AppCompatActivity() {
             isSingleLine = true
             setPadding(dp(12f), dp(10f), dp(12f), dp(10f))
             background = innerGlassWellBg(t)
-            layoutParams = LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT,
-            ).apply { bottomMargin = dp(8f) }
+            layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
+                marginEnd = dp(8f)
+            }
         }
-        dictCard.addView(searchInput)
+        dictSearchInputRef = searchInput
+        searchRow.addView(searchInput)
+        searchRow.addView(
+            makeActionButton("🎙️", t.accentBg, t.accentText) {
+                try {
+                    val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+                        putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                        putExtra(RecognizerIntent.EXTRA_LANGUAGE, prefs.voiceLangTag)
+                        putExtra(RecognizerIntent.EXTRA_PROMPT, "Speak a word to look up…")
+                    }
+                    @Suppress("DEPRECATION")
+                    startActivityForResult(intent, 4099)
+                } catch (_: Exception) {
+                    Toast.makeText(this, "Speech service unavailable", Toast.LENGTH_SHORT).show()
+                }
+            }.apply {
+                layoutParams = LinearLayout.LayoutParams(dp(44f), dp(44f))
+            }
+        )
+        dictCard.addView(searchRow)
 
         val quickPillsScroll = HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false }
         val quickRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
@@ -654,20 +752,30 @@ class MainActivity : AppCompatActivity() {
             override fun afterTextChanged(s: Editable?) {
                 val q = s?.toString()?.trim().orEmpty()
                 dictQuery = q
-                dictExecutor.execute {
-                    offlineDict.ensureLoaded()
+                if (offlineDict.isPrimaryReady) {
                     dictLoadedCount = offlineDict.totalEntryCount
-                    val found = if (q.isNotEmpty()) offlineDict.search(q, 24) else emptyList()
-                    runOnUiThread {
-                        if (dictQuery == q) {
-                            dictResults = found
-                            refreshDictionaryResultsView()
+                    dictResults = if (q.isNotEmpty()) offlineDict.search(q, 24) else emptyList()
+                    refreshDictionaryResultsView()
+                } else {
+                    dictExecutor.execute {
+                        offlineDict.ensureLoaded()
+                        dictLoadedCount = offlineDict.totalEntryCount
+                        val found = if (q.isNotEmpty()) offlineDict.search(q, 24) else emptyList()
+                        runOnUiThread {
+                            if (dictQuery == q) {
+                                dictResults = found
+                                refreshDictionaryResultsView()
+                            }
                         }
                     }
                 }
             }
         })
 
+        if (offlineDict.isPrimaryReady && dictResults.isEmpty() && dictQuery.isNotBlank()) {
+            dictLoadedCount = offlineDict.totalEntryCount
+            dictResults = offlineDict.search(dictQuery, 24)
+        }
         refreshDictionaryResultsView()
     }
 
@@ -676,10 +784,10 @@ class MainActivity : AppCompatActivity() {
         val t = NekoThemes.byId(prefs.themeId)
         box.removeAllViews()
 
-        if (dictLoadedCount == 0) {
+        if (!offlineDict.isPrimaryReady && dictLoadedCount == 0) {
             box.addView(
                 TextView(this).apply {
-                    text = "⏳ Loading bundled Ornagai + WordNet dictionaries…"
+                    text = "⏳ Loading bundled Ornagai + Pāḷi + WordNet dictionaries…"
                     setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
                     setTextColor(t.hintText)
                     setPadding(dp(4f), dp(8f), dp(4f), dp(8f))
@@ -715,15 +823,32 @@ class MainActivity : AppCompatActivity() {
                 entry.ipa.takeIf { it.isNotBlank() }?.let { "/$it/" },
                 entry.source,
             ).joinToString(" · ")
-            row.addView(
+            val headRow = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+            }
+            headRow.addView(
                 TextView(this).apply {
                     text = "${entry.headword}   ${if (meta.isNotEmpty()) "($meta)" else ""}"
                     setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f)
                     setTextColor(t.accentBg)
                     typeface = myanmarTypeface
                     paint.isFakeBoldText = true
+                    layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
                 }
             )
+            headRow.addView(
+                TextView(this).apply {
+                    text = "🔊"
+                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
+                    setPadding(dp(8f), dp(3f), dp(8f), dp(3f))
+                    background = roundedBg(t.specialKeyBg, 99f)
+                    setOnClickListener {
+                        voiceEngine.speak("${entry.headword}. ${entry.example}".trimEnd('.'), prefs.ttsSpeechRate)
+                    }
+                }
+            )
+            row.addView(headRow)
             row.addView(
                 TextView(this).apply {
                     text = entry.definition

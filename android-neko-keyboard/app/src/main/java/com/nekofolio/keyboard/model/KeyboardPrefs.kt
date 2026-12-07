@@ -130,6 +130,37 @@ class KeyboardPrefs(context: Context) {
         get() = prefs.getString("myanglish_learning_json", "[]") ?: "[]"
         set(v) = prefs.edit().putString("myanglish_learning_json", v).apply()
 
+    /** Auto-speak each typed word aloud using Android TTS (helpful for learning & accessibility) */
+    var speakTypedWords: Boolean
+        get() = prefs.getBoolean("speak_typed_words", false)
+        set(v) = prefs.edit().putBoolean("speak_typed_words", v).apply()
+
+    /** Android TTS speed multiplier (0.75f, 1.0f, 1.25f) */
+    var ttsSpeechRate: Float
+        get() = prefs.getFloat("tts_speech_rate", 1.0f)
+        set(v) = prefs.edit().putFloat("tts_speech_rate", v).apply()
+
+    /** Voice Dictation language tag: "en-US" or "my-MM" */
+    var voiceLangTag: String
+        get() = prefs.getString("voice_lang_tag", "en-US") ?: "en-US"
+        set(v) = prefs.edit().putString("voice_lang_tag", v).apply()
+
+    /** Show Smart Contextual Quick Bar for Facebook, YouTube, Telegram, Chrome, etc. */
+    var appSmartStripEnabled: Boolean
+        get() = prefs.getBoolean("app_smart_strip_enabled", true)
+        set(v) = prefs.edit().putBoolean("app_smart_strip_enabled", v).apply()
+
+    fun getRecentDictSearches(): List<String> = readStringList("recent_dict_searches")
+
+    fun addRecentDictSearch(q: String) {
+        val clean = q.trim()
+        if (clean.length < 2 || clean.length > 36) return
+        val list = getRecentDictSearches().toMutableList()
+        list.remove(clean)
+        list.add(0, clean)
+        writeStringList("recent_dict_searches", list.take(12))
+    }
+
     fun getPersonalWords(): List<String> = readStringList("personal_words")
 
     fun addPersonalWord(word: String) {

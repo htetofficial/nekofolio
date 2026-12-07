@@ -27,6 +27,9 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.SeekBar
 import android.widget.TextView
+import com.nekofolio.keyboard.engine.AppContextEngine
+import com.nekofolio.keyboard.engine.AppContextProfile
+import com.nekofolio.keyboard.engine.AppSmartAction
 import com.nekofolio.keyboard.engine.CuteSoundEngine
 import com.nekofolio.keyboard.engine.EnglishGrammarEngine
 import com.nekofolio.keyboard.engine.FancyFontStyle
@@ -36,7 +39,10 @@ import com.nekofolio.keyboard.engine.MyanglishCandidate
 import com.nekofolio.keyboard.engine.MyanglishPhoneticEngine
 import com.nekofolio.keyboard.engine.MyanmarReorderEngine
 import com.nekofolio.keyboard.engine.PaliUniversalEngine
+import com.nekofolio.keyboard.engine.PopularAppKind
+import com.nekofolio.keyboard.engine.SpeechAndVoiceEngine
 import com.nekofolio.keyboard.engine.SuggestionItem
+import com.nekofolio.keyboard.engine.VoiceCaptureMode
 import com.nekofolio.keyboard.model.KeyAction
 import com.nekofolio.keyboard.model.KeyboardLayouts
 import com.nekofolio.keyboard.model.KeyboardPrefs
@@ -64,6 +70,8 @@ class NekoInputMethodService : InputMethodService(), NekoKeyboardView.Listener {
         EMOJI,
         UNIVERSAL,
         DICTIONARY,
+        VOICE,
+        APP_TOOLS,
         GRAMMAR,
         LAYOUTS,
         SWITCHER,
@@ -78,6 +86,7 @@ class NekoInputMethodService : InputMethodService(), NekoKeyboardView.Listener {
     private lateinit var prefs: KeyboardPrefs
     private lateinit var lexicalEngine: LexicalSuggestionEngine
     private lateinit var myanglishEngine: MyanglishPhoneticEngine
+    private lateinit var voiceEngine: SpeechAndVoiceEngine
     private val soundEngine = CuteSoundEngine()
     private var clipboardManager: ClipboardManager? = null
     private var myanmarTypeface: Typeface = Typeface.DEFAULT
@@ -87,6 +96,8 @@ class NekoInputMethodService : InputMethodService(), NekoKeyboardView.Listener {
     private var mascotView: MiniNekoMascotView? = null
     private lateinit var suggestionScroll: HorizontalScrollView
     private lateinit var suggestionContainer: LinearLayout
+    private lateinit var appSmartScroll: HorizontalScrollView
+    private lateinit var appSmartContainer: LinearLayout
     private lateinit var contentHost: FrameLayout
     private lateinit var keyboardView: NekoKeyboardView
     private lateinit var subPanelContainer: LinearLayout
@@ -102,8 +113,15 @@ class NekoInputMethodService : InputMethodService(), NekoKeyboardView.Listener {
     private var lastSelectedUnicodeInfo: String = ""
     private var universalConverterInput: String = ""
     private var dictFilterPrefix: String = ""
+    private var dictSearchBuffer: String = ""
+    private var dictShowKeypad: Boolean = false
     private var activeGrammarTab: Int = 0
     private var grammarFilter: String = ""
+    private var activeAppProfile: AppContextProfile = AppContextEngine.detect(null)
+    private var selectedAppTabKind: PopularAppKind? = null
+    private var voiceCaptureMode: VoiceCaptureMode = VoiceCaptureMode.DICTATE_TYPE
+    private var voiceStatusText: String = "Tap Mic to speak · 🔊 Tap Read Aloud to listen"
+    private var voicePartialPreview: String = ""
     private var isPasswordField: Boolean = false
     private var lastShiftTapMs: Long = 0L
     private var lastSpaceTapMs: Long = 0L
@@ -165,6 +183,42 @@ class NekoInputMethodService : InputMethodService(), NekoKeyboardView.Listener {
                 suggestionContainer.post { refreshSuggestions() }
             }
         }
+        voiceEngine = SpeechAndVoiceEngine(this).apply {
+            ensureTtsInitialized()
+            listener = object : SpeechAndVoiceEngine.Listener {
+                override fun onVoiceReady(listening: Boolean, partialText: String) {
+                    voicePartialPreview = partialText
+                    voiceStatusText = if (listening) {
+                        if (partialText.isNotEmpty()) "🎙️ \"$partialText\"" else "🎙️ Listening (${prefs.voiceLangTag})… Speak now"
+                    } else {
+                        "Processing speech…"
+                    }
+                    if (::subPanelContainer.isInitialized && activePanel == SubPanel.VOICE) {
+                        subPanelContainer.post { showSubPanel(SubPanel.VOICE) }
+                    }
+                }
+
+                override fun onVoiceResult(finalText: String, mode: VoiceCaptureMode) {
+                    voicePartialPreview = ""
+                    voiceStatusText = "✓ \"$finalText\""
+                    if (::subPanelContainer.isInitialized) {
+                        subPanelContainer.post { handleVoiceTranscript(finalText, mode) }
+                    }
+                }
+
+                override fun onVoiceError(message: String, needsSystemPicker: Boolean) {
+                    voicePartialPreview = ""
+                    voiceStatusText = message
+                    if (needsSystemPicker) {
+                        launchSystemVoiceDialog(voiceCaptureMode)
+                    } else if (::subPanelContainer.isInitialized && activePanel == SubPanel.VOICE) {
+                        subPanelContainer.post { showSubPanel(SubPanel.VOICE) }
+                    }
+                }
+
+                override fun onTtsStatusChanged(ready: Boolean) = Unit
+            }
+        }
         getSharedPreferences(KeyboardPrefs.PREFS_NAME, Context.MODE_PRIVATE)
             .registerOnSharedPreferenceChangeListener(prefListener)
         clipboardManager = getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
@@ -177,6 +231,7 @@ class NekoInputMethodService : InputMethodService(), NekoKeyboardView.Listener {
 
     override fun onDestroy() {
         super.onDestroy()
+        if (::voiceEngine.isInitialized) voiceEngine.shutdown()
         getSharedPreferences(KeyboardPrefs.PREFS_NAME, Context.MODE_PRIVATE)
             .unregisterOnSharedPreferenceChangeListener(prefListener)
         try {
@@ -223,6 +278,23 @@ class NekoInputMethodService : InputMethodService(), NekoKeyboardView.Listener {
         }
         rootLayout.addView(suggestionScroll)
 
+        // 2B. App-Aware Smart Quick Bar (Facebook, YouTube, Telegram, Chrome, etc.)
+        appSmartContainer = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(8f), dp(1f), dp(8f), dp(3f))
+        }
+        appSmartScroll = HorizontalScrollView(this).apply {
+            isHorizontalScrollBarEnabled = false
+            visibility = View.GONE
+            layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                dp(30f),
+            )
+            addView(appSmartContainer)
+        }
+        rootLayout.addView(appSmartScroll)
+
         // 3. Keyboard / Sub-Panel Host
         contentHost = FrameLayout(this).apply {
             layoutParams = LinearLayout.LayoutParams(
@@ -267,8 +339,14 @@ class NekoInputMethodService : InputMethodService(), NekoKeyboardView.Listener {
         phoneticLastCommitText = ""
         phoneticLastCommitCands = emptyList()
         isPasswordField = detectPasswordField(info)
+        activeAppProfile = AppContextEngine.detect(info)
+        selectedAppTabKind = null
         currentImeAction = (info?.imeOptions ?: 0) and EditorInfo.IME_MASK_ACTION
-        shiftState = if (activeLang == "en" && prefs.autoCap && !isPasswordField && shouldAutoCapitalize()) {
+        val pendingVoice = SpeechAndVoiceEngine.consumePendingResult()
+        if (pendingVoice != null) {
+            handleVoiceTranscript(pendingVoice.first, pendingVoice.second)
+        }
+        shiftState = if (activeLang == "en" && prefs.autoCap && !isPasswordField && !activeAppProfile.isUriOrEmailField && shouldAutoCapitalize()) {
             ShiftState.ON
         } else {
             ShiftState.OFF
@@ -311,6 +389,8 @@ class NekoInputMethodService : InputMethodService(), NekoKeyboardView.Listener {
         rootLayout.setBackgroundColor(t.toolbarBg)
         toolbarRow.setBackgroundColor(t.toolbarBg)
         suggestionScroll.setBackgroundColor(t.toolbarBg)
+        appSmartScroll.setBackgroundColor(t.toolbarBg)
+        rebuildAppSmartStrip(t)
 
         val effectiveHeight = if (prefs.largeMode) maxOf(prefs.heightPercent, 124) else prefs.heightPercent
         val effectiveFontScale = if (prefs.largeMode) maxOf(prefs.fontScalePercent, 122) else prefs.fontScalePercent
@@ -440,9 +520,13 @@ class NekoInputMethodService : InputMethodService(), NekoKeyboardView.Listener {
         val fancyActive = FancyFontStyle.fromId(prefs.fancyFontId) != FancyFontStyle.NORMAL
 
         addToolBtn("🎀", SubPanel.EMOJI) { toggleSubPanel(SubPanel.EMOJI) }
-        addToolBtn("☸", SubPanel.UNIVERSAL, textSizeSp = 15.5f) { toggleSubPanel(SubPanel.UNIVERSAL) }
+        addToolBtn("🎙️", SubPanel.VOICE) { toggleSubPanel(SubPanel.VOICE) }
         addToolBtn("📖", SubPanel.DICTIONARY) { toggleSubPanel(SubPanel.DICTIONARY) }
         addToolBtn("📘", SubPanel.GRAMMAR) { toggleSubPanel(SubPanel.GRAMMAR) }
+        addToolBtn("🚀", SubPanel.APP_TOOLS, active = activeAppProfile.kind != PopularAppKind.GENERAL) {
+            toggleSubPanel(SubPanel.APP_TOOLS)
+        }
+        addToolBtn("☸", SubPanel.UNIVERSAL, textSizeSp = 15.5f) { toggleSubPanel(SubPanel.UNIVERSAL) }
         addToolBtn("🇲🇲", SubPanel.LAYOUTS) { toggleSubPanel(SubPanel.LAYOUTS) }
         addToolBtn("🎨", SubPanel.THEMES) { toggleSubPanel(SubPanel.THEMES) }
         addToolBtn("📏", SubPanel.RESIZE) { toggleSubPanel(SubPanel.RESIZE) }
@@ -500,6 +584,8 @@ class NekoInputMethodService : InputMethodService(), NekoKeyboardView.Listener {
             SubPanel.EMOJI -> buildEmojiPanel(t)
             SubPanel.UNIVERSAL -> buildUniversalPanel(t)
             SubPanel.DICTIONARY -> buildDictionaryPanel(t)
+            SubPanel.VOICE -> buildVoicePanel(t)
+            SubPanel.APP_TOOLS -> buildAppToolsPanel(t)
             SubPanel.GRAMMAR -> buildGrammarPanel(t)
             SubPanel.LAYOUTS -> buildLayoutsPanel(t)
             SubPanel.SWITCHER -> buildSwitcherPanel(t)
@@ -924,9 +1010,34 @@ class NekoInputMethodService : InputMethodService(), NekoKeyboardView.Listener {
     // ==================== SUB-PANEL 1C: 📖 BUILT-IN OFFLINE ORNAGAI + WORDNET DICTIONARY ====================
 
     private fun buildDictionaryPanel(t: KeyboardTheme) {
-        val header = makePanelHeader("📖 Offline Dictionary (Ornagai + WordNet)", t)
+        val offlineDict = lexicalEngine.offlineDict
+        if (!offlineDict.isPrimaryReady) {
+            offlineDict.preloadAsync {
+                if (::subPanelContainer.isInitialized && activePanel == SubPanel.DICTIONARY) {
+                    subPanelContainer.post { showSubPanel(SubPanel.DICTIONARY) }
+                }
+            }
+        }
+
+        val header = makePanelHeader(
+            if (offlineDict.totalEntryCount > 0) "📖 Dict · ${offlineDict.totalEntryCount} words" else "📖 Offline Dictionary",
+            t,
+        )
         header.addView(
-            makeChipButton("🔍 Full App", t.accentBg, t.accentText) {
+            makeChipButton("🎙️", t.specialKeyBg, t.specialKeyText) {
+                playFeedback(isSpecial = true)
+                startVoiceCapture(VoiceCaptureMode.DICTATE_DICTIONARY)
+            }
+        )
+        header.addView(
+            makeChipButton(if (dictShowKeypad) "🔍 Hide Keys" else "⌨️ Search", t.specialKeyBg, t.specialKeyText) {
+                playFeedback(isSpecial = true)
+                dictShowKeypad = !dictShowKeypad
+                showSubPanel(SubPanel.DICTIONARY)
+            }
+        )
+        header.addView(
+            makeChipButton("App", t.accentBg, t.accentText) {
                 val intent = Intent(this, MainActivity::class.java).apply {
                     addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                     putExtra("open_tab", 1)
@@ -940,13 +1051,88 @@ class NekoInputMethodService : InputMethodService(), NekoKeyboardView.Listener {
         val cursorWord = lexicalEngine.extractCurrentToken(before, isMyanmar = false).ifEmpty {
             lexicalEngine.extractCurrentToken(before, isMyanmar = true)
         }
-        val query = if (cursorWord.isNotBlank()) cursorWord else dictFilterPrefix.ifEmpty { "metta" }
+        val query = when {
+            dictSearchBuffer.isNotBlank() -> dictSearchBuffer
+            cursorWord.isNotBlank() -> cursorWord
+            dictFilterPrefix.isNotBlank() -> dictFilterPrefix
+            else -> "happy"
+        }
+
+        // Interactive built-in Search Input Pill + Keypad inside IME Dictionary Panel
+        if (dictShowKeypad) {
+            val searchRow = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding(dp(8f), dp(2f), dp(8f), dp(4f))
+            }
+            searchRow.addView(
+                TextView(this).apply {
+                    text = if (dictSearchBuffer.isEmpty()) "🔍 Tap keys below to search…" else "🔍 $dictSearchBuffer"
+                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f)
+                    setTextColor(if (dictSearchBuffer.isEmpty()) t.hintText else t.accentBg)
+                    typeface = myanmarTypeface
+                    paint.isFakeBoldText = dictSearchBuffer.isNotEmpty()
+                    setPadding(dp(10f), dp(5f), dp(10f), dp(5f))
+                    background = pillDrawable(t.keyBg, dp(10f).toFloat(), t.keyBorder)
+                    layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
+                        marginEnd = dp(6f)
+                    }
+                }
+            )
+            searchRow.addView(
+                makeChipButton("⌫", t.specialKeyBg, t.specialKeyText) {
+                    if (dictSearchBuffer.isNotEmpty()) {
+                        dictSearchBuffer = dictSearchBuffer.dropLast(1)
+                        showSubPanel(SubPanel.DICTIONARY)
+                    }
+                }
+            )
+            searchRow.addView(
+                makeChipButton("✕", t.keyBg, t.keyText) {
+                    dictSearchBuffer = ""
+                    dictFilterPrefix = ""
+                    showSubPanel(SubPanel.DICTIONARY)
+                }
+            )
+            subPanelContainer.addView(searchRow)
+
+            for (rowChars in listOf("qwertyuiop", "asdfghjkl", "zxcvbnm")) {
+                val rLayout = LinearLayout(this).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    setPadding(dp(6f), dp(1f), dp(6f), dp(2f))
+                }
+                for (ch in rowChars) {
+                    rLayout.addView(
+                        TextView(this).apply {
+                            text = ch.toString()
+                            setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f)
+                            setTextColor(t.keyText)
+                            gravity = Gravity.CENTER
+                            setPadding(0, dp(4f), 0, dp(4f))
+                            background = pillDrawable(t.keyBg, dp(7f).toFloat(), t.keyBorder)
+                            layoutParams = LinearLayout.LayoutParams(0, dp(26f), 1f).apply {
+                                setMargins(dp(1.5f), 0, dp(1.5f), 0)
+                            }
+                            setOnClickListener {
+                                playFeedback(isSpecial = false)
+                                dictSearchBuffer += ch
+                                prefs.addRecentDictSearch(dictSearchBuffer)
+                                showSubPanel(SubPanel.DICTIONARY)
+                            }
+                        }
+                    )
+                }
+                subPanelContainer.addView(rLayout)
+            }
+        }
 
         val quickRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             setPadding(dp(8f), dp(2f), dp(8f), dp(4f))
         }
-        val quickQueries = listOf("metta", "happy", "love", "mind", "peace", "wisdom", "မေတ္တာ", "ပညာ", "ကံ", "a", "b", "d", "k", "m", "n", "p", "s")
+        val quickQueries = (prefs.getRecentDictSearches().take(4) + listOf(
+            "happy", "love", "wisdom", "compassion", "metta", "peace", "မေတ္တာ", "ပညာ", "ကံ", "a", "b", "c", "m", "p", "s",
+        )).distinct()
         for (q in quickQueries) {
             val active = query.equals(q, ignoreCase = true)
             quickRow.addView(
@@ -955,6 +1141,7 @@ class NekoInputMethodService : InputMethodService(), NekoKeyboardView.Listener {
                     if (active) t.accentBg else t.keyBg,
                     if (active) t.accentText else t.keyText,
                 ) {
+                    dictSearchBuffer = q
                     dictFilterPrefix = q
                     showSubPanel(SubPanel.DICTIONARY)
                 }
@@ -971,13 +1158,23 @@ class NekoInputMethodService : InputMethodService(), NekoKeyboardView.Listener {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(10f), dp(4f), dp(10f), dp(10f))
         }
-        body.addView(makeSectionLabel("Query: \"$query\" · Tap entry to insert", t))
+        body.addView(
+            makeSectionLabel(
+                if (!offlineDict.isPrimaryReady) "⏳ Loading Ornagai EN↔MY + Pāḷi…" else "Query: \"$query\" · Tap 🔊 to hear · Tap text to insert",
+                t,
+            )
+        )
 
-        val results = lexicalEngine.offlineDict.search(query, limit = 18)
+        val results = offlineDict.search(query, limit = 18)
         if (results.isEmpty()) {
             body.addView(
-                makeSnippetRow("No match for \"$query\". Type a word in any field or tap a filter above.", t) {
-                    showSubPanel(SubPanel.NONE)
+                makeSnippetRow(
+                    if (!offlineDict.isPrimaryReady) "Loading built-in Ornagai & WordNet dictionaries…"
+                    else "No match for \"$query\". Tap ⌨️ Search above or 🎙️ Mic to look up any word.",
+                    t,
+                ) {
+                    dictShowKeypad = true
+                    showSubPanel(SubPanel.DICTIONARY)
                 }
             )
         } else {
@@ -1010,6 +1207,10 @@ class NekoInputMethodService : InputMethodService(), NekoKeyboardView.Listener {
                         layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
                     }
                 )
+                topRow.addView(makeChipButton("🔊", t.keyBg, t.keyText) {
+                    playFeedback(isSpecial = true)
+                    voiceEngine.speak("${entry.headword}. ${entry.example}".trimEnd('.'), prefs.ttsSpeechRate)
+                })
                 topRow.addView(makeChipButton("+ Word", t.specialKeyBg, t.specialKeyText) {
                     playFeedback(isSpecial = false)
                     currentInputConnection?.commitText("${entry.headword} ", 1)
@@ -1034,6 +1235,364 @@ class NekoInputMethodService : InputMethodService(), NekoKeyboardView.Listener {
                 body.addView(card)
             }
         }
+
+        subPanelContainer.addView(
+            ScrollView(this).apply {
+                layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f)
+                addView(body)
+            }
+        )
+    }
+
+    // ==================== SUB-PANEL 1D: 🎙️ VOICE & SPEECH STUDIO (ANDROID STT + TTS) ====================
+
+    private fun startVoiceCapture(mode: VoiceCaptureMode) {
+        voiceCaptureMode = mode
+        if (!voiceEngine.hasRecordAudioPermission()) {
+            launchSystemVoiceDialog(mode)
+            return
+        }
+        voiceStatusText = "🎙️ Starting Voice (${prefs.voiceLangTag})…"
+        if (activePanel != SubPanel.VOICE) showSubPanel(SubPanel.VOICE) else showSubPanel(SubPanel.VOICE)
+        voiceEngine.startInlineListening(prefs.voiceLangTag, mode)
+    }
+
+    private fun launchSystemVoiceDialog(mode: VoiceCaptureMode) {
+        try {
+            val intent = Intent(this, NekoVoiceDictationActivity::class.java).apply {
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                putExtra(NekoVoiceDictationActivity.EXTRA_MODE, mode.name)
+                putExtra(NekoVoiceDictationActivity.EXTRA_LANG_TAG, prefs.voiceLangTag)
+            }
+            startActivity(intent)
+        } catch (_: Exception) {
+            voiceStatusText = "Tap Main App ⚙️ to grant Mic permission for live Speech-to-Text"
+            if (activePanel == SubPanel.VOICE) showSubPanel(SubPanel.VOICE)
+        }
+    }
+
+    private fun handleVoiceTranscript(finalText: String, mode: VoiceCaptureMode) {
+        val ic = currentInputConnection
+        when (mode) {
+            VoiceCaptureMode.DICTATE_DICTIONARY -> {
+                val word = finalText.split(Regex("\\s+")).firstOrNull().orEmpty()
+                if (word.isNotEmpty()) {
+                    dictSearchBuffer = word
+                    dictFilterPrefix = word
+                    prefs.addRecentDictSearch(word)
+                }
+                showSubPanel(SubPanel.DICTIONARY)
+            }
+            VoiceCaptureMode.DICTATE_SEARCH -> {
+                if (ic != null) {
+                    ic.commitText(finalText, 1)
+                    if (!ic.performEditorAction(EditorInfo.IME_ACTION_SEARCH)) {
+                        ic.sendKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_ENTER))
+                        ic.sendKeyEvent(KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_ENTER))
+                    }
+                }
+                showSubPanel(SubPanel.NONE)
+            }
+            VoiceCaptureMode.DICTATE_TYPE,
+            VoiceCaptureMode.DICTATE_GRAMMAR -> {
+                if (ic != null) {
+                    val before = ic.getTextBeforeCursor(2, 0)?.toString().orEmpty()
+                    val needsLeadSpace = before.isNotEmpty() && !before.last().isWhitespace()
+                    ic.commitText((if (needsLeadSpace) " " else "") + finalText, 1)
+                }
+                refreshSuggestions()
+                if (activePanel == SubPanel.VOICE) showSubPanel(SubPanel.VOICE)
+            }
+        }
+    }
+
+    private fun readEditorTextAloud() {
+        val ic = currentInputConnection ?: return
+        val selected = ic.getSelectedText(0)?.toString().orEmpty().trim()
+        val text = if (selected.isNotEmpty()) {
+            selected
+        } else {
+            ic.getTextBeforeCursor(260, 0)?.toString().orEmpty().substringAfterLast('\n').trim()
+        }
+        if (text.isEmpty()) {
+            voiceStatusText = "Nothing typed to read aloud yet"
+            if (activePanel == SubPanel.VOICE) showSubPanel(SubPanel.VOICE)
+            return
+        }
+        val ok = voiceEngine.speak(text, prefs.ttsSpeechRate)
+        voiceStatusText = if (ok) {
+            "🔊 Reading: \"${text.take(40)}${if (text.length > 40) "…" else ""}\""
+        } else {
+            "ℹ️ Device Android TTS language pack needed for Burmese speech"
+        }
+        if (activePanel == SubPanel.VOICE) showSubPanel(SubPanel.VOICE)
+    }
+
+    private fun buildVoicePanel(t: KeyboardTheme) {
+        val header = makePanelHeader("🎙️ Voice & Speech Studio (Built-in STT + TTS)", t)
+        header.addView(
+            makeChipButton(
+                if (prefs.voiceLangTag == "my-MM") "🇲🇲 မြန်မာ" else "🇺🇸 EN",
+                t.accentBg,
+                t.accentText,
+            ) {
+                playFeedback(isSpecial = true)
+                prefs.voiceLangTag = if (prefs.voiceLangTag == "en-US") "my-MM" else "en-US"
+                showSubPanel(SubPanel.VOICE)
+            }
+        )
+        subPanelContainer.addView(header)
+
+        val body = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(10f), dp(4f), dp(10f), dp(10f))
+        }
+
+        // 1. Speech-to-Text Action Card
+        val modeRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        for (m in VoiceCaptureMode.entries) {
+            val sel = voiceCaptureMode == m
+            modeRow.addView(
+                makeChipButton(m.badge, if (sel) t.accentBg else t.keyBg, if (sel) t.accentText else t.keyText) {
+                    voiceCaptureMode = m
+                    showSubPanel(SubPanel.VOICE)
+                }
+            )
+        }
+        body.addView(HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false; addView(modeRow) })
+
+        val micBtnLabel = if (voiceEngine.isListening) {
+            "⏹ Stop Listening… ${voicePartialPreview}"
+        } else {
+            "🎙️ Tap to Speak (${voiceCaptureMode.labelEn} · ${prefs.voiceLangTag})"
+        }
+        body.addView(
+            makeChipButton(micBtnLabel, t.accentBg, t.accentText) {
+                playFeedback(isSpecial = true)
+                if (voiceEngine.isListening) {
+                    voiceEngine.stopListening()
+                    showSubPanel(SubPanel.VOICE)
+                } else {
+                    startVoiceCapture(voiceCaptureMode)
+                }
+            }.apply {
+                layoutParams = LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT,
+                ).apply { topMargin = dp(8f); bottomMargin = dp(6f) }
+                setPadding(dp(12f), dp(11f), dp(12f), dp(11f))
+            }
+        )
+
+        body.addView(makeSectionLabel(voiceStatusText, t))
+
+        // 2. Android Text-to-Speech Read Aloud & Speed Controls
+        body.addView(makeSectionLabel("🔊 Android Text-to-Speech (Read Aloud & Pronunciation)", t))
+        val ttsRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        ttsRow.addView(makeChipButton("🔊 Read Text", t.specialKeyBg, t.specialKeyText) {
+            playFeedback(isSpecial = false)
+            readEditorTextAloud()
+        })
+        ttsRow.addView(makeChipButton("⏹ Stop", t.keyBg, t.keyText) {
+            voiceEngine.stopSpeaking()
+            voiceStatusText = "⏹ Speech stopped"
+            showSubPanel(SubPanel.VOICE)
+        })
+        for ((rate, label) in listOf(0.75f to "0.75x Slow", 1.0f to "1.0x", 1.25f to "1.25x")) {
+            val sel = abs(prefs.ttsSpeechRate - rate) < 0.05f
+            ttsRow.addView(makeChipButton(label, if (sel) t.accentBg else t.keyBg, if (sel) t.accentText else t.keyText) {
+                prefs.ttsSpeechRate = rate
+                showSubPanel(SubPanel.VOICE)
+            })
+        }
+        body.addView(HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false; addView(ttsRow) })
+
+        val speakTypedLabel = if (prefs.speakTypedWords) "🔊 Auto-Speak Typed Words: ON" else "🔇 Auto-Speak Typed Words: OFF"
+        body.addView(
+            makeChipButton(speakTypedLabel, if (prefs.speakTypedWords) t.specialKeyBg else t.keyBg, if (prefs.speakTypedWords) t.specialKeyText else t.keyText) {
+                prefs.speakTypedWords = !prefs.speakTypedWords
+                showSubPanel(SubPanel.VOICE)
+            }.apply {
+                layoutParams = LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT,
+                ).apply { topMargin = dp(8f) }
+            }
+        )
+
+        body.addView(
+            makeSectionLabel(
+                "Voice Commands: say \"comma\", \"period\", \"new line\", \"question mark\" or Burmese \"ပုဒ်မ\", \"စာကြောင်းသစ်\"",
+                t,
+            )
+        )
+
+        subPanelContainer.addView(
+            ScrollView(this).apply {
+                layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f)
+                addView(body)
+            }
+        )
+    }
+
+    // ==================== SUB-PANEL 1E: 🚀 POPULAR APPS SMART HUB (FB / YT / TG / CHROME) ====================
+
+    private fun rebuildAppSmartStrip(t: KeyboardTheme) {
+        if (!::appSmartContainer.isInitialized) return
+        appSmartContainer.removeAllViews()
+        val show = prefs.appSmartStripEnabled && !isPasswordField &&
+            (activeAppProfile.kind != PopularAppKind.GENERAL || activeAppProfile.isUriOrEmailField)
+        if (!show) {
+            appSmartScroll.visibility = View.GONE
+            return
+        }
+        appSmartScroll.visibility = View.VISIBLE
+
+        appSmartContainer.addView(
+            TextView(this).apply {
+                text = activeAppProfile.kind.badge
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 10.5f)
+                setTextColor(t.accentText)
+                typeface = myanmarTypeface
+                paint.isFakeBoldText = true
+                gravity = Gravity.CENTER
+                setPadding(dp(8f), dp(2f), dp(8f), dp(2f))
+                background = pillDrawable(t.accentBg, dp(99f).toFloat())
+                layoutParams = LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT,
+                    dp(24f),
+                ).apply { marginEnd = dp(5f) }
+                setOnClickListener {
+                    playFeedback(isSpecial = true)
+                    toggleSubPanel(SubPanel.APP_TOOLS)
+                }
+            }
+        )
+
+        for (act in activeAppProfile.actions) {
+            appSmartContainer.addView(
+                TextView(this).apply {
+                    text = act.label
+                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f)
+                    setTextColor(t.keyText)
+                    typeface = myanmarTypeface
+                    gravity = Gravity.CENTER
+                    setPadding(dp(8f), dp(2f), dp(8f), dp(2f))
+                    background = pillDrawable(t.keyBg, dp(99f).toFloat(), t.keyBorder)
+                    layoutParams = LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.WRAP_CONTENT,
+                        dp(24f),
+                    ).apply { marginEnd = dp(4f) }
+                    setOnClickListener {
+                        playFeedback(isSpecial = false)
+                        executeAppSmartAction(act)
+                    }
+                }
+            )
+        }
+    }
+
+    private fun executeAppSmartAction(action: AppSmartAction) {
+        val ic = currentInputConnection
+        when (action.command) {
+            AppSmartAction.Command.INSERT -> {
+                if (ic != null && action.insertText.isNotEmpty()) {
+                    ic.commitText(action.insertText, 1)
+                    refreshSuggestions()
+                }
+            }
+            AppSmartAction.Command.WRAP_SELECTION -> {
+                if (ic != null) {
+                    val selected = ic.getSelectedText(0)?.toString().orEmpty()
+                    if (selected.isNotEmpty()) {
+                        ic.commitText("${action.wrapPrefix}$selected${action.wrapSuffix}", 1)
+                    } else {
+                        ic.commitText("${action.wrapPrefix}${action.wrapSuffix}", 1)
+                    }
+                }
+            }
+            AppSmartAction.Command.VOICE_SEARCH -> startVoiceCapture(VoiceCaptureMode.DICTATE_SEARCH)
+            AppSmartAction.Command.VOICE_DICTATE -> startVoiceCapture(VoiceCaptureMode.DICTATE_TYPE)
+            AppSmartAction.Command.READ_ALOUD -> readEditorTextAloud()
+            AppSmartAction.Command.OPEN_GRAMMAR -> toggleSubPanel(SubPanel.GRAMMAR)
+            AppSmartAction.Command.OPEN_DICTIONARY -> toggleSubPanel(SubPanel.DICTIONARY)
+            AppSmartAction.Command.PASTE_CLIPBOARD -> pasteCurrentClipboard(convertZawgyi = false)
+        }
+    }
+
+    private fun buildAppToolsPanel(t: KeyboardTheme) {
+        val currentKind = selectedAppTabKind ?: activeAppProfile.kind
+        val header = makePanelHeader("🚀 Smart App Suite · ${currentKind.badge}", t)
+        header.addView(
+            makeChipButton(
+                if (prefs.appSmartStripEnabled) "Bar: ON" else "Bar: OFF",
+                if (prefs.appSmartStripEnabled) t.accentBg else t.keyBg,
+                if (prefs.appSmartStripEnabled) t.accentText else t.keyText,
+            ) {
+                prefs.appSmartStripEnabled = !prefs.appSmartStripEnabled
+                rebuildAppSmartStrip(t)
+                showSubPanel(SubPanel.APP_TOOLS)
+            }
+        )
+        subPanelContainer.addView(header)
+
+        val tabsRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            setPadding(dp(8f), dp(2f), dp(8f), dp(4f))
+        }
+        for (kind in PopularAppKind.entries) {
+            val sel = kind == currentKind
+            tabsRow.addView(
+                makeChipButton(kind.badge, if (sel) t.accentBg else t.keyBg, if (sel) t.accentText else t.keyText) {
+                    selectedAppTabKind = kind
+                    showSubPanel(SubPanel.APP_TOOLS)
+                }
+            )
+        }
+        subPanelContainer.addView(
+            HorizontalScrollView(this).apply {
+                isHorizontalScrollBarEnabled = false
+                addView(tabsRow)
+            }
+        )
+
+        val body = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(10f), dp(4f), dp(10f), dp(10f))
+        }
+        body.addView(
+            makeSectionLabel(
+                "Active App: ${activeAppProfile.kind.badge} · ${currentKind.titleMy}",
+                t,
+            )
+        )
+
+        val grid = GridLayout(this).apply { columnCount = 2 }
+        val acts = if (currentKind == activeAppProfile.kind) {
+            activeAppProfile.actions
+        } else {
+            AppContextEngine.actionsForKind(currentKind)
+        }
+        for (act in acts) {
+            val tile = makeChipButton(act.label, t.keyBg, t.keyText) {
+                playFeedback(isSpecial = false)
+                executeAppSmartAction(act)
+                if (act.command == AppSmartAction.Command.INSERT || act.command == AppSmartAction.Command.WRAP_SELECTION) {
+                    showSubPanel(SubPanel.NONE)
+                }
+            }.apply {
+                background = pillDrawable(t.keyBg, dp(10f).toFloat(), t.keyBorder)
+                setPadding(dp(10f), dp(9f), dp(10f), dp(9f))
+                layoutParams = GridLayout.LayoutParams().apply {
+                    width = 0
+                    height = ViewGroup.LayoutParams.WRAP_CONTENT
+                    columnSpec = GridLayout.spec(GridLayout.UNDEFINED, 1f)
+                    setMargins(dp(3f), dp(3f), dp(3f), dp(3f))
+                }
+            }
+            grid.addView(tile)
+        }
+        body.addView(grid)
 
         subPanelContainer.addView(
             ScrollView(this).apply {
@@ -2388,7 +2947,7 @@ class NekoInputMethodService : InputMethodService(), NekoKeyboardView.Listener {
         activeLang = if (activeLang == "my") "en" else "my"
         prefs.activeLang = activeLang
         layer = KeyboardLayer.LETTERS
-        shiftState = if (activeLang == "en" && prefs.autoCap && !isPasswordField && shouldAutoCapitalize()) {
+        shiftState = if (activeLang == "en" && prefs.autoCap && !isPasswordField && !activeAppProfile.isUriOrEmailField && shouldAutoCapitalize()) {
             ShiftState.ON
         } else {
             ShiftState.OFF
@@ -2407,7 +2966,7 @@ class NekoInputMethodService : InputMethodService(), NekoKeyboardView.Listener {
 
     private fun updateAutoCap() {
         if (activeLang != "en" || layer != KeyboardLayer.LETTERS || shiftState == ShiftState.LOCKED) return
-        val next = if (prefs.autoCap && !isPasswordField && shouldAutoCapitalize()) ShiftState.ON else ShiftState.OFF
+        val next = if (prefs.autoCap && !isPasswordField && !activeAppProfile.isUriOrEmailField && shouldAutoCapitalize()) ShiftState.ON else ShiftState.OFF
         if (next != shiftState) {
             shiftState = next
             keyboardView.setShiftState(shiftState)
@@ -2541,14 +3100,18 @@ class NekoInputMethodService : InputMethodService(), NekoKeyboardView.Listener {
                         if (prevW.isNotEmpty()) prefs.recordPersonalBigram(prevW, tok)
                     }
                     val now = System.currentTimeMillis()
-                    val topAutoFix = if (prefs.autoCorrect && !isPasswordField && tok.length >= 2) {
+                    if (prefs.speakTypedWords && !isPasswordField && tok.length >= 2) {
+                        voiceEngine.speak(tok, prefs.ttsSpeechRate)
+                    }
+                    val disableAutoText = isPasswordField || activeAppProfile.isUriOrEmailField
+                    val topAutoFix = if (prefs.autoCorrect && !disableAutoText && tok.length >= 2) {
                         lexicalEngine.suggest(activeLang, before, maxResults = 1)
                             .firstOrNull()
                             ?.takeIf { (it.isAutoCorrect || it.isGrammarFix) && it.replaceLength > 0 && it.replaceLength <= before.length }
                     } else {
                         null
                     }
-                    if (!isMy && prefs.autoCap && !isPasswordField && tok == "i" &&
+                    if (!isMy && prefs.autoCap && !disableAutoText && tok == "i" &&
                         (before.length == 1 || before[before.length - 2].isWhitespace())
                     ) {
                         // English grammar: standalone pronoun "i" -> "I "
@@ -2556,7 +3119,7 @@ class NekoInputMethodService : InputMethodService(), NekoKeyboardView.Listener {
                         ic.deleteSurroundingText(1, 0)
                         ic.commitText("I ", 1)
                         ic.endBatchEdit()
-                    } else if (!isMy && prefs.doubleSpacePeriod &&
+                    } else if (!isMy && prefs.doubleSpacePeriod && !disableAutoText &&
                         now - lastSpaceTapMs < 340L && before.endsWith(" ") && before.length >= 2 &&
                         before[before.length - 2].isLetterOrDigit()
                     ) {
