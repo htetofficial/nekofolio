@@ -78,6 +78,7 @@ class LexicalSuggestionEngine(
                 mergeExtraJsonModel("dictionaries/myanmar3.json")
                 loadPaliWords("dictionaries/pali-words.tsv")
                 offlineDict.ensureLoaded()
+                SellerAssistantEngine.ensureLoaded(context)
                 mergeEnglishHeadwords(offlineDict.getAllEnglishHeadwords())
                 dictionaryEntryCount = offlineDict.totalEntryCount
                 loaded = true
@@ -379,6 +380,14 @@ class LexicalSuggestionEngine(
                 if (items.size >= maxResults) break
                 if (phrase.startsWith(suffix) && phrase != suffix) {
                     add(phrase, replaceLen)
+                }
+            }
+
+            // Online Shop Seller Myanmar word bank enrichment
+            for (sw in SellerAssistantEngine.wordBankWords) {
+                if (items.size >= maxResults) break
+                if (sw.startsWith(suffix) && sw != suffix) {
+                    add(sw, replaceLen)
                 }
             }
 

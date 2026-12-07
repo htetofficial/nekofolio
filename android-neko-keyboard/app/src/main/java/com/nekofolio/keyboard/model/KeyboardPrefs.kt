@@ -315,6 +315,100 @@ class KeyboardPrefs(context: Context) {
         writeStringList("quick_snippets", list)
     }
 
+    // ==================== ONLINE SHOP SELLER MODE PROFILE ====================
+
+    var sellerTone: String
+        get() = prefs.getString("seller_tone", "female") ?: "female"
+        set(value) = prefs.edit().putString("seller_tone", value).apply()
+
+    var sellerShopName: String
+        get() = prefs.getString("seller_shop_name", "") ?: ""
+        set(value) = prefs.edit().putString("seller_shop_name", value).apply()
+
+    var sellerPaymentAccounts: String
+        get() = prefs.getString("seller_payment_accounts", "") ?: ""
+        set(value) = prefs.edit().putString("seller_payment_accounts", value).apply()
+
+    var sellerDefaultPrice: String
+        get() = prefs.getString("seller_default_price", "15000") ?: "15000"
+        set(value) = prefs.edit().putString("seller_default_price", value).apply()
+
+    var sellerDefaultDeliFee: Long
+        get() = prefs.getLong("seller_default_deli_fee", 2500L)
+        set(value) = prefs.edit().putLong("seller_default_deli_fee", value).apply()
+
+    var sellerDefaultDays: String
+        get() = prefs.getString("seller_default_days", "2-3") ?: "2-3"
+        set(value) = prefs.edit().putString("seller_default_days", value).apply()
+
+    fun getSellerFavorites(): List<String> {
+        val raw = prefs.getString("seller_favorites", null)
+            ?: return listOf(
+                "seller_greeting_001",
+                "seller_pricing_001",
+                "seller_stock_001",
+                "seller_order_011",
+                "seller_customer_info_001",
+                "seller_payment_010",
+            )
+        return try {
+            val arr = JSONArray(raw)
+            (0 until arr.length()).mapNotNull { arr.optString(it).takeIf(String::isNotEmpty) }
+        } catch (_: Exception) {
+            emptyList()
+        }
+    }
+
+    fun toggleSellerFavorite(templateId: String): Boolean {
+        val cur = getSellerFavorites().toMutableList()
+        val added: Boolean
+        if (cur.contains(templateId)) {
+            cur.remove(templateId)
+            added = false
+        } else {
+            cur.add(0, templateId)
+            added = true
+        }
+        writeStringList("seller_favorites", cur)
+        return added
+    }
+
+    fun getSellerCustomShortcuts(): Map<String, String> {
+        val raw = prefs.getString("seller_custom_shortcuts", null) ?: return emptyMap()
+        return try {
+            val obj = JSONObject(raw)
+            val map = LinkedHashMap<String, String>()
+            val keys = obj.keys()
+            while (keys.hasNext()) {
+                val k = keys.next()
+                val v = obj.optString(k)
+                if (k.isNotBlank() && v.isNotBlank()) map[k] = v
+            }
+            map
+        } catch (_: Exception) {
+            emptyMap()
+        }
+    }
+
+    fun putSellerCustomShortcut(shortcut: String, expandedText: String) {
+        val clean = shortcut.trim().lowercase().let { if (it.startsWith(";")) it else ";$it" }
+        val txt = expandedText.trim()
+        if (clean.length < 2 || txt.isEmpty()) return
+        val cur = getSellerCustomShortcuts().toMutableMap()
+        cur[clean] = txt
+        val obj = JSONObject()
+        cur.forEach { (k, v) -> obj.put(k, v) }
+        prefs.edit().putString("seller_custom_shortcuts", obj.toString()).apply()
+    }
+
+    fun removeSellerCustomShortcut(shortcut: String) {
+        val cur = getSellerCustomShortcuts().toMutableMap()
+        cur.remove(shortcut)
+        val obj = JSONObject()
+        cur.forEach { (k, v) -> obj.put(k, v) }
+        prefs.edit().putString("seller_custom_shortcuts", obj.toString()).apply()
+    }
+
     private fun readStringList(key: String): List<String> {
         val raw = prefs.getString(key, null) ?: return emptyList()
         return try {

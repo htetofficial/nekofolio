@@ -1,0 +1,7214 @@
+{
+  "version": "1.0.0",
+  "name": "Neko Online Shop Assistant / Seller Mode",
+  "categories": [
+    {
+      "id": "greeting",
+      "icon": "👋",
+      "labelMy": "နှုတ်ဆက်",
+      "labelEn": "Greeting",
+      "industry": "general"
+    },
+    {
+      "id": "pricing",
+      "icon": "💰",
+      "labelMy": "ဈေးနှုန်း",
+      "labelEn": "Pricing",
+      "industry": "general"
+    },
+    {
+      "id": "stock",
+      "icon": "📦",
+      "labelMy": "လက်ကျန်",
+      "labelEn": "Stock",
+      "industry": "general"
+    },
+    {
+      "id": "order",
+      "icon": "🛒",
+      "labelMy": "အော်ဒါ",
+      "labelEn": "Orders",
+      "industry": "general"
+    },
+    {
+      "id": "customer_info",
+      "icon": "📋",
+      "labelMy": "အချက်အလက်",
+      "labelEn": "Customer Info",
+      "industry": "general"
+    },
+    {
+      "id": "payment",
+      "icon": "💳",
+      "labelMy": "ငွေပေးချေ",
+      "labelEn": "Payment",
+      "industry": "general"
+    },
+    {
+      "id": "delivery",
+      "icon": "🚚",
+      "labelMy": "ပို့ဆောင်မှု",
+      "labelEn": "Delivery",
+      "industry": "general"
+    },
+    {
+      "id": "fashion",
+      "icon": "👗",
+      "labelMy": "ဖက်ရှင်",
+      "labelEn": "Fashion",
+      "industry": "fashion"
+    },
+    {
+      "id": "cosmetics",
+      "icon": "💄",
+      "labelMy": "အလှကုန်",
+      "labelEn": "Cosmetics",
+      "industry": "cosmetics"
+    },
+    {
+      "id": "food",
+      "icon": "🍱",
+      "labelMy": "အစားအသောက်",
+      "labelEn": "Food",
+      "industry": "food"
+    },
+    {
+      "id": "electronics",
+      "icon": "📱",
+      "labelMy": "ဖုန်း/IT",
+      "labelEn": "Electronics",
+      "industry": "electronics"
+    },
+    {
+      "id": "promotion",
+      "icon": "🎉",
+      "labelMy": "Promotion",
+      "labelEn": "Promo",
+      "industry": "general"
+    },
+    {
+      "id": "live_sale",
+      "icon": "🎥",
+      "labelMy": "Live Sale",
+      "labelEn": "Live Sale",
+      "industry": "general"
+    },
+    {
+      "id": "complaints",
+      "icon": "🛠️",
+      "labelMy": "ဖြေရှင်းမှု",
+      "labelEn": "Complaints",
+      "industry": "general"
+    },
+    {
+      "id": "policy",
+      "icon": "📜",
+      "labelMy": "မူဝါဒ",
+      "labelEn": "Policy",
+      "industry": "general"
+    },
+    {
+      "id": "thanks",
+      "icon": "🙏",
+      "labelMy": "ကျေးဇူးတင်",
+      "labelEn": "Thanks",
+      "industry": "general"
+    }
+  ],
+  "shopVocabulary": [
+    {
+      "en": "Online Shop",
+      "my": "အွန်လိုင်းအရောင်းဆိုင်"
+    },
+    {
+      "en": "Customer",
+      "my": "ဖောက်သည်"
+    },
+    {
+      "en": "Seller",
+      "my": "ရောင်းချသူ"
+    },
+    {
+      "en": "Buyer",
+      "my": "ဝယ်ယူသူ"
+    },
+    {
+      "en": "Admin",
+      "my": "အက်ဒမင်"
+    },
+    {
+      "en": "Order",
+      "my": "အော်ဒါ"
+    },
+    {
+      "en": "Preorder",
+      "my": "ကြိုတင်မှာယူခြင်း"
+    },
+    {
+      "en": "Instock",
+      "my": "လက်ကျန်ပစ္စည်းရှိ"
+    },
+    {
+      "en": "Ready Stock",
+      "my": "အသင့်ရှိပစ္စည်း"
+    },
+    {
+      "en": "Out of Stock",
+      "my": "ပစ္စည်းကုန်နေပါပြီ"
+    },
+    {
+      "en": "Sold Out",
+      "my": "ရောင်းကုန်ပါပြီ"
+    },
+    {
+      "en": "Restock",
+      "my": "ပစ္စည်းပြန်ဝင်ခြင်း"
+    },
+    {
+      "en": "New Arrival",
+      "my": "အသစ်ရောက်ရှိသောပစ္စည်း"
+    },
+    {
+      "en": "Coming Soon",
+      "my": "မကြာမီရောက်ရှိမည်"
+    },
+    {
+      "en": "Available",
+      "my": "ရရှိနိုင်ပါသည်"
+    },
+    {
+      "en": "Unavailable",
+      "my": "မရရှိနိုင်သေးပါ"
+    },
+    {
+      "en": "Price",
+      "my": "ဈေးနှုန်း"
+    },
+    {
+      "en": "Retail",
+      "my": "လက်လီ"
+    },
+    {
+      "en": "Wholesale",
+      "my": "လက်ကား"
+    },
+    {
+      "en": "Reseller",
+      "my": "ပြန်လည်ရောင်းချသူ"
+    },
+    {
+      "en": "Supplier",
+      "my": "ပစ္စည်းပေးသွင်းသူ"
+    },
+    {
+      "en": "Promotion",
+      "my": "အထူးအစီအစဉ်"
+    },
+    {
+      "en": "Discount",
+      "my": "ဈေးလျှော့ခြင်း"
+    },
+    {
+      "en": "Flash Sale",
+      "my": "အချိန်တိုအထူးဈေးရောင်းချမှု"
+    },
+    {
+      "en": "Clearance Sale",
+      "my": "လက်ကျန်ရှင်းလင်းရောင်းချမှု"
+    },
+    {
+      "en": "Special Offer",
+      "my": "အထူးကမ်းလှမ်းချက်"
+    },
+    {
+      "en": "Limited Edition",
+      "my": "အကန့်အသတ်ဖြင့်ထုတ်လုပ်ထားသောပစ္စည်း"
+    },
+    {
+      "en": "Limited Stock",
+      "my": "လက်ကျန်အနည်းငယ်သာရှိ"
+    },
+    {
+      "en": "Best Seller",
+      "my": "ရောင်းအားအကောင်းဆုံး"
+    },
+    {
+      "en": "Original",
+      "my": "မူရင်းပစ္စည်း"
+    },
+    {
+      "en": "Authentic",
+      "my": "ပစ္စည်းအစစ်"
+    },
+    {
+      "en": "Size",
+      "my": "အရွယ်အစား"
+    },
+    {
+      "en": "Color",
+      "my": "အရောင်"
+    },
+    {
+      "en": "Quantity",
+      "my": "အရေအတွက်"
+    },
+    {
+      "en": "Quality",
+      "my": "အရည်အသွေး"
+    },
+    {
+      "en": "Product Code",
+      "my": "ပစ္စည်းကုဒ်"
+    },
+    {
+      "en": "Delivery",
+      "my": "ပစ္စည်းပို့ဆောင်ခြင်း"
+    },
+    {
+      "en": "Shipping",
+      "my": "ကုန်ပစ္စည်းပို့ဆောင်ခြင်း"
+    },
+    {
+      "en": "Tracking",
+      "my": "ပစ္စည်းပို့ဆောင်မှုခြေရာခံခြင်း"
+    },
+    {
+      "en": "Payment",
+      "my": "ငွေပေးချေခြင်း"
+    },
+    {
+      "en": "Deposit",
+      "my": "စရံငွေ"
+    },
+    {
+      "en": "Refund",
+      "my": "ငွေပြန်အမ်းခြင်း"
+    },
+    {
+      "en": "Exchange",
+      "my": "ပစ္စည်းလဲလှယ်ခြင်း"
+    },
+    {
+      "en": "Return",
+      "my": "ပစ္စည်းပြန်အပ်ခြင်း"
+    },
+    {
+      "en": "Warranty",
+      "my": "အာမခံ"
+    },
+    {
+      "en": "Feedback",
+      "my": "အကြံပြုချက်"
+    },
+    {
+      "en": "Review",
+      "my": "သုံးသပ်ချက်"
+    },
+    {
+      "en": "Invoice",
+      "my": "ငွေတောင်းခံလွှာ"
+    },
+    {
+      "en": "Receipt",
+      "my": "ငွေလက်ခံဖြတ်ပိုင်း"
+    },
+    {
+      "en": "Parcel",
+      "my": "ပစ္စည်းထုပ်"
+    },
+    {
+      "en": "Gift",
+      "my": "လက်ဆောင်"
+    },
+    {
+      "en": "Free Gift",
+      "my": "အခမဲ့လက်ဆောင်"
+    }
+  ],
+  "fashionVocabulary": [
+    {
+      "en": "Free Size",
+      "my": "သတ်မှတ်ဆိုဒ်မရှိ"
+    },
+    {
+      "en": "Oversize",
+      "my": "ပွပွချောင်ချောင်ပုံစံ"
+    },
+    {
+      "en": "Slim Fit",
+      "my": "ကိုယ်ကျပုံစံ"
+    },
+    {
+      "en": "Regular Fit",
+      "my": "ပုံမှန်ကိုယ်ကျပုံစံ"
+    },
+    {
+      "en": "Plus Size",
+      "my": "ဆိုဒ်ကြီး"
+    },
+    {
+      "en": "Stretch",
+      "my": "ဆန့်နိုင်သော"
+    },
+    {
+      "en": "Cotton",
+      "my": "ချည်သား"
+    },
+    {
+      "en": "Linen",
+      "my": "လီနင်သား"
+    },
+    {
+      "en": "Silk",
+      "my": "ပိုးသား"
+    },
+    {
+      "en": "Chiffon",
+      "my": "ရှီဖွန်သား"
+    },
+    {
+      "en": "Satin",
+      "my": "ဖဲသား"
+    },
+    {
+      "en": "Denim",
+      "my": "ဂျင်းသား"
+    },
+    {
+      "en": "Lace",
+      "my": "ဇာသား"
+    },
+    {
+      "en": "Waist",
+      "my": "ခါးပတ်လည်"
+    },
+    {
+      "en": "Bust",
+      "my": "ရင်ပတ်လည်"
+    },
+    {
+      "en": "Hip",
+      "my": "တင်ပတ်လည်"
+    },
+    {
+      "en": "Shoulder",
+      "my": "ပခုံး"
+    },
+    {
+      "en": "Sleeve",
+      "my": "လက်အရှည်"
+    },
+    {
+      "en": "Length",
+      "my": "အရှည်"
+    },
+    {
+      "en": "Size Chart",
+      "my": "ဆိုဒ်အတိုင်းအတာဇယား"
+    },
+    {
+      "en": "Ready to Wear",
+      "my": "အသင့်ဝတ်ဆင်နိုင်သော"
+    },
+    {
+      "en": "Unisex",
+      "my": "ကျားမမရွေးဝတ်ဆင်နိုင်သော"
+    },
+    {
+      "en": "Crop Top",
+      "my": "ခါးတိုအင်္ကျီ"
+    },
+    {
+      "en": "Cardigan",
+      "my": "ရှေ့ဖွင့်အပေါ်ထပ်အင်္ကျီ"
+    }
+  ],
+  "cosmeticsVocabulary": [
+    {
+      "en": "Skincare",
+      "my": "အသားအရေထိန်းသိမ်းမှု"
+    },
+    {
+      "en": "Makeup",
+      "my": "မိတ်ကပ်"
+    },
+    {
+      "en": "Cleanser",
+      "my": "မျက်နှာသန့်စင်ဆေး"
+    },
+    {
+      "en": "Toner",
+      "my": "တိုနာ"
+    },
+    {
+      "en": "Serum",
+      "my": "ဆီရမ်"
+    },
+    {
+      "en": "Moisturizer",
+      "my": "အစိုဓာတ်ထိန်းခရင်မ်"
+    },
+    {
+      "en": "Sunscreen",
+      "my": "နေရောင်ကာ"
+    },
+    {
+      "en": "Lipstick",
+      "my": "နှုတ်ခမ်းနီ"
+    },
+    {
+      "en": "Lip Tint",
+      "my": "နှုတ်ခမ်းဆိုးဆေး"
+    },
+    {
+      "en": "Foundation",
+      "my": "ဖောင်ဒေးရှင်း"
+    },
+    {
+      "en": "Concealer",
+      "my": "အပြစ်အနာအဆာဖုံးကွယ်ဆေး"
+    },
+    {
+      "en": "Blush",
+      "my": "ပါးနီ"
+    },
+    {
+      "en": "Eyeliner",
+      "my": "မျက်ရစ်ဆွဲဆေး"
+    },
+    {
+      "en": "Mascara",
+      "my": "မျက်တောင်ကော့ဆေး"
+    },
+    {
+      "en": "Shade",
+      "my": "အရောင်အဆင့်"
+    },
+    {
+      "en": "Skin Type",
+      "my": "အသားအရေအမျိုးအစား"
+    },
+    {
+      "en": "Dry Skin",
+      "my": "အသားအရေခြောက်သွေ့ခြင်း"
+    },
+    {
+      "en": "Oily Skin",
+      "my": "အဆီပြန်သောအသားအရေ"
+    },
+    {
+      "en": "Combination Skin",
+      "my": "ပေါင်းစပ်အသားအရေ"
+    },
+    {
+      "en": "Sensitive Skin",
+      "my": "ထိခိုက်လွယ်သောအသားအရေ"
+    },
+    {
+      "en": "Expiry Date",
+      "my": "သက်တမ်းကုန်ဆုံးရက်"
+    },
+    {
+      "en": "Batch Code",
+      "my": "ထုတ်လုပ်မှုအသုတ်ကုဒ်"
+    },
+    {
+      "en": "Ingredients",
+      "my": "ပါဝင်ပစ္စည်းများ"
+    },
+    {
+      "en": "Tester",
+      "my": "စမ်းသုံးပစ္စည်း"
+    },
+    {
+      "en": "Sample",
+      "my": "နမူနာပစ္စည်း"
+    }
+  ],
+  "paymentAbbreviations": [
+    {
+      "abbr": "COD",
+      "meaning": "Cash on Delivery"
+    },
+    {
+      "abbr": "KPay",
+      "meaning": "KBZPay"
+    },
+    {
+      "abbr": "WP",
+      "meaning": "WavePay"
+    },
+    {
+      "abbr": "MMK",
+      "meaning": "မြန်မာကျပ်ငွေ"
+    },
+    {
+      "abbr": "QR",
+      "meaning": "QR Code"
+    },
+    {
+      "abbr": "SS",
+      "meaning": "Screenshot"
+    },
+    {
+      "abbr": "Deli Fee",
+      "meaning": "ပစ္စည်းပို့ခ"
+    },
+    {
+      "abbr": "Deposit",
+      "meaning": "စရံငွေ"
+    },
+    {
+      "abbr": "Full Paid",
+      "meaning": "ငွေအပြည့်ပေးချေပြီး"
+    },
+    {
+      "abbr": "Pending",
+      "meaning": "စောင့်ဆိုင်းဆဲ"
+    },
+    {
+      "abbr": "Paid",
+      "meaning": "ငွေပေးချေပြီး"
+    },
+    {
+      "abbr": "Unpaid",
+      "meaning": "ငွေမပေးချေရသေး"
+    }
+  ],
+  "promoFestivals": [
+    {
+      "label": "လစဉ်အရောင်း",
+      "keywords": [
+        "1.1",
+        "2.2",
+        "3.3",
+        "4.4",
+        "5.5",
+        "6.6",
+        "7.7",
+        "8.8",
+        "9.9",
+        "10.10",
+        "11.11",
+        "12.12"
+      ]
+    },
+    {
+      "label": "မြန်မာပွဲတော်",
+      "keywords": [
+        "သင်္ကြန်",
+        "သီတင်းကျွတ်",
+        "တန်ဆောင်တိုင်",
+        "မြန်မာနှစ်သစ်ကူး"
+      ]
+    },
+    {
+      "label": "နိုင်ငံတကာပွဲတော်",
+      "keywords": [
+        "Christmas",
+        "New Year",
+        "Valentine's Day",
+        "Halloween"
+      ]
+    },
+    {
+      "label": "အထူးနေ့ရက်",
+      "keywords": [
+        "Mother's Day",
+        "Father's Day",
+        "Women's Day"
+      ]
+    },
+    {
+      "label": "အရောင်းအစီအစဉ်",
+      "keywords": [
+        "Black Friday",
+        "Cyber Monday",
+        "Payday Sale",
+        "Weekend Sale"
+      ]
+    },
+    {
+      "label": "ဆိုင်အထူးနေ့",
+      "keywords": [
+        "Grand Opening",
+        "Anniversary",
+        "Birthday Sale"
+      ]
+    }
+  ],
+  "wordBanks": [
+    {
+      "category": "အရောင်း",
+      "words": [
+        "ရောင်းရန်",
+        "ရောင်းမည်",
+        "ရောင်းချပေး",
+        "ဝယ်ယူရန်",
+        "မှာယူရန်",
+        "အားပေးရန်",
+        "လက်လီ",
+        "လက်ကား"
+      ]
+    },
+    {
+      "category": "ဈေးနှုန်း",
+      "words": [
+        "ဈေး",
+        "ဈေးနှုန်း",
+        "ဈေးသက်သာ",
+        "တန်တယ်",
+        "လျှော့ဈေး",
+        "အထူးဈေး",
+        "မူရင်းဈေး",
+        "ပုံမှန်ဈေး"
+      ]
+    },
+    {
+      "category": "ပစ္စည်း",
+      "words": [
+        "ပစ္စည်း",
+        "ကုန်ပစ္စည်း",
+        "အသစ်",
+        "အဟောင်း",
+        "လက်ကျန်",
+        "နမူနာ",
+        "အစစ်",
+        "မူရင်း"
+      ]
+    },
+    {
+      "category": "အော်ဒါ",
+      "words": [
+        "အော်ဒါတင်",
+        "အော်ဒါမှာ",
+        "အော်ဒါပိတ်",
+        "အော်ဒါဖွင့်",
+        "အော်ဒါလက်ခံ",
+        "အတည်ပြု",
+        "ပယ်ဖျက်"
+      ]
+    },
+    {
+      "category": "ငွေကြေး",
+      "words": [
+        "ငွေလွှဲ",
+        "ငွေဝင်",
+        "ငွေထုတ်",
+        "ငွေချေ",
+        "ငွေရှင်း",
+        "ငွေပြန်အမ်း",
+        "စရံ",
+        "လက်ကျန်ငွေ"
+      ]
+    },
+    {
+      "category": "ပို့ဆောင်မှု",
+      "words": [
+        "ပို့ခ",
+        "ပို့ဆောင်",
+        "လမ်းကြောင်း",
+        "ကားဂိတ်",
+        "မှတ်တိုင်",
+        "မြို့နယ်",
+        "မြို့တွင်း",
+        "နယ်ဝေး"
+      ]
+    },
+    {
+      "category": "အရောင်",
+      "words": [
+        "အနီ",
+        "အပြာ",
+        "အဝါ",
+        "အစိမ်း",
+        "အနက်",
+        "အဖြူ",
+        "ပန်းရောင်",
+        "ခရမ်း",
+        "မီးခိုး",
+        "အညို",
+        "နို့နှစ်ရောင်",
+        "အသားရောင်"
+      ]
+    },
+    {
+      "category": "ဆိုဒ်",
+      "words": [
+        "XS",
+        "S",
+        "M",
+        "L",
+        "XL",
+        "XXL",
+        "XXXL",
+        "Free Size",
+        "Plus Size",
+        "Oversize"
+      ]
+    },
+    {
+      "category": "ယူနစ်",
+      "words": [
+        "ခု",
+        "ထည်",
+        "စုံ",
+        "တွဲ",
+        "ထုပ်",
+        "ဗူး",
+        "အိတ်",
+        "ချပ်",
+        "ချောင်း",
+        "လုံး",
+        "ပွဲ",
+        "ဒါဇင်"
+      ]
+    },
+    {
+      "category": "အချိန်",
+      "words": [
+        "ဒီနေ့",
+        "မနက်ဖြန်",
+        "သန်ဘက်ခါ",
+        "မနက်ပိုင်း",
+        "နေ့လယ်ပိုင်း",
+        "ညနေပိုင်း",
+        "ရုံးချိန်"
+      ]
+    },
+    {
+      "category": "အခြေအနေ",
+      "words": [
+        "ရှိပါတယ်",
+        "ကုန်ပါတယ်",
+        "ကျန်ပါတယ်",
+        "ရောက်ပါတယ်",
+        "မရောက်သေး",
+        "အဆင်ပြေ",
+        "အတည်ပြုပြီး"
+      ]
+    },
+    {
+      "category": "အသုံးအနှုန်း",
+      "words": [
+        "ရှင့်",
+        "ခင်ဗျာ",
+        "နော်",
+        "ပါတယ်",
+        "ပါဦး",
+        "ပေးပါ",
+        "ပြောပေးပါ",
+        "ကြည့်ပေးပါ"
+      ]
+    }
+  ],
+  "orderForm": {
+    "female": "အော်ဒါတင်ရန် အောက်ပါအချက်အလက်လေးများ ပေးပို့ပေးပါရှင့်။\n\nနာမည် —\nဖုန်းနံပါတ် —\nအခြားဖုန်းနံပါတ် —\nမြို့ / မြို့နယ် —\nလိပ်စာအပြည့်အစုံ —\nပစ္စည်းအမည် —\nပစ္စည်းကုဒ် —\nအရောင် —\nဆိုဒ် —\nအရေအတွက် —\nငွေပေးချေမည့်စနစ် —\n\nကျေးဇူးတင်ပါတယ်ရှင့်။",
+    "male": "အော်ဒါတင်ရန် အောက်ပါအချက်အလက်လေးများ ပေးပို့ပေးပါခင်ဗျာ။\n\nနာမည် —\nဖုန်းနံပါတ် —\nအခြားဖုန်းနံပါတ် —\nမြို့ / မြို့နယ် —\nလိပ်စာအပြည့်အစုံ —\nပစ္စည်းအမည် —\nပစ္စည်းကုဒ် —\nအရောင် —\nဆိုဒ် —\nအရေအတွက် —\nငွေပေးချေမည့်စနစ် —\n\nကျေးဇူးတင်ပါတယ်ခင်ဗျာ။",
+    "neutral": "အော်ဒါတင်ရန် အောက်ပါအချက်အလက်လေးများ ပေးပို့ပေးပါ။\n\nနာမည် —\nဖုန်းနံပါတ် —\nအခြားဖုန်းနံပါတ် —\nမြို့ / မြို့နယ် —\nလိပ်စာအပြည့်အစုံ —\nပစ္စည်းအမည် —\nပစ္စည်းကုဒ် —\nအရောင် —\nဆိုဒ် —\nအရေအတွက် —\nငွေပေးချေမည့်စနစ် —\n\nကျေးဇူးတင်ပါတယ်။"
+  },
+  "shortcuts": [
+    {
+      "shortcut": ";mg",
+      "text": {
+        "female": "မင်္ဂလာပါရှင့်။",
+        "male": "မင်္ဂလာပါခင်ဗျာ။",
+        "neutral": "မင်္ဂလာပါ။"
+      }
+    },
+    {
+      "shortcut": ";ty",
+      "text": {
+        "female": "ကျေးဇူးအများကြီးတင်ပါတယ်ရှင့်။",
+        "male": "ကျေးဇူးအများကြီးတင်ပါတယ်ခင်ဗျာ။",
+        "neutral": "ကျေးဇူးအများကြီးတင်ပါတယ်။"
+      }
+    },
+    {
+      "shortcut": ";cb",
+      "text": {
+        "female": "အသေးစိတ်ကို Chat Box မှာ မေးမြန်းနိုင်ပါတယ်ရှင့်။",
+        "male": "အသေးစိတ်ကို Chat Box မှာ မေးမြန်းနိုင်ပါတယ်ခင်ဗျာ။",
+        "neutral": "အသေးစိတ်ကို Chat Box မှာ မေးမြန်းနိုင်ပါတယ်။"
+      }
+    },
+    {
+      "shortcut": ";price",
+      "text": {
+        "female": "ဈေးနှုန်းလေးကတော့ {price} ကျပ်ပါရှင့်။",
+        "male": "ဈေးနှုန်းလေးကတော့ {price} ကျပ်ပါခင်ဗျာ။",
+        "neutral": "ဈေးနှုန်းလေးကတော့ {price} ကျပ်ပါ။"
+      }
+    },
+    {
+      "shortcut": ";stock",
+      "text": {
+        "female": "ပစ္စည်းလက်ကျန်ရှိပါတယ်ရှင့်။",
+        "male": "ပစ္စည်းလက်ကျန်ရှိပါတယ်ခင်ဗျာ။",
+        "neutral": "ပစ္စည်းလက်ကျန်ရှိပါတယ်။"
+      }
+    },
+    {
+      "shortcut": ";out",
+      "text": {
+        "female": "ပစ္စည်းလေးကုန်သွားပါပြီရှင့်။",
+        "male": "ပစ္စည်းလေးကုန်သွားပါပြီခင်ဗျာ။",
+        "neutral": "ပစ္စည်းလေးကုန်သွားပါပြီ။"
+      }
+    },
+    {
+      "shortcut": ";new",
+      "text": {
+        "female": "ပစ္စည်းအသစ်လေးတွေ ရောက်ရှိပါပြီရှင့်။",
+        "male": "ပစ္စည်းအသစ်လေးတွေ ရောက်ရှိပါပြီခင်ဗျာ။",
+        "neutral": "ပစ္စည်းအသစ်လေးတွေ ရောက်ရှိပါပြီ။"
+      }
+    },
+    {
+      "shortcut": ";pre",
+      "text": {
+        "female": "ကြိုတင်မှာယူလို့ရပါတယ်ရှင့်။",
+        "male": "ကြိုတင်မှာယူလို့ရပါတယ်ခင်ဗျာ။",
+        "neutral": "ကြိုတင်မှာယူလို့ရပါတယ်။"
+      }
+    },
+    {
+      "shortcut": ";restock",
+      "text": {
+        "female": "ပစ္စည်းလေး ပြန်ဝင်ပါပြီရှင့်။",
+        "male": "ပစ္စည်းလေး ပြန်ဝင်ပါပြီခင်ဗျာ။",
+        "neutral": "ပစ္စည်းလေး ပြန်ဝင်ပါပြီ။"
+      }
+    },
+    {
+      "shortcut": ";order",
+      "text": {
+        "female": "အော်ဒါလေး မှတ်ထားပေးပါမယ်ရှင့်။",
+        "male": "အော်ဒါလေး မှတ်ထားပေးပါမယ်ခင်ဗျာ။",
+        "neutral": "အော်ဒါလေး မှတ်ထားပေးပါမယ်။"
+      }
+    },
+    {
+      "shortcut": ";oc",
+      "text": {
+        "female": "အော်ဒါလေး အတည်ပြုပြီးပါပြီရှင့်။",
+        "male": "အော်ဒါလေး အတည်ပြုပြီးပါပြီခင်ဗျာ။",
+        "neutral": "အော်ဒါလေး အတည်ပြုပြီးပါပြီ။"
+      }
+    },
+    {
+      "shortcut": ";name",
+      "text": {
+        "female": "နာမည်လေး ပေးပါရှင့်။",
+        "male": "နာမည်လေး ပေးပါခင်ဗျာ။",
+        "neutral": "နာမည်လေး ပေးပါ။"
+      }
+    },
+    {
+      "shortcut": ";ph",
+      "text": {
+        "female": "ဖုန်းနံပါတ်လေး ပေးပါရှင့်။",
+        "male": "ဖုန်းနံပါတ်လေး ပေးပါခင်ဗျာ။",
+        "neutral": "ဖုန်းနံပါတ်လေး ပေးပါ။"
+      }
+    },
+    {
+      "shortcut": ";addr",
+      "text": {
+        "female": "လိပ်စာအပြည့်အစုံလေး ပေးပါရှင့်။",
+        "male": "လိပ်စာအပြည့်အစုံလေး ပေးပါခင်ဗျာ။",
+        "neutral": "လိပ်စာအပြည့်အစုံလေး ပေးပါ။"
+      }
+    },
+    {
+      "shortcut": ";deli",
+      "text": {
+        "female": "Delivery နဲ့ ပို့ဆောင်ပေးပါတယ်ရှင့်။",
+        "male": "Delivery နဲ့ ပို့ဆောင်ပေးပါတယ်ခင်ဗျာ။",
+        "neutral": "Delivery နဲ့ ပို့ဆောင်ပေးပါတယ်။"
+      }
+    },
+    {
+      "shortcut": ";fee",
+      "text": {
+        "female": "ပို့ခလေး စစ်ပေးပါမယ်ရှင့်။",
+        "male": "ပို့ခလေး စစ်ပေးပါမယ်ခင်ဗျာ။",
+        "neutral": "ပို့ခလေး စစ်ပေးပါမယ်။"
+      }
+    },
+    {
+      "shortcut": ";free",
+      "text": {
+        "female": "ပို့ခအခမဲ့ပါရှင့်။",
+        "male": "ပို့ခအခမဲ့ပါခင်ဗျာ။",
+        "neutral": "ပို့ခအခမဲ့ပါ။"
+      }
+    },
+    {
+      "shortcut": ";cod",
+      "text": {
+        "female": "အိမ်ရောက်ငွေချေ ရပါတယ်ရှင့်။",
+        "male": "အိမ်ရောက်ငွေချေ ရပါတယ်ခင်ဗျာ။",
+        "neutral": "အိမ်ရောက်ငွေချေ ရပါတယ်။"
+      }
+    },
+    {
+      "shortcut": ";ss",
+      "text": {
+        "female": "ငွေလွှဲပြီးရင် Screenshot လေး ပို့ပေးပါရှင့်။",
+        "male": "ငွေလွှဲပြီးရင် Screenshot လေး ပို့ပေးပါခင်ဗျာ။",
+        "neutral": "ငွေလွှဲပြီးရင် Screenshot လေး ပို့ပေးပါ။"
+      }
+    },
+    {
+      "shortcut": ";paid",
+      "text": {
+        "female": "ငွေလက်ခံရရှိပြီးပါပြီရှင့်။",
+        "male": "ငွေလက်ခံရရှိပြီးပါပြီခင်ဗျာ။",
+        "neutral": "ငွေလက်ခံရရှိပြီးပါပြီ။"
+      }
+    },
+    {
+      "shortcut": ";ship",
+      "text": {
+        "female": "ပစ္စည်းပို့ဆောင်ပေးပြီးပါပြီရှင့်။",
+        "male": "ပစ္စည်းပို့ဆောင်ပေးပြီးပါပြီခင်ဗျာ။",
+        "neutral": "ပစ္စည်းပို့ဆောင်ပေးပြီးပါပြီ။"
+      }
+    },
+    {
+      "shortcut": ";track",
+      "text": {
+        "female": "Tracking Number လေး ပို့ပေးပါမယ်ရှင့်။",
+        "male": "Tracking Number လေး ပို့ပေးပါမယ်ခင်ဗျာ။",
+        "neutral": "Tracking Number လေး ပို့ပေးပါမယ်။"
+      }
+    },
+    {
+      "shortcut": ";size",
+      "text": {
+        "female": "ဘယ်ဆိုဒ်လေးယူမလဲရှင့်။",
+        "male": "ဘယ်ဆိုဒ်လေးယူမလဲခင်ဗျာ။",
+        "neutral": "ဘယ်ဆိုဒ်လေးယူမလဲ။"
+      }
+    },
+    {
+      "shortcut": ";color",
+      "text": {
+        "female": "ဘယ်အရောင်လေးယူမလဲရှင့်။",
+        "male": "ဘယ်အရောင်လေးယူမလဲခင်ဗျာ။",
+        "neutral": "ဘယ်အရောင်လေးယူမလဲ။"
+      }
+    },
+    {
+      "shortcut": ";qty",
+      "text": {
+        "female": "ဘယ်နှခုယူမလဲရှင့်။",
+        "male": "ဘယ်နှခုယူမလဲခင်ဗျာ။",
+        "neutral": "ဘယ်နှခုယူမလဲ။"
+      }
+    },
+    {
+      "shortcut": ";sorry",
+      "text": {
+        "female": "အဆင်မပြေဖြစ်သွားတဲ့အတွက် တောင်းပန်ပါတယ်ရှင့်။",
+        "male": "အဆင်မပြေဖြစ်သွားတဲ့အတွက် တောင်းပန်ပါတယ်ခင်ဗျာ။",
+        "neutral": "အဆင်မပြေဖြစ်သွားတဲ့အတွက် တောင်းပန်ပါတယ်။"
+      }
+    },
+    {
+      "shortcut": ";wait",
+      "text": {
+        "female": "ခဏလေးစောင့်ပေးပါရှင့်။",
+        "male": "ခဏလေးစောင့်ပေးပါခင်ဗျာ။",
+        "neutral": "ခဏလေးစောင့်ပေးပါ။"
+      }
+    },
+    {
+      "shortcut": ";late",
+      "text": {
+        "female": "စာပြန်နောက်ကျသွားလို့ တောင်းပန်ပါတယ်ရှင့်။",
+        "male": "စာပြန်နောက်ကျသွားလို့ တောင်းပန်ပါတယ်ခင်ဗျာ။",
+        "neutral": "စာပြန်နောက်ကျသွားလို့ တောင်းပန်ပါတယ်။"
+      }
+    },
+    {
+      "shortcut": ";check",
+      "text": {
+        "female": "စစ်ဆေးပေးပါမယ်ရှင့်။",
+        "male": "စစ်ဆေးပေးပါမယ်ခင်ဗျာ။",
+        "neutral": "စစ်ဆေးပေးပါမယ်။"
+      }
+    },
+    {
+      "shortcut": ";form",
+      "text": {
+        "female": "အော်ဒါတင်ရန် အောက်ပါအချက်အလက်လေးများ ပေးပို့ပေးပါရှင့်။\n\nနာမည် —\nဖုန်းနံပါတ် —\nအခြားဖုန်းနံပါတ် —\nမြို့ / မြို့နယ် —\nလိပ်စာအပြည့်အစုံ —\nပစ္စည်းအမည် —\nပစ္စည်းကုဒ် —\nအရောင် —\nဆိုဒ် —\nအရေအတွက် —\nငွေပေးချေမည့်စနစ် —\n\nကျေးဇူးတင်ပါတယ်ရှင့်။",
+        "male": "အော်ဒါတင်ရန် အောက်ပါအချက်အလက်လေးများ ပေးပို့ပေးပါခင်ဗျာ။\n\nနာမည် —\nဖုန်းနံပါတ် —\nအခြားဖုန်းနံပါတ် —\nမြို့ / မြို့နယ် —\nလိပ်စာအပြည့်အစုံ —\nပစ္စည်းအမည် —\nပစ္စည်းကုဒ် —\nအရောင် —\nဆိုဒ် —\nအရေအတွက် —\nငွေပေးချေမည့်စနစ် —\n\nကျေးဇူးတင်ပါတယ်ခင်ဗျာ။",
+        "neutral": "အော်ဒါတင်ရန် အောက်ပါအချက်အလက်လေးများ ပေးပို့ပေးပါ။\n\nနာမည် —\nဖုန်းနံပါတ် —\nအခြားဖုန်းနံပါတ် —\nမြို့ / မြို့နယ် —\nလိပ်စာအပြည့်အစုံ —\nပစ္စည်းအမည် —\nပစ္စည်းကုဒ် —\nအရောင် —\nဆိုဒ် —\nအရေအတွက် —\nငွေပေးချေမည့်စနစ် —\n\nကျေးဇူးတင်ပါတယ်။"
+      }
+    },
+    {
+      "shortcut": ";bye",
+      "text": {
+        "female": "နောက်လည်း လာရောက်အားပေးပါဦးနော်။",
+        "male": "နောက်လည်း လာရောက်အားပေးပါဦးနော်။",
+        "neutral": "နောက်လည်း လာရောက်အားပေးပါဦးနော်။"
+      }
+    }
+  ],
+  "items": [
+    {
+      "id": "seller_greeting_001",
+      "category": "greeting",
+      "industry": "general",
+      "language": "my",
+      "shortcut": ";mg",
+      "text": {
+        "female": "မင်္ဂလာပါရှင့်။",
+        "male": "မင်္ဂလာပါခင်ဗျာ။",
+        "neutral": "မင်္ဂလာပါ။"
+      },
+      "keywords": [
+        "mingalarpar",
+        "hello",
+        "greet",
+        "မင်္ဂလာ"
+      ],
+      "variables": [],
+      "favorite": true,
+      "offline": true
+    },
+    {
+      "id": "seller_greeting_002",
+      "category": "greeting",
+      "industry": "general",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "မင်္ဂလာပါ ချစ်တို့ရေ။",
+        "male": "မင်္ဂလာပါ မိတ်ဆွေတို့ရေ။",
+        "neutral": "မင်္ဂလာပါ Customer များရှင့်/ခင်ဗျာ။"
+      },
+      "keywords": [
+        "dear",
+        "greet",
+        "live",
+        "ချစ်တို့"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_greeting_003",
+      "category": "greeting",
+      "industry": "general",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "မင်္ဂလာနံနက်ခင်းလေးပါရှင့်။",
+        "male": "မင်္ဂလာနံနက်ခင်းလေးပါခင်ဗျာ။",
+        "neutral": "မင်္ဂလာနံနက်ခင်းလေးပါ။"
+      },
+      "keywords": [
+        "morning",
+        "greet",
+        "မနက်"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_greeting_004",
+      "category": "greeting",
+      "industry": "general",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "မင်္ဂလာညချမ်းလေးပါရှင့်။",
+        "male": "မင်္ဂလာညချမ်းလေးပါခင်ဗျာ။",
+        "neutral": "မင်္ဂလာညချမ်းလေးပါ။"
+      },
+      "keywords": [
+        "evening",
+        "night",
+        "greet",
+        "ည"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_greeting_005",
+      "category": "greeting",
+      "industry": "general",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "ဘာများသိချင်လို့လဲရှင့်။",
+        "male": "ဘာများသိချင်လို့လဲခင်ဗျာ။",
+        "neutral": "ဘာများသိချင်လို့လဲ။"
+      },
+      "keywords": [
+        "ask",
+        "help",
+        "သိချင်"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_greeting_006",
+      "category": "greeting",
+      "industry": "general",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "ဘာလေးများ အားပေးချင်လို့လဲရှင့်။",
+        "male": "ဘာလေးများ အားပေးချင်လို့လဲခင်ဗျာ။",
+        "neutral": "ဘာလေးများ အားပေးချင်လို့လဲ။"
+      },
+      "keywords": [
+        "buy",
+        "want",
+        "အားပေး"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_greeting_007",
+      "category": "greeting",
+      "industry": "general",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "ဘာများကူညီပေးရမလဲရှင့်။",
+        "male": "ဘာများကူညီပေးရမလဲခင်ဗျာ။",
+        "neutral": "ဘာများကူညီပေးရမလဲ။"
+      },
+      "keywords": [
+        "help",
+        "assist",
+        "ကူညီ"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_greeting_008",
+      "category": "greeting",
+      "industry": "general",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "စိတ်ကြိုက်မေးမြန်းနိုင်ပါတယ်ရှင့်။",
+        "male": "စိတ်ကြိုက်မေးမြန်းနိုင်ပါတယ်ခင်ဗျာ။",
+        "neutral": "စိတ်ကြိုက်မေးမြန်းနိုင်ပါတယ်။"
+      },
+      "keywords": [
+        "ask",
+        "free",
+        "မေး"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_greeting_009",
+      "category": "greeting",
+      "industry": "general",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "စိတ်ကြိုက်ရွေးချယ်နိုင်ပါတယ်ရှင့်။",
+        "male": "စိတ်ကြိုက်ရွေးချယ်နိုင်ပါတယ်ခင်ဗျာ။",
+        "neutral": "စိတ်ကြိုက်ရွေးချယ်နိုင်ပါတယ်။"
+      },
+      "keywords": [
+        "choose",
+        "select",
+        "ရွေး"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_greeting_010",
+      "category": "greeting",
+      "industry": "general",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "လိုချင်တဲ့ပုံလေး ပြပေးပါရှင့်။",
+        "male": "လိုချင်တဲ့ပုံလေး ပြပေးပါခင်ဗျာ။",
+        "neutral": "လိုချင်တဲ့ပုံလေး ပြပေးပါ။"
+      },
+      "keywords": [
+        "photo",
+        "pic",
+        "ပုံ"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_greeting_011",
+      "category": "greeting",
+      "industry": "general",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "ဘယ်ပစ္စည်းလေးကို စိတ်ဝင်စားတာလဲရှင့်။",
+        "male": "ဘယ်ပစ္စည်းလေးကို စိတ်ဝင်စားတာလဲခင်ဗျာ။",
+        "neutral": "ဘယ်ပစ္စည်းလေးကို စိတ်ဝင်စားတာလဲ။"
+      },
+      "keywords": [
+        "interest",
+        "item",
+        "ပစ္စည်း"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_greeting_012",
+      "category": "greeting",
+      "industry": "general",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "အက်မင်တို့ဆိုင်လေးကနေ ကြိုဆိုပါတယ်ရှင့်။",
+        "male": "အက်မင်တို့ဆိုင်လေးကနေ ကြိုဆိုပါတယ်ခင်ဗျာ။",
+        "neutral": "အက်မင်တို့ဆိုင်လေးကနေ ကြိုဆိုပါတယ်။"
+      },
+      "keywords": [
+        "welcome",
+        "admin",
+        "shop",
+        "ကြိုဆို"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_greeting_013",
+      "category": "greeting",
+      "industry": "general",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "ဆိုင်လေးကို စိတ်ဝင်စားပေးလို့ ကျေးဇူးတင်ပါတယ်ရှင့်။",
+        "male": "ဆိုင်လေးကို စိတ်ဝင်စားပေးလို့ ကျေးဇူးတင်ပါတယ်ခင်ဗျာ။",
+        "neutral": "ဆိုင်လေးကို စိတ်ဝင်စားပေးလို့ ကျေးဇူးတင်ပါတယ်။"
+      },
+      "keywords": [
+        "thank",
+        "interest",
+        "ကျေးဇူး"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_greeting_014",
+      "category": "greeting",
+      "industry": "general",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "အကြာကြီးစောင့်လိုက်ရလို့ တောင်းပန်ပါတယ်ရှင့်။",
+        "male": "အကြာကြီးစောင့်လိုက်ရလို့ တောင်းပန်ပါတယ်ခင်ဗျာ။",
+        "neutral": "အကြာကြီးစောင့်လိုက်ရလို့ တောင်းပန်ပါတယ်။"
+      },
+      "keywords": [
+        "wait",
+        "sorry",
+        "စောင့်"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_greeting_015",
+      "category": "greeting",
+      "industry": "general",
+      "language": "my",
+      "shortcut": ";late",
+      "text": {
+        "female": "စာပြန်နောက်ကျသွားလို့ တောင်းပန်ပါတယ်ရှင့်။",
+        "male": "စာပြန်နောက်ကျသွားလို့ တောင်းပန်ပါတယ်ခင်ဗျာ။",
+        "neutral": "စာပြန်နောက်ကျသွားလို့ တောင်းပန်ပါတယ်။"
+      },
+      "keywords": [
+        "late",
+        "reply",
+        "sorry",
+        "နောက်ကျ"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_greeting_016",
+      "category": "greeting",
+      "industry": "general",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "အားလုံးကို တစ်ယောက်ချင်းစီ စာပြန်ပေးနေပါတယ်ရှင့်။",
+        "male": "အားလုံးကို တစ်ယောက်ချင်းစီ စာပြန်ပေးနေပါတယ်ခင်ဗျာ။",
+        "neutral": "အားလုံးကို တစ်ယောက်ချင်းစီ စာပြန်ပေးနေပါတယ်။"
+      },
+      "keywords": [
+        "reply",
+        "queue",
+        "စာပြန်"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_greeting_017",
+      "category": "greeting",
+      "industry": "general",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "အဆင်ပြေတဲ့အချိန် မေးမြန်းနိုင်ပါတယ်ရှင့်။",
+        "male": "အဆင်ပြေတဲ့အချိန် မေးမြန်းနိုင်ပါတယ်ခင်ဗျာ။",
+        "neutral": "အဆင်ပြေတဲ့အချိန် မေးမြန်းနိုင်ပါတယ်။"
+      },
+      "keywords": [
+        "anytime",
+        "ask",
+        "အဆင်ပြေ"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_pricing_001",
+      "category": "pricing",
+      "industry": "general",
+      "language": "my",
+      "shortcut": ";price",
+      "text": {
+        "female": "ဈေးနှုန်းလေးကတော့ {price} ကျပ်ပါရှင့်။",
+        "male": "ဈေးနှုန်းလေးကတော့ {price} ကျပ်ပါခင်ဗျာ။",
+        "neutral": "ဈေးနှုန်းလေးကတော့ {price} ကျပ်ပါ။"
+      },
+      "keywords": [
+        "price",
+        "cost",
+        "ဈေး",
+        "ဘယ်လောက်"
+      ],
+      "variables": [
+        {
+          "name": "price",
+          "type": "number"
+        }
+      ],
+      "favorite": true,
+      "offline": true
+    },
+    {
+      "id": "seller_pricing_002",
+      "category": "pricing",
+      "industry": "general",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "တစ်ခုကို {price} ကျပ်ပါရှင့်။",
+        "male": "တစ်ခုကို {price} ကျပ်ပါခင်ဗျာ။",
+        "neutral": "တစ်ခုကို {price} ကျပ်ပါ။"
+      },
+      "keywords": [
+        "unit",
+        "piece",
+        "price",
+        "တစ်ခု"
+      ],
+      "variables": [
+        {
+          "name": "price",
+          "type": "number"
+        }
+      ],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_pricing_003",
+      "category": "pricing",
+      "industry": "general",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "တစ်စုံကို {price} ကျပ်ပါရှင့်။",
+        "male": "တစ်စုံကို {price} ကျပ်ပါခင်ဗျာ။",
+        "neutral": "တစ်စုံကို {price} ကျပ်ပါ။"
+      },
+      "keywords": [
+        "set",
+        "pair",
+        "price",
+        "တစ်စုံ"
+      ],
+      "variables": [
+        {
+          "name": "price",
+          "type": "number"
+        }
+      ],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_pricing_004",
+      "category": "pricing",
+      "industry": "general",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "တစ်ထည်ကို {price} ကျပ်ပါရှင့်။",
+        "male": "တစ်ထည်ကို {price} ကျပ်ပါခင်ဗျာ။",
+        "neutral": "တစ်ထည်ကို {price} ကျပ်ပါ။"
+      },
+      "keywords": [
+        "clothes",
+        "shirt",
+        "price",
+        "တစ်ထည်"
+      ],
+      "variables": [
+        {
+          "name": "price",
+          "type": "number"
+        }
+      ],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_pricing_005",
+      "category": "pricing",
+      "industry": "general",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "တစ်ဗူးကို {price} ကျပ်ပါရှင့်။",
+        "male": "တစ်ဗူးကို {price} ကျပ်ပါခင်ဗျာ။",
+        "neutral": "တစ်ဗူးကို {price} ကျပ်ပါ။"
+      },
+      "keywords": [
+        "box",
+        "jar",
+        "bottle",
+        "တစ်ဗူး"
+      ],
+      "variables": [
+        {
+          "name": "price",
+          "type": "number"
+        }
+      ],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_pricing_006",
+      "category": "pricing",
+      "industry": "general",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "တစ်ထုပ်ကို {price} ကျပ်ပါရှင့်။",
+        "male": "တစ်ထုပ်ကို {price} ကျပ်ပါခင်ဗျာ။",
+        "neutral": "တစ်ထုပ်ကို {price} ကျပ်ပါ။"
+      },
+      "keywords": [
+        "pack",
+        "bag",
+        "တစ်ထုပ်"
+      ],
+      "variables": [
+        {
+          "name": "price",
+          "type": "number"
+        }
+      ],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_pricing_007",
+      "category": "pricing",
+      "industry": "general",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "လက်ကားဈေးလေးရှိပါတယ်ရှင့်။",
+        "male": "လက်ကားဈေးလေးရှိပါတယ်ခင်ဗျာ။",
+        "neutral": "လက်ကားဈေးလေးရှိပါတယ်။"
+      },
+      "keywords": [
+        "wholesale",
+        "bulk",
+        "လက်ကား"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_pricing_008",
+      "category": "pricing",
+      "industry": "general",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "လက်လီ၊ လက်ကား ရရှိနိုင်ပါတယ်ရှင့်။",
+        "male": "လက်လီ၊ လက်ကား ရရှိနိုင်ပါတယ်ခင်ဗျာ။",
+        "neutral": "လက်လီ၊ လက်ကား ရရှိနိုင်ပါတယ်။"
+      },
+      "keywords": [
+        "retail",
+        "wholesale",
+        "လက်လီ",
+        "လက်ကား"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_pricing_009",
+      "category": "pricing",
+      "industry": "general",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "လက်ကားဈေးအတွက် သီးသန့်မေးမြန်းနိုင်ပါတယ်။",
+        "male": "လက်ကားဈေးအတွက် သီးသန့်မေးမြန်းနိုင်ပါတယ်။",
+        "neutral": "လက်ကားဈေးအတွက် သီးသန့်မေးမြန်းနိုင်ပါတယ်။"
+      },
+      "keywords": [
+        "wholesale",
+        "inquiry",
+        "လက်ကား"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_pricing_010",
+      "category": "pricing",
+      "industry": "general",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "အရေအတွက်များရင် ဈေးလျှော့ပေးပါတယ်ရှင့်။",
+        "male": "အရေအတွက်များရင် ဈေးလျှော့ပေးပါတယ်ခင်ဗျာ။",
+        "neutral": "အရေအတွက်များရင် ဈေးလျှော့ပေးပါတယ်။"
+      },
+      "keywords": [
+        "discount",
+        "bulk",
+        "qty",
+        "လျှော့"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_pricing_011",
+      "category": "pricing",
+      "industry": "general",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "ဈေးလေးကတော့ အတည်ပါရှင့်။",
+        "male": "ဈေးလေးကတော့ အတည်ပါခင်ဗျာ။",
+        "neutral": "ဈေးလေးကတော့ အတည်ပါ။"
+      },
+      "keywords": [
+        "fixed",
+        "price",
+        "အတည်"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_pricing_012",
+      "category": "pricing",
+      "industry": "general",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "ဈေးနှုန်းက ပစ္စည်းအမျိုးအစားပေါ် မူတည်ပါတယ်ရှင့်။",
+        "male": "ဈေးနှုန်းက ပစ္စည်းအမျိုးအစားပေါ် မူတည်ပါတယ်ခင်ဗျာ။",
+        "neutral": "ဈေးနှုန်းက ပစ္စည်းအမျိုးအစားပေါ် မူတည်ပါတယ်။"
+      },
+      "keywords": [
+        "depend",
+        "type",
+        "မူတည်"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_pricing_013",
+      "category": "pricing",
+      "industry": "general",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "ဒီဈေးလေးက အထူးလျှော့ဈေးပါရှင့်။",
+        "male": "ဒီဈေးလေးက အထူးလျှော့ဈေးပါခင်ဗျာ။",
+        "neutral": "ဒီဈေးလေးက အထူးလျှော့ဈေးပါ။"
+      },
+      "keywords": [
+        "special",
+        "discount",
+        "အထူး"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_pricing_014",
+      "category": "pricing",
+      "industry": "general",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "ပုံမှန်ဈေးက {price} ကျပ်ပါ။",
+        "male": "ပုံမှန်ဈေးက {price} ကျပ်ပါ။",
+        "neutral": "ပုံမှန်ဈေးက {price} ကျပ်ပါ။"
+      },
+      "keywords": [
+        "normal",
+        "regular",
+        "ပုံမှန်"
+      ],
+      "variables": [
+        {
+          "name": "price",
+          "type": "number"
+        }
+      ],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_pricing_015",
+      "category": "pricing",
+      "industry": "general",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "အခုဈေးက {price} ကျပ်ပဲရှိပါတယ်ရှင့်။",
+        "male": "အခုဈေးက {price} ကျပ်ပဲရှိပါတယ်ခင်ဗျာ။",
+        "neutral": "အခုဈေးက {price} ကျပ်ပဲရှိပါတယ်။"
+      },
+      "keywords": [
+        "now",
+        "promo",
+        "အခုဈေး"
+      ],
+      "variables": [
+        {
+          "name": "price",
+          "type": "number"
+        }
+      ],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_pricing_016",
+      "category": "pricing",
+      "industry": "general",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "ပို့ခမပါသေးပါဘူးရှင့်။",
+        "male": "ပို့ခမပါသေးပါဘူးခင်ဗျာ။",
+        "neutral": "ပို့ခမပါသေးပါဘူး။"
+      },
+      "keywords": [
+        "delivery",
+        "exclude",
+        "ပို့ခမပါ"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_pricing_017",
+      "category": "pricing",
+      "industry": "general",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "ပို့ခအပြီးအစီးဈေးပါရှင့်။",
+        "male": "ပို့ခအပြီးအစီးဈေးပါခင်ဗျာ။",
+        "neutral": "ပို့ခအပြီးအစီးဈေးပါ။"
+      },
+      "keywords": [
+        "delivery",
+        "include",
+        "အပြီးအစီး"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_pricing_018",
+      "category": "pricing",
+      "industry": "general",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "ဈေးနှုန်းလေး ပြောင်းလဲနိုင်ပါတယ်ရှင့်။",
+        "male": "ဈေးနှုန်းလေး ပြောင်းလဲနိုင်ပါတယ်ခင်ဗျာ။",
+        "neutral": "ဈေးနှုန်းလေး ပြောင်းလဲနိုင်ပါတယ်။"
+      },
+      "keywords": [
+        "change",
+        "vary",
+        "ပြောင်းလဲ"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_pricing_019",
+      "category": "pricing",
+      "industry": "general",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "ဈေးလေးတတ်နိုင်သလောက် လျှော့ပေးထားပါတယ်ရှင့်။",
+        "male": "ဈေးလေးတတ်နိုင်သလောက် လျှော့ပေးထားပါတယ်ခင်ဗျာ။",
+        "neutral": "ဈေးလေးတတ်နိုင်သလောက် လျှော့ပေးထားပါတယ်။"
+      },
+      "keywords": [
+        "lowest",
+        "discount",
+        "လျှော့"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_pricing_020",
+      "category": "pricing",
+      "industry": "general",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "အရည်အသွေးနဲ့တန်တဲ့ ဈေးနှုန်းလေးပါရှင့်။",
+        "male": "အရည်အသွေးနဲ့တန်တဲ့ ဈေးနှုန်းလေးပါခင်ဗျာ။",
+        "neutral": "အရည်အသွေးနဲ့တန်တဲ့ ဈေးနှုန်းလေးပါ။"
+      },
+      "keywords": [
+        "quality",
+        "worth",
+        "တန်"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_pricing_021",
+      "category": "pricing",
+      "industry": "general",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "နှစ်ခုယူရင် ဈေးပိုသက်သာပါတယ်ရှင့်။",
+        "male": "နှစ်ခုယူရင် ဈေးပိုသက်သာပါတယ်ခင်ဗျာ။",
+        "neutral": "နှစ်ခုယူရင် ဈေးပိုသက်သာပါတယ်။"
+      },
+      "keywords": [
+        "two",
+        "bundle",
+        "နှစ်ခု"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_pricing_022",
+      "category": "pricing",
+      "industry": "general",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "သုံးခုယူရင် အထူးဈေးနဲ့ရပါမယ်ရှင့်။",
+        "male": "သုံးခုယူရင် အထူးဈေးနဲ့ရပါမယ်ခင်ဗျာ။",
+        "neutral": "သုံးခုယူရင် အထူးဈေးနဲ့ရပါမယ်။"
+      },
+      "keywords": [
+        "three",
+        "bundle",
+        "သုံးခု"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_pricing_023",
+      "category": "pricing",
+      "industry": "general",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "အရင်ဈေးအတိုင်း ရရှိနိုင်ပါသေးတယ်ရှင့်။",
+        "male": "အရင်ဈေးအတိုင်း ရရှိနိုင်ပါသေးတယ်ခင်ဗျာ။",
+        "neutral": "အရင်ဈေးအတိုင်း ရရှိနိုင်ပါသေးတယ်။"
+      },
+      "keywords": [
+        "same",
+        "old price",
+        "အရင်ဈေး"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_stock_001",
+      "category": "stock",
+      "industry": "general",
+      "language": "my",
+      "shortcut": ";stock",
+      "text": {
+        "female": "ပစ္စည်းလေးရှိပါတယ်ရှင့်။",
+        "male": "ပစ္စည်းလေးရှိပါတယ်ခင်ဗျာ။",
+        "neutral": "ပစ္စည်းလေးရှိပါတယ်။"
+      },
+      "keywords": [
+        "stock",
+        "available",
+        "ရှိပါတယ်"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_stock_002",
+      "category": "stock",
+      "industry": "general",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "လက်ကျန်ရှိပါသေးတယ်ရှင့်။",
+        "male": "လက်ကျန်ရှိပါသေးတယ်ခင်ဗျာ။",
+        "neutral": "လက်ကျန်ရှိပါသေးတယ်။"
+      },
+      "keywords": [
+        "remaining",
+        "stock",
+        "လက်ကျန်"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_stock_003",
+      "category": "stock",
+      "industry": "general",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "Instock ရှိပါတယ်ရှင့်။",
+        "male": "Instock ရှိပါတယ်ခင်ဗျာ။",
+        "neutral": "Instock ရှိပါတယ်။"
+      },
+      "keywords": [
+        "instock",
+        "ready",
+        "ရှိ"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_stock_004",
+      "category": "stock",
+      "industry": "general",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "အသင့်ယူလို့ရပါတယ်ရှင့်။",
+        "male": "အသင့်ယူလို့ရပါတယ်ခင်ဗျာ။",
+        "neutral": "အသင့်ယူလို့ရပါတယ်။"
+      },
+      "keywords": [
+        "ready",
+        "take",
+        "အသင့်"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_stock_005",
+      "category": "stock",
+      "industry": "general",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "အခုပဲမှာယူနိုင်ပါတယ်ရှင့်။",
+        "male": "အခုပဲမှာယူနိုင်ပါတယ်ခင်ဗျာ။",
+        "neutral": "အခုပဲမှာယူနိုင်ပါတယ်။"
+      },
+      "keywords": [
+        "order now",
+        "available",
+        "မှာ"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_stock_006",
+      "category": "stock",
+      "industry": "general",
+      "language": "my",
+      "shortcut": ";check",
+      "text": {
+        "female": "လက်ကျန်စစ်ပေးပါမယ်ရှင့်။",
+        "male": "လက်ကျန်စစ်ပေးပါမယ်ခင်ဗျာ။",
+        "neutral": "လက်ကျန်စစ်ပေးပါမယ်။"
+      },
+      "keywords": [
+        "check",
+        "stock",
+        "စစ်ပေး"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_stock_007",
+      "category": "stock",
+      "industry": "general",
+      "language": "my",
+      "shortcut": ";out",
+      "text": {
+        "female": "ပစ္စည်းလေးကုန်သွားပါပြီရှင့်။",
+        "male": "ပစ္စည်းလေးကုန်သွားပါပြီခင်ဗျာ။",
+        "neutral": "ပစ္စည်းလေးကုန်သွားပါပြီ။"
+      },
+      "keywords": [
+        "out of stock",
+        "sold out",
+        "ကုန်"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_stock_008",
+      "category": "stock",
+      "industry": "general",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "ဒီအရောင်လေးကုန်နေပါတယ်ရှင့်။",
+        "male": "ဒီအရောင်လေးကုန်နေပါတယ်ခင်ဗျာ။",
+        "neutral": "ဒီအရောင်လေးကုန်နေပါတယ်။"
+      },
+      "keywords": [
+        "color",
+        "sold out",
+        "အရောင်"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_stock_009",
+      "category": "stock",
+      "industry": "general",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "ဒီဆိုဒ်လေးကုန်သွားပါပြီရှင့်။",
+        "male": "ဒီဆိုဒ်လေးကုန်သွားပါပြီခင်ဗျာ။",
+        "neutral": "ဒီဆိုဒ်လေးကုန်သွားပါပြီ။"
+      },
+      "keywords": [
+        "size",
+        "sold out",
+        "ဆိုဒ်"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_stock_010",
+      "category": "stock",
+      "industry": "general",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "အခြားအရောင်လေးတွေ ရှိပါသေးတယ်ရှင့်။",
+        "male": "အခြားအရောင်လေးတွေ ရှိပါသေးတယ်ခင်ဗျာ။",
+        "neutral": "အခြားအရောင်လေးတွေ ရှိပါသေးတယ်။"
+      },
+      "keywords": [
+        "other color",
+        "ရှိသေး"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_stock_011",
+      "category": "stock",
+      "industry": "general",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "နောက်ဆုံးတစ်ခု ကျန်ပါသေးတယ်ရှင့်။",
+        "male": "နောက်ဆုံးတစ်ခု ကျန်ပါသေးတယ်ခင်ဗျာ။",
+        "neutral": "နောက်ဆုံးတစ်ခု ကျန်ပါသေးတယ်။"
+      },
+      "keywords": [
+        "last one",
+        "limited",
+        "နောက်ဆုံး"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_stock_012",
+      "category": "stock",
+      "industry": "general",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "လက်ကျန်နည်းနေပါပြီရှင့်။",
+        "male": "လက်ကျန်နည်းနေပါပြီခင်ဗျာ။",
+        "neutral": "လက်ကျန်နည်းနေပါပြီ။"
+      },
+      "keywords": [
+        "low stock",
+        "few",
+        "နည်း"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_stock_013",
+      "category": "stock",
+      "industry": "general",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "ပစ္စည်းအနည်းငယ်သာ ကျန်ပါတော့တယ်ရှင့်။",
+        "male": "ပစ္စည်းအနည်းငယ်သာ ကျန်ပါတော့တယ်ခင်ဗျာ။",
+        "neutral": "ပစ္စည်းအနည်းငယ်သာ ကျန်ပါတော့တယ်။"
+      },
+      "keywords": [
+        "few left",
+        "limited",
+        "ကျန်"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_stock_014",
+      "category": "stock",
+      "industry": "general",
+      "language": "my",
+      "shortcut": ";restock",
+      "text": {
+        "female": "ပစ္စည်းအသစ် ပြန်ဝင်ပါပြီရှင့်။",
+        "male": "ပစ္စည်းအသစ် ပြန်ဝင်ပါပြီခင်ဗျာ။",
+        "neutral": "ပစ္စည်းအသစ် ပြန်ဝင်ပါပြီ။"
+      },
+      "keywords": [
+        "restock",
+        "new",
+        "ပြန်ဝင်"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_stock_015",
+      "category": "stock",
+      "industry": "general",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "အရောင်စုံ ပြန်ရောက်ပါပြီရှင့်။",
+        "male": "အရောင်စုံ ပြန်ရောက်ပါပြီခင်ဗျာ။",
+        "neutral": "အရောင်စုံ ပြန်ရောက်ပါပြီ။"
+      },
+      "keywords": [
+        "colors",
+        "restock",
+        "အရောင်စုံ"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_stock_016",
+      "category": "stock",
+      "industry": "general",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "ဆိုဒ်စုံ ပြန်ရောက်ပါပြီရှင့်။",
+        "male": "ဆိုဒ်စုံ ပြန်ရောက်ပါပြီခင်ဗျာ။",
+        "neutral": "ဆိုဒ်စုံ ပြန်ရောက်ပါပြီ။"
+      },
+      "keywords": [
+        "sizes",
+        "restock",
+        "ဆိုဒ်စုံ"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_stock_017",
+      "category": "stock",
+      "industry": "general",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "မကြာခင် ပစ္စည်းပြန်ဝင်ပါမယ်ရှင့်။",
+        "male": "မကြာခင် ပစ္စည်းပြန်ဝင်ပါမယ်ခင်ဗျာ။",
+        "neutral": "မကြာခင် ပစ္စည်းပြန်ဝင်ပါမယ်။"
+      },
+      "keywords": [
+        "coming soon",
+        "restock",
+        "မကြာခင်"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_stock_018",
+      "category": "stock",
+      "industry": "general",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "ပစ္စည်းဝင်ရင် အကြောင်းကြားပေးပါမယ်ရှင့်။",
+        "male": "ပစ္စည်းဝင်ရင် အကြောင်းကြားပေးပါမယ်ခင်ဗျာ။",
+        "neutral": "ပစ္စည်းဝင်ရင် အကြောင်းကြားပေးပါမယ်။"
+      },
+      "keywords": [
+        "notify",
+        "restock",
+        "အကြောင်းကြား"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_stock_019",
+      "category": "stock",
+      "industry": "general",
+      "language": "my",
+      "shortcut": ";pre",
+      "text": {
+        "female": "ကြိုတင်မှာယူထားလို့ ရပါတယ်ရှင့်။",
+        "male": "ကြိုတင်မှာယူထားလို့ ရပါတယ်ခင်ဗျာ။",
+        "neutral": "ကြိုတင်မှာယူထားလို့ ရပါတယ်။"
+      },
+      "keywords": [
+        "preorder",
+        "book",
+        "ကြိုတင်"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_stock_020",
+      "category": "stock",
+      "industry": "general",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "Preorder ပဲရပါသေးတယ်ရှင့်။",
+        "male": "Preorder ပဲရပါသေးတယ်ခင်ဗျာ။",
+        "neutral": "Preorder ပဲရပါသေးတယ်။"
+      },
+      "keywords": [
+        "preorder only",
+        "မှာ"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_stock_021",
+      "category": "stock",
+      "industry": "general",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "ပစ္စည်းရောက်ဖို့ {days} ရက်လောက် ကြာနိုင်ပါတယ်ရှင့်။",
+        "male": "ပစ္စည်းရောက်ဖို့ {days} ရက်လောက် ကြာနိုင်ပါတယ်ခင်ဗျာ။",
+        "neutral": "ပစ္စည်းရောက်ဖို့ {days} ရက်လောက် ကြာနိုင်ပါတယ်။"
+      },
+      "keywords": [
+        "days",
+        "eta",
+        "preorder",
+        "ရက်"
+      ],
+      "variables": [
+        {
+          "name": "days",
+          "type": "number"
+        }
+      ],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_stock_022",
+      "category": "stock",
+      "industry": "general",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "မှာယူသူများလို့ လက်ကျန်မြန်မြန်ကုန်နေပါတယ်ရှင့်။",
+        "male": "မှာယူသူများလို့ လက်ကျန်မြန်မြန်ကုန်နေပါတယ်ခင်ဗျာ။",
+        "neutral": "မှာယူသူများလို့ လက်ကျန်မြန်မြန်ကုန်နေပါတယ်။"
+      },
+      "keywords": [
+        "fast selling",
+        "hot",
+        "ကုန်"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_order_001",
+      "category": "order",
+      "industry": "general",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "အော်ဒါတင်လို့ရပါပြီရှင့်။",
+        "male": "အော်ဒါတင်လို့ရပါပြီခင်ဗျာ။",
+        "neutral": "အော်ဒါတင်လို့ရပါပြီ။"
+      },
+      "keywords": [
+        "order",
+        "open",
+        "တင်"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_order_002",
+      "category": "order",
+      "industry": "general",
+      "language": "my",
+      "shortcut": ";color",
+      "text": {
+        "female": "ဘယ်အရောင်လေး ယူမလဲရှင့်။",
+        "male": "ဘယ်အရောင်လေး ယူမလဲခင်ဗျာ။",
+        "neutral": "ဘယ်အရောင်လေး ယူမလဲ။"
+      },
+      "keywords": [
+        "color",
+        "choose",
+        "အရောင်"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_order_003",
+      "category": "order",
+      "industry": "general",
+      "language": "my",
+      "shortcut": ";size",
+      "text": {
+        "female": "ဘယ်ဆိုဒ်လေး ယူမလဲရှင့်။",
+        "male": "ဘယ်ဆိုဒ်လေး ယူမလဲခင်ဗျာ။",
+        "neutral": "ဘယ်ဆိုဒ်လေး ယူမလဲ။"
+      },
+      "keywords": [
+        "size",
+        "choose",
+        "ဆိုဒ်"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_order_004",
+      "category": "order",
+      "industry": "general",
+      "language": "my",
+      "shortcut": ";qty",
+      "text": {
+        "female": "ဘယ်နှခုယူမလဲရှင့်။",
+        "male": "ဘယ်နှခုယူမလဲခင်ဗျာ။",
+        "neutral": "ဘယ်နှခုယူမလဲ။"
+      },
+      "keywords": [
+        "qty",
+        "how many",
+        "ဘယ်နှခု"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_order_005",
+      "category": "order",
+      "industry": "general",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "လိုချင်တဲ့ပစ္စည်းပုံလေး ပို့ပေးပါရှင့်။",
+        "male": "လိုချင်တဲ့ပစ္စည်းပုံလေး ပို့ပေးပါခင်ဗျာ။",
+        "neutral": "လိုချင်တဲ့ပစ္စည်းပုံလေး ပို့ပေးပါ။"
+      },
+      "keywords": [
+        "photo",
+        "send",
+        "ပုံ"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_order_006",
+      "category": "order",
+      "industry": "general",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "ပစ္စည်းကုဒ်လေး ပြောပေးပါရှင့်။",
+        "male": "ပစ္စည်းကုဒ်လေး ပြောပေးပါခင်ဗျာ။",
+        "neutral": "ပစ္စည်းကုဒ်လေး ပြောပေးပါ။"
+      },
+      "keywords": [
+        "code",
+        "sku",
+        "ကုဒ်"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_order_007",
+      "category": "order",
+      "industry": "general",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "ယူမယ့်အရေအတွက်လေး ပြောပေးပါရှင့်။",
+        "male": "ယူမယ့်အရေအတွက်လေး ပြောပေးပါခင်ဗျာ။",
+        "neutral": "ယူမယ့်အရေအတွက်လေး ပြောပေးပါ။"
+      },
+      "keywords": [
+        "qty",
+        "amount",
+        "အရေအတွက်"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_order_008",
+      "category": "order",
+      "industry": "general",
+      "language": "my",
+      "shortcut": ";order",
+      "text": {
+        "female": "အော်ဒါလေး မှတ်ထားပေးပါမယ်ရှင့်။",
+        "male": "အော်ဒါလေး မှတ်ထားပေးပါမယ်ခင်ဗျာ။",
+        "neutral": "အော်ဒါလေး မှတ်ထားပေးပါမယ်။"
+      },
+      "keywords": [
+        "note",
+        "save order",
+        "မှတ်"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_order_009",
+      "category": "order",
+      "industry": "general",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "အော်ဒါလေး တင်ပေးထားပါပြီရှင့်။",
+        "male": "အော်ဒါလေး တင်ပေးထားပါပြီခင်ဗျာ။",
+        "neutral": "အော်ဒါလေး တင်ပေးထားပါပြီ။"
+      },
+      "keywords": [
+        "submitted",
+        "placed",
+        "တင်ပေး"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_order_010",
+      "category": "order",
+      "industry": "general",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "အော်ဒါလေး အတည်ပြုပေးပါရှင့်။",
+        "male": "အော်ဒါလေး အတည်ပြုပေးပါခင်ဗျာ။",
+        "neutral": "အော်ဒါလေး အတည်ပြုပေးပါ။"
+      },
+      "keywords": [
+        "confirm please",
+        "အတည်ပြု"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_order_011",
+      "category": "order",
+      "industry": "general",
+      "language": "my",
+      "shortcut": ";oc",
+      "text": {
+        "female": "အော်ဒါလေး အတည်ပြုပြီးပါပြီရှင့်။",
+        "male": "အော်ဒါလေး အတည်ပြုပြီးပါပြီခင်ဗျာ။",
+        "neutral": "အော်ဒါလေး အတည်ပြုပြီးပါပြီ။"
+      },
+      "keywords": [
+        "confirmed",
+        "done",
+        "အတည်ပြုပြီး"
+      ],
+      "variables": [],
+      "favorite": true,
+      "offline": true
+    },
+    {
+      "id": "seller_order_012",
+      "category": "order",
+      "industry": "general",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "မှာယူမှုအောင်မြင်ပါပြီရှင့်။",
+        "male": "မှာယူမှုအောင်မြင်ပါပြီခင်ဗျာ။",
+        "neutral": "မှာယူမှုအောင်မြင်ပါပြီ။"
+      },
+      "keywords": [
+        "success",
+        "ordered",
+        "အောင်မြင်"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_order_013",
+      "category": "order",
+      "industry": "general",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "အော်ဒါစာရင်းထဲ ထည့်ပေးထားပါပြီရှင့်။",
+        "male": "အော်ဒါစာရင်းထဲ ထည့်ပေးထားပါပြီခင်ဗျာ။",
+        "neutral": "အော်ဒါစာရင်းထဲ ထည့်ပေးထားပါပြီ။"
+      },
+      "keywords": [
+        "list",
+        "added",
+        "စာရင်း"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_order_014",
+      "category": "order",
+      "industry": "general",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "အော်ဒါအချက်အလက်လေး ပြန်စစ်ပေးပါရှင့်။",
+        "male": "အော်ဒါအချက်အလက်လေး ပြန်စစ်ပေးပါခင်ဗျာ။",
+        "neutral": "အော်ဒါအချက်အလက်လေး ပြန်စစ်ပေးပါ။"
+      },
+      "keywords": [
+        "recheck",
+        "details",
+        "စစ်"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_order_015",
+      "category": "order",
+      "industry": "general",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "ထပ်ယူချင်တာလေးများ ရှိသေးလားရှင့်။",
+        "male": "ထပ်ယူချင်တာလေးများ ရှိသေးလားခင်ဗျာ။",
+        "neutral": "ထပ်ယူချင်တာလေးများ ရှိသေးလား။"
+      },
+      "keywords": [
+        "more",
+        "add on",
+        "ထပ်ယူ"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_order_016",
+      "category": "order",
+      "industry": "general",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "အော်ဒါလေး ပြင်ဆင်ပေးထားပါတယ်ရှင့်။",
+        "male": "အော်ဒါလေး ပြင်ဆင်ပေးထားပါတယ်ခင်ဗျာ။",
+        "neutral": "အော်ဒါလေး ပြင်ဆင်ပေးထားပါတယ်။"
+      },
+      "keywords": [
+        "updated",
+        "edited",
+        "ပြင်ဆင်"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_order_017",
+      "category": "order",
+      "industry": "general",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "အော်ဒါလေး ထုပ်ပိုးနေပါပြီရှင့်။",
+        "male": "အော်ဒါလေး ထုပ်ပိုးနေပါပြီခင်ဗျာ။",
+        "neutral": "အော်ဒါလေး ထုပ်ပိုးနေပါပြီ။"
+      },
+      "keywords": [
+        "packing",
+        "parcel",
+        "ထုပ်ပိုး"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_order_018",
+      "category": "order",
+      "industry": "general",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "အော်ဒါပယ်ဖျက်ချင်ရင် အကြောင်းကြားပေးပါရှင့်။",
+        "male": "အော်ဒါပယ်ဖျက်ချင်ရင် အကြောင်းကြားပေးပါခင်ဗျာ။",
+        "neutral": "အော်ဒါပယ်ဖျက်ချင်ရင် အကြောင်းကြားပေးပါ။"
+      },
+      "keywords": [
+        "cancel",
+        "notify",
+        "ပယ်ဖျက်"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_order_019",
+      "category": "order",
+      "industry": "general",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "အော်ဒါပယ်ဖျက်ပေးပြီးပါပြီရှင့်။",
+        "male": "အော်ဒါပယ်ဖျက်ပေးပြီးပါပြီခင်ဗျာ။",
+        "neutral": "အော်ဒါပယ်ဖျက်ပေးပြီးပါပြီ။"
+      },
+      "keywords": [
+        "cancelled",
+        "ပယ်ဖျက်ပြီး"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_order_020",
+      "category": "order",
+      "industry": "general",
+      "language": "my",
+      "shortcut": ";ty",
+      "text": {
+        "female": "အားပေးမှုအတွက် ကျေးဇူးအများကြီးတင်ပါတယ်ရှင့်။",
+        "male": "အားပေးမှုအတွက် ကျေးဇူးအများကြီးတင်ပါတယ်ခင်ဗျာ။",
+        "neutral": "အားပေးမှုအတွက် ကျေးဇူးအများကြီးတင်ပါတယ်။"
+      },
+      "keywords": [
+        "thanks",
+        "support",
+        "ကျေးဇူး"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_customer_info_001",
+      "category": "customer_info",
+      "industry": "general",
+      "language": "my",
+      "shortcut": ";form",
+      "text": {
+        "female": "အော်ဒါတင်ရန် အောက်ပါအချက်အလက်လေးများ ပေးပို့ပေးပါရှင့်။\n\nနာမည် —\nဖုန်းနံပါတ် —\nအခြားဖုန်းနံပါတ် —\nမြို့ / မြို့နယ် —\nလိပ်စာအပြည့်အစုံ —\nပစ္စည်းအမည် —\nပစ္စည်းကုဒ် —\nအရောင် —\nဆိုဒ် —\nအရေအတွက် —\nငွေပေးချေမည့်စနစ် —\n\nကျေးဇူးတင်ပါတယ်ရှင့်။",
+        "male": "အော်ဒါတင်ရန် အောက်ပါအချက်အလက်လေးများ ပေးပို့ပေးပါခင်ဗျာ။\n\nနာမည် —\nဖုန်းနံပါတ် —\nအခြားဖုန်းနံပါတ် —\nမြို့ / မြို့နယ် —\nလိပ်စာအပြည့်အစုံ —\nပစ္စည်းအမည် —\nပစ္စည်းကုဒ် —\nအရောင် —\nဆိုဒ် —\nအရေအတွက် —\nငွေပေးချေမည့်စနစ် —\n\nကျေးဇူးတင်ပါတယ်ခင်ဗျာ။",
+        "neutral": "အော်ဒါတင်ရန် အောက်ပါအချက်အလက်လေးများ ပေးပို့ပေးပါ။\n\nနာမည် —\nဖုန်းနံပါတ် —\nအခြားဖုန်းနံပါတ် —\nမြို့ / မြို့နယ် —\nလိပ်စာအပြည့်အစုံ —\nပစ္စည်းအမည် —\nပစ္စည်းကုဒ် —\nအရောင် —\nဆိုဒ် —\nအရေအတွက် —\nငွေပေးချေမည့်စနစ် —\n\nကျေးဇူးတင်ပါတယ်။"
+      },
+      "keywords": [
+        "form",
+        "order form",
+        "အော်ဒါဖောင်",
+        "နာမည်",
+        "လိပ်စာ"
+      ],
+      "variables": [],
+      "favorite": true,
+      "offline": true
+    },
+    {
+      "id": "seller_customer_info_002",
+      "category": "customer_info",
+      "industry": "general",
+      "language": "my",
+      "shortcut": ";name",
+      "text": {
+        "female": "နာမည်လေး ပြောပေးပါရှင့်။",
+        "male": "နာမည်လေး ပြောပေးပါခင်ဗျာ။",
+        "neutral": "နာမည်လေး ပြောပေးပါ။"
+      },
+      "keywords": [
+        "name",
+        "နာမည်"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_customer_info_003",
+      "category": "customer_info",
+      "industry": "general",
+      "language": "my",
+      "shortcut": ";ph",
+      "text": {
+        "female": "ဖုန်းနံပါတ်လေး ပေးပါရှင့်။",
+        "male": "ဖုန်းနံပါတ်လေး ပေးပါခင်ဗျာ။",
+        "neutral": "ဖုန်းနံပါတ်လေး ပေးပါ။"
+      },
+      "keywords": [
+        "phone",
+        "ph",
+        "ဖုန်း"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_customer_info_004",
+      "category": "customer_info",
+      "industry": "general",
+      "language": "my",
+      "shortcut": ";addr",
+      "text": {
+        "female": "လိပ်စာအပြည့်အစုံလေး ပေးပါရှင့်။",
+        "male": "လိပ်စာအပြည့်အစုံလေး ပေးပါခင်ဗျာ။",
+        "neutral": "လိပ်စာအပြည့်အစုံလေး ပေးပါ။"
+      },
+      "keywords": [
+        "address",
+        "addr",
+        "လိပ်စာ"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_customer_info_005",
+      "category": "customer_info",
+      "industry": "general",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "မြို့နယ်လေး ပြောပေးပါရှင့်။",
+        "male": "မြို့နယ်လေး ပြောပေးပါခင်ဗျာ။",
+        "neutral": "မြို့နယ်လေး ပြောပေးပါ။"
+      },
+      "keywords": [
+        "township",
+        "မြို့နယ်"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_customer_info_006",
+      "category": "customer_info",
+      "industry": "general",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "ဘယ်မြို့ကလဲရှင့်။",
+        "male": "ဘယ်မြို့ကလဲခင်ဗျာ။",
+        "neutral": "ဘယ်မြို့ကလဲ။"
+      },
+      "keywords": [
+        "city",
+        "မြို့"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_customer_info_007",
+      "category": "customer_info",
+      "industry": "general",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "ရပ်ကွက်လေး ထည့်ရေးပေးပါရှင့်။",
+        "male": "ရပ်ကွက်လေး ထည့်ရေးပေးပါခင်ဗျာ။",
+        "neutral": "ရပ်ကွက်လေး ထည့်ရေးပေးပါ။"
+      },
+      "keywords": [
+        "ward",
+        "quarter",
+        "ရပ်ကွက်"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_customer_info_008",
+      "category": "customer_info",
+      "industry": "general",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "လမ်းနာမည်လေး ပေးပါရှင့်။",
+        "male": "လမ်းနာမည်လေး ပေးပါခင်ဗျာ။",
+        "neutral": "လမ်းနာမည်လေး ပေးပါ။"
+      },
+      "keywords": [
+        "street",
+        "road",
+        "လမ်း"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_customer_info_009",
+      "category": "customer_info",
+      "industry": "general",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "အိမ်နံပါတ်လေး ပေးပါရှင့်။",
+        "male": "အိမ်နံပါတ်လေး ပေးပါခင်ဗျာ။",
+        "neutral": "အိမ်နံပါတ်လေး ပေးပါ။"
+      },
+      "keywords": [
+        "house number",
+        "အိမ်နံပါတ်"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_customer_info_010",
+      "category": "customer_info",
+      "industry": "general",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "အနီးဆုံးမှတ်တိုင်လေး ပြောပေးပါရှင့်။",
+        "male": "အနီးဆုံးမှတ်တိုင်လေး ပြောပေးပါခင်ဗျာ။",
+        "neutral": "အနီးဆုံးမှတ်တိုင်လေး ပြောပေးပါ။"
+      },
+      "keywords": [
+        "bus stop",
+        "landmark",
+        "မှတ်တိုင်"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_customer_info_011",
+      "category": "customer_info",
+      "industry": "general",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "ဆက်သွယ်လို့ရမယ့် ဖုန်းနံပါတ်လေး ပေးပါရှင့်။",
+        "male": "ဆက်သွယ်လို့ရမယ့် ဖုန်းနံပါတ်လေး ပေးပါခင်ဗျာ။",
+        "neutral": "ဆက်သွယ်လို့ရမယ့် ဖုန်းနံပါတ်လေး ပေးပါ။"
+      },
+      "keywords": [
+        "contact phone",
+        "ဆက်သွယ်"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_customer_info_012",
+      "category": "customer_info",
+      "industry": "general",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "အခြားဆက်သွယ်ရန် ဖုန်းနံပါတ်ရှိရင် ထည့်ပေးပါရှင့်။",
+        "male": "အခြားဆက်သွယ်ရန် ဖုန်းနံပါတ်ရှိရင် ထည့်ပေးပါခင်ဗျာ။",
+        "neutral": "အခြားဆက်သွယ်ရန် ဖုန်းနံပါတ်ရှိရင် ထည့်ပေးပါ။"
+      },
+      "keywords": [
+        "alt phone",
+        "အခြားဖုန်း"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_customer_info_013",
+      "category": "customer_info",
+      "industry": "general",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "ပစ္စည်းလက်ခံမယ့်သူရဲ့ နာမည်လေး ပေးပါရှင့်။",
+        "male": "ပစ္စည်းလက်ခံမယ့်သူရဲ့ နာမည်လေး ပေးပါခင်ဗျာ။",
+        "neutral": "ပစ္စည်းလက်ခံမယ့်သူရဲ့ နာမည်လေး ပေးပါ။"
+      },
+      "keywords": [
+        "receiver",
+        "လက်ခံသူ"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_customer_info_014",
+      "category": "customer_info",
+      "industry": "general",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "လိပ်စာမှန်မမှန် ပြန်စစ်ပေးပါရှင့်။",
+        "male": "လိပ်စာမှန်မမှန် ပြန်စစ်ပေးပါခင်ဗျာ။",
+        "neutral": "လိပ်စာမှန်မမှန် ပြန်စစ်ပေးပါ။"
+      },
+      "keywords": [
+        "check address",
+        "လိပ်စာမှန်"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_customer_info_015",
+      "category": "customer_info",
+      "industry": "general",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "ဖုန်းနံပါတ်မှန်မမှန် ပြန်စစ်ပေးပါရှင့်။",
+        "male": "ဖုန်းနံပါတ်မှန်မမှန် ပြန်စစ်ပေးပါခင်ဗျာ။",
+        "neutral": "ဖုန်းနံပါတ်မှန်မမှန် ပြန်စစ်ပေးပါ။"
+      },
+      "keywords": [
+        "check phone",
+        "ဖုန်းမှန်"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_customer_info_016",
+      "category": "customer_info",
+      "industry": "general",
+      "language": "my",
+      "shortcut": ";cb",
+      "text": {
+        "female": "ကိုယ်ရေးအချက်အလက်တွေကို Chat Box မှာပဲ ပေးပို့ပါရှင့်။",
+        "male": "ကိုယ်ရေးအချက်အလက်တွေကို Chat Box မှာပဲ ပေးပို့ပါခင်ဗျာ။",
+        "neutral": "ကိုယ်ရေးအချက်အလက်တွေကို Chat Box မှာပဲ ပေးပို့ပါ။"
+      },
+      "keywords": [
+        "privacy",
+        "chat box",
+        "dm",
+        "cb"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_payment_001",
+      "category": "payment",
+      "industry": "general",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "ငွေလွှဲပေးလို့ရပါပြီရှင့်။",
+        "male": "ငွေလွှဲပေးလို့ရပါပြီခင်ဗျာ။",
+        "neutral": "ငွေလွှဲပေးလို့ရပါပြီ။"
+      },
+      "keywords": [
+        "transfer",
+        "pay now",
+        "ငွေလွှဲ"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_payment_002",
+      "category": "payment",
+      "industry": "general",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "ငွေလွှဲနံပါတ်လေး ပို့ပေးပါမယ်ရှင့်။",
+        "male": "ငွေလွှဲနံပါတ်လေး ပို့ပေးပါမယ်ခင်ဗျာ။",
+        "neutral": "ငွေလွှဲနံပါတ်လေး ပို့ပေးပါမယ်။"
+      },
+      "keywords": [
+        "account",
+        "number",
+        "နံပါတ်"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_payment_003",
+      "category": "payment",
+      "industry": "general",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "KPay နဲ့ ငွေပေးချေလို့ရပါတယ်ရှင့်။",
+        "male": "KPay နဲ့ ငွေပေးချေလို့ရပါတယ်ခင်ဗျာ။",
+        "neutral": "KPay နဲ့ ငွေပေးချေလို့ရပါတယ်။"
+      },
+      "keywords": [
+        "kpay",
+        "kbzpay",
+        "pay"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_payment_004",
+      "category": "payment",
+      "industry": "general",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "WavePay နဲ့ ငွေပေးချေလို့ရပါတယ်ရှင့်။",
+        "male": "WavePay နဲ့ ငွေပေးချေလို့ရပါတယ်ခင်ဗျာ။",
+        "neutral": "WavePay နဲ့ ငွေပေးချေလို့ရပါတယ်။"
+      },
+      "keywords": [
+        "wave",
+        "wp",
+        "pay"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_payment_005",
+      "category": "payment",
+      "industry": "general",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "AYA Pay နဲ့ ငွေပေးချေလို့ရပါတယ်ရှင့်။",
+        "male": "AYA Pay နဲ့ ငွေပေးချေလို့ရပါတယ်ခင်ဗျာ။",
+        "neutral": "AYA Pay နဲ့ ငွေပေးချေလို့ရပါတယ်။"
+      },
+      "keywords": [
+        "aya",
+        "pay"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_payment_006",
+      "category": "payment",
+      "industry": "general",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "CB Pay နဲ့ ငွေပေးချေလို့ရပါတယ်ရှင့်။",
+        "male": "CB Pay နဲ့ ငွေပေးချေလို့ရပါတယ်ခင်ဗျာ။",
+        "neutral": "CB Pay နဲ့ ငွေပေးချေလို့ရပါတယ်။"
+      },
+      "keywords": [
+        "cbpay",
+        "cb",
+        "pay"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_payment_007",
+      "category": "payment",
+      "industry": "general",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "UAB Pay နဲ့ ငွေပေးချေလို့ရပါတယ်ရှင့်။",
+        "male": "UAB Pay နဲ့ ငွေပေးချေလို့ရပါတယ်ခင်ဗျာ။",
+        "neutral": "UAB Pay နဲ့ ငွေပေးချေလို့ရပါတယ်။"
+      },
+      "keywords": [
+        "uab",
+        "pay"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_payment_008",
+      "category": "payment",
+      "industry": "general",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "Bank Transfer နဲ့ ငွေပေးချေလို့ရပါတယ်ရှင့်။",
+        "male": "Bank Transfer နဲ့ ငွေပေးချေလို့ရပါတယ်ခင်ဗျာ။",
+        "neutral": "Bank Transfer နဲ့ ငွေပေးချေလို့ရပါတယ်။"
+      },
+      "keywords": [
+        "bank",
+        "transfer"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_payment_009",
+      "category": "payment",
+      "industry": "general",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "QR Code နဲ့ ငွေပေးချေနိုင်ပါတယ်ရှင့်။",
+        "male": "QR Code နဲ့ ငွေပေးချေနိုင်ပါတယ်ခင်ဗျာ။",
+        "neutral": "QR Code နဲ့ ငွေပေးချေနိုင်ပါတယ်။"
+      },
+      "keywords": [
+        "qr",
+        "scan"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_payment_010",
+      "category": "payment",
+      "industry": "general",
+      "language": "my",
+      "shortcut": ";ss",
+      "text": {
+        "female": "ငွေလွှဲပြီးရင် Screenshot လေး ပို့ပေးပါရှင့်။",
+        "male": "ငွေလွှဲပြီးရင် Screenshot လေး ပို့ပေးပါခင်ဗျာ။",
+        "neutral": "ငွေလွှဲပြီးရင် Screenshot လေး ပို့ပေးပါ။"
+      },
+      "keywords": [
+        "ss",
+        "screenshot",
+        "slip",
+        "ဖြတ်ပိုင်း"
+      ],
+      "variables": [],
+      "favorite": true,
+      "offline": true
+    },
+    {
+      "id": "seller_payment_011",
+      "category": "payment",
+      "industry": "general",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "ငွေလွှဲဖြတ်ပိုင်းလေး ပို့ပေးပါရှင့်။",
+        "male": "ငွေလွှဲဖြတ်ပိုင်းလေး ပို့ပေးပါခင်ဗျာ။",
+        "neutral": "ငွေလွှဲဖြတ်ပိုင်းလေး ပို့ပေးပါ။"
+      },
+      "keywords": [
+        "receipt",
+        "slip",
+        "ဖြတ်ပိုင်း"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_payment_012",
+      "category": "payment",
+      "industry": "general",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "ငွေလွှဲအမည်လေး ပြောပေးပါရှင့်။",
+        "male": "ငွေလွှဲအမည်လေး ပြောပေးပါခင်ဗျာ။",
+        "neutral": "ငွေလွှဲအမည်လေး ပြောပေးပါ။"
+      },
+      "keywords": [
+        "sender name",
+        "အမည်"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_payment_013",
+      "category": "payment",
+      "industry": "general",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "ငွေလွှဲထားတာ စစ်ဆေးပေးနေပါတယ်ရှင့်။",
+        "male": "ငွေလွှဲထားတာ စစ်ဆေးပေးနေပါတယ်ခင်ဗျာ။",
+        "neutral": "ငွေလွှဲထားတာ စစ်ဆေးပေးနေပါတယ်။"
+      },
+      "keywords": [
+        "checking",
+        "pending",
+        "စစ်ဆေး"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_payment_014",
+      "category": "payment",
+      "industry": "general",
+      "language": "my",
+      "shortcut": ";paid",
+      "text": {
+        "female": "ငွေလက်ခံရရှိပြီးပါပြီရှင့်။",
+        "male": "ငွေလက်ခံရရှိပြီးပါပြီခင်ဗျာ။",
+        "neutral": "ငွေလက်ခံရရှိပြီးပါပြီ။"
+      },
+      "keywords": [
+        "paid",
+        "received",
+        "ရရှိပြီး"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_payment_015",
+      "category": "payment",
+      "industry": "general",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "ငွေလွှဲအောင်မြင်ပါတယ်ရှင့်။",
+        "male": "ငွေလွှဲအောင်မြင်ပါတယ်ခင်ဗျာ။",
+        "neutral": "ငွေလွှဲအောင်မြင်ပါတယ်။"
+      },
+      "keywords": [
+        "success",
+        "paid",
+        "အောင်မြင်"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_payment_016",
+      "category": "payment",
+      "industry": "general",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "ငွေမဝင်သေးပါဘူးရှင့်။",
+        "male": "ငွေမဝင်သေးပါဘူးခင်ဗျာ။",
+        "neutral": "ငွေမဝင်သေးပါဘူး။"
+      },
+      "keywords": [
+        "unpaid",
+        "not received",
+        "မဝင်"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_payment_017",
+      "category": "payment",
+      "industry": "general",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "ငွေလွှဲထားတာလေး ပြန်စစ်ပေးပါရှင့်။",
+        "male": "ငွေလွှဲထားတာလေး ပြန်စစ်ပေးပါခင်ဗျာ။",
+        "neutral": "ငွေလွှဲထားတာလေး ပြန်စစ်ပေးပါ။"
+      },
+      "keywords": [
+        "recheck",
+        "transfer"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_payment_018",
+      "category": "payment",
+      "industry": "general",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "ငွေလွှဲနံပါတ် မှန်မမှန် သေချာစစ်ပေးပါရှင့်။",
+        "male": "ငွေလွှဲနံပါတ် မှန်မမှန် သေချာစစ်ပေးပါခင်ဗျာ။",
+        "neutral": "ငွေလွှဲနံပါတ် မှန်မမှန် သေချာစစ်ပေးပါ။"
+      },
+      "keywords": [
+        "verify account",
+        "နံပါတ်"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_payment_019",
+      "category": "payment",
+      "industry": "general",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "အကောင့်အမည်လေး သေချာစစ်ပြီးမှ လွှဲပေးပါရှင့်။",
+        "male": "အကောင့်အမည်လေး သေချာစစ်ပြီးမှ လွှဲပေးပါခင်ဗျာ။",
+        "neutral": "အကောင့်အမည်လေး သေချာစစ်ပြီးမှ လွှဲပေးပါ။"
+      },
+      "keywords": [
+        "verify name",
+        "အကောင့်"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_payment_020",
+      "category": "payment",
+      "industry": "general",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "စရံငွေ {deposit} ကျပ် ပေးသွင်းရပါမယ်ရှင့်။",
+        "male": "စရံငွေ {deposit} ကျပ် ပေးသွင်းရပါမယ်ခင်ဗျာ။",
+        "neutral": "စရံငွေ {deposit} ကျပ် ပေးသွင်းရပါမယ်။"
+      },
+      "keywords": [
+        "deposit",
+        "advance",
+        "စရံ"
+      ],
+      "variables": [
+        {
+          "name": "deposit",
+          "type": "number"
+        }
+      ],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_payment_021",
+      "category": "payment",
+      "industry": "general",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "ကျန်ငွေကတော့ {balance} ကျပ်ပါရှင့်။",
+        "male": "ကျန်ငွေကတော့ {balance} ကျပ်ပါခင်ဗျာ။",
+        "neutral": "ကျန်ငွေကတော့ {balance} ကျပ်ပါ။"
+      },
+      "keywords": [
+        "balance",
+        "remaining",
+        "ကျန်ငွေ"
+      ],
+      "variables": [
+        {
+          "name": "balance",
+          "type": "number"
+        }
+      ],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_payment_022",
+      "category": "payment",
+      "industry": "general",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "ငွေအပြည့်အဝ ပေးချေပြီးပါပြီရှင့်။",
+        "male": "ငွေအပြည့်အဝ ပေးချေပြီးပါပြီခင်ဗျာ။",
+        "neutral": "ငွေအပြည့်အဝ ပေးချေပြီးပါပြီ။"
+      },
+      "keywords": [
+        "full paid",
+        "ငွေအပြည့်"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_payment_023",
+      "category": "payment",
+      "industry": "general",
+      "language": "my",
+      "shortcut": ";cod",
+      "text": {
+        "female": "အိမ်ရောက်ငွေချေ ရပါတယ်ရှင့်။",
+        "male": "အိမ်ရောက်ငွေချေ ရပါတယ်ခင်ဗျာ။",
+        "neutral": "အိမ်ရောက်ငွေချေ ရပါတယ်။"
+      },
+      "keywords": [
+        "cod",
+        "cash on delivery",
+        "အိမ်ရောက်"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_payment_024",
+      "category": "payment",
+      "industry": "general",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "ဒီမြို့နယ်မှာ COD မရသေးပါဘူးရှင့်။",
+        "male": "ဒီမြို့နယ်မှာ COD မရသေးပါဘူးခင်ဗျာ။",
+        "neutral": "ဒီမြို့နယ်မှာ COD မရသေးပါဘူး။"
+      },
+      "keywords": [
+        "no cod",
+        "cod unavailable"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_payment_025",
+      "category": "payment",
+      "industry": "general",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "ပစ္စည်းဖိုးနဲ့ ပို့ခအပါအဝင် စုစုပေါင်း {total} ကျပ်ပါရှင့်။",
+        "male": "ပစ္စည်းဖိုးနဲ့ ပို့ခအပါအဝင် စုစုပေါင်း {total} ကျပ်ပါခင်ဗျာ။",
+        "neutral": "ပစ္စည်းဖိုးနဲ့ ပို့ခအပါအဝင် စုစုပေါင်း {total} ကျပ်ပါ။"
+      },
+      "keywords": [
+        "total",
+        "invoice",
+        "စုစုပေါင်း"
+      ],
+      "variables": [
+        {
+          "name": "total",
+          "type": "number"
+        }
+      ],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_payment_026",
+      "category": "payment",
+      "industry": "general",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "ငွေလက်ခံပြေစာလေး ပို့ပေးပါမယ်ရှင့်။",
+        "male": "ငွေလက်ခံပြေစာလေး ပို့ပေးပါမယ်ခင်ဗျာ။",
+        "neutral": "ငွေလက်ခံပြေစာလေး ပို့ပေးပါမယ်။"
+      },
+      "keywords": [
+        "receipt",
+        "invoice",
+        "ပြေစာ"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_delivery_001",
+      "category": "delivery",
+      "industry": "general",
+      "language": "my",
+      "shortcut": ";deli",
+      "text": {
+        "female": "Delivery ရှိပါတယ်ရှင့်။",
+        "male": "Delivery ရှိပါတယ်ခင်ဗျာ။",
+        "neutral": "Delivery ရှိပါတယ်။"
+      },
+      "keywords": [
+        "delivery",
+        "deli",
+        "ပို့"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_delivery_002",
+      "category": "delivery",
+      "industry": "general",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "မြို့တွင်းပို့ဆောင်ပေးပါတယ်ရှင့်။",
+        "male": "မြို့တွင်းပို့ဆောင်ပေးပါတယ်ခင်ဗျာ။",
+        "neutral": "မြို့တွင်းပို့ဆောင်ပေးပါတယ်။"
+      },
+      "keywords": [
+        "city",
+        "local",
+        "မြို့တွင်း"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_delivery_003",
+      "category": "delivery",
+      "industry": "general",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "နယ်ဝေးလည်း ပို့ပေးပါတယ်ရှင့်။",
+        "male": "နယ်ဝေးလည်း ပို့ပေးပါတယ်ခင်ဗျာ။",
+        "neutral": "နယ်ဝေးလည်း ပို့ပေးပါတယ်။"
+      },
+      "keywords": [
+        "region",
+        "highway",
+        "နယ်ဝေး"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_delivery_004",
+      "category": "delivery",
+      "industry": "general",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "မြန်မာနိုင်ငံအနှံ့ ပို့ဆောင်ပေးပါတယ်ရှင့်။",
+        "male": "မြန်မာနိုင်ငံအနှံ့ ပို့ဆောင်ပေးပါတယ်ခင်ဗျာ။",
+        "neutral": "မြန်မာနိုင်ငံအနှံ့ ပို့ဆောင်ပေးပါတယ်။"
+      },
+      "keywords": [
+        "nationwide",
+        "myanmar",
+        "အနှံ့"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_delivery_005",
+      "category": "delivery",
+      "industry": "general",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "ဘယ်မြို့နယ်ကို ပို့ရမှာလဲရှင့်။",
+        "male": "ဘယ်မြို့နယ်ကို ပို့ရမှာလဲခင်ဗျာ။",
+        "neutral": "ဘယ်မြို့နယ်ကို ပို့ရမှာလဲ။"
+      },
+      "keywords": [
+        "which township",
+        "မြို့နယ်"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_delivery_006",
+      "category": "delivery",
+      "industry": "general",
+      "language": "my",
+      "shortcut": ";fee",
+      "text": {
+        "female": "ပို့ခလေး စစ်ပေးပါမယ်ရှင့်။",
+        "male": "ပို့ခလေး စစ်ပေးပါမယ်ခင်ဗျာ။",
+        "neutral": "ပို့ခလေး စစ်ပေးပါမယ်။"
+      },
+      "keywords": [
+        "fee",
+        "deli fee",
+        "ပို့ခ"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_delivery_007",
+      "category": "delivery",
+      "industry": "general",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "ပို့ခက {fee} ကျပ်ပါရှင့်။",
+        "male": "ပို့ခက {fee} ကျပ်ပါခင်ဗျာ။",
+        "neutral": "ပို့ခက {fee} ကျပ်ပါ။"
+      },
+      "keywords": [
+        "deli fee",
+        "ပို့ခ"
+      ],
+      "variables": [
+        {
+          "name": "fee",
+          "type": "number"
+        }
+      ],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_delivery_008",
+      "category": "delivery",
+      "industry": "general",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "ပစ္စည်းဖိုးသီးသန့်ပါရှင့်။",
+        "male": "ပစ္စည်းဖိုးသီးသန့်ပါခင်ဗျာ။",
+        "neutral": "ပစ္စည်းဖိုးသီးသန့်ပါ။"
+      },
+      "keywords": [
+        "item only",
+        "သီးသန့်"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_delivery_009",
+      "category": "delivery",
+      "industry": "general",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "ပို့ခသီးသန့် ကျသင့်ပါမယ်ရှင့်။",
+        "male": "ပို့ခသီးသန့် ကျသင့်ပါမယ်ခင်ဗျာ။",
+        "neutral": "ပို့ခသီးသန့် ကျသင့်ပါမယ်။"
+      },
+      "keywords": [
+        "extra fee",
+        "ပို့ခသီးသန့်"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_delivery_010",
+      "category": "delivery",
+      "industry": "general",
+      "language": "my",
+      "shortcut": ";free",
+      "text": {
+        "female": "အခမဲ့ပို့ဆောင်ပေးပါတယ်ရှင့်။",
+        "male": "အခမဲ့ပို့ဆောင်ပေးပါတယ်ခင်ဗျာ။",
+        "neutral": "အခမဲ့ပို့ဆောင်ပေးပါတယ်။"
+      },
+      "keywords": [
+        "free deli",
+        "free shipping",
+        "အခမဲ့"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_delivery_011",
+      "category": "delivery",
+      "industry": "general",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "သတ်မှတ်ငွေပမာဏပြည့်ရင် ပို့ခအခမဲ့ပါရှင့်။",
+        "male": "သတ်မှတ်ငွေပမာဏပြည့်ရင် ပို့ခအခမဲ့ပါခင်ဗျာ။",
+        "neutral": "သတ်မှတ်ငွေပမာဏပြည့်ရင် ပို့ခအခမဲ့ပါ။"
+      },
+      "keywords": [
+        "free threshold",
+        "အခမဲ့"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_delivery_012",
+      "category": "delivery",
+      "industry": "general",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "ဒီနေ့ပို့ပေးပါမယ်ရှင့်။",
+        "male": "ဒီနေ့ပို့ပေးပါမယ်ခင်ဗျာ။",
+        "neutral": "ဒီနေ့ပို့ပေးပါမယ်။"
+      },
+      "keywords": [
+        "today",
+        "ship",
+        "ဒီနေ့"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_delivery_013",
+      "category": "delivery",
+      "industry": "general",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "မနက်ဖြန်ပို့ပေးပါမယ်ရှင့်။",
+        "male": "မနက်ဖြန်ပို့ပေးပါမယ်ခင်ဗျာ။",
+        "neutral": "မနက်ဖြန်ပို့ပေးပါမယ်။"
+      },
+      "keywords": [
+        "tomorrow",
+        "ship",
+        "မနက်ဖြန်"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_delivery_014",
+      "category": "delivery",
+      "industry": "general",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "ပစ္စည်းထုပ်ပိုးပြီးပါပြီရှင့်။",
+        "male": "ပစ္စည်းထုပ်ပိုးပြီးပါပြီခင်ဗျာ။",
+        "neutral": "ပစ္စည်းထုပ်ပိုးပြီးပါပြီ။"
+      },
+      "keywords": [
+        "packed",
+        "parcel",
+        "ထုပ်ပိုး"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_delivery_015",
+      "category": "delivery",
+      "industry": "general",
+      "language": "my",
+      "shortcut": ";ship",
+      "text": {
+        "female": "Delivery အပ်ပြီးပါပြီရှင့်။",
+        "male": "Delivery အပ်ပြီးပါပြီခင်ဗျာ။",
+        "neutral": "Delivery အပ်ပြီးပါပြီ။"
+      },
+      "keywords": [
+        "handed over",
+        "deli",
+        "အပ်ပြီး"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_delivery_016",
+      "category": "delivery",
+      "industry": "general",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "ပစ္စည်းလမ်းမှာ ရှိနေပါပြီရှင့်။",
+        "male": "ပစ္စည်းလမ်းမှာ ရှိနေပါပြီခင်ဗျာ။",
+        "neutral": "ပစ္စည်းလမ်းမှာ ရှိနေပါပြီ။"
+      },
+      "keywords": [
+        "on the way",
+        "transit",
+        "လမ်းမှာ"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_delivery_017",
+      "category": "delivery",
+      "industry": "general",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "ပစ္စည်းပို့ဆောင်နေပါတယ်ရှင့်။",
+        "male": "ပစ္စည်းပို့ဆောင်နေပါတယ်ခင်ဗျာ။",
+        "neutral": "ပစ္စည်းပို့ဆောင်နေပါတယ်။"
+      },
+      "keywords": [
+        "delivering",
+        "shipping",
+        "ပို့ဆောင်"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_delivery_018",
+      "category": "delivery",
+      "industry": "general",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "ခန့်မှန်းရောက်ရှိချိန်က {days} ရက်အတွင်းပါရှင့်။",
+        "male": "ခန့်မှန်းရောက်ရှိချိန်က {days} ရက်အတွင်းပါခင်ဗျာ။",
+        "neutral": "ခန့်မှန်းရောက်ရှိချိန်က {days} ရက်အတွင်းပါ။"
+      },
+      "keywords": [
+        "eta",
+        "days",
+        "ရောက်"
+      ],
+      "variables": [
+        {
+          "name": "days",
+          "type": "number"
+        }
+      ],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_delivery_019",
+      "category": "delivery",
+      "industry": "general",
+      "language": "my",
+      "shortcut": ";track",
+      "text": {
+        "female": "Tracking Number လေး ပို့ပေးပါမယ်ရှင့်။",
+        "male": "Tracking Number လေး ပို့ပေးပါမယ်ခင်ဗျာ။",
+        "neutral": "Tracking Number လေး ပို့ပေးပါမယ်။"
+      },
+      "keywords": [
+        "tracking",
+        "track",
+        "နံပါတ်"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_delivery_020",
+      "category": "delivery",
+      "industry": "general",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "ပစ္စည်းရောက်ရင် Delivery သမားက ဖုန်းဆက်ပေးပါလိမ့်မယ်ရှင့်။",
+        "male": "ပစ္စည်းရောက်ရင် Delivery သမားက ဖုန်းဆက်ပေးပါလိမ့်မယ်ခင်ဗျာ။",
+        "neutral": "ပစ္စည်းရောက်ရင် Delivery သမားက ဖုန်းဆက်ပေးပါလိမ့်မယ်။"
+      },
+      "keywords": [
+        "rider call",
+        "ဖုန်းဆက်"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_delivery_021",
+      "category": "delivery",
+      "industry": "general",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "ဖုန်းလေးဖွင့်ထားပေးပါရှင့်။",
+        "male": "ဖုန်းလေးဖွင့်ထားပေးပါခင်ဗျာ။",
+        "neutral": "ဖုန်းလေးဖွင့်ထားပေးပါ။"
+      },
+      "keywords": [
+        "phone on",
+        "ဖုန်းဖွင့်"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_delivery_022",
+      "category": "delivery",
+      "industry": "general",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "ပစ္စည်းရောက်ရင် အကြောင်းကြားပေးပါဦးရှင့်။",
+        "male": "ပစ္စည်းရောက်ရင် အကြောင်းကြားပေးပါဦးခင်ဗျာ။",
+        "neutral": "ပစ္စည်းရောက်ရင် အကြောင်းကြားပေးပါဦး။"
+      },
+      "keywords": [
+        "let us know",
+        "arrived",
+        "ရောက်"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_delivery_023",
+      "category": "delivery",
+      "industry": "general",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "ပစ္စည်းလေး လက်ခံရရှိပြီလားရှင့်။",
+        "male": "ပစ္စည်းလေး လက်ခံရရှိပြီလားခင်ဗျာ။",
+        "neutral": "ပစ္စည်းလေး လက်ခံရရှိပြီလား။"
+      },
+      "keywords": [
+        "received yet",
+        "လက်ခံ"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_delivery_024",
+      "category": "delivery",
+      "industry": "general",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "ပို့ဆောင်မှုနောက်ကျနေလို့ တောင်းပန်ပါတယ်ရှင့်။",
+        "male": "ပို့ဆောင်မှုနောက်ကျနေလို့ တောင်းပန်ပါတယ်ခင်ဗျာ။",
+        "neutral": "ပို့ဆောင်မှုနောက်ကျနေလို့ တောင်းပန်ပါတယ်။"
+      },
+      "keywords": [
+        "delay sorry",
+        "နောက်ကျ"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_delivery_025",
+      "category": "delivery",
+      "industry": "general",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "လမ်းကြောင်းအခြေအနေကြောင့် အနည်းငယ်နောက်ကျနိုင်ပါတယ်ရှင့်။",
+        "male": "လမ်းကြောင်းအခြေအနေကြောင့် အနည်းငယ်နောက်ကျနိုင်ပါတယ်ခင်ဗျာ။",
+        "neutral": "လမ်းကြောင်းအခြေအနေကြောင့် အနည်းငယ်နောက်ကျနိုင်ပါတယ်။"
+      },
+      "keywords": [
+        "route delay",
+        "လမ်းကြောင်း"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_delivery_026",
+      "category": "delivery",
+      "industry": "general",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "Delivery ဘက်ကို စုံစမ်းပေးပါမယ်ရှင့်။",
+        "male": "Delivery ဘက်ကို စုံစမ်းပေးပါမယ်ခင်ဗျာ။",
+        "neutral": "Delivery ဘက်ကို စုံစမ်းပေးပါမယ်။"
+      },
+      "keywords": [
+        "check rider",
+        "စုံစမ်း"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_delivery_027",
+      "category": "delivery",
+      "industry": "general",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "ကားဂိတ်ကနေတစ်ဆင့် ပို့ပေးလို့ရပါတယ်ရှင့်။",
+        "male": "ကားဂိတ်ကနေတစ်ဆင့် ပို့ပေးလို့ရပါတယ်ခင်ဗျာ။",
+        "neutral": "ကားဂိတ်ကနေတစ်ဆင့် ပို့ပေးလို့ရပါတယ်။"
+      },
+      "keywords": [
+        "highway",
+        "bus gate",
+        "ကားဂိတ်"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_delivery_028",
+      "category": "delivery",
+      "industry": "general",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "ဆိုင်မှာ ကိုယ်တိုင်လာယူလို့လည်း ရပါတယ်ရှင့်။",
+        "male": "ဆိုင်မှာ ကိုယ်တိုင်လာယူလို့လည်း ရပါတယ်ခင်ဗျာ။",
+        "neutral": "ဆိုင်မှာ ကိုယ်တိုင်လာယူလို့လည်း ရပါတယ်။"
+      },
+      "keywords": [
+        "pickup",
+        "self pickup",
+        "ကိုယ်တိုင်"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_delivery_029",
+      "category": "delivery",
+      "industry": "general",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "ပစ္စည်းလေးရောက်ရင် စစ်ဆေးပေးပါရှင့်။",
+        "male": "ပစ္စည်းလေးရောက်ရင် စစ်ဆေးပေးပါခင်ဗျာ။",
+        "neutral": "ပစ္စည်းလေးရောက်ရင် စစ်ဆေးပေးပါ။"
+      },
+      "keywords": [
+        "inspect",
+        "check parcel",
+        "စစ်ဆေး"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_fashion_001",
+      "category": "fashion",
+      "industry": "fashion",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "အရောင်စုံ ရှိပါတယ်ရှင့်။",
+        "male": "အရောင်စုံ ရှိပါတယ်ခင်ဗျာ။",
+        "neutral": "အရောင်စုံ ရှိပါတယ်။"
+      },
+      "keywords": [
+        "colors",
+        "fashion",
+        "အရောင်စုံ"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_fashion_002",
+      "category": "fashion",
+      "industry": "fashion",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "ဆိုဒ်စုံ ရှိပါတယ်ရှင့်။",
+        "male": "ဆိုဒ်စုံ ရှိပါတယ်ခင်ဗျာ။",
+        "neutral": "ဆိုဒ်စုံ ရှိပါတယ်။"
+      },
+      "keywords": [
+        "sizes",
+        "fashion",
+        "ဆိုဒ်စုံ"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_fashion_003",
+      "category": "fashion",
+      "industry": "fashion",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "Free Size လေးပါရှင့်။",
+        "male": "Free Size လေးပါခင်ဗျာ။",
+        "neutral": "Free Size လေးပါ။"
+      },
+      "keywords": [
+        "free size",
+        "fashion"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_fashion_004",
+      "category": "fashion",
+      "industry": "fashion",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "S ကနေ XXL အထိ ရပါတယ်ရှင့်။",
+        "male": "S ကနေ XXL အထိ ရပါတယ်ခင်ဗျာ။",
+        "neutral": "S ကနေ XXL အထိ ရပါတယ်။"
+      },
+      "keywords": [
+        "s to xxl",
+        "sizes",
+        "plus"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_fashion_005",
+      "category": "fashion",
+      "industry": "fashion",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "ခါးဆိုဒ်လေး ပြောပေးပါရှင့်။",
+        "male": "ခါးဆိုဒ်လေး ပြောပေးပါခင်ဗျာ။",
+        "neutral": "ခါးဆိုဒ်လေး ပြောပေးပါ။"
+      },
+      "keywords": [
+        "waist",
+        "ခါးဆိုဒ်"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_fashion_006",
+      "category": "fashion",
+      "industry": "fashion",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "ရင်ပတ်လည် အတိုင်းအတာလေး ပြောပေးပါရှင့်။",
+        "male": "ရင်ပတ်လည် အတိုင်းအတာလေး ပြောပေးပါခင်ဗျာ။",
+        "neutral": "ရင်ပတ်လည် အတိုင်းအတာလေး ပြောပေးပါ။"
+      },
+      "keywords": [
+        "bust",
+        "chest",
+        "ရင်ပတ်"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_fashion_007",
+      "category": "fashion",
+      "industry": "fashion",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "Size Chart လေး ကြည့်ပေးပါရှင့်။",
+        "male": "Size Chart လေး ကြည့်ပေးပါခင်ဗျာ။",
+        "neutral": "Size Chart လေး ကြည့်ပေးပါ။"
+      },
+      "keywords": [
+        "size chart",
+        "measure"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_fashion_008",
+      "category": "fashion",
+      "industry": "fashion",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "ကိုယ်တိုင်းအတိုင်းအတာနဲ့ တိုက်စစ်ပေးပါရှင့်။",
+        "male": "ကိုယ်တိုင်းအတိုင်းအတာနဲ့ တိုက်စစ်ပေးပါခင်ဗျာ။",
+        "neutral": "ကိုယ်တိုင်းအတိုင်းအတာနဲ့ တိုက်စစ်ပေးပါ။"
+      },
+      "keywords": [
+        "measure",
+        "fit",
+        "တိုက်စစ်"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_fashion_009",
+      "category": "fashion",
+      "industry": "fashion",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "ကိုယ်ကျပုံစံလေးပါရှင့်။",
+        "male": "ကိုယ်ကျပုံစံလေးပါခင်ဗျာ။",
+        "neutral": "ကိုယ်ကျပုံစံလေးပါ။"
+      },
+      "keywords": [
+        "slim fit",
+        "ကိုယ်ကျ"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_fashion_010",
+      "category": "fashion",
+      "industry": "fashion",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "ပွပွချောင်ချောင် ဝတ်လို့ရပါတယ်ရှင့်။",
+        "male": "ပွပွချောင်ချောင် ဝတ်လို့ရပါတယ်ခင်ဗျာ။",
+        "neutral": "ပွပွချောင်ချောင် ဝတ်လို့ရပါတယ်။"
+      },
+      "keywords": [
+        "oversize",
+        "loose",
+        "ပွပွ"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_fashion_011",
+      "category": "fashion",
+      "industry": "fashion",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "အသားလေးက နူးညံ့ပါတယ်ရှင့်။",
+        "male": "အသားလေးက နူးညံ့ပါတယ်ခင်ဗျာ။",
+        "neutral": "အသားလေးက နူးညံ့ပါတယ်။"
+      },
+      "keywords": [
+        "soft fabric",
+        "cotton",
+        "နူးညံ့"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_fashion_012",
+      "category": "fashion",
+      "industry": "fashion",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "အသားလေးက အေးပြီး ဝတ်လို့ကောင်းပါတယ်ရှင့်။",
+        "male": "အသားလေးက အေးပြီး ဝတ်လို့ကောင်းပါတယ်ခင်ဗျာ။",
+        "neutral": "အသားလေးက အေးပြီး ဝတ်လို့ကောင်းပါတယ်။"
+      },
+      "keywords": [
+        "cool",
+        "comfy",
+        "အေး"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_fashion_013",
+      "category": "fashion",
+      "industry": "fashion",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "အထည်သားလေး အနီးကပ်ပြပေးပါမယ်ရှင့်။",
+        "male": "အထည်သားလေး အနီးကပ်ပြပေးပါမယ်ခင်ဗျာ။",
+        "neutral": "အထည်သားလေး အနီးကပ်ပြပေးပါမယ်။"
+      },
+      "keywords": [
+        "closeup",
+        "fabric",
+        "အထည်"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_fashion_014",
+      "category": "fashion",
+      "industry": "fashion",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "လက်တွေ့ပုံလေး ပို့ပေးပါမယ်ရှင့်။",
+        "male": "လက်တွေ့ပုံလေး ပို့ပေးပါမယ်ခင်ဗျာ။",
+        "neutral": "လက်တွေ့ပုံလေး ပို့ပေးပါမယ်။"
+      },
+      "keywords": [
+        "real photo",
+        "လက်တွေ့ပုံ"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_fashion_015",
+      "category": "fashion",
+      "industry": "fashion",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "ပုံနဲ့အပြင် အရောင်အနည်းငယ်ကွာနိုင်ပါတယ်ရှင့်။",
+        "male": "ပုံနဲ့အပြင် အရောင်အနည်းငယ်ကွာနိုင်ပါတယ်ခင်ဗျာ။",
+        "neutral": "ပုံနဲ့အပြင် အရောင်အနည်းငယ်ကွာနိုင်ပါတယ်။"
+      },
+      "keywords": [
+        "lighting",
+        "color note",
+        "ကွာ"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_fashion_016",
+      "category": "fashion",
+      "industry": "fashion",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "တိုင်းတာပုံပေါ်မူတည်ပြီး အနည်းငယ်ကွာခြားနိုင်ပါတယ်ရှင့်။",
+        "male": "တိုင်းတာပုံပေါ်မူတည်ပြီး အနည်းငယ်ကွာခြားနိုင်ပါတယ်ခင်ဗျာ။",
+        "neutral": "တိုင်းတာပုံပေါ်မူတည်ပြီး အနည်းငယ်ကွာခြားနိုင်ပါတယ်။"
+      },
+      "keywords": [
+        "measurement note",
+        "ကွာခြား"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_fashion_017",
+      "category": "fashion",
+      "industry": "fashion",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "ဘယ်အရောင်လေးကို ကြိုက်လဲရှင့်။",
+        "male": "ဘယ်အရောင်လေးကို ကြိုက်လဲခင်ဗျာ။",
+        "neutral": "ဘယ်အရောင်လေးကို ကြိုက်လဲ။"
+      },
+      "keywords": [
+        "prefer color",
+        "ကြိုက်"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_fashion_018",
+      "category": "fashion",
+      "industry": "fashion",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "ချုပ်ရိုးချုပ်သားလေး သေသပ်ပါတယ်ရှင့်။",
+        "male": "ချုပ်ရိုးချုပ်သားလေး သေသပ်ပါတယ်ခင်ဗျာ။",
+        "neutral": "ချုပ်ရိုးချုပ်သားလေး သေသပ်ပါတယ်။"
+      },
+      "keywords": [
+        "stitching",
+        "quality",
+        "ချုပ်ရိုး"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_fashion_019",
+      "category": "fashion",
+      "industry": "fashion",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "နေ့စဉ်ဝတ်ဖို့ အဆင်ပြေပါတယ်ရှင့်။",
+        "male": "နေ့စဉ်ဝတ်ဖို့ အဆင်ပြေပါတယ်ခင်ဗျာ။",
+        "neutral": "နေ့စဉ်ဝတ်ဖို့ အဆင်ပြေပါတယ်။"
+      },
+      "keywords": [
+        "casual",
+        "daily",
+        "နေ့စဉ်"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_fashion_020",
+      "category": "fashion",
+      "industry": "fashion",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "အပြင်သွား၊ ပွဲတက် ဝတ်လို့ရပါတယ်ရှင့်။",
+        "male": "အပြင်သွား၊ ပွဲတက် ဝတ်လို့ရပါတယ်ခင်ဗျာ။",
+        "neutral": "အပြင်သွား၊ ပွဲတက် ဝတ်လို့ရပါတယ်။"
+      },
+      "keywords": [
+        "occasion",
+        "party",
+        "ပွဲတက်"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_cosmetics_001",
+      "category": "cosmetics",
+      "industry": "cosmetics",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "ဘယ်လိုအသားအရေအမျိုးအစားလေးလဲရှင့်။",
+        "male": "ဘယ်လိုအသားအရေအမျိုးအစားလေးလဲခင်ဗျာ။",
+        "neutral": "ဘယ်လိုအသားအရေအမျိုးအစားလေးလဲ။"
+      },
+      "keywords": [
+        "skin type",
+        "အသားအရေ"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_cosmetics_002",
+      "category": "cosmetics",
+      "industry": "cosmetics",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "ဘယ် Shade လေးလိုချင်တာလဲရှင့်။",
+        "male": "ဘယ် Shade လေးလိုချင်တာလဲခင်ဗျာ။",
+        "neutral": "ဘယ် Shade လေးလိုချင်တာလဲ။"
+      },
+      "keywords": [
+        "shade",
+        "tone",
+        "makeup"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_cosmetics_003",
+      "category": "cosmetics",
+      "industry": "cosmetics",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "အရောင်လေးတွေ ရွေးချယ်နိုင်ပါတယ်ရှင့်။",
+        "male": "အရောင်လေးတွေ ရွေးချယ်နိုင်ပါတယ်ခင်ဗျာ။",
+        "neutral": "အရောင်လေးတွေ ရွေးချယ်နိုင်ပါတယ်။"
+      },
+      "keywords": [
+        "shades",
+        "choose"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_cosmetics_004",
+      "category": "cosmetics",
+      "industry": "cosmetics",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "ပါဝင်ပစ္စည်းစာရင်းလေး ပြပေးပါမယ်ရှင့်။",
+        "male": "ပါဝင်ပစ္စည်းစာရင်းလေး ပြပေးပါမယ်ခင်ဗျာ။",
+        "neutral": "ပါဝင်ပစ္စည်းစာရင်းလေး ပြပေးပါမယ်။"
+      },
+      "keywords": [
+        "ingredients",
+        "ပါဝင်"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_cosmetics_005",
+      "category": "cosmetics",
+      "industry": "cosmetics",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "အသုံးပြုနည်းလေး ပို့ပေးပါမယ်ရှင့်။",
+        "male": "အသုံးပြုနည်းလေး ပို့ပေးပါမယ်ခင်ဗျာ။",
+        "neutral": "အသုံးပြုနည်းလေး ပို့ပေးပါမယ်။"
+      },
+      "keywords": [
+        "how to use",
+        "guide",
+        "သုံးနည်း"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_cosmetics_006",
+      "category": "cosmetics",
+      "industry": "cosmetics",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "Expiry Date လေး စစ်ပေးပါမယ်ရှင့်။",
+        "male": "Expiry Date လေး စစ်ပေးပါမယ်ခင်ဗျာ။",
+        "neutral": "Expiry Date လေး စစ်ပေးပါမယ်။"
+      },
+      "keywords": [
+        "exp",
+        "expiry",
+        "သက်တမ်း"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_cosmetics_007",
+      "category": "cosmetics",
+      "industry": "cosmetics",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "Batch Code လေး ကြည့်လို့ရပါတယ်ရှင့်။",
+        "male": "Batch Code လေး ကြည့်လို့ရပါတယ်ခင်ဗျာ။",
+        "neutral": "Batch Code လေး ကြည့်လို့ရပါတယ်။"
+      },
+      "keywords": [
+        "batch",
+        "authentic",
+        "code"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_cosmetics_008",
+      "category": "cosmetics",
+      "industry": "cosmetics",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "ပစ္စည်းအရင်းအမြစ်အချက်အလက် ပေးနိုင်ပါတယ်ရှင့်။",
+        "male": "ပစ္စည်းအရင်းအမြစ်အချက်အလက် ပေးနိုင်ပါတယ်ခင်ဗျာ။",
+        "neutral": "ပစ္စည်းအရင်းအမြစ်အချက်အလက် ပေးနိုင်ပါတယ်။"
+      },
+      "keywords": [
+        "source",
+        "authentic",
+        "original"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_cosmetics_009",
+      "category": "cosmetics",
+      "industry": "cosmetics",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "အထုပ်ဖွင့်မထားတဲ့ အသစ်လေးပါရှင့်။",
+        "male": "အထုပ်ဖွင့်မထားတဲ့ အသစ်လေးပါခင်ဗျာ။",
+        "neutral": "အထုပ်ဖွင့်မထားတဲ့ အသစ်လေးပါ။"
+      },
+      "keywords": [
+        "sealed",
+        "brand new",
+        "အသစ်"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_cosmetics_010",
+      "category": "cosmetics",
+      "industry": "cosmetics",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "နမူနာဆိုဒ်လေးလည်း ရှိပါတယ်ရှင့်။",
+        "male": "နမူနာဆိုဒ်လေးလည်း ရှိပါတယ်ခင်ဗျာ။",
+        "neutral": "နမူနာဆိုဒ်လေးလည်း ရှိပါတယ်။"
+      },
+      "keywords": [
+        "sample",
+        "mini",
+        "နမူနာ"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_cosmetics_011",
+      "category": "cosmetics",
+      "industry": "cosmetics",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "Full Size လေးလည်း ရပါတယ်ရှင့်။",
+        "male": "Full Size လေးလည်း ရပါတယ်ခင်ဗျာ။",
+        "neutral": "Full Size လေးလည်း ရပါတယ်။"
+      },
+      "keywords": [
+        "full size"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_cosmetics_012",
+      "category": "cosmetics",
+      "industry": "cosmetics",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "အသားအရေနဲ့ မတည့်တာမျိုး ရှိနိုင်လို့ အနည်းငယ်စမ်းသုံးကြည့်ပါရှင့်။",
+        "male": "အသားအရေနဲ့ မတည့်တာမျိုး ရှိနိုင်လို့ အနည်းငယ်စမ်းသုံးကြည့်ပါခင်ဗျာ။",
+        "neutral": "အသားအရေနဲ့ မတည့်တာမျိုး ရှိနိုင်လို့ အနည်းငယ်စမ်းသုံးကြည့်ပါ။"
+      },
+      "keywords": [
+        "patch test",
+        "sensitive"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_cosmetics_013",
+      "category": "cosmetics",
+      "industry": "cosmetics",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "ထုတ်လုပ်သူရဲ့ အသုံးပြုရန်ညွှန်ကြားချက်အတိုင်း သုံးပေးပါရှင့်။",
+        "male": "ထုတ်လုပ်သူရဲ့ အသုံးပြုရန်ညွှန်ကြားချက်အတိုင်း သုံးပေးပါခင်ဗျာ။",
+        "neutral": "ထုတ်လုပ်သူရဲ့ အသုံးပြုရန်ညွှန်ကြားချက်အတိုင်း သုံးပေးပါ။"
+      },
+      "keywords": [
+        "directions",
+        "usage"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_food_001",
+      "category": "food",
+      "industry": "food",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "ဒီနေ့အတွက် အော်ဒါလက်ခံနေပါပြီရှင့်။",
+        "male": "ဒီနေ့အတွက် အော်ဒါလက်ခံနေပါပြီခင်ဗျာ။",
+        "neutral": "ဒီနေ့အတွက် အော်ဒါလက်ခံနေပါပြီ။"
+      },
+      "keywords": [
+        "food",
+        "open order",
+        "ဒီနေ့"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_food_002",
+      "category": "food",
+      "industry": "food",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "လတ်လတ်ဆတ်ဆတ် ပြုလုပ်ပေးထားပါတယ်ရှင့်။",
+        "male": "လတ်လတ်ဆတ်ဆတ် ပြုလုပ်ပေးထားပါတယ်ခင်ဗျာ။",
+        "neutral": "လတ်လတ်ဆတ်ဆတ် ပြုလုပ်ပေးထားပါတယ်။"
+      },
+      "keywords": [
+        "fresh",
+        "homemade",
+        "လတ်ဆတ်"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_food_003",
+      "category": "food",
+      "industry": "food",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "မှာယူပြီးမှ ပြုလုပ်ပေးတာပါရှင့်။",
+        "male": "မှာယူပြီးမှ ပြုလုပ်ပေးတာပါခင်ဗျာ။",
+        "neutral": "မှာယူပြီးမှ ပြုလုပ်ပေးတာပါ။"
+      },
+      "keywords": [
+        "made to order",
+        "fresh"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_food_004",
+      "category": "food",
+      "industry": "food",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "ကြိုတင်မှာယူပေးဖို့ လိုပါတယ်ရှင့်။",
+        "male": "ကြိုတင်မှာယူပေးဖို့ လိုပါတယ်ခင်ဗျာ။",
+        "neutral": "ကြိုတင်မှာယူပေးဖို့ လိုပါတယ်။"
+      },
+      "keywords": [
+        "preorder",
+        "advance",
+        "ကြိုတင်"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_food_005",
+      "category": "food",
+      "industry": "food",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "ဘယ်နှပွဲယူမလဲရှင့်။",
+        "male": "ဘယ်နှပွဲယူမလဲခင်ဗျာ။",
+        "neutral": "ဘယ်နှပွဲယူမလဲ။"
+      },
+      "keywords": [
+        "portion",
+        "box",
+        "ပွဲ"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_food_006",
+      "category": "food",
+      "industry": "food",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "အစပ်အနည်းအများ ပြောပေးပါရှင့်။",
+        "male": "အစပ်အနည်းအများ ပြောပေးပါခင်ဗျာ။",
+        "neutral": "အစပ်အနည်းအများ ပြောပေးပါ။"
+      },
+      "keywords": [
+        "spicy",
+        "level",
+        "အစပ်"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_food_007",
+      "category": "food",
+      "industry": "food",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "အစပ်မပါဘဲ လုပ်ပေးလို့ရပါတယ်ရှင့်။",
+        "male": "အစပ်မပါဘဲ လုပ်ပေးလို့ရပါတယ်ခင်ဗျာ။",
+        "neutral": "အစပ်မပါဘဲ လုပ်ပေးလို့ရပါတယ်။"
+      },
+      "keywords": [
+        "no spicy",
+        "mild",
+        "အစပ်မပါ"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_food_008",
+      "category": "food",
+      "industry": "food",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "အချိုလျှော့ပေးလို့ရပါတယ်ရှင့်။",
+        "male": "အချိုလျှော့ပေးလို့ရပါတယ်ခင်ဗျာ။",
+        "neutral": "အချိုလျှော့ပေးလို့ရပါတယ်။"
+      },
+      "keywords": [
+        "less sugar",
+        "sweet",
+        "အချိုလျှော့"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_food_009",
+      "category": "food",
+      "industry": "food",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "ရေခဲမပါဘဲ ရပါတယ်ရှင့်။",
+        "male": "ရေခဲမပါဘဲ ရပါတယ်ခင်ဗျာ။",
+        "neutral": "ရေခဲမပါဘဲ ရပါတယ်။"
+      },
+      "keywords": [
+        "no ice",
+        "drink",
+        "ရေခဲမပါ"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_food_010",
+      "category": "food",
+      "industry": "food",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "အသားအမျိုးအစား ရွေးချယ်နိုင်ပါတယ်ရှင့်။",
+        "male": "အသားအမျိုးအစား ရွေးချယ်နိုင်ပါတယ်ခင်ဗျာ။",
+        "neutral": "အသားအမျိုးအစား ရွေးချယ်နိုင်ပါတယ်။"
+      },
+      "keywords": [
+        "meat",
+        "protein",
+        "အသား"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_food_011",
+      "category": "food",
+      "industry": "food",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "ပါဝင်ပစ္စည်းတွေ မေးမြန်းနိုင်ပါတယ်ရှင့်။",
+        "male": "ပါဝင်ပစ္စည်းတွေ မေးမြန်းနိုင်ပါတယ်ခင်ဗျာ။",
+        "neutral": "ပါဝင်ပစ္စည်းတွေ မေးမြန်းနိုင်ပါတယ်။"
+      },
+      "keywords": [
+        "ingredients",
+        "menu"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_food_012",
+      "category": "food",
+      "industry": "food",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "ဓာတ်မတည့်တဲ့ အစားအစာရှိရင် ကြိုပြောပေးပါရှင့်။",
+        "male": "ဓာတ်မတည့်တဲ့ အစားအစာရှိရင် ကြိုပြောပေးပါခင်ဗျာ။",
+        "neutral": "ဓာတ်မတည့်တဲ့ အစားအစာရှိရင် ကြိုပြောပေးပါ။"
+      },
+      "keywords": [
+        "allergy",
+        "ဓာတ်မတည့်"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_food_013",
+      "category": "food",
+      "industry": "food",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "ပုံမှန်ဆိုဒ်နဲ့ ဆိုဒ်ကြီး ရှိပါတယ်ရှင့်။",
+        "male": "ပုံမှန်ဆိုဒ်နဲ့ ဆိုဒ်ကြီး ရှိပါတယ်ခင်ဗျာ။",
+        "neutral": "ပုံမှန်ဆိုဒ်နဲ့ ဆိုဒ်ကြီး ရှိပါတယ်။"
+      },
+      "keywords": [
+        "regular",
+        "large",
+        "portion"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_food_014",
+      "category": "food",
+      "industry": "food",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "တစ်ပွဲကို {price} ကျပ်ပါရှင့်။",
+        "male": "တစ်ပွဲကို {price} ကျပ်ပါခင်ဗျာ။",
+        "neutral": "တစ်ပွဲကို {price} ကျပ်ပါ။"
+      },
+      "keywords": [
+        "price",
+        "portion",
+        "တစ်ပွဲ"
+      ],
+      "variables": [
+        {
+          "name": "price",
+          "type": "number"
+        }
+      ],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_food_015",
+      "category": "food",
+      "industry": "food",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "မိသားစု Set လေးလည်း ရှိပါတယ်ရှင့်။",
+        "male": "မိသားစု Set လေးလည်း ရှိပါတယ်ခင်ဗျာ။",
+        "neutral": "မိသားစု Set လေးလည်း ရှိပါတယ်။"
+      },
+      "keywords": [
+        "family set",
+        "combo"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_food_016",
+      "category": "food",
+      "industry": "food",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "မွေးနေ့ပွဲအတွက် ကြိုတင်မှာယူနိုင်ပါတယ်ရှင့်။",
+        "male": "မွေးနေ့ပွဲအတွက် ကြိုတင်မှာယူနိုင်ပါတယ်ခင်ဗျာ။",
+        "neutral": "မွေးနေ့ပွဲအတွက် ကြိုတင်မှာယူနိုင်ပါတယ်။"
+      },
+      "keywords": [
+        "birthday",
+        "cake",
+        "party"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_food_017",
+      "category": "food",
+      "industry": "food",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "ပွဲအတွက် အများအပြားမှာယူနိုင်ပါတယ်ရှင့်။",
+        "male": "ပွဲအတွက် အများအပြားမှာယူနိုင်ပါတယ်ခင်ဗျာ။",
+        "neutral": "ပွဲအတွက် အများအပြားမှာယူနိုင်ပါတယ်။"
+      },
+      "keywords": [
+        "catering",
+        "bulk",
+        "event"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_food_018",
+      "category": "food",
+      "industry": "food",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "စားသုံးရန်သင့်တော်သည့် အချိန်ကာလလေးကို ထည့်ပေးထားပါတယ်ရှင့်။",
+        "male": "စားသုံးရန်သင့်တော်သည့် အချိန်ကာလလေးကို ထည့်ပေးထားပါတယ်ခင်ဗျာ။",
+        "neutral": "စားသုံးရန်သင့်တော်သည့် အချိန်ကာလလေးကို ထည့်ပေးထားပါတယ်။"
+      },
+      "keywords": [
+        "best before",
+        "consume"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_food_019",
+      "category": "food",
+      "industry": "food",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "သိမ်းဆည်းရမယ့်နည်းလမ်းလေး ပြောပြပေးပါမယ်ရှင့်။",
+        "male": "သိမ်းဆည်းရမယ့်နည်းလမ်းလေး ပြောပြပေးပါမယ်ခင်ဗျာ။",
+        "neutral": "သိမ်းဆည်းရမယ့်နည်းလမ်းလေး ပြောပြပေးပါမယ်။"
+      },
+      "keywords": [
+        "storage",
+        "keep",
+        "သိမ်း"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_food_020",
+      "category": "food",
+      "industry": "food",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "ဒီနေ့အတွက် ရောင်းကုန်သွားပါပြီရှင့်။",
+        "male": "ဒီနေ့အတွက် ရောင်းကုန်သွားပါပြီခင်ဗျာ။",
+        "neutral": "ဒီနေ့အတွက် ရောင်းကုန်သွားပါပြီ။"
+      },
+      "keywords": [
+        "sold out today",
+        "ကုန်"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_electronics_001",
+      "category": "electronics",
+      "industry": "electronics",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "ဘယ် Model လေးအတွက်လဲရှင့်။",
+        "male": "ဘယ် Model လေးအတွက်လဲခင်ဗျာ။",
+        "neutral": "ဘယ် Model လေးအတွက်လဲ။"
+      },
+      "keywords": [
+        "model",
+        "device"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_electronics_002",
+      "category": "electronics",
+      "industry": "electronics",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "ဖုန်းအမျိုးအစားလေး ပြောပေးပါရှင့်။",
+        "male": "ဖုန်းအမျိုးအစားလေး ပြောပေးပါခင်ဗျာ။",
+        "neutral": "ဖုန်းအမျိုးအစားလေး ပြောပေးပါ။"
+      },
+      "keywords": [
+        "phone model",
+        "brand",
+        "ဖုန်း"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_electronics_003",
+      "category": "electronics",
+      "industry": "electronics",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "Storage ဘယ်လောက်လိုချင်တာလဲရှင့်။",
+        "male": "Storage ဘယ်လောက်လိုချင်တာလဲခင်ဗျာ။",
+        "neutral": "Storage ဘယ်လောက်လိုချင်တာလဲ။"
+      },
+      "keywords": [
+        "storage",
+        "gb",
+        "tb"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_electronics_004",
+      "category": "electronics",
+      "industry": "electronics",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "RAM ဘယ်လောက်ယူမလဲရှင့်။",
+        "male": "RAM ဘယ်လောက်ယူမလဲခင်ဗျာ။",
+        "neutral": "RAM ဘယ်လောက်ယူမလဲ။"
+      },
+      "keywords": [
+        "ram",
+        "memory"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_electronics_005",
+      "category": "electronics",
+      "industry": "electronics",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "အရောင်လေး ရွေးပေးပါရှင့်။",
+        "male": "အရောင်လေး ရွေးပေးပါခင်ဗျာ။",
+        "neutral": "အရောင်လေး ရွေးပေးပါ။"
+      },
+      "keywords": [
+        "color",
+        "device"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_electronics_006",
+      "category": "electronics",
+      "industry": "electronics",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "Brand New လေးပါရှင့်။",
+        "male": "Brand New လေးပါခင်ဗျာ။",
+        "neutral": "Brand New လေးပါ။"
+      },
+      "keywords": [
+        "brand new",
+        "sealed"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_electronics_007",
+      "category": "electronics",
+      "industry": "electronics",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "Second Hand ပစ္စည်းလေးပါရှင့်။",
+        "male": "Second Hand ပစ္စည်းလေးပါခင်ဗျာ။",
+        "neutral": "Second Hand ပစ္စည်းလေးပါ။"
+      },
+      "keywords": [
+        "second hand",
+        "2nd"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_electronics_008",
+      "category": "electronics",
+      "industry": "electronics",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "Used ပစ္စည်းလေးပါရှင့်။",
+        "male": "Used ပစ္စည်းလေးပါခင်ဗျာ။",
+        "neutral": "Used ပစ္စည်းလေးပါ။"
+      },
+      "keywords": [
+        "used",
+        "preowned"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_electronics_009",
+      "category": "electronics",
+      "industry": "electronics",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "ပစ္စည်းအခြေအနေကို ပုံနဲ့ပြပေးပါမယ်ရှင့်။",
+        "male": "ပစ္စည်းအခြေအနေကို ပုံနဲ့ပြပေးပါမယ်ခင်ဗျာ။",
+        "neutral": "ပစ္စည်းအခြေအနေကို ပုံနဲ့ပြပေးပါမယ်။"
+      },
+      "keywords": [
+        "condition",
+        "photo"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_electronics_010",
+      "category": "electronics",
+      "industry": "electronics",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "ဘူးနဲ့ဆက်စပ်ပစ္စည်းတွေ ပါပါတယ်ရှင့်။",
+        "male": "ဘူးနဲ့ဆက်စပ်ပစ္စည်းတွေ ပါပါတယ်ခင်ဗျာ။",
+        "neutral": "ဘူးနဲ့ဆက်စပ်ပစ္စည်းတွေ ပါပါတယ်။"
+      },
+      "keywords": [
+        "box",
+        "accessories",
+        "ဘူး"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_electronics_011",
+      "category": "electronics",
+      "industry": "electronics",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "Charger သီးသန့် ဝယ်လို့ရပါတယ်ရှင့်။",
+        "male": "Charger သီးသန့် ဝယ်လို့ရပါတယ်ခင်ဗျာ။",
+        "neutral": "Charger သီးသန့် ဝယ်လို့ရပါတယ်။"
+      },
+      "keywords": [
+        "charger",
+        "adapter"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_electronics_012",
+      "category": "electronics",
+      "industry": "electronics",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "Type-C နဲ့ သုံးလို့ရပါတယ်ရှင့်။",
+        "male": "Type-C နဲ့ သုံးလို့ရပါတယ်ခင်ဗျာ။",
+        "neutral": "Type-C နဲ့ သုံးလို့ရပါတယ်။"
+      },
+      "keywords": [
+        "type-c",
+        "usb-c"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_electronics_013",
+      "category": "electronics",
+      "industry": "electronics",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "Bluetooth နဲ့ ချိတ်ဆက်နိုင်ပါတယ်ရှင့်။",
+        "male": "Bluetooth နဲ့ ချိတ်ဆက်နိုင်ပါတယ်ခင်ဗျာ။",
+        "neutral": "Bluetooth နဲ့ ချိတ်ဆက်နိုင်ပါတယ်။"
+      },
+      "keywords": [
+        "bluetooth",
+        "wireless"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_electronics_014",
+      "category": "electronics",
+      "industry": "electronics",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "အသုံးပြုနည်းလေး ရှင်းပြပေးပါမယ်ရှင့်။",
+        "male": "အသုံးပြုနည်းလေး ရှင်းပြပေးပါမယ်ခင်ဗျာ။",
+        "neutral": "အသုံးပြုနည်းလေး ရှင်းပြပေးပါမယ်။"
+      },
+      "keywords": [
+        "manual",
+        "guide"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_electronics_015",
+      "category": "electronics",
+      "industry": "electronics",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "အာမခံ {months} လ ပါပါတယ်ရှင့်။",
+        "male": "အာမခံ {months} လ ပါပါတယ်ခင်ဗျာ။",
+        "neutral": "အာမခံ {months} လ ပါပါတယ်။"
+      },
+      "keywords": [
+        "warranty",
+        "guarantee",
+        "အာမခံ"
+      ],
+      "variables": [
+        {
+          "name": "months",
+          "type": "number"
+        }
+      ],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_electronics_016",
+      "category": "electronics",
+      "industry": "electronics",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "အာမခံသတ်မှတ်ချက်လေး ဖတ်ပေးပါရှင့်။",
+        "male": "အာမခံသတ်မှတ်ချက်လေး ဖတ်ပေးပါခင်ဗျာ။",
+        "neutral": "အာမခံသတ်မှတ်ချက်လေး ဖတ်ပေးပါ။"
+      },
+      "keywords": [
+        "warranty terms",
+        "policy"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_electronics_017",
+      "category": "electronics",
+      "industry": "electronics",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "ပစ္စည်းလက်ခံရရှိရင် စမ်းသပ်ပေးပါရှင့်။",
+        "male": "ပစ္စည်းလက်ခံရရှိရင် စမ်းသပ်ပေးပါခင်ဗျာ။",
+        "neutral": "ပစ္စည်းလက်ခံရရှိရင် စမ်းသပ်ပေးပါ။"
+      },
+      "keywords": [
+        "test",
+        "check"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_electronics_018",
+      "category": "electronics",
+      "industry": "electronics",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "သက်ဆိုင်ရာ Device နဲ့ ကိုက်ညီမှုရှိမရှိ စစ်ပေးပါမယ်ရှင့်။",
+        "male": "သက်ဆိုင်ရာ Device နဲ့ ကိုက်ညီမှုရှိမရှိ စစ်ပေးပါမယ်ခင်ဗျာ။",
+        "neutral": "သက်ဆိုင်ရာ Device နဲ့ ကိုက်ညီမှုရှိမရှိ စစ်ပေးပါမယ်။"
+      },
+      "keywords": [
+        "compatible",
+        "check"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_electronics_019",
+      "category": "electronics",
+      "industry": "electronics",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "Serial Number လေး စစ်ဆေးနိုင်ပါတယ်ရှင့်။",
+        "male": "Serial Number လေး စစ်ဆေးနိုင်ပါတယ်ခင်ဗျာ။",
+        "neutral": "Serial Number လေး စစ်ဆေးနိုင်ပါတယ်။"
+      },
+      "keywords": [
+        "serial",
+        "verify"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_electronics_020",
+      "category": "electronics",
+      "industry": "electronics",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "အသေးစိတ် Specifications လေး ပို့ပေးပါမယ်ရှင့်။",
+        "male": "အသေးစိတ် Specifications လေး ပို့ပေးပါမယ်ခင်ဗျာ။",
+        "neutral": "အသေးစိတ် Specifications လေး ပို့ပေးပါမယ်။"
+      },
+      "keywords": [
+        "specs",
+        "specifications"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_promotion_001",
+      "category": "promotion",
+      "industry": "general",
+      "language": "my",
+      "shortcut": ";new",
+      "text": {
+        "female": "ချစ်တို့ရေ ပစ္စည်းအသစ်လေးတွေ ရောက်ပါပြီနော်။",
+        "male": "မိတ်ဆွေတို့ရေ ပစ္စည်းအသစ်လေးတွေ ရောက်ပါပြီနော်။",
+        "neutral": "Customer များရှင့်/ခင်ဗျာ ပစ္စည်းအသစ်လေးတွေ ရောက်ပါပြီနော်။"
+      },
+      "keywords": [
+        "new arrival",
+        "promo",
+        "အသစ်"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_promotion_002",
+      "category": "promotion",
+      "industry": "general",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "စောင့်မျှော်နေကြတဲ့ ပစ္စည်းလေး ပြန်ရောက်ပါပြီ။",
+        "male": "စောင့်မျှော်နေကြတဲ့ ပစ္စည်းလေး ပြန်ရောက်ပါပြီ။",
+        "neutral": "စောင့်မျှော်နေကြတဲ့ ပစ္စည်းလေး ပြန်ရောက်ပါပြီ။"
+      },
+      "keywords": [
+        "restock",
+        "back"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_promotion_003",
+      "category": "promotion",
+      "industry": "general",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "အထူးလျှော့ဈေးအစီအစဉ်လေး လာပါပြီ။",
+        "male": "အထူးလျှော့ဈေးအစီအစဉ်လေး လာပါပြီ။",
+        "neutral": "အထူးလျှော့ဈေးအစီအစဉ်လေး လာပါပြီ။"
+      },
+      "keywords": [
+        "discount",
+        "sale"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_promotion_004",
+      "category": "promotion",
+      "industry": "general",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "ဒီနေ့အတွက် သီးသန့်အထူးဈေးလေးပါ။",
+        "male": "ဒီနေ့အတွက် သီးသန့်အထူးဈေးလေးပါ။",
+        "neutral": "ဒီနေ့အတွက် သီးသန့်အထူးဈေးလေးပါ။"
+      },
+      "keywords": [
+        "flash sale",
+        "today"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_promotion_005",
+      "category": "promotion",
+      "industry": "general",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "ဒီတစ်ပတ်အတွက် အထူးအစီအစဉ်။",
+        "male": "ဒီတစ်ပတ်အတွက် အထူးအစီအစဉ်။",
+        "neutral": "ဒီတစ်ပတ်အတွက် အထူးအစီအစဉ်။"
+      },
+      "keywords": [
+        "weekly promo",
+        "offer"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_promotion_006",
+      "category": "promotion",
+      "industry": "general",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "လကုန်အထူးလျှော့ဈေး။",
+        "male": "လကုန်အထူးလျှော့ဈေး။",
+        "neutral": "လကုန်အထူးလျှော့ဈေး။"
+      },
+      "keywords": [
+        "payday sale",
+        "month end"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_promotion_007",
+      "category": "promotion",
+      "industry": "general",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "နှစ်ကုန်လက်ကျန်ရှင်းလင်းပွဲ။",
+        "male": "နှစ်ကုန်လက်ကျန်ရှင်းလင်းပွဲ။",
+        "neutral": "နှစ်ကုန်လက်ကျန်ရှင်းလင်းပွဲ။"
+      },
+      "keywords": [
+        "clearance",
+        "year end"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_promotion_008",
+      "category": "promotion",
+      "industry": "general",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "ရာသီအလိုက် အထူးလျှော့ဈေး။",
+        "male": "ရာသီအလိုက် အထူးလျှော့ဈေး။",
+        "neutral": "ရာသီအလိုက် အထူးလျှော့ဈေး။"
+      },
+      "keywords": [
+        "seasonal",
+        "sale"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_promotion_009",
+      "category": "promotion",
+      "industry": "general",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "မွေးနေ့အထူး Promotion။",
+        "male": "မွေးနေ့အထူး Promotion။",
+        "neutral": "မွေးနေ့အထူး Promotion။"
+      },
+      "keywords": [
+        "birthday",
+        "promo"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_promotion_010",
+      "category": "promotion",
+      "industry": "general",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "နှစ်ပတ်လည်အထူး Promotion။",
+        "male": "နှစ်ပတ်လည်အထူး Promotion။",
+        "neutral": "နှစ်ပတ်လည်အထူး Promotion။"
+      },
+      "keywords": [
+        "anniversary",
+        "promo"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_promotion_011",
+      "category": "promotion",
+      "industry": "general",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "ဝယ်ယူသူများအတွက် အထူးလက်ဆောင်။",
+        "male": "ဝယ်ယူသူများအတွက် အထူးလက်ဆောင်။",
+        "neutral": "ဝယ်ယူသူများအတွက် အထူးလက်ဆောင်။"
+      },
+      "keywords": [
+        "free gift",
+        "gift"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_promotion_012",
+      "category": "promotion",
+      "industry": "general",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "တစ်ခုဝယ် တစ်ခုလက်ဆောင်။",
+        "male": "တစ်ခုဝယ် တစ်ခုလက်ဆောင်။",
+        "neutral": "တစ်ခုဝယ် တစ်ခုလက်ဆောင်။"
+      },
+      "keywords": [
+        "bogo",
+        "buy 1 get 1"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_promotion_013",
+      "category": "promotion",
+      "industry": "general",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "နှစ်ခုဝယ် တစ်ခုလက်ဆောင်။",
+        "male": "နှစ်ခုဝယ် တစ်ခုလက်ဆောင်။",
+        "neutral": "နှစ်ခုဝယ် တစ်ခုလက်ဆောင်။"
+      },
+      "keywords": [
+        "buy 2 get 1"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_promotion_014",
+      "category": "promotion",
+      "industry": "general",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "ပို့ခအခမဲ့ အထူးအစီအစဉ်။",
+        "male": "ပို့ခအခမဲ့ အထူးအစီအစဉ်။",
+        "neutral": "ပို့ခအခမဲ့ အထူးအစီအစဉ်။"
+      },
+      "keywords": [
+        "free delivery",
+        "promo"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_promotion_015",
+      "category": "promotion",
+      "industry": "general",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "လက်ကျန်ရှိသလောက်သာ ရရှိနိုင်ပါမယ်။",
+        "male": "လက်ကျန်ရှိသလောက်သာ ရရှိနိုင်ပါမယ်။",
+        "neutral": "လက်ကျန်ရှိသလောက်သာ ရရှိနိုင်ပါမယ်။"
+      },
+      "keywords": [
+        "while stocks last"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_promotion_016",
+      "category": "promotion",
+      "industry": "general",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "သတ်မှတ်ရက်အတွင်းသာ ရရှိနိုင်ပါမယ်။",
+        "male": "သတ်မှတ်ရက်အတွင်းသာ ရရှိနိုင်ပါမယ်။",
+        "neutral": "သတ်မှတ်ရက်အတွင်းသာ ရရှိနိုင်ပါမယ်။"
+      },
+      "keywords": [
+        "limited time"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_promotion_017",
+      "category": "promotion",
+      "industry": "general",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "ပုံမှန်ဈေးထက် ပိုမိုသက်သာတဲ့ အထူးဈေးနှုန်း။",
+        "male": "ပုံမှန်ဈေးထက် ပိုမိုသက်သာတဲ့ အထူးဈေးနှုန်း။",
+        "neutral": "ပုံမှန်ဈေးထက် ပိုမိုသက်သာတဲ့ အထူးဈေးနှုန်း။"
+      },
+      "keywords": [
+        "special price",
+        "save"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_promotion_018",
+      "category": "promotion",
+      "industry": "general",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "လက်ဆောင်ပေးဖို့ အရမ်းသင့်တော်တဲ့ ပစ္စည်းလေးတွေ။",
+        "male": "လက်ဆောင်ပေးဖို့ အရမ်းသင့်တော်တဲ့ ပစ္စည်းလေးတွေ။",
+        "neutral": "လက်ဆောင်ပေးဖို့ အရမ်းသင့်တော်တဲ့ ပစ္စည်းလေးတွေ။"
+      },
+      "keywords": [
+        "gift idea",
+        "present"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_promotion_019",
+      "category": "promotion",
+      "industry": "general",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "ကိုယ်တိုင်သုံးဖို့ရော လက်ဆောင်ပေးဖို့ပါ အဆင်ပြေပါတယ်။",
+        "male": "ကိုယ်တိုင်သုံးဖို့ရော လက်ဆောင်ပေးဖို့ပါ အဆင်ပြေပါတယ်။",
+        "neutral": "ကိုယ်တိုင်သုံးဖို့ရော လက်ဆောင်ပေးဖို့ပါ အဆင်ပြေပါတယ်။"
+      },
+      "keywords": [
+        "gift",
+        "personal"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_promotion_020",
+      "category": "promotion",
+      "industry": "general",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "စိတ်ကြိုက်ရွေးပြီး မှာယူနိုင်ပါပြီ။",
+        "male": "စိတ်ကြိုက်ရွေးပြီး မှာယူနိုင်ပါပြီ။",
+        "neutral": "စိတ်ကြိုက်ရွေးပြီး မှာယူနိုင်ပါပြီ။"
+      },
+      "keywords": [
+        "shop now",
+        "choose"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_promotion_021",
+      "category": "promotion",
+      "industry": "general",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "အသေးစိတ်သိရှိလိုပါက Chat Box မှာ မေးမြန်းနိုင်ပါတယ်။",
+        "male": "အသေးစိတ်သိရှိလိုပါက Chat Box မှာ မေးမြန်းနိုင်ပါတယ်။",
+        "neutral": "အသေးစိတ်သိရှိလိုပါက Chat Box မှာ မေးမြန်းနိုင်ပါတယ်။"
+      },
+      "keywords": [
+        "chat box",
+        "dm",
+        "details"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_promotion_022",
+      "category": "promotion",
+      "industry": "general",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "ဆိုင်ရဲ့ Page လေးကို Follow လုပ်ထားပေးပါဦးနော်။",
+        "male": "ဆိုင်ရဲ့ Page လေးကို Follow လုပ်ထားပေးပါဦးနော်။",
+        "neutral": "ဆိုင်ရဲ့ Page လေးကို Follow လုပ်ထားပေးပါဦးနော်။"
+      },
+      "keywords": [
+        "follow",
+        "page"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_promotion_023",
+      "category": "promotion",
+      "industry": "general",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "နောက်ထပ်အသစ်တွေကို စောင့်မျှော်အားပေးကြပါဦးနော်။",
+        "male": "နောက်ထပ်အသစ်တွေကို စောင့်မျှော်အားပေးကြပါဦးနော်။",
+        "neutral": "နောက်ထပ်အသစ်တွေကို စောင့်မျှော်အားပေးကြပါဦးနော်။"
+      },
+      "keywords": [
+        "stay tuned",
+        "new"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_live_sale_001",
+      "category": "live_sale",
+      "industry": "general",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "Live လေးကနေ ကြိုဆိုပါတယ်ရှင့်။",
+        "male": "Live လေးကနေ ကြိုဆိုပါတယ်ခင်ဗျာ။",
+        "neutral": "Live လေးကနေ ကြိုဆိုပါတယ်။"
+      },
+      "keywords": [
+        "welcome live",
+        "live"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_live_sale_002",
+      "category": "live_sale",
+      "industry": "general",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "အားလုံးပဲ မင်္ဂလာပါရှင့်။",
+        "male": "အားလုံးပဲ မင်္ဂလာပါခင်ဗျာ။",
+        "neutral": "အားလုံးပဲ မင်္ဂလာပါ။"
+      },
+      "keywords": [
+        "hello everyone",
+        "live"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_live_sale_003",
+      "category": "live_sale",
+      "industry": "general",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "အသစ်ဝင်လာတဲ့သူလေးတွေအတွက် ပြန်ပြပေးပါမယ်။",
+        "male": "အသစ်ဝင်လာတဲ့သူလေးတွေအတွက် ပြန်ပြပေးပါမယ်။",
+        "neutral": "အသစ်ဝင်လာတဲ့သူလေးတွေအတွက် ပြန်ပြပေးပါမယ်။"
+      },
+      "keywords": [
+        "replay",
+        "show again"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_live_sale_004",
+      "category": "live_sale",
+      "industry": "general",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "Live လေး Share ပေးကြပါဦးနော်။",
+        "male": "Live လေး Share ပေးကြပါဦးနော်။",
+        "neutral": "Live လေး Share ပေးကြပါဦးနော်။"
+      },
+      "keywords": [
+        "share live",
+        "share"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_live_sale_005",
+      "category": "live_sale",
+      "industry": "general",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "အသံကြားရလားရှင့်။",
+        "male": "အသံကြားရလားခင်ဗျာ။",
+        "neutral": "အသံကြားရလား။"
+      },
+      "keywords": [
+        "audio",
+        "sound"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_live_sale_006",
+      "category": "live_sale",
+      "industry": "general",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "ပုံလေးကြည်ရဲ့လားရှင့်။",
+        "male": "ပုံလေးကြည်ရဲ့လားခင်ဗျာ။",
+        "neutral": "ပုံလေးကြည်ရဲ့လား။"
+      },
+      "keywords": [
+        "video clear",
+        "blur"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_live_sale_007",
+      "category": "live_sale",
+      "industry": "general",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "Comment လေးတွေ ဖတ်ပေးနေပါတယ်ရှင့်။",
+        "male": "Comment လေးတွေ ဖတ်ပေးနေပါတယ်ခင်ဗျာ။",
+        "neutral": "Comment လေးတွေ ဖတ်ပေးနေပါတယ်။"
+      },
+      "keywords": [
+        "reading comments",
+        "cmt"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_live_sale_008",
+      "category": "live_sale",
+      "industry": "general",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "ယူမယ့်သူလေးတွေ Code နဲ့ Comment မန့်ပေးပါရှင့်။",
+        "male": "ယူမယ့်သူလေးတွေ Code နဲ့ Comment မန့်ပေးပါခင်ဗျာ။",
+        "neutral": "ယူမယ့်သူလေးတွေ Code နဲ့ Comment မန့်ပေးပါ။"
+      },
+      "keywords": [
+        "comment code",
+        "order"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_live_sale_009",
+      "category": "live_sale",
+      "industry": "general",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "ယူမယ့်အရောင်လေးပါ ထည့်ရေးပေးပါရှင့်။",
+        "male": "ယူမယ့်အရောင်လေးပါ ထည့်ရေးပေးပါခင်ဗျာ။",
+        "neutral": "ယူမယ့်အရောင်လေးပါ ထည့်ရေးပေးပါ။"
+      },
+      "keywords": [
+        "comment color"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_live_sale_010",
+      "category": "live_sale",
+      "industry": "general",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "ဆိုဒ်လေးပါ ထည့်ရေးပေးပါရှင့်။",
+        "male": "ဆိုဒ်လေးပါ ထည့်ရေးပေးပါခင်ဗျာ။",
+        "neutral": "ဆိုဒ်လေးပါ ထည့်ရေးပေးပါ။"
+      },
+      "keywords": [
+        "comment size"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_live_sale_011",
+      "category": "live_sale",
+      "industry": "general",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "အရေအတွက်လေးပါ ထည့်ရေးပေးပါရှင့်။",
+        "male": "အရေအတွက်လေးပါ ထည့်ရေးပေးပါခင်ဗျာ။",
+        "neutral": "အရေအတွက်လေးပါ ထည့်ရေးပေးပါ။"
+      },
+      "keywords": [
+        "comment qty"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_live_sale_012",
+      "category": "live_sale",
+      "industry": "general",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "အော်ဒါလေး မှတ်ပေးထားပါတယ်ရှင့်။",
+        "male": "အော်ဒါလေး မှတ်ပေးထားပါတယ်ခင်ဗျာ။",
+        "neutral": "အော်ဒါလေး မှတ်ပေးထားပါတယ်။"
+      },
+      "keywords": [
+        "noted",
+        "order saved"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_live_sale_013",
+      "category": "live_sale",
+      "industry": "general",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "Comment အစဉ်အတိုင်း မှတ်ပေးနေပါတယ်ရှင့်။",
+        "male": "Comment အစဉ်အတိုင်း မှတ်ပေးနေပါတယ်ခင်ဗျာ။",
+        "neutral": "Comment အစဉ်အတိုင်း မှတ်ပေးနေပါတယ်။"
+      },
+      "keywords": [
+        "queue",
+        "first come"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_live_sale_014",
+      "category": "live_sale",
+      "industry": "general",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "ဒီ Code လေးက ကုန်သွားပါပြီရှင့်။",
+        "male": "ဒီ Code လေးက ကုန်သွားပါပြီခင်ဗျာ။",
+        "neutral": "ဒီ Code လေးက ကုန်သွားပါပြီ။"
+      },
+      "keywords": [
+        "code sold out"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_live_sale_015",
+      "category": "live_sale",
+      "industry": "general",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "နောက်ထပ်တစ်မျိုး ပြပေးပါမယ်ရှင့်။",
+        "male": "နောက်ထပ်တစ်မျိုး ပြပေးပါမယ်ခင်ဗျာ။",
+        "neutral": "နောက်ထပ်တစ်မျိုး ပြပေးပါမယ်။"
+      },
+      "keywords": [
+        "next item"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_live_sale_016",
+      "category": "live_sale",
+      "industry": "general",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "အနီးကပ်လေး ပြပေးပါမယ်ရှင့်။",
+        "male": "အနီးကပ်လေး ပြပေးပါမယ်ခင်ဗျာ။",
+        "neutral": "အနီးကပ်လေး ပြပေးပါမယ်။"
+      },
+      "keywords": [
+        "zoom",
+        "closeup"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_live_sale_017",
+      "category": "live_sale",
+      "industry": "general",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "Live သီးသန့်ဈေးလေးပါရှင့်။",
+        "male": "Live သီးသန့်ဈေးလေးပါခင်ဗျာ။",
+        "neutral": "Live သီးသန့်ဈေးလေးပါ။"
+      },
+      "keywords": [
+        "live price",
+        "special"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_live_sale_018",
+      "category": "live_sale",
+      "industry": "general",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "Live ပြီးရင် Chat Box မှာ အတည်ပြုပေးပါရှင့်။",
+        "male": "Live ပြီးရင် Chat Box မှာ အတည်ပြုပေးပါခင်ဗျာ။",
+        "neutral": "Live ပြီးရင် Chat Box မှာ အတည်ပြုပေးပါ။"
+      },
+      "keywords": [
+        "confirm in cb",
+        "after live"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_live_sale_019",
+      "category": "live_sale",
+      "industry": "general",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "ဒီနေ့ Live လေးကို အားပေးကြလို့ ကျေးဇူးတင်ပါတယ်ရှင့်။",
+        "male": "ဒီနေ့ Live လေးကို အားပေးကြလို့ ကျေးဇူးတင်ပါတယ်ခင်ဗျာ။",
+        "neutral": "ဒီနေ့ Live လေးကို အားပေးကြလို့ ကျေးဇူးတင်ပါတယ်။"
+      },
+      "keywords": [
+        "thanks live"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_live_sale_020",
+      "category": "live_sale",
+      "industry": "general",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "နောက် Live မှာ ပြန်ဆုံကြမယ်နော်။",
+        "male": "နောက် Live မှာ ပြန်ဆုံကြမယ်နော်။",
+        "neutral": "နောက် Live မှာ ပြန်ဆုံကြမယ်နော်။"
+      },
+      "keywords": [
+        "see you",
+        "next live"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_complaints_001",
+      "category": "complaints",
+      "industry": "general",
+      "language": "my",
+      "shortcut": ";sorry",
+      "text": {
+        "female": "အဆင်မပြေဖြစ်သွားတဲ့အတွက် တောင်းပန်ပါတယ်ရှင့်။",
+        "male": "အဆင်မပြေဖြစ်သွားတဲ့အတွက် တောင်းပန်ပါတယ်ခင်ဗျာ။",
+        "neutral": "အဆင်မပြေဖြစ်သွားတဲ့အတွက် တောင်းပန်ပါတယ်။"
+      },
+      "keywords": [
+        "sorry",
+        "apologize",
+        "တောင်းပန်"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_complaints_002",
+      "category": "complaints",
+      "industry": "general",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "ဖြစ်ပေါ်နေတဲ့ပြဿနာလေး ပြောပြပေးပါရှင့်။",
+        "male": "ဖြစ်ပေါ်နေတဲ့ပြဿနာလေး ပြောပြပေးပါခင်ဗျာ။",
+        "neutral": "ဖြစ်ပေါ်နေတဲ့ပြဿနာလေး ပြောပြပေးပါ။"
+      },
+      "keywords": [
+        "issue",
+        "problem",
+        "ပြဿနာ"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_complaints_003",
+      "category": "complaints",
+      "industry": "general",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "ပစ္စည်းပုံလေး ရိုက်ပို့ပေးလို့ရမလားရှင့်။",
+        "male": "ပစ္စည်းပုံလေး ရိုက်ပို့ပေးလို့ရမလားခင်ဗျာ။",
+        "neutral": "ပစ္စည်းပုံလေး ရိုက်ပို့ပေးလို့ရမလား။"
+      },
+      "keywords": [
+        "photo proof",
+        "ပုံ"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_complaints_004",
+      "category": "complaints",
+      "industry": "general",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "အော်ဒါနံပါတ်လေး ပေးပါရှင့်။",
+        "male": "အော်ဒါနံပါတ်လေး ပေးပါခင်ဗျာ။",
+        "neutral": "အော်ဒါနံပါတ်လေး ပေးပါ။"
+      },
+      "keywords": [
+        "order id",
+        "number"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_complaints_005",
+      "category": "complaints",
+      "industry": "general",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "အချက်အလက်တွေ စစ်ဆေးပေးပါမယ်ရှင့်။",
+        "male": "အချက်အလက်တွေ စစ်ဆေးပေးပါမယ်ခင်ဗျာ။",
+        "neutral": "အချက်အလက်တွေ စစ်ဆေးပေးပါမယ်။"
+      },
+      "keywords": [
+        "investigate",
+        "check"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_complaints_006",
+      "category": "complaints",
+      "industry": "general",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "သက်ဆိုင်ရာဌာနကို မေးမြန်းပေးပါမယ်ရှင့်။",
+        "male": "သက်ဆိုင်ရာဌာနကို မေးမြန်းပေးပါမယ်ခင်ဗျာ။",
+        "neutral": "သက်ဆိုင်ရာဌာနကို မေးမြန်းပေးပါမယ်။"
+      },
+      "keywords": [
+        "escalate",
+        "team"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_complaints_007",
+      "category": "complaints",
+      "industry": "general",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "အဆင်ပြေဆုံးဖြစ်အောင် ဖြေရှင်းပေးပါမယ်ရှင့်။",
+        "male": "အဆင်ပြေဆုံးဖြစ်အောင် ဖြေရှင်းပေးပါမယ်ခင်ဗျာ။",
+        "neutral": "အဆင်ပြေဆုံးဖြစ်အောင် ဖြေရှင်းပေးပါမယ်။"
+      },
+      "keywords": [
+        "resolve",
+        "fix"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_complaints_008",
+      "category": "complaints",
+      "industry": "general",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "ပစ္စည်းမှားပို့မိတဲ့အတွက် တောင်းပန်ပါတယ်ရှင့်။",
+        "male": "ပစ္စည်းမှားပို့မိတဲ့အတွက် တောင်းပန်ပါတယ်ခင်ဗျာ။",
+        "neutral": "ပစ္စည်းမှားပို့မိတဲ့အတွက် တောင်းပန်ပါတယ်။"
+      },
+      "keywords": [
+        "wrong item",
+        "mistake"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_complaints_009",
+      "category": "complaints",
+      "industry": "general",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "ပစ္စည်းပျက်စီးမှုအတွက် စစ်ဆေးပေးပါမယ်ရှင့်။",
+        "male": "ပစ္စည်းပျက်စီးမှုအတွက် စစ်ဆေးပေးပါမယ်ခင်ဗျာ။",
+        "neutral": "ပစ္စည်းပျက်စီးမှုအတွက် စစ်ဆေးပေးပါမယ်။"
+      },
+      "keywords": [
+        "damaged",
+        "broken"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_complaints_010",
+      "category": "complaints",
+      "industry": "general",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "ပစ္စည်းလဲလှယ်နိုင်ခြင်းရှိမရှိ စစ်ဆေးပေးပါမယ်ရှင့်။",
+        "male": "ပစ္စည်းလဲလှယ်နိုင်ခြင်းရှိမရှိ စစ်ဆေးပေးပါမယ်ခင်ဗျာ။",
+        "neutral": "ပစ္စည်းလဲလှယ်နိုင်ခြင်းရှိမရှိ စစ်ဆေးပေးပါမယ်။"
+      },
+      "keywords": [
+        "exchange check"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_complaints_011",
+      "category": "complaints",
+      "industry": "general",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "အစားထိုးပစ္စည်း ပြန်ပို့ပေးပါမယ်ရှင့်။",
+        "male": "အစားထိုးပစ္စည်း ပြန်ပို့ပေးပါမယ်ခင်ဗျာ။",
+        "neutral": "အစားထိုးပစ္စည်း ပြန်ပို့ပေးပါမယ်။"
+      },
+      "keywords": [
+        "replacement",
+        "resend"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_complaints_012",
+      "category": "complaints",
+      "industry": "general",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "ငွေပြန်အမ်းခြင်းဆိုင်ရာ စည်းမျဉ်းလေး ရှင်းပြပေးပါမယ်ရှင့်။",
+        "male": "ငွေပြန်အမ်းခြင်းဆိုင်ရာ စည်းမျဉ်းလေး ရှင်းပြပေးပါမယ်ခင်ဗျာ။",
+        "neutral": "ငွေပြန်အမ်းခြင်းဆိုင်ရာ စည်းမျဉ်းလေး ရှင်းပြပေးပါမယ်။"
+      },
+      "keywords": [
+        "refund policy"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_complaints_013",
+      "category": "complaints",
+      "industry": "general",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "ငွေပြန်အမ်းပေးပြီးပါပြီရှင့်။",
+        "male": "ငွေပြန်အမ်းပေးပြီးပါပြီခင်ဗျာ။",
+        "neutral": "ငွေပြန်အမ်းပေးပြီးပါပြီ။"
+      },
+      "keywords": [
+        "refunded",
+        "done"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_complaints_014",
+      "category": "complaints",
+      "industry": "general",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "ကျေးဇူးပြုပြီး ငွေဝင်မဝင် စစ်ဆေးပေးပါရှင့်။",
+        "male": "ကျေးဇူးပြုပြီး ငွေဝင်မဝင် စစ်ဆေးပေးပါခင်ဗျာ။",
+        "neutral": "ကျေးဇူးပြုပြီး ငွေဝင်မဝင် စစ်ဆေးပေးပါ။"
+      },
+      "keywords": [
+        "check balance",
+        "refund"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_complaints_015",
+      "category": "complaints",
+      "industry": "general",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "အကြံပြုချက်အတွက် ကျေးဇူးတင်ပါတယ်ရှင့်။",
+        "male": "အကြံပြုချက်အတွက် ကျေးဇူးတင်ပါတယ်ခင်ဗျာ။",
+        "neutral": "အကြံပြုချက်အတွက် ကျေးဇူးတင်ပါတယ်။"
+      },
+      "keywords": [
+        "feedback",
+        "thanks"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_complaints_016",
+      "category": "complaints",
+      "industry": "general",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "နောက်တစ်ကြိမ် အဆင်မပြေမှုမရှိအောင် ပြင်ဆင်သွားပါမယ်ရှင့်။",
+        "male": "နောက်တစ်ကြိမ် အဆင်မပြေမှုမရှိအောင် ပြင်ဆင်သွားပါမယ်ခင်ဗျာ။",
+        "neutral": "နောက်တစ်ကြိမ် အဆင်မပြေမှုမရှိအောင် ပြင်ဆင်သွားပါမယ်။"
+      },
+      "keywords": [
+        "improve",
+        "promise"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_complaints_017",
+      "category": "complaints",
+      "industry": "general",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "နားလည်ပေးတဲ့အတွက် ကျေးဇူးတင်ပါတယ်ရှင့်။",
+        "male": "နားလည်ပေးတဲ့အတွက် ကျေးဇူးတင်ပါတယ်ခင်ဗျာ။",
+        "neutral": "နားလည်ပေးတဲ့အတွက် ကျေးဇူးတင်ပါတယ်။"
+      },
+      "keywords": [
+        "understanding",
+        "thanks"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_policy_001",
+      "category": "policy",
+      "industry": "general",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "ပစ္စည်းမမှာယူမီ အချက်အလက်များကို သေချာဖတ်ရှုပေးပါရှင့်။",
+        "male": "ပစ္စည်းမမှာယူမီ အချက်အလက်များကို သေချာဖတ်ရှုပေးပါခင်ဗျာ။",
+        "neutral": "ပစ္စည်းမမှာယူမီ အချက်အလက်များကို သေချာဖတ်ရှုပေးပါ။"
+      },
+      "keywords": [
+        "read before order",
+        "policy"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_policy_002",
+      "category": "policy",
+      "industry": "general",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "Preorder ပစ္စည်းများအတွက် စောင့်ဆိုင်းရမည့်အချိန် ရှိနိုင်ပါတယ်ရှင့်။",
+        "male": "Preorder ပစ္စည်းများအတွက် စောင့်ဆိုင်းရမည့်အချိန် ရှိနိုင်ပါတယ်ခင်ဗျာ။",
+        "neutral": "Preorder ပစ္စည်းများအတွက် စောင့်ဆိုင်းရမည့်အချိန် ရှိနိုင်ပါတယ်။"
+      },
+      "keywords": [
+        "preorder wait",
+        "policy"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_policy_003",
+      "category": "policy",
+      "industry": "general",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "အော်ဒါအတည်မပြုမီ အရောင်၊ ဆိုဒ်နှင့် အရေအတွက်ကို သေချာစစ်ဆေးပေးပါရှင့်။",
+        "male": "အော်ဒါအတည်မပြုမီ အရောင်၊ ဆိုဒ်နှင့် အရေအတွက်ကို သေချာစစ်ဆေးပေးပါခင်ဗျာ။",
+        "neutral": "အော်ဒါအတည်မပြုမီ အရောင်၊ ဆိုဒ်နှင့် အရေအတွက်ကို သေချာစစ်ဆေးပေးပါ။"
+      },
+      "keywords": [
+        "check before confirm"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_policy_004",
+      "category": "policy",
+      "industry": "general",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "ပစ္စည်းလက်ခံရရှိပါက အခြေအနေကို စစ်ဆေးပေးပါရှင့်။",
+        "male": "ပစ္စည်းလက်ခံရရှိပါက အခြေအနေကို စစ်ဆေးပေးပါခင်ဗျာ။",
+        "neutral": "ပစ္စည်းလက်ခံရရှိပါက အခြေအနေကို စစ်ဆေးပေးပါ။"
+      },
+      "keywords": [
+        "inspect delivery"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_policy_005",
+      "category": "policy",
+      "industry": "general",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "ပစ္စည်းလဲလှယ်လိုပါက {days} ရက်အတွင်း ဆက်သွယ်ပေးပါရှင့်။",
+        "male": "ပစ္စည်းလဲလှယ်လိုပါက {days} ရက်အတွင်း ဆက်သွယ်ပေးပါခင်ဗျာ။",
+        "neutral": "ပစ္စည်းလဲလှယ်လိုပါက {days} ရက်အတွင်း ဆက်သွယ်ပေးပါ။"
+      },
+      "keywords": [
+        "exchange days"
+      ],
+      "variables": [
+        {
+          "name": "days",
+          "type": "number"
+        }
+      ],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_policy_006",
+      "category": "policy",
+      "industry": "general",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "ပစ္စည်းဖွင့်ဖောက်အသုံးပြုပြီးပါက လဲလှယ်နိုင်မှုကို သတ်မှတ်ချက်အတိုင်း စစ်ဆေးပေးပါမယ်ရှင့်။",
+        "male": "ပစ္စည်းဖွင့်ဖောက်အသုံးပြုပြီးပါက လဲလှယ်နိုင်မှုကို သတ်မှတ်ချက်အတိုင်း စစ်ဆေးပေးပါမယ်ခင်ဗျာ။",
+        "neutral": "ပစ္စည်းဖွင့်ဖောက်အသုံးပြုပြီးပါက လဲလှယ်နိုင်မှုကို သတ်မှတ်ချက်အတိုင်း စစ်ဆေးပေးပါမယ်။"
+      },
+      "keywords": [
+        "opened exchange policy"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_policy_007",
+      "category": "policy",
+      "industry": "general",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "ဆိုင်ဘက်မှ မှားယွင်းပို့ဆောင်မိပါက တာဝန်ယူဖြေရှင်းပေးပါမယ်ရှင့်။",
+        "male": "ဆိုင်ဘက်မှ မှားယွင်းပို့ဆောင်မိပါက တာဝန်ယူဖြေရှင်းပေးပါမယ်ခင်ဗျာ။",
+        "neutral": "ဆိုင်ဘက်မှ မှားယွင်းပို့ဆောင်မိပါက တာဝန်ယူဖြေရှင်းပေးပါမယ်။"
+      },
+      "keywords": [
+        "shop responsibility"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_policy_008",
+      "category": "policy",
+      "industry": "general",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "ငွေလွှဲခြင်းမပြုမီ ဆိုင်၏တရားဝင်အကောင့် ဟုတ်မဟုတ် စစ်ဆေးပေးပါရှင့်။",
+        "male": "ငွေလွှဲခြင်းမပြုမီ ဆိုင်၏တရားဝင်အကောင့် ဟုတ်မဟုတ် စစ်ဆေးပေးပါခင်ဗျာ။",
+        "neutral": "ငွေလွှဲခြင်းမပြုမီ ဆိုင်၏တရားဝင်အကောင့် ဟုတ်မဟုတ် စစ်ဆေးပေးပါ။"
+      },
+      "keywords": [
+        "scam protection",
+        "verify account"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_policy_009",
+      "category": "policy",
+      "industry": "general",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "ဆိုင်၏တရားဝင် Page မှတစ်ဆင့်သာ ဆက်သွယ်မှာယူပေးပါရှင့်။",
+        "male": "ဆိုင်၏တရားဝင် Page မှတစ်ဆင့်သာ ဆက်သွယ်မှာယူပေးပါခင်ဗျာ။",
+        "neutral": "ဆိုင်၏တရားဝင် Page မှတစ်ဆင့်သာ ဆက်သွယ်မှာယူပေးပါ။"
+      },
+      "keywords": [
+        "official page"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_policy_010",
+      "category": "policy",
+      "industry": "general",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "မသက်ဆိုင်သူများထံ OTP၊ PIN နှင့် Password များ မပေးမိစေရန် သတိပြုပေးပါရှင့်။",
+        "male": "မသက်ဆိုင်သူများထံ OTP၊ PIN နှင့် Password များ မပေးမိစေရန် သတိပြုပေးပါခင်ဗျာ။",
+        "neutral": "မသက်ဆိုင်သူများထံ OTP၊ PIN နှင့် Password များ မပေးမိစေရန် သတိပြုပေးပါ။"
+      },
+      "keywords": [
+        "security",
+        "otp",
+        "pin",
+        "password"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_thanks_001",
+      "category": "thanks",
+      "industry": "general",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "အားပေးလို့ ကျေးဇူးတင်ပါတယ်ရှင့်။",
+        "male": "အားပေးလို့ ကျေးဇူးတင်ပါတယ်ခင်ဗျာ။",
+        "neutral": "အားပေးလို့ ကျေးဇူးတင်ပါတယ်။"
+      },
+      "keywords": [
+        "thank you",
+        "support"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_thanks_002",
+      "category": "thanks",
+      "industry": "general",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "အမြဲတမ်းအားပေးနေတာ ကျေးဇူးအများကြီးတင်ပါတယ်ရှင့်။",
+        "male": "အမြဲတမ်းအားပေးနေတာ ကျေးဇူးအများကြီးတင်ပါတယ်ခင်ဗျာ။",
+        "neutral": "အမြဲတမ်းအားပေးနေတာ ကျေးဇူးအများကြီးတင်ပါတယ်။"
+      },
+      "keywords": [
+        "loyal",
+        "thanks"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_thanks_003",
+      "category": "thanks",
+      "industry": "general",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "ဆိုင်လေးကို ယုံကြည်ပေးတဲ့အတွက် ကျေးဇူးတင်ပါတယ်ရှင့်။",
+        "male": "ဆိုင်လေးကို ယုံကြည်ပေးတဲ့အတွက် ကျေးဇူးတင်ပါတယ်ခင်ဗျာ။",
+        "neutral": "ဆိုင်လေးကို ယုံကြည်ပေးတဲ့အတွက် ကျေးဇူးတင်ပါတယ်။"
+      },
+      "keywords": [
+        "trust",
+        "thanks"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_thanks_004",
+      "category": "thanks",
+      "industry": "general",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "ပစ္စည်းလေး ကြိုက်နှစ်သက်မယ်လို့ မျှော်လင့်ပါတယ်ရှင့်။",
+        "male": "ပစ္စည်းလေး ကြိုက်နှစ်သက်မယ်လို့ မျှော်လင့်ပါတယ်ခင်ဗျာ။",
+        "neutral": "ပစ္စည်းလေး ကြိုက်နှစ်သက်မယ်လို့ မျှော်လင့်ပါတယ်။"
+      },
+      "keywords": [
+        "hope you like"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_thanks_005",
+      "category": "thanks",
+      "industry": "general",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "အဆင်ပြေမယ်လို့ မျှော်လင့်ပါတယ်ရှင့်။",
+        "male": "အဆင်ပြေမယ်လို့ မျှော်လင့်ပါတယ်ခင်ဗျာ။",
+        "neutral": "အဆင်ပြေမယ်လို့ မျှော်လင့်ပါတယ်။"
+      },
+      "keywords": [
+        "hope all well"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_thanks_006",
+      "category": "thanks",
+      "industry": "general",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "Review လေးရေးပေးရင် ဝမ်းသာမိမှာပါရှင့်။",
+        "male": "Review လေးရေးပေးရင် ဝမ်းသာမိမှာပါခင်ဗျာ။",
+        "neutral": "Review လေးရေးပေးရင် ဝမ်းသာမိမှာပါ။"
+      },
+      "keywords": [
+        "review",
+        "rate"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_thanks_007",
+      "category": "thanks",
+      "industry": "general",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "Feedback လေး ပေးလို့ရပါတယ်ရှင့်။",
+        "male": "Feedback လေး ပေးလို့ရပါတယ်ခင်ဗျာ။",
+        "neutral": "Feedback လေး ပေးလို့ရပါတယ်။"
+      },
+      "keywords": [
+        "feedback",
+        "share"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_thanks_008",
+      "category": "thanks",
+      "industry": "general",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "လိုအပ်တာရှိရင် ထပ်မေးလို့ရပါတယ်ရှင့်။",
+        "male": "လိုအပ်တာရှိရင် ထပ်မေးလို့ရပါတယ်ခင်ဗျာ။",
+        "neutral": "လိုအပ်တာရှိရင် ထပ်မေးလို့ရပါတယ်။"
+      },
+      "keywords": [
+        "ask anytime"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_thanks_009",
+      "category": "thanks",
+      "industry": "general",
+      "language": "my",
+      "shortcut": ";bye",
+      "text": {
+        "female": "နောက်လည်း လာရောက်အားပေးပါဦးနော်။",
+        "male": "နောက်လည်း လာရောက်အားပေးပါဦးနော်။",
+        "neutral": "နောက်လည်း လာရောက်အားပေးပါဦးနော်။"
+      },
+      "keywords": [
+        "come again",
+        "bye"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_thanks_010",
+      "category": "thanks",
+      "industry": "general",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "ပြန်လည်ဝယ်ယူအားပေးလို့ ကျေးဇူးတင်ပါတယ်ရှင့်။",
+        "male": "ပြန်လည်ဝယ်ယူအားပေးလို့ ကျေးဇူးတင်ပါတယ်ခင်ဗျာ။",
+        "neutral": "ပြန်လည်ဝယ်ယူအားပေးလို့ ကျေးဇူးတင်ပါတယ်။"
+      },
+      "keywords": [
+        "repeat customer",
+        "thanks"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_thanks_011",
+      "category": "thanks",
+      "industry": "general",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "ပျော်ရွှင်စရာနေ့လေး ဖြစ်ပါစေရှင့်။",
+        "male": "ပျော်ရွှင်စရာနေ့လေး ဖြစ်ပါစေခင်ဗျာ။",
+        "neutral": "ပျော်ရွှင်စရာနေ့လေး ဖြစ်ပါစေ။"
+      },
+      "keywords": [
+        "happy day"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_thanks_012",
+      "category": "thanks",
+      "industry": "general",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "ကျန်းမာပျော်ရွှင်ပါစေရှင့်။",
+        "male": "ကျန်းမာပျော်ရွှင်ပါစေခင်ဗျာ။",
+        "neutral": "ကျန်းမာပျော်ရွှင်ပါစေ။"
+      },
+      "keywords": [
+        "healthy",
+        "blessing"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_thanks_013",
+      "category": "thanks",
+      "industry": "general",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "အလုပ်အကိုင်များ အဆင်ပြေပါစေရှင့်။",
+        "male": "အလုပ်အကိုင်များ အဆင်ပြေပါစေခင်ဗျာ။",
+        "neutral": "အလုပ်အကိုင်များ အဆင်ပြေပါစေ။"
+      },
+      "keywords": [
+        "work well",
+        "blessing"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_thanks_014",
+      "category": "thanks",
+      "industry": "general",
+      "language": "my",
+      "shortcut": null,
+      "text": {
+        "female": "ကောင်းသောနေ့လေး ဖြစ်ပါစေနော်။",
+        "male": "ကောင်းသောနေ့လေး ဖြစ်ပါစေနော်။",
+        "neutral": "ကောင်းသောနေ့လေး ဖြစ်ပါစေနော်။"
+      },
+      "keywords": [
+        "good day"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    },
+    {
+      "id": "seller_greeting_018",
+      "category": "greeting",
+      "industry": "general",
+      "language": "my",
+      "shortcut": ";wait",
+      "text": {
+        "female": "ခဏလေးစောင့်ပေးပါရှင့်။",
+        "male": "ခဏလေးစောင့်ပေးပါခင်ဗျာ။",
+        "neutral": "ခဏလေးစောင့်ပေးပါ။"
+      },
+      "keywords": [
+        "wait",
+        "moment",
+        "စောင့်"
+      ],
+      "variables": [],
+      "favorite": false,
+      "offline": true
+    }
+  ]
+}

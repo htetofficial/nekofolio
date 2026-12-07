@@ -51,6 +51,7 @@ import com.nekofolio.keyboard.engine.CuteSoundEngine
 import com.nekofolio.keyboard.engine.OfflineDictEntry
 import com.nekofolio.keyboard.engine.OfflineDictionaryEngine
 import com.nekofolio.keyboard.engine.PaliUniversalEngine
+import com.nekofolio.keyboard.engine.SellerAssistantEngine
 import com.nekofolio.keyboard.engine.SpeechAndVoiceEngine
 import com.nekofolio.keyboard.model.KeyShape
 import com.nekofolio.keyboard.model.KeyboardPrefs
@@ -108,6 +109,7 @@ class MainActivity : AppCompatActivity() {
         WindowCompat.setDecorFitsSystemWindows(window, false)
         prefs = KeyboardPrefs(this)
         soundEngine.attachContext(this)
+        SellerAssistantEngine.ensureLoaded(this)
         offlineDict = OfflineDictionaryEngine(this)
         voiceEngine = SpeechAndVoiceEngine(this).apply { ensureTtsInitialized() }
         myanmarTypeface = try {
@@ -283,7 +285,7 @@ class MainActivity : AppCompatActivity() {
 
         rootContainer.addView(
             TextView(this).apply {
-                text = "🎀 Neko Keyboard v1.8.0 · Apple Liquid Glass + Material 3\n335,000+ Offline Dictionary · Myanglish Phonetic + Tables · 600+ Searchable Emojis ✨"
+                text = "🎀 Neko Keyboard v1.9.0 · Apple Liquid Glass + Material 3\nOnline Shop Seller Mode 🛍️ · 335,000+ Offline Dictionary · Myanglish Phonetic ✨"
                 setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f)
                 setTextColor(t.hintText)
                 typeface = myanmarTypeface
@@ -301,6 +303,7 @@ class MainActivity : AppCompatActivity() {
         rootContainer.addView(buildHeroCard(t, enabled, selected))
         rootContainer.addView(buildSetupCard(t, enabled, selected))
         rootContainer.addView(buildTestBoxCard(t))
+        rootContainer.addView(buildSellerProfileCard(t))
         rootContainer.addView(buildPhoneticGuideCard(t))
         rootContainer.addView(buildQuickSettingsGroupedCard(t))
         rootContainer.addView(buildKeyboardGuideCard(t))
@@ -344,7 +347,7 @@ class MainActivity : AppCompatActivity() {
         )
         col.addView(
             TextView(this).apply {
-                text = "v1.8.0 · 335k Dict 📖 · Myanglish Phonetic 💬 · 600+ Emojis 🎀 · SoundPool 🔊"
+                text = "v1.9.0 · Seller Mode 🛍️ · 335k Dict 📖 · Myanglish 💬 · 650+ Emojis 🎀"
                 setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.8f)
                 setTextColor(t.hintText)
                 typeface = myanmarTypeface
@@ -503,6 +506,132 @@ class MainActivity : AppCompatActivity() {
         return card
     }
 
+    private fun buildSellerProfileCard(t: KeyboardTheme): View {
+        SellerAssistantEngine.ensureLoaded(this)
+        val card = makeGlassCard(t)
+        card.addView(makeAppleSectionHeader("🛍️", "Online Shop Seller Mode · ဆိုင်ပိုင်ရှင် Settings & Calc", t))
+        card.addView(
+            TextView(this).apply {
+                text = "FB Shop / TikTok / Telegram / Viber ရောင်းချသူများအတွက် Keyboard ထဲရှိ 🛍️ ခလုတ် (သို့) ;mg + Space ရိုက်၍ 311+ Replies, Calculator, Order Form များကို Offline အသုံးပြုနိုင်ပါသည်။"
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.4f)
+                setTextColor(t.hintText)
+                typeface = myanmarTypeface
+                setPadding(0, 0, 0, dp(8f))
+            }
+        )
+
+        // Tone Selector
+        val toneRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(8f) }
+        }
+        val toneSpecs = listOf("female" to "👩 ရှင့်", "male" to "👨 ခင်ဗျာ", "neutral" to "⚪ Neutral")
+        for ((idx, spec) in toneSpecs.withIndex()) {
+            val active = prefs.sellerTone == spec.first
+            toneRow.addView(
+                makeActionButton(
+                    spec.second,
+                    if (active) t.accentBg else t.specialKeyBg,
+                    if (active) t.accentText else t.specialKeyText,
+                ) {
+                    prefs.sellerTone = spec.first
+                    Toast.makeText(this, "Seller Tone: ${spec.second}", Toast.LENGTH_SHORT).show()
+                    renderAll()
+                }.apply {
+                    layoutParams = LinearLayout.LayoutParams(0, dp(36f), 1f).apply {
+                        if (idx < toneSpecs.lastIndex) marginEnd = dp(6f)
+                    }
+                }
+            )
+        }
+        card.addView(toneRow)
+
+        // Shop Profile Inputs
+        val shopInput = EditText(this).apply {
+            hint = "Shop Name (ဆိုင်နာမည်)"
+            setText(prefs.sellerShopName)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
+            setTextColor(t.keyText)
+            setHintTextColor(t.hintText)
+            typeface = myanmarTypeface
+            isSingleLine = true
+            setPadding(dp(10f), dp(8f), dp(10f), dp(8f))
+            background = innerGlassWellBg(t)
+            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(40f)).apply { bottomMargin = dp(6f) }
+        }
+        val payInput = EditText(this).apply {
+            hint = "KPay / WavePay Account Line (ငွေလွှဲရန်)"
+            setText(prefs.sellerPaymentAccounts)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
+            setTextColor(t.keyText)
+            setHintTextColor(t.hintText)
+            typeface = myanmarTypeface
+            isSingleLine = true
+            setPadding(dp(10f), dp(8f), dp(10f), dp(8f))
+            background = innerGlassWellBg(t)
+            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(40f)).apply { bottomMargin = dp(6f) }
+        }
+        val deliInput = EditText(this).apply {
+            hint = "Default Delivery Fee (e.g. 2500)"
+            setText(prefs.sellerDefaultDeliFee.toString())
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
+            setTextColor(t.keyText)
+            setHintTextColor(t.hintText)
+            isSingleLine = true
+            setPadding(dp(10f), dp(8f), dp(10f), dp(8f))
+            background = innerGlassWellBg(t)
+            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(40f)).apply { bottomMargin = dp(8f) }
+        }
+        card.addView(shopInput)
+        card.addView(payInput)
+        card.addView(deliInput)
+
+        val saveSampleInvoice = SellerAssistantEngine.calculateInvoice(
+            unitPrice = 15000L,
+            qty = 2,
+            discountPct = 10,
+            deliveryFee = prefs.sellerDefaultDeliFee,
+            paidAmount = 0L,
+            tone = prefs.sellerTone,
+            shopName = prefs.sellerShopName,
+            paymentAccounts = prefs.sellerPaymentAccounts,
+        )
+
+        card.addView(
+            TextView(this).apply {
+                text = "🧾 Sample Invoice Preview:\n${saveSampleInvoice.formattedText}"
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.2f)
+                setTextColor(t.keyText)
+                typeface = myanmarTypeface
+                setPadding(dp(10f), dp(8f), dp(10f), dp(8f))
+                background = innerGlassWellBg(t)
+                layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(8f) }
+            }
+        )
+
+        val actRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        actRow.addView(
+            makeActionButton("✓ Save Shop Profile", t.accentBg, t.accentText) {
+                prefs.sellerShopName = shopInput.text.toString().trim()
+                prefs.sellerPaymentAccounts = payInput.text.toString().trim()
+                prefs.sellerDefaultDeliFee = deliInput.text.toString().trim().toLongOrNull() ?: 2500L
+                Toast.makeText(this, "Seller Shop Profile Saved 🛍️", Toast.LENGTH_SHORT).show()
+                renderAll()
+            }.apply {
+                layoutParams = LinearLayout.LayoutParams(0, dp(38f), 1.3f).apply { marginEnd = dp(8f) }
+            }
+        )
+        actRow.addView(
+            makeActionButton("📋 Copy Invoice", t.specialKeyBg, t.specialKeyText) {
+                copyToClipboard(saveSampleInvoice.formattedText)
+            }.apply {
+                layoutParams = LinearLayout.LayoutParams(0, dp(38f), 1f)
+            }
+        )
+        card.addView(actRow)
+        return card
+    }
+
     private fun buildKeyboardGuideCard(t: KeyboardTheme): View {
         val card = makeGlassCard(t)
         card.addView(makeAppleSectionHeader("📘", "Complete Keyboard Guide · အသုံးပြုနည်း အပြည့်အစုံ", t))
@@ -576,7 +705,7 @@ class MainActivity : AppCompatActivity() {
                 try {
                     val intent = Intent(Intent.ACTION_SENDTO).apply {
                         data = Uri.parse("mailto:htethtet2025ideahub@gmail.com")
-                        putExtra(Intent.EXTRA_SUBJECT, "Neko Keyboard Android v1.8.0 Feedback / Bug Report")
+                        putExtra(Intent.EXTRA_SUBJECT, "Neko Keyboard Android v1.9.0 Feedback / Bug Report")
                     }
                     startActivity(intent)
                 } catch (_: Exception) {

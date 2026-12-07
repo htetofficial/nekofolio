@@ -5,6 +5,7 @@ import {
   ArrowUp,
   BookA,
   BookOpen,
+  Calculator,
   Check,
   ClipboardList,
   ClipboardPaste,
@@ -31,10 +32,12 @@ import {
   RotateCcw,
   Settings,
   ShieldCheck,
+  ShoppingBag,
   Sliders,
   Smile,
   Space,
   Sparkles,
+  Star,
   Trash2,
   User,
   Volume2,
@@ -50,6 +53,29 @@ import {
   type KeyboardLangId,
   type MyanmarInputMethod,
 } from "../services/unicodeCompositionEngine";
+import {
+  ALL_SELLER_WORDS,
+  DEFAULT_SELLER_PROFILE,
+  SELLER_CATEGORIES,
+  SELLER_COSMETICS_VOCAB,
+  SELLER_FASHION_VOCAB,
+  SELLER_ORDER_FORM,
+  SELLER_PAYMENT_ABBREVS,
+  SELLER_PROMO_FESTIVALS,
+  SELLER_SHOP_VOCAB,
+  SELLER_SHORTCUTS,
+  SELLER_WORD_BANKS,
+  adaptToneString,
+  calculateSellerInvoice,
+  filterSellerTemplates,
+  generateSellerPromoCaption,
+  loadSellerProfile,
+  matchSellerShortcutAtEnd,
+  renderSellerText,
+  saveSellerProfile,
+  suggestSellerShortcuts,
+  type SellerProfile,
+} from "../services/nekoSellerEngine";
 import {
   getSharedMyanglishEngine,
   MYANGLISH_STATS,
@@ -787,6 +813,7 @@ export function MultilingualKeyboardDock({
   const currentWordRef = useRef<string>("");
   const [prevWord, setPrevWord] = useState<string>("");
   const recentTrailRef = useRef<string>("");
+  const [recentTrailText, setRecentTrailText] = useState<string>("");
   const [hwLastHint, setHwLastHint] = useState<string | null>(null);
   const hwHintTimerRef = useRef<number | null>(null);
   const [osImeDetected, setOsImeDetected] = useState(false);
@@ -809,6 +836,7 @@ export function MultilingualKeyboardDock({
 
   const updateRecentTrail = useCallback((next: string) => {
     recentTrailRef.current = next;
+    setRecentTrailText(next);
   }, []);
 
   // Neko Phonetic IME (Myanglish -> Myanmar Unicode) composing state + personal adaptive learning
@@ -981,10 +1009,28 @@ export function MultilingualKeyboardDock({
   const [editShiftVal, setEditShiftVal] = useState("");
   const [editAltsVal, setEditAltsVal] = useState("");
 
-  // Copy/Paste Clipboard Manager + Universal Myanmar/Pali/Unicode Studio + English Grammar + Complete Guide + Searchable Emojis
+  // Copy/Paste Clipboard Manager + Universal Myanmar/Pali/Unicode Studio + English Grammar + Complete Guide + Searchable Emojis + Online Shop Seller Mode
   const [activeTray, setActiveTray] = useState<
-    "none" | "clipboard" | "vault" | "universal" | "english-grammar" | "guide" | "emoji"
+    "none" | "clipboard" | "vault" | "universal" | "english-grammar" | "guide" | "emoji" | "seller"
   >("none");
+  const [sellerProfile, setSellerProfile] = useState<SellerProfile>(loadSellerProfile);
+  const [sellerTab, setSellerTab] = useState<
+    "replies" | "calc" | "shortcuts" | "form" | "vocab" | "shop"
+  >("replies");
+  const [sellerCategory, setSellerCategory] = useState<string>("all");
+  const [sellerSearch, setSellerSearch] = useState<string>("");
+  const [sellerFavOnly, setSellerFavOnly] = useState<boolean>(false);
+  const [calcUnitPrice, setCalcUnitPrice] = useState<string>("15000");
+  const [calcQty, setCalcQty] = useState<string>("2");
+  const [calcDiscountPct, setCalcDiscountPct] = useState<string>("10");
+  const [calcDeliveryFee, setCalcDeliveryFee] = useState<string>("2500");
+  const [calcPaidAmount, setCalcPaidAmount] = useState<string>("0");
+  const [calcItemName, setCalcItemName] = useState<string>("");
+  const [customScKey, setCustomScKey] = useState<string>("");
+  const [customScText, setCustomScText] = useState<string>("");
+  const [promoProduct, setPromoProduct] = useState<string>("Cotton Oversized Tee");
+  const [promoPrice, setPromoPrice] = useState<string>("18,500");
+  const [promoFestival, setPromoFestival] = useState<string>(SELLER_PROMO_FESTIVALS[0]?.label || "Thingyan Promotion");
   const [guideTab, setGuideTab] = useState<"phonetic" | "overview">("phonetic");
   const [emojiSearchQuery, setEmojiSearchQuery] = useState("");
   const [emojiCategoryId, setEmojiCategoryId] = useState<string>("smileys");
@@ -1699,6 +1745,114 @@ export function MultilingualKeyboardDock({
       .slice(0, 80);
   }, [grammarCategory, grammarRegister, grammarSearch]);
 
+  const updateSellerProfile = useCallback(
+    (updater: (prev: SellerProfile) => SellerProfile) => {
+      setSellerProfile((prev) => {
+        const next = updater(prev);
+        saveSellerProfile(next);
+        return next;
+      });
+    },
+    []
+  );
+
+  const toggleSellerFavorite = useCallback(
+    (templateId: string) => {
+      updateSellerProfile((prev) => {
+        const has = prev.favorites.includes(templateId);
+        return {
+          ...prev,
+          favorites: has
+            ? prev.favorites.filter((id) => id !== templateId)
+            : [templateId, ...prev.favorites],
+        };
+      });
+    },
+    [updateSellerProfile]
+  );
+
+  const insertSellerSnippet = useCallback(
+    (rawText: string, appendSpace = false) => {
+      playKeyboardSound("space", prefs.soundProfile, prefs.soundVolume);
+      const rendered = adaptToneString(
+        rawText
+          .replace(/\{shop\}/g, sellerProfile.shopName || "Neko Shop")
+          .replace(/\{pay\}/g, sellerProfile.paymentAccounts || "KBZPay / WavePay")
+          .replace(/\{price\}/g, sellerProfile.defaultPrice || "15000")
+          .replace(/\{fee\}/g, String(sellerProfile.defaultDeliveryFee ?? 2500))
+          .replace(/\{days\}/g, sellerProfile.defaultDays || "2-3")
+          .replace(/\{deposit\}/g, "10000"),
+        sellerProfile.tone
+      );
+      if (phoneticRawRef.current) {
+        updatePhoneticRaw("", "");
+        updatePhoneticLastCommit(null);
+      }
+      updateCompState({ preBase: "" });
+      replaceInTarget(0, appendSpace ? `${rendered} ` : rendered);
+      updateRecentTrail(rendered.slice(-32));
+      updateCurrentWord("");
+    },
+    [
+      prefs.soundProfile,
+      prefs.soundVolume,
+      replaceInTarget,
+      sellerProfile,
+      updateCompState,
+      updateCurrentWord,
+      updatePhoneticLastCommit,
+      updatePhoneticRaw,
+      updateRecentTrail,
+    ]
+  );
+
+  const sellerInvoice = useMemo(
+    () =>
+      calculateSellerInvoice({
+        unitPrice: Number(calcUnitPrice) || 0,
+        qty: Math.max(1, Number(calcQty) || 1),
+        discountPct: Math.max(0, Math.min(100, Number(calcDiscountPct) || 0)),
+        deliveryFee: Math.max(0, Number(calcDeliveryFee) || 0),
+        paidAmount: Math.max(0, Number(calcPaidAmount) || 0),
+        itemName: calcItemName,
+        tone: sellerProfile.tone,
+        shopName: sellerProfile.shopName,
+        paymentAccounts: sellerProfile.paymentAccounts,
+      }),
+    [calcDeliveryFee, calcDiscountPct, calcItemName, calcPaidAmount, calcQty, calcUnitPrice, sellerProfile.paymentAccounts, sellerProfile.shopName, sellerProfile.tone]
+  );
+
+  const filteredSellerTemplates = useMemo(
+    () => filterSellerTemplates(sellerCategory, sellerSearch, sellerProfile, sellerFavOnly),
+    [sellerCategory, sellerFavOnly, sellerProfile, sellerSearch]
+  );
+
+  const matchingSellerShortcuts = useMemo(
+    () => (isSensitiveInput ? [] : suggestSellerShortcuts(recentTrailText, sellerProfile, 6)),
+    [isSensitiveInput, recentTrailText, sellerProfile]
+  );
+
+  const mergedPredictions = useMemo(() => {
+    if (
+      isSensitiveInput ||
+      (layoutId !== "myanmar3" && layoutId !== "pali") ||
+      currentWord.trim().length < 1
+    ) {
+      return predictions;
+    }
+    const q = currentWord.trim();
+    const existing = new Set(predictions.map((p) => p.text));
+    const sellerHits: PredictionCandidate[] = [];
+    for (const w of ALL_SELLER_WORDS) {
+      if (w.startsWith(q) && w !== q && !existing.has(w)) {
+        sellerHits.push({ text: w, kind: "prefix", replaceLen: q.length });
+        existing.add(w);
+        if (sellerHits.length >= 3) break;
+      }
+    }
+    return sellerHits.length > 0 ? [...predictions, ...sellerHits].slice(0, 8) : predictions;
+  }, [currentWord, isSensitiveInput, layoutId, predictions]);
+
   const handleApplyGrammarFix = useCallback(
     (issue: GrammarCheckFinding) => {
       if (!issue.replaceFromEndLen || issue.replaceFromEndInsert === undefined) return;
@@ -1809,10 +1963,38 @@ export function MultilingualKeyboardDock({
 
       const isWordBreak = rawChar === " " || rawChar === "\n" || /^[.,!?;:()၊။«»“”]$/.test(rawChar);
 
+      // Online Shop Seller Text-Expansion (;mg -> မင်္ဂလာပါရှင့်။) on Space across ALL layouts
+      if (rawChar === " " && !isSensitiveInput) {
+        const scHit = matchSellerShortcutAtEnd(getActualTextBeforeCaret(48), sellerProfile);
+        if (scHit) {
+          if (phoneticRawRef.current) {
+            updatePhoneticRaw("", "");
+            updatePhoneticLastCommit(null);
+          }
+          updateCompState({ preBase: "" });
+          replaceInTarget(scHit.replaceLen, scHit.expanded + " ");
+          updateCurrentWord("");
+          updateRecentTrail("");
+          emitCuteToast("success", `⚡ ${scHit.shortcut} → Expanded ✓`);
+          return;
+        }
+      }
+
       // Clear pre-base buffer when in myanglish mode; run Hybrid Myanglish Phonetic pipeline
       if (layoutId === "myanglish") {
         const liveBefore = getActualTextBeforeCaret(96);
         const syncedRaw = reconcilePhoneticWithEditor(liveBefore);
+        // If user starts a Seller ;shortcut (e.g. ;mg), keep it literal instead of Myanglish syllables
+        if (
+          !isSensitiveInput &&
+          syncedRaw.length === 0 &&
+          ((rawChar === ";") || (/;[a-z0-9_]{0,16}$/i.test(liveBefore) && /^[A-Za-z0-9_]$/.test(rawChar)))
+        ) {
+          replaceInTarget(0, rawChar);
+          updateRecentTrail((liveBefore + rawChar).slice(-32));
+          updateCurrentWord("");
+          return;
+        }
         const isContinuePhonetic =
           /^[A-Za-z'’\-]$/.test(rawChar) ||
           (syncedRaw.length > 0 && /^[123\u1037]$/.test(rawChar));
@@ -2008,6 +2190,7 @@ export function MultilingualKeyboardDock({
       prefs.velthuisPali,
       reconcilePhoneticWithEditor,
       replaceInTarget,
+      sellerProfile,
       updateCompState,
       updateCurrentWord,
       updatePhoneticLastCommit,
@@ -2740,14 +2923,32 @@ export function MultilingualKeyboardDock({
 
       unlockKeyboardAudio();
 
-      // In English mode, let physical QWERTY run natively at zero latency while keeping audio feedback alive
+      // In English mode, let physical QWERTY run natively at zero latency while keeping audio + ;shortcut expansion alive
       if (layoutId === "english") {
+        if (e.code === "Space" && !isSensitiveInput) {
+          const scHit = matchSellerShortcutAtEnd(getActualTextBeforeCaret(48), sellerProfile);
+          if (scHit) {
+            e.preventDefault();
+            e.stopPropagation();
+            if (prefs.soundProfile !== "off") {
+              playKeyboardSound("space", prefs.soundProfile, prefs.soundVolume);
+            }
+            replaceInTarget(scHit.replaceLen, scHit.expanded + " ");
+            updateCurrentWord("");
+            updateRecentTrail("");
+            emitCuteToast("success", `⚡ ${scHit.shortcut} → Expanded ✓`);
+            return;
+          }
+        }
         if (prefs.soundProfile !== "off" && !e.repeat && (e.key.length === 1 || e.code === "Backspace" || e.code === "Space")) {
           playKeyboardSound(
             e.code === "Space" ? "space" : e.code === "Backspace" ? "backspace" : "char",
             prefs.soundProfile,
             prefs.soundVolume
           );
+        }
+        if (!e.repeat && (e.key.length === 1 || e.code === "Backspace")) {
+          window.setTimeout(() => updateRecentTrail(getActualTextBeforeCaret(32)), 0);
         }
         return;
       }
@@ -2862,6 +3063,7 @@ export function MultilingualKeyboardDock({
     prefs.soundProfile,
     prefs.soundVolume,
     replaceInTarget,
+    sellerProfile,
     updateCandNavIdx,
     updateCompState,
     updateCurrentWord,
@@ -3470,6 +3672,20 @@ export function MultilingualKeyboardDock({
             title="Universal Myanmar Script Studio: Pāḷi · ပါဌ်ဆင့် · Symbols · Ethnic · Unicode Explorer"
           >
             <Sparkles size={13} />
+          </button>
+          <button
+            type="button"
+            className={`nf-kbd-mini-btn ${activeTray === "seller" ? "active" : ""}`}
+            onPointerDown={(e) => e.preventDefault()}
+            onClick={() => {
+              const next = activeTray === "seller" ? "none" : "seller";
+              setActiveTray(next);
+              if (next === "seller") setShowSettings(false);
+            }}
+            aria-label="Seller Mode"
+            title="Online Shop Seller Mode · ဈေးရောင်းသူမုဒ် (;mg shortcuts · Calculator · Templates)"
+          >
+            <ShoppingBag size={13} />
           </button>
           <button
             type="button"
@@ -5343,6 +5559,566 @@ export function MultilingualKeyboardDock({
         </div>
       )}
 
+      {/* Online Shop Assistant / Seller Mode Drawer (Tone + Replies + Calculator + ;Shortcuts + Form + Vocab + Shop Profile) */}
+      {activeTray === "seller" && !minimized && (
+        <div
+          className="nf-kbd-tray-panel nf-kbd-universal-panel nf-kbd-seller-panel"
+          onPointerDown={(e) => e.stopPropagation()}
+        >
+          <div className="nf-kbd-tray-head">
+            <strong>
+              <ShoppingBag size={13} /> Seller Mode · Online Shop Assistant
+            </strong>
+            <div className="nf-kbd-tray-acts" style={{ flexWrap: "wrap", gap: 4 }}>
+              {(
+                [
+                  { id: "female", label: "👩 ရှင့်" },
+                  { id: "male", label: "👨 ခင်ဗျာ" },
+                  { id: "neutral", label: "⚪ Neutral" },
+                ] as const
+              ).map((tOpt) => (
+                <button
+                  key={tOpt.id}
+                  type="button"
+                  className={`nf-dd-btn ${sellerProfile.tone === tOpt.id ? "active" : ""}`}
+                  onClick={() => updateSellerProfile((prev) => ({ ...prev, tone: tOpt.id }))}
+                  title={`Tone: ${tOpt.label}`}
+                >
+                  {tOpt.label}
+                </button>
+              ))}
+              <button type="button" className="nf-kbd-mini-btn" onClick={() => setActiveTray("none")} aria-label="Close Seller Mode">
+                <X size={13} />
+              </button>
+            </div>
+          </div>
+
+          <div className="nf-kbd-uni-cats">
+            {(
+              [
+                { id: "replies", label: "💬 Replies (311)" },
+                { id: "calc", label: "🧮 Calc" },
+                { id: "shortcuts", label: `⚡ ;Shortcuts (${SELLER_SHORTCUTS.length + sellerProfile.customShortcuts.length})` },
+                { id: "form", label: "📋 Form & Promo" },
+                { id: "vocab", label: "📖 Vocab & Pay" },
+                { id: "shop", label: "🏪 Shop Profile" },
+              ] as const
+            ).map((tab) => (
+              <button
+                key={tab.id}
+                type="button"
+                className={`nf-kbd-pill-tab ${sellerTab === tab.id ? "active" : ""}`}
+                onClick={() => setSellerTab(tab.id)}
+              >
+                {tab.label}
+              </button>
+            ))}
+          </div>
+
+          {sellerTab === "replies" && (
+            <>
+              <div className="nf-kbd-seller-search-row">
+                <input
+                  type="search"
+                  className="nf-kbd-emoji-search-input"
+                  value={sellerSearch}
+                  onChange={(e) => setSellerSearch(e.target.value)}
+                  placeholder="Search 311 seller replies, prices, delivery, COD, Live sale..."
+                />
+                <button
+                  type="button"
+                  className={`nf-kbd-pill-tab ${sellerFavOnly ? "active" : ""}`}
+                  onClick={() => setSellerFavOnly((v) => !v)}
+                  title="Show starred favorite replies only"
+                >
+                  ⭐ ({sellerProfile.favorites.length})
+                </button>
+              </div>
+              <div className="nf-kbd-uni-cats">
+                <button
+                  type="button"
+                  className={`nf-kbd-pill-tab ${sellerCategory === "all" ? "active" : ""}`}
+                  onClick={() => setSellerCategory("all")}
+                >
+                  All (16)
+                </button>
+                {SELLER_CATEGORIES.map((cat) => (
+                  <button
+                    key={cat.id}
+                    type="button"
+                    className={`nf-kbd-pill-tab ${sellerCategory === cat.id ? "active" : ""}`}
+                    onClick={() => setSellerCategory(cat.id)}
+                  >
+                    {cat.icon} {cat.labelEn}
+                  </button>
+                ))}
+              </div>
+              <div className="nf-kbd-seller-list">
+                {filteredSellerTemplates.length === 0 ? (
+                  <div className="nf-kbd-pred-hint" style={{ padding: 10 }}>
+                    No replies matched. Clear filter or star ⭐ templates to save Favorites.
+                  </div>
+                ) : (
+                  filteredSellerTemplates.map((tpl) => {
+                    const isFav = sellerProfile.favorites.includes(tpl.id);
+                    const finalTxt = renderSellerText(tpl.text, sellerProfile.tone, sellerProfile);
+                    const catLabel = SELLER_CATEGORIES.find((c) => c.id === tpl.category)?.labelEn || tpl.category;
+                    return (
+                      <div key={tpl.id} className="nf-kbd-seller-item">
+                        <div className="nf-kbd-seller-item-main" onClick={() => insertSellerSnippet(finalTxt)}>
+                          <div className="nf-kbd-seller-item-meta">
+                            <span className="nf-kbd-seller-tag">{catLabel}</span>
+                            {tpl.shortcut && <code>{tpl.shortcut}</code>}
+                          </div>
+                          <div className="nf-kbd-seller-item-text">{finalTxt}</div>
+                        </div>
+                        <div className="nf-kbd-seller-item-acts">
+                          <button
+                            type="button"
+                            className={`nf-kbd-mini-btn ${isFav ? "active" : ""}`}
+                            onClick={() => toggleSellerFavorite(tpl.id)}
+                            title={isFav ? "Remove favorite" : "Save to Favorites"}
+                          >
+                            <Star size={11} />
+                          </button>
+                          <button
+                            type="button"
+                            className="nf-dd-btn"
+                            onClick={() => insertSellerSnippet(finalTxt)}
+                          >
+                            Insert →
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  })
+                )}
+              </div>
+            </>
+          )}
+
+          {sellerTab === "calc" && (
+            <div className="nf-kbd-seller-list nf-kbd-seller-calc">
+              <div className="nf-kbd-seller-calc-grid">
+                <label>
+                  <span>Product Name (Optional)</span>
+                  <input
+                    type="text"
+                    value={calcItemName}
+                    onChange={(e) => setCalcItemName(e.target.value)}
+                    placeholder="e.g. Oversized Tee"
+                  />
+                </label>
+                <label>
+                  <span>Unit Price (Ks)</span>
+                  <input
+                    type="number"
+                    value={calcUnitPrice}
+                    onChange={(e) => setCalcUnitPrice(e.target.value)}
+                  />
+                </label>
+                <label>
+                  <span>Qty (ခု/ထည်)</span>
+                  <input
+                    type="number"
+                    min={1}
+                    value={calcQty}
+                    onChange={(e) => setCalcQty(e.target.value)}
+                  />
+                </label>
+                <label>
+                  <span>Discount (%)</span>
+                  <input
+                    type="number"
+                    min={0}
+                    max={100}
+                    value={calcDiscountPct}
+                    onChange={(e) => setCalcDiscountPct(e.target.value)}
+                  />
+                </label>
+                <label>
+                  <span>Delivery Fee (Ks)</span>
+                  <input
+                    type="number"
+                    min={0}
+                    value={calcDeliveryFee}
+                    onChange={(e) => setCalcDeliveryFee(e.target.value)}
+                  />
+                </label>
+                <label>
+                  <span>Paid / Deposit (Ks)</span>
+                  <input
+                    type="number"
+                    min={0}
+                    value={calcPaidAmount}
+                    onChange={(e) => setCalcPaidAmount(e.target.value)}
+                  />
+                </label>
+              </div>
+              <div className="nf-kbd-seller-calc-summary">
+                <div className="nf-kbd-seller-calc-totals">
+                  <span>Subtotal: <strong>{sellerInvoice.subtotal.toLocaleString()} Ks</strong></span>
+                  {sellerInvoice.discountAmount > 0 && (
+                    <span>Discount: <strong>-{sellerInvoice.discountAmount.toLocaleString()} Ks</strong></span>
+                  )}
+                  <span>Delivery: <strong>+{(Number(calcDeliveryFee) || 0).toLocaleString()} Ks</strong></span>
+                  <span className="nf-kbd-seller-total-badge">
+                    <Calculator size={12} /> Total: {sellerInvoice.total.toLocaleString()} ကျပ်
+                  </span>
+                  {(Number(calcPaidAmount) || 0) > 0 && (
+                    <span>Balance: <strong>{sellerInvoice.balanceDue.toLocaleString()} ကျပ်</strong></span>
+                  )}
+                </div>
+                <pre className="nf-kbd-seller-invoice-preview">{sellerInvoice.formattedText}</pre>
+                <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+                  <button
+                    type="button"
+                    className="nf-dd-btn active"
+                    onClick={() => insertSellerSnippet(sellerInvoice.formattedText)}
+                  >
+                    Insert Invoice →
+                  </button>
+                  <button
+                    type="button"
+                    className="nf-dd-btn"
+                    onClick={() => {
+                      navigator.clipboard?.writeText(sellerInvoice.formattedText).catch(() => undefined);
+                      emitCuteToast("success", "Invoice copied ✓");
+                    }}
+                  >
+                    <Copy size={11} /> Copy
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {sellerTab === "shortcuts" && (
+            <div className="nf-kbd-seller-list">
+              <div className="nf-kbd-seller-custom-sc">
+                <input
+                  type="text"
+                  value={customScKey}
+                  onChange={(e) => setCustomScKey(e.target.value)}
+                  placeholder=";code (e.g. ;kpay)"
+                  style={{ width: 120 }}
+                />
+                <input
+                  type="text"
+                  value={customScText}
+                  onChange={(e) => setCustomScText(e.target.value)}
+                  placeholder="Expanded Myanmar/English text..."
+                  style={{ flex: 1 }}
+                />
+                <button
+                  type="button"
+                  className="nf-dd-btn active"
+                  onClick={() => {
+                    const cleanCode = customScKey.trim().toLowerCase();
+                    const sc = cleanCode.startsWith(";") ? cleanCode : `;${cleanCode}`;
+                    if (sc.length < 2 || !customScText.trim()) return;
+                    updateSellerProfile((prev) => ({
+                      ...prev,
+                      customShortcuts: [
+                        { shortcut: sc, text: customScText.trim() },
+                        ...prev.customShortcuts.filter((c) => c.shortcut.toLowerCase() !== sc),
+                      ],
+                    }));
+                    setCustomScKey("");
+                    setCustomScText("");
+                    emitCuteToast("success", `Saved ${sc} ✓`);
+                  }}
+                >
+                  <Plus size={11} /> Save
+                </button>
+              </div>
+              <div className="nf-kbd-pred-hint" style={{ padding: "2px 4px" }}>
+                Type any shortcut (e.g. <code>;mg</code> + Space) in ANY language mode to expand automatically!
+              </div>
+              {sellerProfile.customShortcuts.map((cs) => (
+                <div key={cs.shortcut} className="nf-kbd-seller-item">
+                  <div className="nf-kbd-seller-item-main" onClick={() => insertSellerSnippet(cs.text)}>
+                    <div className="nf-kbd-seller-item-meta">
+                      <code>{cs.shortcut}</code>
+                      <span className="nf-kbd-seller-tag">Custom</span>
+                    </div>
+                    <div className="nf-kbd-seller-item-text">{adaptToneString(cs.text, sellerProfile.tone)}</div>
+                  </div>
+                  <button
+                    type="button"
+                    className="nf-kbd-mini-btn"
+                    onClick={() =>
+                      updateSellerProfile((prev) => ({
+                        ...prev,
+                        customShortcuts: prev.customShortcuts.filter((x) => x.shortcut !== cs.shortcut),
+                      }))
+                    }
+                    title="Delete custom shortcut"
+                  >
+                    <Trash2 size={11} />
+                  </button>
+                </div>
+              ))}
+              {SELLER_SHORTCUTS.map((entry) => {
+                const expanded = renderSellerText(entry.text, sellerProfile.tone, sellerProfile);
+                return (
+                  <div key={entry.shortcut} className="nf-kbd-seller-item">
+                    <div className="nf-kbd-seller-item-main" onClick={() => insertSellerSnippet(expanded)}>
+                      <div className="nf-kbd-seller-item-meta">
+                        <code>{entry.shortcut}</code>
+                        <span className="nf-kbd-seller-tag">Quick Reply</span>
+                      </div>
+                      <div className="nf-kbd-seller-item-text">{expanded}</div>
+                    </div>
+                    <button
+                      type="button"
+                      className="nf-dd-btn"
+                      onClick={() => insertSellerSnippet(expanded)}
+                    >
+                      Insert →
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+
+          {sellerTab === "form" && (
+            <div className="nf-kbd-seller-list">
+              <div className="nf-kbd-guide-card">
+                <h4>📋 Complete Order Form (အော်ဒါတင်ရန် ဖောင်)</h4>
+                <pre className="nf-kbd-seller-invoice-preview">{renderSellerText(SELLER_ORDER_FORM, sellerProfile.tone, sellerProfile)}</pre>
+                <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginTop: 6 }}>
+                  <button
+                    type="button"
+                    className="nf-dd-btn active"
+                    onClick={() => insertSellerSnippet(renderSellerText(SELLER_ORDER_FORM, sellerProfile.tone, sellerProfile))}
+                  >
+                    Insert Full Form →
+                  </button>
+                  <button
+                    type="button"
+                    className="nf-dd-btn"
+                    onClick={() =>
+                      insertSellerSnippet(
+                        "#OnlineShopMM #MyanmarShop #ReadyStock #CashOnDelivery #LiveSaleMM",
+                        true
+                      )
+                    }
+                  >
+                    # Hashtags
+                  </button>
+                </div>
+              </div>
+              <div className="nf-kbd-guide-card">
+                <h4>📣 Promo Caption Generator (FB / TikTok / Live)</h4>
+                <div className="nf-kbd-seller-custom-sc">
+                  <input
+                    type="text"
+                    value={promoProduct}
+                    onChange={(e) => setPromoProduct(e.target.value)}
+                    placeholder="Product Name"
+                    style={{ flex: 1 }}
+                  />
+                  <input
+                    type="text"
+                    value={promoPrice}
+                    onChange={(e) => setPromoPrice(e.target.value)}
+                    placeholder="Price"
+                    style={{ width: 90 }}
+                  />
+                  <select
+                    value={promoFestival}
+                    onChange={(e) => setPromoFestival(e.target.value)}
+                    className="nf-kbd-emoji-search-input"
+                    style={{ width: 145, height: 30 }}
+                  >
+                    {SELLER_PROMO_FESTIVALS.map((f) => (
+                      <option key={f.label} value={f.label}>
+                        {f.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <pre className="nf-kbd-seller-invoice-preview">
+                  {generateSellerPromoCaption(
+                    promoProduct,
+                    promoPrice,
+                    promoFestival,
+                    sellerProfile.tone,
+                    sellerProfile.shopName
+                  )}
+                </pre>
+                <button
+                  type="button"
+                  className="nf-dd-btn active"
+                  style={{ marginTop: 6 }}
+                  onClick={() =>
+                    insertSellerSnippet(
+                      generateSellerPromoCaption(
+                        promoProduct,
+                        promoPrice,
+                        promoFestival,
+                        sellerProfile.tone,
+                        sellerProfile.shopName
+                      )
+                    )
+                  }
+                >
+                  Insert Promo Caption →
+                </button>
+              </div>
+            </div>
+          )}
+
+          {sellerTab === "vocab" && (
+            <div className="nf-kbd-seller-list">
+              <div className="nf-kbd-guide-card">
+                <h4>💳 Payment &amp; Delivery Abbreviations</h4>
+                <div style={{ display: "flex", flexWrap: "wrap", gap: 4 }}>
+                  {SELLER_PAYMENT_ABBREVS.map((p) => (
+                    <button
+                      key={p.abbr}
+                      type="button"
+                      className="nf-kbd-pill-tab"
+                      onClick={() => insertSellerSnippet(`${p.abbr} (${p.meaning})`, true)}
+                      title={`${p.abbr} — ${p.meaning}`}
+                    >
+                      <strong>{p.abbr}</strong> · {p.meaning}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <div className="nf-kbd-guide-card">
+                <h4>🛍️ Shop · Fashion · Cosmetics Vocabulary (1-Tap Insert)</h4>
+                <table className="nf-kbd-table">
+                  <thead>
+                    <tr>
+                      <th>English</th>
+                      <th>မြန်မာ</th>
+                      <th>Insert</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {[...SELLER_SHOP_VOCAB.slice(0, 20), ...SELLER_FASHION_VOCAB.slice(0, 10), ...SELLER_COSMETICS_VOCAB.slice(0, 10)].map(
+                      (pair) => (
+                        <tr key={`${pair.en}-${pair.my}`}>
+                          <td>{pair.en}</td>
+                          <td><strong>{pair.my}</strong></td>
+                          <td>
+                            <button
+                              type="button"
+                              className="nf-dd-btn"
+                              onClick={() => insertSellerSnippet(pair.my, true)}
+                            >
+                              +
+                            </button>
+                          </td>
+                        </tr>
+                      )
+                    )}
+                  </tbody>
+                </table>
+              </div>
+              <div className="nf-kbd-guide-card">
+                <h4>💬 Seller Quick Word Banks ({SELLER_WORD_BANKS.length} categories)</h4>
+                {SELLER_WORD_BANKS.map((bank) => (
+                  <div key={bank.category} style={{ marginBottom: 6 }}>
+                    <div style={{ fontSize: 11, fontWeight: 700, opacity: 0.8, marginBottom: 3 }}>{bank.category}</div>
+                    <div style={{ display: "flex", flexWrap: "wrap", gap: 4 }}>
+                      {bank.words.map((w) => (
+                        <button
+                          key={w}
+                          type="button"
+                          className="nf-kbd-pill-tab"
+                          onClick={() => insertSellerSnippet(w, true)}
+                        >
+                          {w}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {sellerTab === "shop" && (
+            <div className="nf-kbd-seller-list nf-kbd-seller-calc">
+              <div className="nf-kbd-seller-calc-grid">
+                <label style={{ gridColumn: "1 / -1" }}>
+                  <span>Shop Name (ဆိုင်နာမည်)</span>
+                  <input
+                    type="text"
+                    value={sellerProfile.shopName}
+                    onChange={(e) => updateSellerProfile((prev) => ({ ...prev, shopName: e.target.value }))}
+                    placeholder="e.g. Neko Fashion Shop"
+                  />
+                </label>
+                <label style={{ gridColumn: "1 / -1" }}>
+                  <span>Payment Accounts (KPay / WavePay / AYA / CB)</span>
+                  <input
+                    type="text"
+                    value={sellerProfile.paymentAccounts}
+                    onChange={(e) => updateSellerProfile((prev) => ({ ...prev, paymentAccounts: e.target.value }))}
+                    placeholder="KBZPay 09-xxxxxxxxx (Name)"
+                  />
+                </label>
+                <label>
+                  <span>Default Price ({`{price}`})</span>
+                  <input
+                    type="text"
+                    value={sellerProfile.defaultPrice}
+                    onChange={(e) => updateSellerProfile((prev) => ({ ...prev, defaultPrice: e.target.value }))}
+                  />
+                </label>
+                <label>
+                  <span>Default Deli Fee ({`{fee}`})</span>
+                  <input
+                    type="number"
+                    min={0}
+                    value={sellerProfile.defaultDeliveryFee}
+                    onChange={(e) =>
+                      updateSellerProfile((prev) => ({
+                        ...prev,
+                        defaultDeliveryFee: Math.max(0, Number(e.target.value) || 0),
+                      }))
+                    }
+                  />
+                </label>
+                <label>
+                  <span>Default Deli Days ({`{days}`})</span>
+                  <input
+                    type="text"
+                    value={sellerProfile.defaultDays}
+                    onChange={(e) => updateSellerProfile((prev) => ({ ...prev, defaultDays: e.target.value }))}
+                  />
+                </label>
+              </div>
+              <div style={{ display: "flex", gap: 6, flexWrap: "wrap", paddingTop: 4 }}>
+                <button
+                  type="button"
+                  className="nf-dd-btn active"
+                  onClick={() => insertSellerSnippet(`${sellerProfile.shopName || "Neko Shop"}\n${sellerProfile.paymentAccounts}`)}
+                >
+                  Insert Shop + Payment Info →
+                </button>
+                <button
+                  type="button"
+                  className="nf-dd-btn"
+                  onClick={() => {
+                    updateSellerProfile(() => DEFAULT_SELLER_PROFILE);
+                    emitCuteToast("info", "Seller profile reset ✓");
+                  }}
+                >
+                  <RotateCcw size={11} /> Reset Defaults
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+
           {/* English Smart Writing, Register & Grammar Utility Strip (Active in Full & Companion modes!) */}
           {layoutId === "english" && (
             <div className="nf-kbd-quick-pali-strip">
@@ -5525,6 +6301,24 @@ export function MultilingualKeyboardDock({
 
           {/* Predictive Text, Live Grammar Fix Chip, Sensitive Input Shield & Smart Autofill */}
           <div className="nf-kbd-predict-bar" role="region" aria-label="Word Suggestions">
+            {matchingSellerShortcuts.map((sc) => (
+              <button
+                key={sc.shortcut}
+                type="button"
+                className="nf-kbd-pred-chip kind-seller-sc"
+                onPointerDown={(e) => e.preventDefault()}
+                onClick={() => {
+                  playKeyboardSound("space", prefs.soundProfile, prefs.soundVolume);
+                  replaceInTarget(sc.replaceLen, sc.expanded + " ");
+                  updateRecentTrail("");
+                  updateCurrentWord("");
+                  emitCuteToast("success", `⚡ ${sc.shortcut} → Expanded ✓`);
+                }}
+                title={`Tap to expand ${sc.shortcut} → ${sc.expanded}`}
+              >
+                <span>⚡ {sc.shortcut} → {sc.expanded.slice(0, 18)}{sc.expanded.length > 18 ? "…" : ""}</span>
+              </button>
+            ))}
             {topGrammarIssue && (
               <button
                 type="button"
@@ -5665,9 +6459,9 @@ export function MultilingualKeyboardDock({
                   {MYANGLISH_STATS.lexiconEntries.toLocaleString()}
                 </span>
               </>
-            ) : predictions.length > 0 ? (
+            ) : mergedPredictions.length > 0 ? (
               <>
-                {predictions.map((cand, idx) => (
+                {mergedPredictions.map((cand, idx) => (
                   <button
                     key={`${cand.text}-${idx}`}
                     type="button"

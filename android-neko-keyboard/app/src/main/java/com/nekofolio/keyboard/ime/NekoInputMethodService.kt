@@ -40,6 +40,7 @@ import com.nekofolio.keyboard.engine.MyanglishPhoneticEngine
 import com.nekofolio.keyboard.engine.MyanmarReorderEngine
 import com.nekofolio.keyboard.engine.PaliUniversalEngine
 import com.nekofolio.keyboard.engine.PopularAppKind
+import com.nekofolio.keyboard.engine.SellerAssistantEngine
 import com.nekofolio.keyboard.engine.SpeechAndVoiceEngine
 import com.nekofolio.keyboard.engine.SuggestionItem
 import com.nekofolio.keyboard.engine.VoiceCaptureMode
@@ -82,6 +83,7 @@ class NekoInputMethodService : InputMethodService(), NekoKeyboardView.Listener {
         RESIZE,
         CLIPBOARD,
         GUIDE,
+        SELLER,
     }
 
     private lateinit var prefs: KeyboardPrefs
@@ -118,6 +120,15 @@ class NekoInputMethodService : InputMethodService(), NekoKeyboardView.Listener {
     private var dictShowKeypad: Boolean = false
     private var emojiSearchQuery: String = ""
     private var emojiShowKeypad: Boolean = false
+    private var sellerTab: Int = 0
+    private var sellerCatId: String = "all"
+    private var sellerCalcUnit: Long = 15000L
+    private var sellerCalcQty: Int = 2
+    private var sellerCalcDisc: Int = 10
+    private var sellerCalcDeli: Long = 2500L
+    private var sellerCalcPaid: Long = 0L
+    private var sellerCalcField: Int = 0
+    private var sellerPromoIdx: Int = 0
     private var activeGrammarTab: Int = 0
     private var grammarFilter: String = ""
     private var activeAppProfile: AppContextProfile = AppContextEngine.detect(null)
@@ -178,6 +189,7 @@ class NekoInputMethodService : InputMethodService(), NekoKeyboardView.Listener {
             Typeface.DEFAULT
         }
         lexicalEngine = LexicalSuggestionEngine(this, prefs)
+        SellerAssistantEngine.ensureLoaded(this)
         lexicalEngine.preloadAsync {
             if (::suggestionContainer.isInitialized) {
                 suggestionContainer.post { refreshSuggestions() }
@@ -559,6 +571,7 @@ class NekoInputMethodService : InputMethodService(), NekoKeyboardView.Listener {
         val fancyActive = FancyFontStyle.fromId(prefs.fancyFontId) != FancyFontStyle.NORMAL
 
         addToolBtn("🎀", SubPanel.EMOJI) { toggleSubPanel(SubPanel.EMOJI) }
+        addToolBtn("🛍️", SubPanel.SELLER) { toggleSubPanel(SubPanel.SELLER) }
         addToolBtn("🎙️", SubPanel.VOICE) { toggleSubPanel(SubPanel.VOICE) }
         addToolBtn("📖", SubPanel.DICTIONARY) { toggleSubPanel(SubPanel.DICTIONARY) }
         addToolBtn("📘", SubPanel.GRAMMAR) { toggleSubPanel(SubPanel.GRAMMAR) }
@@ -636,6 +649,7 @@ class NekoInputMethodService : InputMethodService(), NekoKeyboardView.Listener {
             SubPanel.RESIZE -> buildResizePanel(t)
             SubPanel.CLIPBOARD -> buildClipboardPanel(t)
             SubPanel.GUIDE -> buildGuidePanel(t)
+            SubPanel.SELLER -> buildSellerPanel(t)
             SubPanel.NONE -> Unit
         }
     }
@@ -779,6 +793,347 @@ class NekoInputMethodService : InputMethodService(), NekoKeyboardView.Listener {
             ),
             tapInsertLastCol = true,
         )
+        subPanelContainer.addView(
+            ScrollView(this).apply {
+                layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f)
+                addView(body)
+            }
+        )
+    }
+
+    // ==================== SUB-PANEL 13: 🛍️ ONLINE SHOP SELLER MODE ====================
+
+    private fun buildSellerPanel(t: KeyboardTheme) {
+        SellerAssistantEngine.ensureLoaded(this)
+        val header = makePanelHeader("🛍️ Seller Mode · Online Shop", t)
+        val tones = listOf("female" to "👩 ရှင့်", "male" to "👨 ခင်ဗျာ", "neutral" to "⚪ Neutral")
+        for ((toneId, label) in tones) {
+            val active = prefs.sellerTone == toneId
+            header.addView(
+                makeChipButton(label, if (active) t.accentBg else t.specialKeyBg, if (active) t.accentText else t.specialKeyText) {
+                    playFeedback(isSpecial = true)
+                    prefs.sellerTone = toneId
+                    showSubPanel(SubPanel.SELLER)
+                }
+            )
+        }
+        subPanelContainer.addView(header)
+
+        // Sub-Tabs Row
+        val tabBar = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            setPadding(dp(8f), dp(2f), dp(8f), dp(4f))
+        }
+        val tabs = listOf(
+            "💬 Replies",
+            "🧮 Calc",
+            "⚡ ;Codes",
+            "📋 Form",
+            "📖 Vocab",
+            "⭐ Fav (${prefs.getSellerFavorites().size})",
+        )
+        for ((idx, label) in tabs.withIndex()) {
+            val active = sellerTab == idx
+            tabBar.addView(
+                makeChipButton(label, if (active) t.accentBg else t.keyBg, if (active) t.accentText else t.keyText) {
+                    playFeedback(isSpecial = true)
+                    sellerTab = idx
+                    showSubPanel(SubPanel.SELLER)
+                }
+            )
+        }
+        subPanelContainer.addView(
+            HorizontalScrollView(this).apply {
+                isHorizontalScrollBarEnabled = false
+                addView(tabBar)
+            }
+        )
+
+        val body = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(10f), dp(4f), dp(10f), dp(12f))
+        }
+
+        fun commitSellerText(txt: String, appendSpace: Boolean = false) {
+            playFeedback(isSpecial = false)
+            mascotView?.pulseHappy()
+            phoneticRawBuffer = ""
+            phoneticEditorLen = 0
+            currentInputConnection?.commitText(if (appendSpace) "$txt " else txt, 1)
+            refreshSuggestions()
+        }
+
+        when (sellerTab) {
+            0, 5 -> {
+                val favOnly = sellerTab == 5
+                if (!favOnly) {
+                    val catRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+                    catRow.addView(
+                        makeChipButton("All", if (sellerCatId == "all") t.accentBg else t.keyBg, if (sellerCatId == "all") t.accentText else t.keyText) {
+                            sellerCatId = "all"
+                            showSubPanel(SubPanel.SELLER)
+                        }
+                    )
+                    for (cat in SellerAssistantEngine.categories) {
+                        val active = sellerCatId == cat.id
+                        catRow.addView(
+                            makeChipButton("${cat.icon} ${cat.labelEn}", if (active) t.accentBg else t.keyBg, if (active) t.accentText else t.keyText) {
+                                sellerCatId = cat.id
+                                showSubPanel(SubPanel.SELLER)
+                            }
+                        )
+                    }
+                    body.addView(
+                        HorizontalScrollView(this).apply {
+                            isHorizontalScrollBarEnabled = false
+                            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(6f) }
+                            addView(catRow)
+                        }
+                    )
+                }
+                val favSet = prefs.getSellerFavorites().toSet()
+                val items = SellerAssistantEngine.filterTemplates(sellerCatId, "", prefs, favOnly).take(60)
+                if (items.isEmpty()) {
+                    body.addView(makeSectionLabel("No items yet — tap ☆ on any reply to save to Favorites!", t))
+                }
+                for (tpl in items) {
+                    val isFav = favSet.contains(tpl.id)
+                    val rendered = SellerAssistantEngine.renderText(tpl.text, prefs.sellerTone, prefs)
+                    val row = LinearLayout(this).apply {
+                        orientation = LinearLayout.HORIZONTAL
+                        gravity = Gravity.CENTER_VERTICAL
+                        setPadding(dp(8f), dp(6f), dp(6f), dp(6f))
+                        background = pillDrawable(t.keyBg, dp(10f).toFloat(), t.keyBorder)
+                        layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(5f) }
+                    }
+                    val txtCol = LinearLayout(this).apply {
+                        orientation = LinearLayout.VERTICAL
+                        layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { marginEnd = dp(6f) }
+                        setOnClickListener { commitSellerText(rendered) }
+                    }
+                    if (!tpl.shortcut.isNullOrBlank()) {
+                        txtCol.addView(
+                            TextView(this).apply {
+                                text = tpl.shortcut
+                                setTextSize(TypedValue.COMPLEX_UNIT_SP, 10f)
+                                setTextColor(t.accentBg)
+                                paint.isFakeBoldText = true
+                            }
+                        )
+                    }
+                    txtCol.addView(
+                        TextView(this).apply {
+                            text = rendered
+                            setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
+                            setTextColor(t.keyText)
+                            typeface = myanmarTypeface
+                        }
+                    )
+                    row.addView(txtCol)
+                    row.addView(
+                        makeChipButton(if (isFav) "⭐" else "☆", if (isFav) t.accentBg else t.specialKeyBg, if (isFav) t.accentText else t.specialKeyText) {
+                            playFeedback(isSpecial = true)
+                            prefs.toggleSellerFavorite(tpl.id)
+                            showSubPanel(SubPanel.SELLER)
+                        }
+                    )
+                    body.addView(row)
+                }
+            }
+
+            1 -> {
+                // Interactive Invoice Calculator
+                val fieldsRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+                val fieldSpecs = listOf(
+                    0 to "Price: $sellerCalcUnit",
+                    1 to "Qty: $sellerCalcQty",
+                    2 to "Disc: $sellerCalcDisc%",
+                    3 to "Deli: $sellerCalcDeli",
+                    4 to "Paid: $sellerCalcPaid",
+                )
+                for ((fIdx, fLabel) in fieldSpecs) {
+                    val active = sellerCalcField == fIdx
+                    fieldsRow.addView(
+                        makeChipButton(fLabel, if (active) t.accentBg else t.keyBg, if (active) t.accentText else t.keyText) {
+                            playFeedback(isSpecial = true)
+                            sellerCalcField = fIdx
+                            showSubPanel(SubPanel.SELLER)
+                        }
+                    )
+                }
+                body.addView(
+                    HorizontalScrollView(this).apply {
+                        isHorizontalScrollBarEnabled = false
+                        layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(6f) }
+                        addView(fieldsRow)
+                    }
+                )
+
+                val inv = SellerAssistantEngine.calculateInvoice(
+                    unitPrice = sellerCalcUnit,
+                    qty = sellerCalcQty,
+                    discountPct = sellerCalcDisc,
+                    deliveryFee = sellerCalcDeli,
+                    paidAmount = sellerCalcPaid,
+                    tone = prefs.sellerTone,
+                    shopName = prefs.sellerShopName,
+                    paymentAccounts = prefs.sellerPaymentAccounts,
+                )
+
+                body.addView(
+                    TextView(this).apply {
+                        text = inv.formattedText
+                        setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.8f)
+                        setTextColor(t.keyText)
+                        typeface = myanmarTypeface
+                        setPadding(dp(10f), dp(8f), dp(10f), dp(8f))
+                        background = pillDrawable(t.keyBg, dp(10f).toFloat(), t.keyBorder)
+                        layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(6f) }
+                    }
+                )
+
+                val padRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+                val padButtons = listOf("1", "2", "3", "4", "5", "6", "7", "8", "9", "0", "00", "⌫", "C")
+                for (lbl in padButtons) {
+                    padRow.addView(
+                        makeChipButton(lbl, t.specialKeyBg, t.specialKeyText) {
+                            playFeedback(isSpecial = true)
+                            fun applyEdit(cur: Long): Long {
+                                val s = if (cur == 0L) "" else cur.toString()
+                                val ns = when (lbl) {
+                                    "C" -> "0"
+                                    "⌫" -> s.dropLast(1).ifEmpty { "0" }
+                                    else -> (s + lbl).take(9)
+                                }
+                                return ns.toLongOrNull() ?: 0L
+                            }
+                            when (sellerCalcField) {
+                                0 -> sellerCalcUnit = applyEdit(sellerCalcUnit)
+                                1 -> sellerCalcQty = maxOf(1, applyEdit(sellerCalcQty.toLong()).toInt())
+                                2 -> sellerCalcDisc = applyEdit(sellerCalcDisc.toLong()).toInt().coerceIn(0, 100)
+                                3 -> sellerCalcDeli = applyEdit(sellerCalcDeli)
+                                4 -> sellerCalcPaid = applyEdit(sellerCalcPaid)
+                            }
+                            showSubPanel(SubPanel.SELLER)
+                        }
+                    )
+                }
+                body.addView(
+                    HorizontalScrollView(this).apply {
+                        isHorizontalScrollBarEnabled = false
+                        layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(6f) }
+                        addView(padRow)
+                    }
+                )
+
+                val actRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+                actRow.addView(
+                    makeChipButton("➕ Insert Invoice (${inv.total} Ks)", t.accentBg, t.accentText) {
+                        commitSellerText(inv.formattedText)
+                    }
+                )
+                actRow.addView(
+                    makeChipButton("+1 Qty", t.keyBg, t.keyText) {
+                        sellerCalcQty += 1
+                        showSubPanel(SubPanel.SELLER)
+                    }
+                )
+                actRow.addView(
+                    makeChipButton("Reset", t.keyBg, t.keyText) {
+                        sellerCalcUnit = 15000L
+                        sellerCalcQty = 1
+                        sellerCalcDisc = 0
+                        sellerCalcDeli = prefs.sellerDefaultDeliFee
+                        sellerCalcPaid = 0L
+                        showSubPanel(SubPanel.SELLER)
+                    }
+                )
+                body.addView(actRow)
+            }
+
+            2 -> {
+                body.addView(makeSectionLabel("⚡ Type any ;code + Space in ANY app to expand!", t))
+                for ((sc, txt) in prefs.getSellerCustomShortcuts()) {
+                    val out = SellerAssistantEngine.adaptToneString(txt, prefs.sellerTone)
+                    body.addView(makeSnippetRow("⚡ $sc → $out", t) { commitSellerText(out) })
+                }
+                for (sc in SellerAssistantEngine.shortcuts) {
+                    val out = SellerAssistantEngine.renderText(sc.text, prefs.sellerTone, prefs)
+                    body.addView(makeSnippetRow("${sc.shortcut} → $out", t) { commitSellerText(out) })
+                }
+            }
+
+            3 -> {
+                val formTxt = SellerAssistantEngine.renderText(SellerAssistantEngine.orderForm, prefs.sellerTone, prefs)
+                body.addView(makeSectionLabel("📋 Complete Order Form", t))
+                body.addView(makeSnippetRow(formTxt, t) { commitSellerText(formTxt) })
+
+                if (prefs.sellerShopName.isNotBlank() || prefs.sellerPaymentAccounts.isNotBlank()) {
+                    val payInfo = listOfNotNull(
+                        prefs.sellerShopName.takeIf { it.isNotBlank() }?.let { "🏪 $it" },
+                        prefs.sellerPaymentAccounts.takeIf { it.isNotBlank() }?.let { "💳 $it" },
+                    ).joinToString("\n")
+                    body.addView(makeSectionLabel("🏪 Shop & Payment Accounts", t))
+                    body.addView(makeSnippetRow(payInfo, t) { commitSellerText(payInfo) })
+                }
+
+                body.addView(makeSectionLabel("📣 Promo Festival Caption (Tap Festival)", t))
+                val festRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+                for ((idx, fest) in SellerAssistantEngine.promoFestivals.withIndex()) {
+                    val active = sellerPromoIdx == idx
+                    festRow.addView(
+                        makeChipButton(fest.first, if (active) t.accentBg else t.keyBg, if (active) t.accentText else t.keyText) {
+                            sellerPromoIdx = idx
+                            showSubPanel(SubPanel.SELLER)
+                        }
+                    )
+                }
+                body.addView(
+                    HorizontalScrollView(this).apply {
+                        isHorizontalScrollBarEnabled = false
+                        addView(festRow)
+                    }
+                )
+                val festLabel = SellerAssistantEngine.promoFestivals.getOrNull(sellerPromoIdx)?.first ?: ""
+                val promo = SellerAssistantEngine.generatePromoCaption(
+                    productName = "New Arrival Item",
+                    priceStr = prefs.sellerDefaultPrice.ifBlank { "15,000" },
+                    festivalLabel = festLabel,
+                    tone = prefs.sellerTone,
+                    shopName = prefs.sellerShopName,
+                )
+                body.addView(makeSnippetRow(promo, t) { commitSellerText(promo) })
+            }
+
+            4 -> {
+                body.addView(makeSectionLabel("💳 Payment & Delivery Abbreviations", t))
+                val payRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+                for ((abbr, meaning) in SellerAssistantEngine.paymentAbbreviations) {
+                    payRow.addView(
+                        makeChipButton("$abbr ($meaning)", t.keyBg, t.keyText) {
+                            commitSellerText("$abbr ($meaning)", appendSpace = true)
+                        }
+                    )
+                }
+                body.addView(HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false; addView(payRow) })
+
+                body.addView(makeSectionLabel("🛍️ Shop · Fashion · Cosmetics Terms", t))
+                for (v in (SellerAssistantEngine.shopVocabulary.take(20) + SellerAssistantEngine.fashionVocabulary.take(10) + SellerAssistantEngine.cosmeticsVocabulary.take(10))) {
+                    body.addView(makeSnippetRow("${v.en} — ${v.my}", t) { commitSellerText(v.my, appendSpace = true) })
+                }
+
+                body.addView(makeSectionLabel("💬 Quick Word Banks", t))
+                for (wb in SellerAssistantEngine.wordBanks) {
+                    body.addView(makeSectionLabel(wb.category, t))
+                    val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+                    for (w in wb.words) {
+                        row.addView(makeChipButton(w, t.keyBg, t.keyText) { commitSellerText(w, appendSpace = true) })
+                    }
+                    body.addView(HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false; addView(row) })
+                }
+            }
+        }
+
         subPanelContainer.addView(
             ScrollView(this).apply {
                 layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f)
@@ -2954,6 +3309,30 @@ class NekoInputMethodService : InputMethodService(), NekoKeyboardView.Listener {
 
         val before = currentInputConnection?.getTextBeforeCursor(56, 0)?.toString().orEmpty()
 
+        // Live Online Shop ;shortcut preview chips (e.g. ;mg -> မင်္ဂလာပါရှင့်။) across ALL layouts
+        if (!isPasswordField) {
+            val scMatches = SellerAssistantEngine.suggestShortcuts(before, prefs, limit = 4)
+            for (sc in scMatches) {
+                suggestionContainer.addView(
+                    makeChipButton(
+                        "⚡ ${sc.shortcut} → ${sc.expanded.take(16)}",
+                        t.accentBg,
+                        t.accentText,
+                    ) {
+                        val ic = currentInputConnection ?: return@makeChipButton
+                        playFeedback(isSpecial = false)
+                        phoneticRawBuffer = ""
+                        phoneticEditorLen = 0
+                        ic.beginBatchEdit()
+                        if (sc.replaceLen > 0) ic.deleteSurroundingText(sc.replaceLen, 0)
+                        ic.commitText(sc.expanded + " ", 1)
+                        ic.endBatchEdit()
+                        refreshSuggestions()
+                    }
+                )
+            }
+        }
+
         if (activeLang == "my" && prefs.myanmarLayout == MyanmarLayoutType.PHONETIC_MYANGLISH && layer == KeyboardLayer.LETTERS) {
             refreshPhoneticSuggestions(t, before)
             return
@@ -3328,9 +3707,14 @@ class NekoInputMethodService : InputMethodService(), NekoKeyboardView.Listener {
 
         if (activeLang == "my" && layer == KeyboardLayer.LETTERS) {
             if (prefs.myanmarLayout == MyanmarLayoutType.PHONETIC_MYANGLISH && !isPasswordField) {
+                val beforePre = ic.getTextBeforeCursor(32, 0)?.toString().orEmpty()
+                val isSellerShortcutTyping =
+                    phoneticRawBuffer.isEmpty() &&
+                        (text == ";" || (Regex(";[a-zA-Z0-9_]*$").containsMatchIn(beforePre) && text.length == 1 && (text[0].isLetterOrDigit() || text == "_")))
                 val isContinue =
-                    (text.length == 1 && (text[0] in 'a'..'z' || text[0] in 'A'..'Z' || text == "'" || text == "’" || text == "-")) ||
-                        (phoneticRawBuffer.isNotEmpty() && (text == "1" || text == "2" || text == "3"))
+                    !isSellerShortcutTyping &&
+                        ((text.length == 1 && (text[0] in 'a'..'z' || text[0] in 'A'..'Z' || text == "'" || text == "’" || text == "-")) ||
+                            (phoneticRawBuffer.isNotEmpty() && (text == "1" || text == "2" || text == "3")))
                 if (isContinue) {
                     val before = ic.getTextBeforeCursor(64, 0)?.toString().orEmpty()
                     val prevCtx = if (before.length >= phoneticEditorLen) before.dropLast(phoneticEditorLen) else ""
@@ -3417,6 +3801,20 @@ class NekoInputMethodService : InputMethodService(), NekoKeyboardView.Listener {
             }
 
             KeyAction.SPACE -> {
+                if (ic != null && !isPasswordField) {
+                    val beforeSc = ic.getTextBeforeCursor(40, 0)?.toString().orEmpty()
+                    val scHit = SellerAssistantEngine.matchShortcutAtEnd(beforeSc, prefs)
+                    if (scHit != null) {
+                        phoneticRawBuffer = ""
+                        phoneticEditorLen = 0
+                        ic.beginBatchEdit()
+                        ic.deleteSurroundingText(scHit.replaceLen, 0)
+                        ic.commitText(scHit.expanded + " ", 1)
+                        ic.endBatchEdit()
+                        refreshSuggestions()
+                        return
+                    }
+                }
                 if (ic != null && isPhoneticMyanglishActive() && phoneticRawBuffer.isNotEmpty()) {
                     if (prefs.myanglishClauseBuffer && !phoneticRawBuffer.endsWith(" ") && phoneticRawBuffer.length < 48) {
                         val before = ic.getTextBeforeCursor(64, 0)?.toString().orEmpty()
