@@ -230,6 +230,7 @@
       ],
       "primaryAndroidMode": "phone",
       "tagPattern": "neko-keyboard",
+      "webLaunchUrl": "../keyboard/",
       "features": [
         "Online Shop Seller Mode (311+ Replies, 👩 ရှင့် / 👨 ခင်ဗျာ Tone Switcher, ;mg Shortcuts & Invoice Calc)",
         "Hybrid Phonetic Myanglish IME + 9+ Layouts (Pāḷi Monastic, Roman Pāḷi Velthuis, UTN #11 Visual/Logical)",

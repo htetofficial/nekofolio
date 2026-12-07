@@ -1,0 +1,562 @@
+<!doctype html>
+<html lang="my">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Neko Keyboard v1.9.0 — မြန်မာ + ပါဠိ + Phonetic + Online Shop Seller Keyboard</title>
+  <meta name="description" content="Official Neko Keyboard v1.9.0 Android & Web Guide — Online Shop Seller Mode (311+ Replies, Calculator, ;mg Shortcuts), Phonetic Myanglish, 335,891 Offline Dictionary, 9 Layouts, 650+ Emojis, 16 Liquid Glass Themes & 22 Real App Screenshots." />
+  <meta name="color-scheme" content="light dark" />
+  <script>
+    try {
+      var s = localStorage.getItem("neko-kb-scheme");
+      if (s) document.querySelector('meta[name="color-scheme"]').content = s;
+    } catch (_) {}
+  </script>
+  <link rel="icon" type="image/jpeg" href="../hub/app-icons/neko-keyboard.jpg" />
+  <link rel="stylesheet" href="./keyboard.css" />
+</head>
+<body data-lang="bi" data-view="detailed">
+  <a href="#main-title" class="skip-link">Skip to main content</a>
+
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="site-brand" href="./" aria-current="page">
+        <img src="../hub/app-icons/neko-keyboard.jpg" alt="" width="38" height="38" class="brand-logo" />
+        <span class="brand-copy">
+          <strong>Neko Keyboard</strong>
+          <small>v1.9.0 · 100% Offline Android &amp; Web</small>
+        </span>
+      </a>
+
+      <nav class="site-nav" aria-label="Primary">
+        <button
+          type="button"
+          class="menu-button"
+          popovertarget="site-menu"
+          popovertargetaction="toggle"
+          aria-controls="site-menu"
+        >
+          <span aria-hidden="true">☰</span>
+          <span>Menu</span>
+        </button>
+
+        <ul id="site-menu" class="site-menu" popover="auto">
+          <li><a href="#overview">ယေဘုယျ · Overview</a></li>
+          <li><a href="#features">Features</a></li>
+          <li><a href="#screenshots">Screenshots (22)</a></li>
+          <li class="detail-only"><a href="#specs">Specs &amp; FAQ</a></li>
+          <li><a href="#download">Download</a></li>
+          <li><a href="../" class="nav-pill-link">✍️ Web Keyboard</a></li>
+          <li><a href="../hub/" class="nav-pill-link">🐱 Hub</a></li>
+        </ul>
+      </nav>
+
+      <div class="header-tools">
+        <div class="segmented" role="group" aria-label="View Mode">
+          <button type="button" class="seg-btn" data-view-pick="overview" aria-pressed="false">🌿 ယေဘုယျ</button>
+          <button type="button" class="seg-btn" data-view-pick="detailed" aria-pressed="true">🔬 အသေးစိတ်</button>
+        </div>
+        <div class="segmented" role="group" aria-label="Language">
+          <button type="button" class="seg-btn" data-lang-pick="bi" aria-pressed="true">မြန်+EN</button>
+          <button type="button" class="seg-btn" data-lang-pick="my" aria-pressed="false">မြန်</button>
+          <button type="button" class="seg-btn" data-lang-pick="en" aria-pressed="false">EN</button>
+        </div>
+        <button type="button" id="themeToggleBtn" class="icon-btn" aria-label="Toggle Light/Dark Mode" title="Light / Dark Mode">🌓</button>
+      </div>
+    </div>
+  </header>
+
+  <main id="mainContent" class="page-main">
+    <!-- HERO SECTION -->
+    <section class="hero-card" aria-labelledby="main-title">
+      <div>
+        <span class="hero-badge">🎀 Android Native IME v1.9.0 · Zero Internet Permission · Open Source</span>
+        <h1 id="main-title" class="hero-title" tabindex="-1">
+          Neko Keyboard — မြန်မာစာ၊ ပါဠိ၊ Myanglish နှင့် ဈေးရောင်းသူမုဒ် ပါဝင်သော Keyboard
+        </h1>
+        <p class="hero-lead" data-show-lang="my">
+          သာမန်အသုံးပြုသူများအတွက် လွယ်ကူရှင်းလင်းပြီး **Online Shop ရောင်းချသူများ (`🛍️ Seller Mode`)**, **Myanglish အသံထွက်ရိုက်လိုသူများ (`💬 Ph`)**, **ပညာရေးနှင့် ပါဠိစာရေးသူများ (`☸`)** အတွက် ၁၀၀% အင်တာနက်မလို အသုံးပြုနိုင်သော Android Keyboard နှင့် Web Studio ဖြစ်ပါသည်။
+        </p>
+        <p class="hero-lead" data-show-lang="en">
+          Free, 100% offline Android Native IME &amp; Web Studio built for everyday Myanmar &amp; English typing, Online Shop sellers (<strong>Seller Mode</strong>), Phonetic Myanglish users, and Pāḷi/Unicode scholars — with zero internet permissions or tracking.
+        </p>
+
+        <div class="hero-actions">
+          <a
+            href="https://github.com/htetofficial/nekofolio/releases/download/v1.9.0-neko-keyboard/Neko-Keyboard_1.9.0_Android.apk"
+            class="btn btn-primary"
+          >
+            ⬇️ Download APK (v1.9.0 · 21.61 MiB)
+          </a>
+          <a href="../" class="btn btn-rose">⌨️ Try Web Keyboard Live</a>
+          <a href="#screenshots" class="btn btn-soft">📸 View 22 Screenshots</a>
+        </div>
+
+        <div class="hero-stats">
+          <div class="stat-chip">
+            <strong>335,891</strong>
+            <span>Offline Dict · အဘိဓာန်</span>
+          </div>
+          <div class="stat-chip">
+            <strong>311 + 31</strong>
+            <span>Seller Replies &amp; `;Codes`</span>
+          </div>
+          <div class="stat-chip">
+            <strong>650+</strong>
+            <span>EN/MY Searchable Emojis</span>
+          </div>
+          <div class="stat-chip">
+            <strong>0 Bytes</strong>
+            <span>Internet Used · 100% Offline</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="hero-phone-showcase">
+        <div class="phone-frame">
+          <img
+            id="heroPreviewImg"
+            src="./screenshots/01-home-hero.jpg"
+            alt="Neko Keyboard v1.9.0 Android Home Screen"
+            width="560"
+            height="1244"
+          />
+        </div>
+        <div class="hero-thumb-strip" role="group" aria-label="Featured Screen Switcher">
+          <button type="button" class="hero-thumb-btn" data-hero-shot="./screenshots/01-home-hero.jpg" aria-pressed="true">🏠 App Home</button>
+          <button type="button" class="hero-thumb-btn" data-hero-shot="./screenshots/14-ime-seller-greeting.jpg" aria-pressed="false">🛍️ Seller Mode</button>
+          <button type="button" class="hero-thumb-btn" data-hero-shot="./screenshots/17-ime-phonetic-myanglish.jpg" aria-pressed="false">💬 Myanglish</button>
+          <button type="button" class="hero-thumb-btn" data-hero-shot="./screenshots/07-offline-dict-results.jpg" aria-pressed="false">📖 335k Dict</button>
+          <button type="button" class="hero-thumb-btn" data-hero-shot="./screenshots/10-themes-matcha-dark.jpg" aria-pressed="false">🎨 Themes</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 1: EASY OVERVIEW (ယေဘုယျ အမြင်) -->
+    <section id="overview">
+      <div class="section-head">
+        <div>
+          <h2>🌟 ယေဘုယျအမြင် — Neko Keyboard ဘာတွေလုပ်နိုင်သလဲ (Overview)</h2>
+          <p data-show-lang="my">စတင်အသုံးပြုသူတိုင်း နားလည်လွယ်စေရန် အဓိကအစွမ်း ၆ မျိုးကို အကျဉ်းချုပ် ဖော်ပြထားပါသည်။</p>
+          <p data-show-lang="en">Quick 30-second overview of all 6 core pillars designed for Myanmar everyday typists, sellers, and writers.</p>
+        </div>
+      </div>
+
+      <div class="bento-grid">
+        <article class="bento-card">
+          <div class="bento-icon" aria-hidden="true">🛍️</div>
+          <h3>Online Shop Seller Mode · ဈေးရောင်းသူမုဒ်</h3>
+          <p data-show-lang="my">FB / TikTok / Messenger / Telegram မှာ `;mg` + Space ရိုက်ရုံနဲ့ မင်္ဂလာနှုတ်ခွန်းဆက်စာ၊ ဈေးနှုန်း၊ Deli နှုန်း၊ Order Form နှင့် Invoice (`29,500 ကျပ်`) တို့ကို **👩 ရှင့် / 👨 ခင်ဗျာ / ⚪ Neutral** Tone ရွေးပြီး ၁ ချက်တည်း ပို့နိုင်ပါသည်။</p>
+          <p data-show-lang="en">Built-in 311 Myanmar shop replies, 31 instant `;` text shortcuts, adaptive Female/Male/Neutral tones, Invoice Calculator &amp; Shop Profile.</p>
+        </article>
+
+        <article class="bento-card">
+          <div class="bento-icon" aria-hidden="true">💬</div>
+          <h3>Phonetic Myanglish (`MY · Phonetic`)</h3>
+          <p data-show-lang="my">မြန်မာလက်ကွက် မကျက်ဖူးသူများအတွက် English QWERTY ဖြင့် `mingalarpar`, `naykaunglar`, `chit tal` ရိုက်ပြီး `Space` နှိပ်ရုံဖြင့် မြန်မာစာ အလိုအလျောက် ပြောင်းပေးပါသည်။</p>
+          <p data-show-lang="en">Type Burmese naturally with English letters (`mingalarpar`, `chit tal`, `ma thi bu`) and convert accurately via Hybrid Rules + 3,349-word lexicon.</p>
+        </article>
+
+        <article class="bento-card">
+          <div class="bento-icon" aria-hidden="true">📖</div>
+          <h3>335,891+ Offline အဘိဓာန် &amp; Voice</h3>
+          <p data-show-lang="my">Ornagai အင်္ဂလိပ်-မြန်မာ (`111,232`)၊ Open WordNet (`212,659`) နှင့် ပါဠိ (`12,000`) တို့ကို Keyboard ဖွင့်ထားရင်း အင်တာနက်မလို ရှာဖွေကာ အသံထွက် (`🔊 TTS`) ပါ နားထောင်နိုင်ပါသည်။</p>
+          <p data-show-lang="en">Search 335,891 offline Ornagai, WordNet &amp; Pāḷi entries right inside the toolbar, plus Voice Speech-to-Text (`🎙️`) and TTS pronunciation.</p>
+        </article>
+
+        <article class="bento-card">
+          <div class="bento-icon" aria-hidden="true">☸</div>
+          <h3>မြန်မာ Unicode 100% မှန် &amp; Layout ၉ မျိုး</h3>
+          <p data-show-lang="my">Gboard ပုံစံ, Neko Smart (`ဟ ရ ဝ ယ` အပြင်တန်း), ဇော်ဂျီလက်ကွက် (`ပ+ါ+ေ+စ → ပါစေ` Unicode အစစ်ထွက်), `မနြ်မာ → မြန်မာ` စာလုံးစီပြင်စနစ် နှင့် ပါဠိ ၃၇ ပါဌ်ဆင့် အားလုံးပါဝင်သည်။</p>
+          <p data-show-lang="en">Supports Gboard Default, Neko Smart, Frozen, Zawgyi-Feel (true Unicode output), Pāḷi Monastic (`37 ပါဌ်ဆင့်`) &amp; Roman Pāḷi Velthuis.</p>
+        </article>
+
+        <article class="bento-card">
+          <div class="bento-icon" aria-hidden="true">🎨</div>
+          <h3>Theme ၁၆ မျိုး · Emoji ၆၅၀+ · Mini Tools</h3>
+          <p data-show-lang="my">Matcha Milk, Sakura Milk, Starry Velvet Dark စသော Liquid Glass Theme ၁၆ မျိုး၊ English/မြန်မာ ရှာရလွယ်သော Emoji ၆၅၀+၊ Mini Calculator (`🧮`) နှင့် Cursor Edit Pad (`✥`) ပါဝင်သည်။</p>
+          <p data-show-lang="en">16 Liquid Glass pastel &amp; dark themes, 650+ EN/MY searchable emojis, built-in Calculator, Cursor Pad, Live Height Resize &amp; SoundPool audio.</p>
+        </article>
+
+        <article class="bento-card">
+          <div class="bento-icon" aria-hidden="true">🔒</div>
+          <h3>100% Offline &amp; အချိန်မရွေး Keyboard ပြောင်းနိုင်</h3>
+          <p data-show-lang="my">Internet Permission လုံးဝမယူပါ။ `Space` ကို ဖိထားလျှင် Neko Layout များပြောင်းနိုင်ပြီး `🌐` ကမ္ဘာလုံးပုံကို ဖိထားလျှင် Gboard/Samsung Keyboard သို့ ချက်ချင်းပြန်ပြောင်းနိုင်သည်။</p>
+          <p data-show-lang="en">Zero internet permission (`INTERNET` never requested). Long-press `Space` to switch layouts, or long-press `🌐` to switch back to Gboard/Samsung anytime.</p>
+        </article>
+      </div>
+
+      <div class="setup-banner" aria-label="Quick 3-Step Setup">
+        <div class="setup-step">
+          <strong>Step 1 · Download &amp; Install APK</strong>
+          <p data-show-lang="my">အောက်မှ `Neko-Keyboard_1.9.0_Android.apk` ကို ဒေါင်းလုဒ်ဆွဲ၍ ဖုန်းထဲ Install လုပ်ပါ။</p>
+          <p data-show-lang="en">Download &amp; install `Neko-Keyboard_1.9.0_Android.apk` (`21.61 MiB`).</p>
+        </div>
+        <div class="setup-step">
+          <strong>Step 2 · 1. Enable &amp; 2. Switch Active</strong>
+          <p data-show-lang="my">Neko Keyboard App ကိုဖွင့်ပြီး Home ရှိ **1. Enable** နှင့် **2. Active** ခလုတ် ၂ ခုကို အစဉ်လိုက် နှိပ်ပါ။</p>
+          <p data-show-lang="en">Open Neko Keyboard and tap **1. Enable** then **2. Select Active Keyboard**.</p>
+        </div>
+        <div class="setup-step">
+          <strong>Step 3 · Toolbar ခလုတ်များ စတင်သုံးပါ</strong>
+          <p data-show-lang="my">`💬 Ph` (Myanglish), `🛍️` (Seller Mode), `📖` (335k Dict), `🎀` (650+ Emoji) တို့ကို App တိုင်းတွင် တိုက်ရိုက်သုံးနိုင်ပါပြီ။</p>
+          <p data-show-lang="en">Tap `💬 Ph`, `🛍️ Seller`, `📖 Dict`, or `🎀 Emoji` inside Messenger, TikTok, Telegram, YouTube or Chrome.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 2: INTERACTIVE FEATURE DEEP DIVE (Accessible Tabs) -->
+    <section id="features">
+      <div class="section-head">
+        <div>
+          <h2>🔬 အသေးစိတ် လုပ်ဆောင်ချက်များ (Interactive Feature Deep-Dive)</h2>
+          <p data-show-lang="my">Tab တစ်ခုချင်းစီကို နှိပ်၍ Seller Mode, Phonetic ဇယား, 335k Dictionary နှင့် Layout အသေးစိတ်များကို စမ်းသပ်ကြည့်နိုင်ပါသည်။</p>
+          <p data-show-lang="en">Switch tabs below (or use Left/Right arrows) to explore Seller tones, Myanglish tables, dictionary stats, layouts &amp; tools.</p>
+        </div>
+      </div>
+
+      <div class="tabs-shell" id="featureTabsShell">
+        <div class="tablist" role="tablist" aria-label="Neko Keyboard Features">
+          <button type="button" role="tab" id="tab-seller" aria-selected="true" tabindex="0">🛍️ Seller Mode (311+)</button>
+          <button type="button" role="tab" id="tab-phonetic" aria-selected="false" tabindex="-1">💬 Phonetic Myanglish</button>
+          <button type="button" role="tab" id="tab-dict" aria-selected="false" tabindex="-1">📖 335k Dict &amp; Voice</button>
+          <button type="button" role="tab" id="tab-layouts" aria-selected="false" tabindex="-1">☸ 9+ Layouts &amp; Pāḷi</button>
+          <button type="button" role="tab" id="tab-tools" aria-selected="false" tabindex="-1">🎨 16 Themes &amp; Tools</button>
+        </div>
+
+        <!-- TAB 1: SELLER MODE -->
+        <div role="tabpanel" id="panel-seller" aria-labelledby="tab-seller" tabindex="0">
+          <div class="tab-inner">
+            <div class="two-col">
+              <div class="glass-subcard">
+                <h3>Tone Switcher စမ်းသပ်ကြည့်ရန် (Live Tone Demo)</h3>
+                <p style="font-size:0.86rem;color:var(--muted);margin:0 0 0.6rem;">
+                  ရောင်းချသူအလိုက် **👩 ရှင့်**, **👨 ခင်ဗျာ**, သို့ **⚪ Neutral** ကို ရွေးလိုက်သည်နှင့် Reply ၃၁၁ ခုနှင့် Invoice များ အလိုအလျောက် ပြောင်းလဲပါသည်:
+                </p>
+                <div class="tone-row" role="group" aria-label="Seller Tone Preview">
+                  <button type="button" class="pill-btn" data-seller-tone="female" aria-pressed="true">👩 ရှင့် (Female)</button>
+                  <button type="button" class="pill-btn" data-seller-tone="male" aria-pressed="false">👨 ခင်ဗျာ (Male)</button>
+                  <button type="button" class="pill-btn" data-seller-tone="neutral" aria-pressed="false">⚪ Neutral</button>
+                </div>
+                <div class="demo-box" id="sellerToneDemoBox"></div>
+              </div>
+
+              <div class="glass-subcard">
+                <h3>31 Instant `;Shortcuts` (မည်သည့် Language တွင်မဆို သုံးနိုင်)</h3>
+                <div class="table-wrap">
+                  <table class="data-table">
+                    <caption>Type shortcut + Spacebar to expand instantly</caption>
+                    <thead>
+                      <tr><th scope="col">Code</th><th scope="col">Expanded Myanmar Reply</th></tr>
+                    </thead>
+                    <tbody id="shortcutDemoBody">
+                      <tr><td><code>;mg</code></td><td>မင်္ဂလာပါရှင့်။ ဘာလေးများ သိချင်လဲမေးမြန်းနိုင်ပါတယ်ရှင့်။</td></tr>
+                      <tr><td><code>;price</code></td><td>ဈေးနှုန်းက {price} ကျပ်ပါရှင့်။</td></tr>
+                      <tr><td><code>;ss</code></td><td>Instock အသင့်ရှိပါတယ်ရှင့်။</td></tr>
+                      <tr><td><code>;cod</code></td><td>အိမ်အရောက်ငွေချေ (COD) ရပါတယ်ရှင့်။</td></tr>
+                      <tr><td><code>;form</code></td><td>အမည် / ဖုန်း / လိပ်စာ / ပစ္စည်း Order Form အပြည့်အစုံ</td></tr>
+                      <tr><td><code>;ty</code></td><td>အားပေးမှုအတွက် ကျေးဇူးအများကြီးတင်ပါတယ်ရှင့်။</td></tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 2: PHONETIC MYANGLISH -->
+        <div role="tabpanel" id="panel-phonetic" aria-labelledby="tab-phonetic" hidden="until-found">
+          <div class="tab-inner">
+            <div class="two-col">
+              <div class="glass-subcard">
+                <h3>၁။ အသုံးများသော Myanglish ဥပမာများ</h3>
+                <div class="table-wrap">
+                  <table class="data-table">
+                    <caption>Type in English QWERTY → Myanmar Unicode</caption>
+                    <thead>
+                      <tr><th scope="col">Myanglish</th><th scope="col">Myanmar Output</th><th scope="col">Variants</th></tr>
+                    </thead>
+                    <tbody>
+                      <tr><td><code>mingalarpar</code></td><td><strong>မင်္ဂလာပါ</strong></td><td>mingalaba, min ga lar par</td></tr>
+                      <tr><td><code>naykaunglar</code></td><td><strong>နေကောင်းလား</strong></td><td>nay kaung lar, naykaungla</td></tr>
+                      <tr><td><code>kyayzutinpar</code></td><td><strong>ကျေးဇူးတင်ပါတယ်</strong></td><td>kyay zu tin par tal, kyayzu</td></tr>
+                      <tr><td><code>chit tal</code></td><td><strong>ချစ်တယ်</strong></td><td>chit tel, chit tae, chittal</td></tr>
+                      <tr><td><code>nga ma thi bu</code></td><td><strong>ငါမသိဘူး</strong></td><td>ngamathibu, ma thi bu</td></tr>
+                      <tr><td><code>myanmar naing ngan</code></td><td><strong>မြန်မာနိုင်ငံ</strong></td><td>myanmarnaingngan</td></tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+
+              <div class="glass-subcard">
+                <h3>၂။ ဗျည်းအစနှင့် သရ/အသတ် ဇယား</h3>
+                <div class="table-wrap">
+                  <table class="data-table">
+                    <caption>3 Typing Modes: Phonetic (Space) · ⚡ Live · 🌐 Mixed (EN+မြန်)</caption>
+                    <thead>
+                      <tr><th scope="col">Rule / Ending</th><th scope="col">Unicode</th><th scope="col">Example</th></tr>
+                    </thead>
+                    <tbody>
+                      <tr><td><code>k / kh / g</code></td><td>က / ခ / ဂ</td><td><code>kaung</code> → ကောင်း</td></tr>
+                      <tr><td><code>ky, ch / sh</code></td><td>ကျ-ချ / ရှ</td><td><code>chit</code> → ချစ်</td></tr>
+                      <tr><td><code>-a / -ar, -aa</code></td><td>အ / ာ-ါ</td><td><code>lar</code> → လား/လာ</td></tr>
+                      <tr><td><code>-ay, -e / -ae</code></td><td>ေ / ဲ-ယ်</td><td><code>nay / tae</code> → နေ / တယ်</td></tr>
+                      <tr><td><code>-aw / -o, -oe</code></td><td>ော / ို-ိုး</td><td><code>pyaw / ko</code> → ပြော / ကို</td></tr>
+                      <tr><td><code>-aung / -aing</code></td><td>ောင် / ိုင်</td><td><code>naing</code> → နိုင်</td></tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 3: OFFLINE DICTIONARY & VOICE -->
+        <div role="tabpanel" id="panel-dict" aria-labelledby="tab-dict" hidden="until-found">
+          <div class="tab-inner">
+            <div class="two-col">
+              <div class="glass-subcard">
+                <h3>335,891 Offline Dictionary Breakdown (`AssetDataOpener`)</h3>
+                <p style="font-size:0.88rem;color:var(--muted);margin:0 0 0.7rem;">
+                  `v1.8.0` မှစတင်၍ Android `aapt2` `.gz` asset stripping ပြဿနာကို ဖြေရှင်းထားသောကြောင့် အဘိဓာန်ဖိုင်အားလုံး 100% ဖတ်နိုင်ပြီး App ထဲနှင့် Keyboard Toolbar (`📖`) ထဲမှ တိုက်ရိုက်ရှာနိုင်ပါသည်:
+                </p>
+                <div class="table-wrap">
+                  <table class="data-table">
+                    <caption>Bundled Offline Dictionary Assets</caption>
+                    <thead>
+                      <tr><th scope="col">Dictionary Pack</th><th scope="col">Entries</th><th scope="col">Format</th></tr>
+                    </thead>
+                    <tbody>
+                      <tr><td><strong>Ornagai EN↔MY</strong></td><td>111,232</td><td><code>ornagai-en-my.tsv</code></td></tr>
+                      <tr><td><strong>Open English WordNet</strong></td><td>212,659</td><td><code>oewn-en.tsv</code></td></tr>
+                      <tr><td><strong>Yuttadhammo Tipiṭaka Pāḷi</strong></td><td>12,000</td><td><code>pali-words.tsv</code></td></tr>
+                      <tr><td><strong>Myanmar Lexical + Grammar</strong></td><td>65k + 481 + 421</td><td>65k Predict + English Grammar + Verbs</td></tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+
+              <div class="glass-subcard">
+                <h3>🎙️ Voice STT/TTS &amp; 🚀 Popular Apps Smart Tools</h3>
+                <ul style="margin:0;padding-inline-start:1.15rem;font-size:0.88rem;color:var(--muted);display:flex;flex-direction:column;gap:0.45rem;">
+                  <li><strong>Voice Speech-to-Text (`🎙️`):</strong> Android Built-in SpeechRecognizer ဖြင့် မြန်မာ/English အသံဖြင့် စာရိုက်နိုင်ခြင်း (Voice commands: `comma`, `period`, `ပုဒ်မ`, `စာကြောင်းသစ်`)။</li>
+                  <li><strong>Offline Pronunciation TTS (`🔊`):</strong> Dictionary စကားလုံးများကို Speaker နှိပ်၍ အသံထွက် နားထောင်နိုင်ခြင်း + စာရိုက်စဉ် Word Readout (Optional toggle)။</li>
+                  <li><strong>Facebook · YouTube · Telegram · Chrome Tools (`🚀`):</strong> သုံးနေသော App ပေါ်မူတည်၍ `#hashtags`, `@mention`, Timestamp, Chat Quick Replies နှင့် `.com / https://` ခလုတ်များ အလိုအလျောက် ပြပေးခြင်း။</li>
+                </ul>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 4: LAYOUTS & PALI -->
+        <div role="tabpanel" id="panel-layouts" aria-labelledby="tab-layouts" hidden="until-found">
+          <div class="tab-inner">
+            <div class="table-wrap">
+              <table class="data-table">
+                <caption>All 9 Built-In Myanmar, Pāḷi, Phonetic &amp; English Layouts</caption>
+                <thead>
+                  <tr><th scope="col">Layout</th><th scope="col">Best For</th><th scope="col">Key Features</th></tr>
+                </thead>
+                <tbody>
+                  <tr><td><strong>✨ Gboard မြန်မာစံ (Default)</strong></td><td>ဖုန်းအများစု စာရိုက်နေကျသူများ</td><td>ဆ တ န မ အ ပ က င သ စ ဟ + ရ အပြင်တန်းပါ · Shift+တ=ဝ, Shift+ဘ=ယ</td></tr>
+                  <tr><td><strong>💬 Myanglish Phonetic (`MY·Ph`)</strong></td><td>မြန်မာလက်ကွက် မကျက်ချင်သူများ</td><td>English QWERTY ဖြင့် မြန်မာအသံထွက် ရိုက်ပြီး Space နှိပ်ပြောင်း</td></tr>
+                  <tr><td><strong>🎀 Neko Smart</strong></td><td>Shift မနှိပ်ဘဲ မြန်မြန်ရိုက်လိုသူများ</td><td>`ဟ ရ ဝ ယ ဖ ထ ခ လ ဘ ည` အပြင်တန်းတွင် စီထား</td></tr>
+                  <tr><td><strong>❄️ Frozen Phone Style</strong></td><td>Frozen ဖုန်းစတိုင် ကျင့်သားရသူများ</td><td>`ဟ/ရ ဖ/ဝ ထ/ယ` အမြန်နှိပ် Layout</td></tr>
+                  <tr><td><strong>✍️ ဇော်ဂျီလက်ကွက် → Unicode</strong></td><td>Zawgyi လက်ကွက် အကျင့်ပါသူများ</td><td>`ပ+ါ+ေ+စ → ပါစေ` Visual အစဉ်အတိုင်းရိုက်ပြီး Unicode အစစ်ထွက်</td></tr>
+                  <tr><td><strong>☸ Pāḷi Monastic (`ပါဠိ`)</strong></td><td>ရဟန်းသံဃာတော် &amp; ကျမ်းစာရေးသူများ</td><td>ပါဌ်ဆင့် ၃၇ မျိုး Grid, ၁ ချက်နှိပ် `◌္` ဆင့် &amp; `င်္` ကင်းစီး, Sanskrit</td></tr>
+                  <tr><td><strong>🕉️ Roman Pāḷi (IAST + Velthuis)</strong></td><td>Academic &amp; Pāḷi Transliteration</td><td>`aa→ā`, `"n→ṅ`, `~n→ñ`, `.t→ṭ` Auto + 17-script PNFO Converter</td></tr>
+                  <tr><td><strong>👵 Large &amp; Clear Mode</strong></td><td>သက်ကြီးရွယ်အို &amp; မျက်စိအားနည်းသူများ</td><td>ခလုတ်နှင့် စာလုံး ကြီးကြီးမားမား ထင်ရှားစွာ ပြသပေးခြင်း</td></tr>
+                  <tr><td><strong>🔤 English QWERTY + Grammar</strong></td><td>English Writing &amp; Messages</td><td>Contextual starters, 481 Grammar patterns &amp; Fancy Fonts (`𝒜`)</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 5: THEMES & TOOLS -->
+        <div role="tabpanel" id="panel-tools" aria-labelledby="tab-tools" hidden="until-found">
+          <div class="tab-inner">
+            <div class="glass-subcard">
+              <h3>🎨 16 Liquid Glass Themes &amp; Key Shapes</h3>
+              <p style="font-size:0.86rem;color:var(--muted);margin:0 0 0.7rem;">
+                App နှင့် System Keyboard ၂ ခုစလုံးကို Theme ၁၆ မျိုး၊ ခလုတ်ပုံစံ ၄ မျိုး (`Marshmallow`, `Cute Pill`, `Kawaii Bubble`, `Soft Square`) နှင့် Low-latency `SoundPool` အသံ ၅ မျိုး (`Soft Pop`, `Bubble`, `Neko Chirp`, `Creamy`, `Silent`) စိတ်ကြိုက်ပြောင်းနိုင်ပါသည်:
+              </p>
+              <div class="theme-grid">
+                <div class="theme-chip"><span class="theme-dot" style="background:#f9a8d4"></span>🌸 Sakura Milk</div>
+                <div class="theme-chip"><span class="theme-dot" style="background:#65a30d"></span>🍵 Matcha Milk</div>
+                <div class="theme-chip"><span class="theme-dot" style="background:#f472b6"></span>🎀 Coquette Ribbon</div>
+                <div class="theme-chip"><span class="theme-dot" style="background:#fda4af"></span>🩰 Ballet Silk Rose</div>
+                <div class="theme-chip"><span class="theme-dot" style="background:#fb7185"></span>🍓 Strawberry Cream</div>
+                <div class="theme-chip"><span class="theme-dot" style="background:#a78bfa"></span>🧁 Cotton Candy</div>
+                <div class="theme-chip"><span class="theme-dot" style="background:#38bdf8"></span>☁️ Baby Sky Cloud</div>
+                <div class="theme-chip"><span class="theme-dot" style="background:#fb923c"></span>🍑 Peachy Kawaii</div>
+                <div class="theme-chip"><span class="theme-dot" style="background:#8b5cf6"></span>💜 Lavender Dream</div>
+                <div class="theme-chip"><span class="theme-dot" style="background:#e879f9"></span>🦋 Butterfly Lilac</div>
+                <div class="theme-chip"><span class="theme-dot" style="background:#e11d48"></span>🍒 Cherry Milkshake</div>
+                <div class="theme-chip"><span class="theme-dot" style="background:#60a5fa"></span>🏳️‍⚧️ Transgirl Blossom</div>
+                <div class="theme-chip"><span class="theme-dot" style="background:#f97316"></span>🧡 Lesbian Sunset</div>
+                <div class="theme-chip"><span class="theme-dot" style="background:#1e1b4b"></span>🌙 Starry Velvet Dark</div>
+                <div class="theme-chip"><span class="theme-dot" style="background:#d97706"></span>🍯 Honey Vanilla</div>
+                <div class="theme-chip"><span class="theme-dot" style="background:#be123c"></span>🎄 Pink Sugar Xmas</div>
+              </div>
+            </div>
+
+            <div class="two-col">
+              <div class="glass-subcard">
+                <h4>🎀 Searchable 650+ Emojis &amp; Kaomoji</h4>
+                <p style="font-size:0.86rem;color:var(--muted);margin:0;">English (`heart`, `cat`, `flower`, `food`) သို့ မြန်မာ (`ချစ်`, `ကြောင်`, `ပန်း`) စကားလုံးများဖြင့် ချက်ချင်းရှာနိုင်ပြီး ZWJ Emoji များအပါအဝင် tile များ ညီညာလှပစွာ ပြသပေးပါသည်။</p>
+              </div>
+              <div class="glass-subcard">
+                <h4>🧮 Calculator · ✥ Cursor Pad · 📏 Live Resize</h4>
+                <p style="font-size:0.86rem;color:var(--muted);margin:0;">App ထဲမှ မထွက်ဘဲ Keyboard ထဲတွင် ဂဏန်းတွက် `Insert` လုပ်ခြင်း၊ Arrow/Select/Cut/Copy/Paste Cursor Pad သုံးခြင်းနှင့် Height/Font/Bottom Padding Slider များကို အချိန်နှင့်တပြေးညီ ချိန်ညှိနိုင်ပါသည်။</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 3: 22 REAL ANDROID SCREENSHOTS SHOWCASE -->
+    <section id="screenshots">
+      <div class="section-head">
+        <div>
+          <h2>📱 တကယ့် Android App Screenshots များ (22 Real Screenshots)</h2>
+          <p data-show-lang="my">Matcha Milk Liquid Glass UI နှင့် Neko Keyboard v1.9.0 ၏ မျက်နှာပြင်အစစ် ၂၂ ပုံ — ပုံတစ်ပုံချင်းစီကို နှိပ်၍ အကျယ်ချဲ့ ကြည့်ရှုနိုင်ပါသည်။</p>
+          <p data-show-lang="en">22 real Android screenshots from Neko Keyboard v1.9.0 (Matcha Milk theme). Filter by category and click any screen to inspect full-size with details.</p>
+        </div>
+      </div>
+
+      <div class="filter-row" role="group" aria-label="Filter Screenshots by Category">
+        <button type="button" class="pill-btn" data-shot-cat="all" aria-pressed="true">All (22)</button>
+        <button type="button" class="pill-btn" data-shot-cat="app" aria-pressed="false">🏠 App &amp; Setup (5)</button>
+        <button type="button" class="pill-btn" data-shot-cat="seller" aria-pressed="false">🛍️ Seller Mode (3)</button>
+        <button type="button" class="pill-btn" data-shot-cat="dict" aria-pressed="false">📖 Dict &amp; Phonetic (4)</button>
+        <button type="button" class="pill-btn" data-shot-cat="layouts" aria-pressed="false">☸ Layouts &amp; Pāḷi (4)</button>
+        <button type="button" class="pill-btn" data-shot-cat="themes" aria-pressed="false">🎨 Themes &amp; Tools (6)</button>
+      </div>
+
+      <div class="screenshots-grid" id="screenshotsGrid"></div>
+    </section>
+
+    <!-- SECTION 4: FULL TECHNICAL DETAILS & FAQ (Emphasized in Detailed view) -->
+    <section id="specs" class="detail-only">
+      <div class="section-head">
+        <div>
+          <h2>⚙️ နည်းပညာပိုင်း အသေးစိတ် (Architecture, Engine &amp; Privacy Specs)</h2>
+          <p>Native Kotlin 2.0 (`InputMethodService`) + Android SDK 35 + Zero Network Permissions</p>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table class="data-table">
+          <caption>Neko Keyboard v1.9.0 Core Modules (`com.nekofolio.keyboard`)</caption>
+          <thead>
+            <tr><th scope="col">Module / File</th><th scope="col">Responsibility</th><th scope="col">Scale / Asset</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><code>SellerAssistantEngine.kt</code></td><td>16 Categories, Adaptive Tones, 31 `;codes`, Invoice Calculator, Order Form &amp; Vocab</td><td><code>neko_seller_data.json</code> (311 templates)</td></tr>
+            <tr><td><code>MyanglishPhoneticEngine.kt</code></td><td>Hybrid Rules + Lexicon Phonetic transliteration, Mixed/Live modes &amp; Learning</td><td>3,349 entries / 7,541 aliases</td></tr>
+            <tr><td><code>AssetDataOpener.kt</code></td><td>Resolves Android `aapt2` `.gz`-stripped APK assets cleanly for all offline dictionaries</td><td>Zero "Not Found" asset errors</td></tr>
+            <tr><td><code>LexicalSuggestionEngine.kt</code></td><td>Continuous Burmese word predictor, Personal Dictionary, English WordNet + Seller words</td><td>65k MY + 335,891 dict entries</td></tr>
+            <tr><td><code>MyanmarReorderEngine.kt</code></td><td>UTN #11 Visual + Logical reordering (`ပ+ါ+ေ+စ → ပါစေ`), Stacking `◌္` &amp; `င်္`</td><td>Zero lost vowels/medials</td></tr>
+            <tr><td><code>EnglishGrammarEngine.kt</code></td><td>Offline context starters, 481 Grammar patterns &amp; 421 Irregular verbs</td><td>Works offline in English mode</td></tr>
+            <tr><td><code>CuteSoundEngine.kt</code></td><td>Procedural PCM WAV synthesizer over Android `SoundPool` (`USAGE_MEDIA`)</td><td>Zero-lag tactile audio feedback</td></tr>
+            <tr><td><code>AppContextEngine.kt</code></td><td>Detects Facebook, YouTube, Telegram, Chrome, Viber &amp; builds smart toolbar actions</td><td>Zero `INTERNET` permission</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div style="margin-top: 1.5rem;">
+        <h3 style="margin: 0 0 0.75rem;">❓ မကြာခဏ မေးလေ့ရှိသော မေးခွန်းများ (FAQ)</h3>
+        <div class="faq-list">
+          <details open>
+            <summary>Gboard / Samsung Keyboard သို့ ဘယ်လို အမြန်ပြန်ပြောင်းမလဲ? (How to switch back anytime?)</summary>
+            <p>Keyboard ဘယ်ဘက်အောက်ခြေရှိ **🌐 ကမ္ဘာလုံးခလုတ်ကို ကြာကြာဖိထား (`Long-press 🌐`)** လိုက်လျှင် "Switch System Keyboard" Menu ပွင့်လာပြီး Gboard သို့မဟုတ် Samsung Keyboard သို့ ၁ ချက်တည်း ပြန်ပြောင်းနိုင်ပါသည်။ Spacebar ကို ကြာကြာဖိလျှင်မူ Neko Keyboard Layout များ (`Gboard Myanmar`, `MY·Phonetic`, `English`, `Pāḷi`...) ကို ပြောင်းပေးပါသည်။</p>
+          </details>
+          <details>
+            <summary>ဘာကြောင့် APK ဖိုင်ဆိုဒ် 21.61 MiB ဖြစ်နေတာလဲ? (Why is the APK 21.61 MiB?)</summary>
+            <p>အင်တာနက်လုံးဝမလိုဘဲ အလုပ်လုပ်နိုင်ရန် Ornagai EN↔MY (`111,232`), Open English WordNet (`212,659`), Yuttadhammo Pāḷi (`12,000`), Myanmar 65k Predictions, Ethnic scripts, Seller Mode 311+ Templates နှင့် Pyidaungsu Unicode Font များအားလုံးကို APK ထဲတွင် တစ်ခါတည်း ထည့်သွင်းပေးထားသောကြောင့် ဖြစ်ပါသည်။</p>
+          </details>
+          <details>
+            <summary>Online Shop `;mg` Shortcut တွေကို Messenger / Telegram / TikTok ထဲမှာ သုံးလို့ရလား?</summary>
+            <p>ရပါသည်! English, Myanmar3, MY·Phonetic မည်သည့် Language Mode တွင်မဆို `;mg` (သို့ `;price`, `;ss`, `;form`, `;ty`, `;bye`) ရိုက်ပြီး `Space` နှိပ်ရုံဖြင့် (သို့ Suggestion Bar ပေါ်က `⚡ ;mg` Chip ကို နှိပ်ရုံဖြင့်) App တိုင်းထဲသို့ မြန်မာစာအပြည့်အစုံ ချက်ချင်းပြောင်းထည့်ပေးပါသည်။</p>
+          </details>
+          <details>
+            <summary>Privacy &amp; Password စာရိုက်မှုများ လုံခြုံပါသလား?</summary>
+            <p>Neko Keyboard (`com.nekofolio.keyboard`) သည် `INTERNET` Permission လုံးဝမတောင်းထားပါ (`0` bytes uploaded)။ Password / PIN / Payment Field များထဲတွင် Typing Learning, Clipboard History နှင့် `;` Shortcut Expansion များကို အလိုအလျောက် ခေတ္တပိတ်ထားပေးပါသည်။</p>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <!-- DOWNLOAD & VERIFICATION -->
+    <section id="download" class="download-box">
+      <div class="section-head" style="margin-bottom:0;">
+        <div>
+          <h2>⬇️ Download Neko Keyboard (`v1.9.0-neko-keyboard`)</h2>
+          <p>Android 8.0+ (SDK 26–35) · Zero Ads · Zero Login · Zero Internet Permission</p>
+        </div>
+        <a
+          href="https://github.com/htetofficial/nekofolio/releases/download/v1.9.0-neko-keyboard/Neko-Keyboard_1.9.0_Android.apk"
+          class="btn btn-primary"
+        >
+          ⬇️ Download APK (`21.61 MiB`)
+        </a>
+      </div>
+
+      <div class="sha-bar">
+        <span><strong>SHA-256:</strong> <span id="shaText">daa8dc58ff4d68adffd66bcc7d7e97c049570d12ebfc91e39cb8c37edf656810  Neko-Keyboard_1.9.0_Android.apk</span></span>
+        <button type="button" class="pill-btn" id="copyShaBtn">📋 Copy SHA-256</button>
+      </div>
+
+      <div style="display:flex;flex-wrap:wrap;gap:0.65rem;">
+        <a href="https://github.com/htetofficial/nekofolio/releases/tag/v1.9.0-neko-keyboard" class="btn btn-soft">📦 GitHub Release (`v1.9.0`)</a>
+        <a href="https://github.com/htetofficial/nekofolio/blob/main/neko-myanmar-standard/MYANGLISH-GUIDE.md" class="btn btn-soft">📘 Neko Myanmar Standard &amp; Myanglish Guide</a>
+        <a href="../hub/" class="btn btn-soft">🐱 Open Neko Hub</a>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <div>
+        <strong>🎀 Neko Keyboard (`v1.9.0`)</strong> · Part of <strong>Neko Ecosystem</strong> (Apache-2.0 Open Source · Independent Myanmar Software).<br />
+        ⏸️ New feature work is temporarily paused for article writing &amp; study prep · Community &amp; bug reports welcome at <a href="mailto:htethtet2025ideahub@gmail.com">htethtet2025ideahub@gmail.com</a>.
+      </div>
+      <div class="footer-links">
+        <a href="../">✍️ Web Keyboard</a>
+        <a href="../hub/">🐱 Neko Hub</a>
+        <a href="../partnership/">🤝 Partnership</a>
+        <a href="https://github.com/htetofficial/nekofolio">GitHub Repo</a>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Accessible Native Lightbox Modal (<dialog closedby="any">) -->
+  <dialog id="lightboxDialog" class="lightbox-dialog" closedby="any" aria-labelledby="lightboxTitle">
+    <div class="lightbox-inner">
+      <div class="lightbox-media">
+        <img id="lightboxImg" alt="" />
+      </div>
+      <div class="lightbox-info">
+        <div class="lightbox-top">
+          <span class="shot-cat" id="lightboxCat"></span>
+          <form method="dialog">
+            <button type="submit" class="pill-btn" aria-label="Close Screenshot Preview">✕ Close</button>
+          </form>
+        </div>
+        <h1 id="lightboxTitle">Screenshot Title</h1>
+        <p id="lightboxDescMy"></p>
+        <p id="lightboxDescEn" style="font-size:0.84rem;opacity:0.86;"></p>
+        <div class="lightbox-nav">
+          <button type="button" class="pill-btn" id="lightboxPrevBtn">← Prev</button>
+          <span id="lightboxCounter" style="align-self:center;font-size:0.82rem;color:var(--muted);font-weight:700;"></span>
+          <button type="button" class="pill-btn" id="lightboxNextBtn">Next →</button>
+        </div>
+      </div>
+    </div>
+  </dialog>
+
+  <script src="./keyboard.js" defer></script>
+</body>
+</html>

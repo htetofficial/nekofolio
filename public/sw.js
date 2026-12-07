@@ -296,10 +296,10 @@ self.addEventListener("fetch", (event) => {
   }
 
   // 3. Navigation requests (SPA index.html & standalone sub-apps):
-  //    Sub-apps (/hub/, /connect/, /neko-note/, /partnership/) cache against their own URLs so they
+  //    Sub-apps (/hub/, /connect/, /neko-note/, /partnership/, /keyboard/) cache against their own URLs so they
   //    never overwrite the root NekoFolio SPA shell!
   if (req.mode === "navigate") {
-    const isSubApp = /^\/(?:[^/]+\/)?(?:hub|connect|neko-note|partnership)(?:\/|$)/i.test(url.pathname);
+    const isSubApp = /^\/(?:[^/]+\/)?(?:hub|connect|neko-note|partnership|keyboard)(?:\/|$)/i.test(url.pathname);
     event.respondWith(
       (async () => {
         const indexReq = new Request(isSubApp ? url.href.split("?")[0] : `${BASE}index.html`);

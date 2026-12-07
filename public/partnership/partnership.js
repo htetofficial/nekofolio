@@ -47,7 +47,7 @@ const APPS_DATA = [
     descBi: "Online Shop Seller Mode 🛍️ · Myanglish Phonetic · 335k Offline Dict · 650+ Emojis · SoundPool",
     descMy: "100% Offline Online Shop Seller Mode (Reply 311+, Calc, ;mg), Myanglish, 335k အဘိဓာန် & Voice STT/TTS",
     descEn: "Zero-network-permission Android IME with Online Shop Seller Mode, Myanglish Phonetic, 335k offline dict & 650+ emojis.",
-    url: "https://github.com/htetofficial/nekofolio/releases/tag/v1.9.0-neko-keyboard",
+    url: "https://htetofficial.github.io/nekofolio/keyboard/",
   },
   {
     id: "neko-lite",
