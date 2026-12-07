@@ -775,6 +775,7 @@ export function MultilingualKeyboardDock({
   const [phoneticRaw, setPhoneticRaw] = useState<string>("");
   const phoneticRawRef = useRef<string>("");
   const phoneticEditorLenRef = useRef<number>(0);
+  const phoneticExpectedEditorRef = useRef<string>("");
   const [phoneticLastCommit, setPhoneticLastCommit] = useState<{
     raw: string;
     committed: string;
@@ -788,13 +789,54 @@ export function MultilingualKeyboardDock({
   const [phoneticCustomWord, setPhoneticCustomWord] = useState("");
   const [phoneticCustomAlias, setPhoneticCustomAlias] = useState("");
 
-  const updatePhoneticRaw = useCallback((next: string, editorLen?: number) => {
+  const updatePhoneticRaw = useCallback((next: string, editorLenOrPreview?: number | string) => {
     phoneticRawRef.current = next;
     setPhoneticRaw(next);
-    if (typeof editorLen === "number") {
-      phoneticEditorLenRef.current = editorLen;
+    if (typeof editorLenOrPreview === "string") {
+      phoneticExpectedEditorRef.current = editorLenOrPreview;
+      phoneticEditorLenRef.current = editorLenOrPreview.length;
+    } else if (typeof editorLenOrPreview === "number") {
+      phoneticEditorLenRef.current = editorLenOrPreview;
+      if (editorLenOrPreview === 0) phoneticExpectedEditorRef.current = "";
     }
   }, []);
+
+  /**
+   * Keeps the Phonetic composing buffer 100% locked in sync with the actual text
+   * right before the caret in TipTap / CodeMirror / Input.
+   * Eliminates drift & duplication (like `naynay` -> delete -> `naynaynay`) after
+   * Option+Backspace, Cmd+A+Delete, Undo, selection delete, or rapid repeat backspaces.
+   */
+  const reconcilePhoneticWithEditor = useCallback(
+    (liveBefore: string): string => {
+      const curRaw = phoneticRawRef.current;
+      if (!curRaw) {
+        if (phoneticEditorLenRef.current !== 0 || phoneticExpectedEditorRef.current) {
+          phoneticEditorLenRef.current = 0;
+          phoneticExpectedEditorRef.current = "";
+        }
+        return "";
+      }
+      const expected = phoneticExpectedEditorRef.current;
+      if (expected && liveBefore.endsWith(expected)) {
+        if (phoneticEditorLenRef.current !== expected.length) {
+          phoneticEditorLenRef.current = expected.length;
+        }
+        return curRaw;
+      }
+      // Editor was externally shortened/edited (selection delete, Option/Cmd+Backspace, Undo, caret move).
+      if (prefs.myanglishMode !== "live") {
+        const tailAscii = liveBefore.match(/([A-Za-z'’\-]+(?: [A-Za-z'’\-]+)*)$/)?.[1] || "";
+        if (tailAscii && curRaw.startsWith(tailAscii)) {
+          updatePhoneticRaw(tailAscii, tailAscii);
+          return tailAscii;
+        }
+      }
+      updatePhoneticRaw("", "");
+      return "";
+    },
+    [prefs.myanglishMode, updatePhoneticRaw]
+  );
 
   const updatePhoneticLastCommit = useCallback(
     (next: { raw: string; committed: string; candidates: MyanglishCandidate[] } | null) => {
@@ -835,12 +877,41 @@ export function MultilingualKeyboardDock({
   const spaceHoldTimerRef = useRef<number | null>(null);
   const spaceHoldTriggeredRef = useRef(false);
 
-  // Floating window drag position
+  // Floating window drag position + reactive Laptop / Desktop / Mobile viewport tracking
+  const [viewportSize, setViewportSize] = useState<{ w: number; h: number }>(() => ({
+    w: typeof window !== "undefined" ? window.innerWidth : 1280,
+    h: typeof window !== "undefined" ? window.innerHeight : 800,
+  }));
   const [floatPos, setFloatPos] = useState<{ x: number; y: number }>(() => {
     const w = typeof window !== "undefined" ? window.innerWidth : 1200;
     const h = typeof window !== "undefined" ? window.innerHeight : 800;
-    return { x: Math.max(16, Math.round((w - 540) / 2)), y: Math.max(80, h - 360) };
+    return { x: Math.max(8, Math.round((w - Math.min(560, w - 16)) / 2)), y: Math.max(64, h - 360) };
   });
+
+  useEffect(() => {
+    const handleResize = () => {
+      const w = window.innerWidth;
+      const h = window.innerHeight;
+      setViewportSize({ w, h });
+      setFloatPos((prev) => {
+        const maxX = Math.max(8, w - Math.min(560, w - 16) - 8);
+        const maxY = Math.max(44, h - 140);
+        const nx = Math.max(8, Math.min(maxX, prev.x));
+        const ny = Math.max(44, Math.min(maxY, prev.y));
+        return nx === prev.x && ny === prev.y ? prev : { x: nx, y: ny };
+      });
+    };
+    window.addEventListener("resize", handleResize);
+    return () => window.removeEventListener("resize", handleResize);
+  }, []);
+
+  // Reset active phonetic buffer cleanly whenever layout switches away from myanglish
+  useEffect(() => {
+    if (layoutId !== "myanglish" && phoneticRawRef.current) {
+      updatePhoneticRaw("", "");
+      updatePhoneticLastCommit(null);
+    }
+  }, [layoutId, updatePhoneticLastCommit, updatePhoneticRaw]);
 
   // Personal Dictionary records (IndexedDB) + Custom Layout Editor state
   const [personalEntries, setPersonalEntries] = useState<PersonalDictRecord[]>([]);
@@ -1665,45 +1736,44 @@ export function MultilingualKeyboardDock({
 
       // Clear pre-base buffer when in myanglish mode; run Hybrid Myanglish Phonetic pipeline
       if (layoutId === "myanglish") {
+        const liveBefore = getActualTextBeforeCaret(96);
+        const syncedRaw = reconcilePhoneticWithEditor(liveBefore);
         const isContinuePhonetic =
           /^[A-Za-z'’\-]$/.test(rawChar) ||
-          (phoneticRawRef.current.length > 0 && /^[123\u1037]$/.test(rawChar));
+          (syncedRaw.length > 0 && /^[123\u1037]$/.test(rawChar));
         if (isContinuePhonetic) {
-          const liveBefore = getActualTextBeforeCaret(64);
           const prevCtx = liveBefore.slice(0, Math.max(0, liveBefore.length - phoneticEditorLenRef.current));
-          const nextRaw = phoneticRawRef.current + rawChar;
+          const nextRaw = syncedRaw + rawChar;
           const comp = myanglishEngine.compose(nextRaw, {
             mode: prefs.myanglishMode === "mixed" ? "mixed" : "myanglish",
             prevMyanmarContext: prevCtx,
           });
           const editorPreview = prefs.myanglishMode === "live" && comp.preview ? comp.preview : nextRaw;
           replaceInTarget(phoneticEditorLenRef.current, editorPreview);
-          updatePhoneticRaw(nextRaw, editorPreview.length);
+          updatePhoneticRaw(nextRaw, editorPreview);
           updatePhoneticLastCommit(null);
           updateCurrentWord(comp.preview || nextRaw);
           return;
         }
-        if (rawChar === " " && phoneticRawRef.current) {
+        if (rawChar === " " && syncedRaw) {
           if (
             prefs.myanglishClauseBuffer &&
-            !phoneticRawRef.current.endsWith(" ") &&
-            phoneticRawRef.current.length < 48
+            !syncedRaw.endsWith(" ") &&
+            syncedRaw.length < 48
           ) {
-            const liveBefore = getActualTextBeforeCaret(64);
             const prevCtx = liveBefore.slice(0, Math.max(0, liveBefore.length - phoneticEditorLenRef.current));
-            const nextRaw = phoneticRawRef.current + " ";
+            const nextRaw = syncedRaw + " ";
             const comp = myanglishEngine.compose(nextRaw, {
               mode: prefs.myanglishMode === "mixed" ? "mixed" : "myanglish",
               prevMyanmarContext: prevCtx,
             });
             const editorPreview = prefs.myanglishMode === "live" && comp.preview ? comp.preview : nextRaw;
             replaceInTarget(phoneticEditorLenRef.current, editorPreview);
-            updatePhoneticRaw(nextRaw, editorPreview.length);
+            updatePhoneticRaw(nextRaw, editorPreview);
             updateCurrentWord(comp.preview || nextRaw);
             return;
           }
-          const rawClean = phoneticRawRef.current.trimEnd();
-          const liveBefore = getActualTextBeforeCaret(64);
+          const rawClean = syncedRaw.trimEnd();
           const prevCtx = liveBefore.slice(0, Math.max(0, liveBefore.length - phoneticEditorLenRef.current));
           const comp = myanglishEngine.compose(rawClean, {
             mode: prefs.myanglishMode === "mixed" ? "mixed" : "myanglish",
@@ -1719,14 +1789,13 @@ export function MultilingualKeyboardDock({
             persistMyanglishLearning();
           }
           updatePhoneticLastCommit({ raw: rawClean, committed: bestText, candidates: comp.candidates });
-          updatePhoneticRaw("", 0);
+          updatePhoneticRaw("", "");
           setPrevWord(bestText);
           updateCurrentWord("");
           return;
         }
-        if (phoneticRawRef.current) {
-          const rawClean = phoneticRawRef.current.trimEnd();
-          const liveBefore = getActualTextBeforeCaret(64);
+        if (syncedRaw) {
+          const rawClean = syncedRaw.trimEnd();
           const prevCtx = liveBefore.slice(0, Math.max(0, liveBefore.length - phoneticEditorLenRef.current));
           const comp = myanglishEngine.compose(rawClean, {
             mode: prefs.myanglishMode === "mixed" ? "mixed" : "myanglish",
@@ -1742,7 +1811,7 @@ export function MultilingualKeyboardDock({
           updatePhoneticLastCommit(
             isWordBreak && rawChar !== "\n" ? null : { raw: rawClean, committed: bestText, candidates: comp.candidates }
           );
-          updatePhoneticRaw("", 0);
+          updatePhoneticRaw("", "");
           setPrevWord(bestText);
           updateCurrentWord("");
           return;
@@ -1852,15 +1921,22 @@ export function MultilingualKeyboardDock({
       isSensitiveInput,
       layoutId,
       maybeLearnWordLocally,
+      myanglishEngine,
+      persistMyanglishLearning,
       predictions,
       prefs.autoCorrect,
+      prefs.myanglishClauseBuffer,
+      prefs.myanglishMode,
       prefs.myanmarMethod,
       prefs.soundProfile,
       prefs.soundVolume,
       prefs.velthuisPali,
+      reconcilePhoneticWithEditor,
       replaceInTarget,
       updateCompState,
       updateCurrentWord,
+      updatePhoneticLastCommit,
+      updatePhoneticRaw,
       updateRecentTrail,
     ]
   );
@@ -1870,25 +1946,29 @@ export function MultilingualKeyboardDock({
     (burstCount?: number) => {
       playKeyboardSound("backspace", prefs.soundProfile, prefs.soundVolume);
 
-      if (layoutId === "myanglish" && phoneticRawRef.current.length > 0 && !burstCount) {
-        const nextRaw = phoneticRawRef.current.slice(0, -1);
-        if (!nextRaw) {
-          replaceInTarget(phoneticEditorLenRef.current, "");
-          updatePhoneticRaw("", 0);
-          updateCurrentWord("");
+      if (layoutId === "myanglish") {
+        const liveBefore = getActualTextBeforeCaret(96);
+        const syncedRaw = reconcilePhoneticWithEditor(liveBefore);
+        if (syncedRaw.length > 0) {
+          const cutChars = Math.max(1, burstCount || 1);
+          const nextRaw = cutChars >= syncedRaw.length ? "" : syncedRaw.slice(0, -cutChars);
+          if (!nextRaw) {
+            replaceInTarget(phoneticEditorLenRef.current, "");
+            updatePhoneticRaw("", "");
+            updateCurrentWord("");
+            return;
+          }
+          const prevCtx = liveBefore.slice(0, Math.max(0, liveBefore.length - phoneticEditorLenRef.current));
+          const comp = myanglishEngine.compose(nextRaw, {
+            mode: prefs.myanglishMode === "mixed" ? "mixed" : "myanglish",
+            prevMyanmarContext: prevCtx,
+          });
+          const editorPreview = prefs.myanglishMode === "live" && comp.preview ? comp.preview : nextRaw;
+          replaceInTarget(phoneticEditorLenRef.current, editorPreview);
+          updatePhoneticRaw(nextRaw, editorPreview);
+          updateCurrentWord(comp.preview || nextRaw);
           return;
         }
-        const liveBefore = getActualTextBeforeCaret(64);
-        const prevCtx = liveBefore.slice(0, Math.max(0, liveBefore.length - phoneticEditorLenRef.current));
-        const comp = myanglishEngine.compose(nextRaw, {
-          mode: prefs.myanglishMode === "mixed" ? "mixed" : "myanglish",
-          prevMyanmarContext: prevCtx,
-        });
-        const editorPreview = prefs.myanglishMode === "live" && comp.preview ? comp.preview : nextRaw;
-        replaceInTarget(phoneticEditorLenRef.current, editorPreview);
-        updatePhoneticRaw(nextRaw, editorPreview.length);
-        updateCurrentWord(comp.preview || nextRaw);
-        return;
       }
 
       if (compStateRef.current.preBase) {
@@ -1927,7 +2007,21 @@ export function MultilingualKeyboardDock({
       updateCurrentWord(currentWordRef.current.slice(0, Math.max(0, currentWordRef.current.length - delCount)));
       window.setTimeout(refreshEnglishSentenceContext, 0);
     },
-    [getActualTextBeforeCaret, prefs.soundProfile, prefs.soundVolume, refreshEnglishSentenceContext, updateCompState, updateCurrentWord, updateRecentTrail]
+    [
+      getActualTextBeforeCaret,
+      layoutId,
+      myanglishEngine,
+      prefs.myanglishMode,
+      prefs.soundProfile,
+      prefs.soundVolume,
+      reconcilePhoneticWithEditor,
+      refreshEnglishSentenceContext,
+      replaceInTarget,
+      updateCompState,
+      updateCurrentWord,
+      updatePhoneticRaw,
+      updateRecentTrail,
+    ]
   );
 
   useEffect(() => {
@@ -2269,6 +2363,11 @@ export function MultilingualKeyboardDock({
           );
           return;
         }
+        if ((e.ctrlKey || e.altKey || e.metaKey) && (e.code === "Backspace" || e.code === "Delete" || e.code === "KeyZ" || e.code === "KeyX")) {
+          if (layoutId === "myanglish") {
+            window.setTimeout(() => reconcilePhoneticWithEditor(getActualTextBeforeCaret(96)), 0);
+          }
+        }
         return;
       }
 
@@ -2407,6 +2506,10 @@ export function MultilingualKeyboardDock({
         triggerSmartBackspace();
         return;
       }
+      if (e.code === "Delete" && layoutId === "myanglish") {
+        window.setTimeout(() => reconcilePhoneticWithEditor(getActualTextBeforeCaret(96)), 0);
+        return;
+      }
 
       const mappedCode = PHYSICAL_CODE_TO_KEY[e.code];
       if (!mappedCode) {
@@ -2474,7 +2577,10 @@ export function MultilingualKeyboardDock({
     const syncCaretContext = () => {
       const selTarget = document.activeElement as HTMLElement | null;
       if (selTarget && (selTarget.closest(".nf-kbd-dock") || selTarget.closest("button"))) return;
-      const before = getActualTextBeforeCaret();
+      const before = getActualTextBeforeCaret(96);
+      if (layoutId === "myanglish") {
+        reconcilePhoneticWithEditor(before);
+      }
       if (!before) {
         updateCurrentWord("");
         setPrevWord("");
@@ -2512,7 +2618,7 @@ export function MultilingualKeyboardDock({
       document.removeEventListener("input", scheduleSync, true);
       document.removeEventListener("pointerup", scheduleSync, true);
     };
-  }, [isActive, prefs.capturePhysical, layoutId, osImeDetected, getActualTextBeforeCaret, updateCurrentWord, updateRecentTrail]);
+  }, [isActive, prefs.capturePhysical, layoutId, osImeDetected, getActualTextBeforeCaret, reconcilePhoneticWithEditor, updateCurrentWord, updateRecentTrail]);
 
   const longPressSlidRef = useRef(false);
 
@@ -2860,15 +2966,31 @@ export function MultilingualKeyboardDock({
     );
   };
 
+  const viewportTier =
+    viewportSize.w <= 640
+      ? "mobile"
+      : viewportSize.w <= 980
+      ? "tablet"
+      : viewportSize.w <= 1320
+      ? "laptop"
+      : "desktop";
   const effectiveScale = prefs.largeMode ? Math.max(1.22, prefs.sizeScale) : prefs.sizeScale;
   const dockStyle: React.CSSProperties = {
     ["--kbd-scale" as string]: String(effectiveScale),
-    ...(isFloating ? { left: floatPos.x, top: floatPos.y, right: "auto", bottom: "auto" } : {}),
+    maxWidth: viewportSize.w <= 640 ? "calc(100vw - 8px)" : "calc(100vw - 16px)",
+    ...(isFloating
+      ? {
+          left: Math.max(8, Math.min(floatPos.x, Math.max(8, viewportSize.w - Math.min(560, viewportSize.w - 16) - 8))),
+          top: Math.max(44, Math.min(floatPos.y, Math.max(44, viewportSize.h - 140))),
+          right: "auto",
+          bottom: "auto",
+        }
+      : {}),
   };
 
   return (
     <section
-      className={`nf-kbd-dock form-${prefs.formFactor} ${prefs.largeMode ? "is-large-mode" : ""} ${minimized ? "is-minimized" : ""} ${isCompactCompanion ? "is-companion" : ""}`}
+      className={`nf-kbd-dock form-${prefs.formFactor} vp-${viewportTier} ${prefs.largeMode ? "is-large-mode" : ""} ${minimized ? "is-minimized" : ""} ${isCompactCompanion ? "is-companion" : ""}`}
       style={dockStyle}
       aria-label="Neko Multilingual Keyboard Engine"
       onPointerDown={() => {
