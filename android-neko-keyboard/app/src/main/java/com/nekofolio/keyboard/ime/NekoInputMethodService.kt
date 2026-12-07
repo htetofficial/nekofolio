@@ -10,6 +10,7 @@ import android.inputmethodservice.InputMethodService
 import android.os.Build
 import android.os.VibrationEffect
 import android.os.Vibrator
+import android.provider.Settings
 import android.text.InputType
 import android.text.TextUtils
 import android.util.TypedValue
@@ -18,6 +19,7 @@ import android.view.KeyEvent
 import android.view.View
 import android.view.ViewGroup
 import android.view.inputmethod.EditorInfo
+import android.view.inputmethod.InputMethodManager
 import android.widget.FrameLayout
 import android.widget.GridLayout
 import android.widget.HorizontalScrollView
@@ -26,6 +28,7 @@ import android.widget.ScrollView
 import android.widget.SeekBar
 import android.widget.TextView
 import com.nekofolio.keyboard.engine.CuteSoundEngine
+import com.nekofolio.keyboard.engine.EnglishGrammarEngine
 import com.nekofolio.keyboard.engine.FancyFontStyle
 import com.nekofolio.keyboard.engine.FancyTextEngine
 import com.nekofolio.keyboard.engine.LexicalSuggestionEngine
@@ -61,7 +64,9 @@ class NekoInputMethodService : InputMethodService(), NekoKeyboardView.Listener {
         EMOJI,
         UNIVERSAL,
         DICTIONARY,
+        GRAMMAR,
         LAYOUTS,
+        SWITCHER,
         THEMES,
         CURSOR,
         FANCY_FONT,
@@ -97,6 +102,8 @@ class NekoInputMethodService : InputMethodService(), NekoKeyboardView.Listener {
     private var lastSelectedUnicodeInfo: String = ""
     private var universalConverterInput: String = ""
     private var dictFilterPrefix: String = ""
+    private var activeGrammarTab: Int = 0
+    private var grammarFilter: String = ""
     private var isPasswordField: Boolean = false
     private var lastShiftTapMs: Long = 0L
     private var lastSpaceTapMs: Long = 0L
@@ -389,6 +396,11 @@ class NekoInputMethodService : InputMethodService(), NekoKeyboardView.Listener {
                 playFeedback(isSpecial = true)
                 toggleLanguage()
             }
+            setOnLongClickListener {
+                playFeedback(isSpecial = true)
+                toggleSubPanel(SubPanel.SWITCHER)
+                true
+            }
         }
         toolbarRow.addView(langPill)
 
@@ -430,6 +442,7 @@ class NekoInputMethodService : InputMethodService(), NekoKeyboardView.Listener {
         addToolBtn("🎀", SubPanel.EMOJI) { toggleSubPanel(SubPanel.EMOJI) }
         addToolBtn("☸", SubPanel.UNIVERSAL, textSizeSp = 15.5f) { toggleSubPanel(SubPanel.UNIVERSAL) }
         addToolBtn("📖", SubPanel.DICTIONARY) { toggleSubPanel(SubPanel.DICTIONARY) }
+        addToolBtn("📘", SubPanel.GRAMMAR) { toggleSubPanel(SubPanel.GRAMMAR) }
         addToolBtn("🇲🇲", SubPanel.LAYOUTS) { toggleSubPanel(SubPanel.LAYOUTS) }
         addToolBtn("🎨", SubPanel.THEMES) { toggleSubPanel(SubPanel.THEMES) }
         addToolBtn("📏", SubPanel.RESIZE) { toggleSubPanel(SubPanel.RESIZE) }
@@ -487,7 +500,9 @@ class NekoInputMethodService : InputMethodService(), NekoKeyboardView.Listener {
             SubPanel.EMOJI -> buildEmojiPanel(t)
             SubPanel.UNIVERSAL -> buildUniversalPanel(t)
             SubPanel.DICTIONARY -> buildDictionaryPanel(t)
+            SubPanel.GRAMMAR -> buildGrammarPanel(t)
             SubPanel.LAYOUTS -> buildLayoutsPanel(t)
+            SubPanel.SWITCHER -> buildSwitcherPanel(t)
             SubPanel.THEMES -> buildThemePickerPanel(t)
             SubPanel.CURSOR -> buildCursorPadPanel(t)
             SubPanel.FANCY_FONT -> buildFancyFontPanel(t)
@@ -1039,6 +1054,20 @@ class NekoInputMethodService : InputMethodService(), NekoKeyboardView.Listener {
             setPadding(dp(10f), dp(4f), dp(10f), dp(10f))
         }
 
+        // Quick jump to Android System Keyboards (Gboard / Samsung / Other IMEs)
+        list.addView(
+            makeChipButton("📲 Switch Android Keyboard (Gboard / System IME)", t.accentBg, t.accentText) {
+                playFeedback(isSpecial = true)
+                openSystemInputMethodPicker()
+            }.apply {
+                layoutParams = LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT,
+                ).apply { bottomMargin = dp(8f) }
+                setPadding(dp(12f), dp(9f), dp(12f), dp(9f))
+            }
+        )
+
         for (layout in MyanmarLayoutType.entries) {
             val active = layout == prefs.myanmarLayout
             val card = LinearLayout(this).apply {
@@ -1092,6 +1121,305 @@ class NekoInputMethodService : InputMethodService(), NekoKeyboardView.Listener {
             ScrollView(this).apply {
                 layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f)
                 addView(list)
+            }
+        )
+    }
+
+    // ==================== SUB-PANEL 2B: 🔄 LONG-PRESS KEYBOARD & SYSTEM IME SWITCHER ====================
+
+    private fun openSystemInputMethodPicker() {
+        flushPendingPhoneticTop()
+        val imm = getSystemService(Context.INPUT_METHOD_SERVICE) as? InputMethodManager
+        if (imm != null) {
+            try {
+                imm.showInputMethodPicker()
+                return
+            } catch (_: Exception) {
+                // fallback below
+            }
+        }
+        try {
+            val intent = Intent(Settings.ACTION_INPUT_METHOD_SETTINGS).apply {
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            startActivity(intent)
+        } catch (_: Exception) {
+            toggleSubPanel(SubPanel.SWITCHER)
+        }
+    }
+
+    private fun buildSwitcherPanel(t: KeyboardTheme) {
+        val header = makePanelHeader("🔄 Switch Keyboard · Keyboard ပြောင်းရန်", t)
+        header.addView(
+            makeChipButton("⚙️ IME Settings", t.keyBg, t.keyText) {
+                playFeedback(isSpecial = true)
+                try {
+                    startActivity(Intent(Settings.ACTION_INPUT_METHOD_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                } catch (_: Exception) {
+                    // ignore
+                }
+            }
+        )
+        subPanelContainer.addView(header)
+
+        val body = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(10f), dp(4f), dp(10f), dp(10f))
+        }
+
+        // 1. Primary Action: Switch back to Gboard / Samsung / other Android system keyboards!
+        body.addView(
+            makeChipButton("📲 Switch Android Keyboard (Gboard / Other IMEs)", t.accentBg, t.accentText) {
+                playFeedback(isSpecial = true)
+                openSystemInputMethodPicker()
+            }.apply {
+                layoutParams = LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT,
+                ).apply { bottomMargin = dp(8f) }
+                setPadding(dp(12f), dp(10f), dp(12f), dp(10f))
+            }
+        )
+
+        body.addView(makeSectionLabel("Neko Keyboards · တစ်ချက်နှိပ်ပြီး ချက်ချင်းပြောင်းပါ", t))
+
+        val grid = GridLayout(this).apply { columnCount = 2 }
+
+        fun addSwitcherTile(title: String, subtitle: String, isActive: Boolean, onTap: () -> Unit) {
+            val card = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                setPadding(dp(10f), dp(8f), dp(10f), dp(8f))
+                background = GradientDrawable().apply {
+                    setColor(if (isActive) t.specialKeyBg else t.keyBg)
+                    cornerRadius = dp(12f).toFloat()
+                    setStroke(dp(if (isActive) 2f else 1f), if (isActive) t.accentBg else t.keyBorder)
+                }
+                layoutParams = GridLayout.LayoutParams().apply {
+                    width = 0
+                    height = ViewGroup.LayoutParams.WRAP_CONTENT
+                    columnSpec = GridLayout.spec(GridLayout.UNDEFINED, 1f)
+                    setMargins(dp(3f), dp(3f), dp(3f), dp(3f))
+                }
+                setOnClickListener {
+                    playFeedback(isSpecial = true)
+                    onTap()
+                }
+            }
+            card.addView(
+                TextView(this).apply {
+                    text = if (isActive) "$title ✓" else title
+                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
+                    setTextColor(if (isActive) t.accentBg else t.keyText)
+                    typeface = myanmarTypeface
+                    paint.isFakeBoldText = true
+                    maxLines = 1
+                    ellipsize = TextUtils.TruncateAt.END
+                }
+            )
+            card.addView(
+                TextView(this).apply {
+                    text = subtitle
+                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 10f)
+                    setTextColor(t.hintText)
+                    typeface = myanmarTypeface
+                    maxLines = 1
+                    ellipsize = TextUtils.TruncateAt.END
+                }
+            )
+            grid.addView(card)
+        }
+
+        addSwitcherTile("🇬🇧 English (QWERTY)", "Grammar + 421 Verbs", activeLang == "en") {
+            flushPendingPhoneticTop()
+            activeLang = "en"
+            prefs.activeLang = "en"
+            layer = KeyboardLayer.LETTERS
+            applyThemeAndLayout()
+            showSubPanel(SubPanel.NONE)
+        }
+
+        for (layout in MyanmarLayoutType.entries) {
+            val active = activeLang == "my" && prefs.myanmarLayout == layout
+            addSwitcherTile("${layout.emoji} ${layout.nameMy}", layout.previewKeys, active) {
+                flushPendingPhoneticTop()
+                prefs.myanmarLayout = layout
+                activeLang = "my"
+                prefs.activeLang = "my"
+                layer = KeyboardLayer.LETTERS
+                applyThemeAndLayout()
+                showSubPanel(SubPanel.NONE)
+            }
+        }
+
+        body.addView(grid)
+        subPanelContainer.addView(
+            ScrollView(this).apply {
+                layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f)
+                addView(body)
+            }
+        )
+    }
+
+    // ==================== SUB-PANEL 2C: 📘 ENGLISH GRAMMAR STUDIO (481 PATTERNS · 421 VERBS) ====================
+
+    private fun buildGrammarPanel(t: KeyboardTheme) {
+        EnglishGrammarEngine.ensureLoaded(this)
+        val header = makePanelHeader(
+            "📘 Grammar · ${EnglishGrammarEngine.patternCount} Patterns · ${EnglishGrammarEngine.irregularVerbCount} Verbs",
+            t,
+        )
+        subPanelContainer.addView(header)
+
+        val tabBar = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            setPadding(dp(8f), dp(2f), dp(8f), dp(4f))
+        }
+        val tabTitles = listOf("🧩 Patterns (${EnglishGrammarEngine.patternCount})", "🔤 Irregular Verbs (${EnglishGrammarEngine.irregularVerbCount})")
+        tabTitles.forEachIndexed { idx, label ->
+            val sel = activeGrammarTab == idx
+            tabBar.addView(
+                makeChipButton(label, if (sel) t.accentBg else t.keyBg, if (sel) t.accentText else t.keyText) {
+                    playFeedback(isSpecial = true)
+                    activeGrammarTab = idx
+                    grammarFilter = ""
+                    showSubPanel(SubPanel.GRAMMAR)
+                }
+            )
+        }
+        subPanelContainer.addView(
+            HorizontalScrollView(this).apply {
+                isHorizontalScrollBarEnabled = false
+                addView(tabBar)
+            }
+        )
+
+        val body = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(10f), dp(4f), dp(10f), dp(10f))
+        }
+
+        val ic = currentInputConnection
+        val beforeClause = ic?.getTextBeforeCursor(120, 0)?.toString().orEmpty()
+        val liveFix = EnglishGrammarEngine.checkClauseFix(beforeClause)
+        if (liveFix != null) {
+            body.addView(
+                makeChipButton("✨ Fix: ${liveFix.commitText} (${liveFix.reason})", t.accentBg, t.accentText) {
+                    playFeedback(isSpecial = false)
+                    ic?.beginBatchEdit()
+                    if (liveFix.replaceLength > 0) ic?.deleteSurroundingText(liveFix.replaceLength, 0)
+                    ic?.commitText("${liveFix.commitText} ", 1)
+                    ic?.endBatchEdit()
+                    showSubPanel(SubPanel.GRAMMAR)
+                }.apply {
+                    layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+                        bottomMargin = dp(6f)
+                    }
+                }
+            )
+        }
+
+        // UD Token inspector + Casual / Formal / Academic quick rewrite for current sentence
+        val lastSentence = beforeClause.substringAfterLast('\n').trim()
+        if (lastSentence.length >= 4) {
+            val udTags = EnglishGrammarEngine.analyzeClauseUD(lastSentence)
+            if (udTags.isNotEmpty()) {
+                val udStrip = udTags.take(6).joinToString(" · ") { "${it.word}[${it.deprel}]" }
+                body.addView(makeSectionLabel("🌳 UD Syntax: $udStrip", t))
+            }
+            val regRow = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                setPadding(0, dp(2f), 0, dp(6f))
+            }
+            for ((regId, regLabel) in listOf("casual" to "💬 Casual", "formal" to "💼 Formal", "academic" to "🎓 Academic")) {
+                regRow.addView(
+                    makeChipButton(regLabel, t.specialKeyBg, t.specialKeyText) {
+                        val transformed = EnglishGrammarEngine.transformRegister(lastSentence, regId)
+                        if (transformed != lastSentence && ic != null) {
+                            playFeedback(isSpecial = false)
+                            ic.beginBatchEdit()
+                            ic.deleteSurroundingText(beforeClause.length - beforeClause.lastIndexOf(lastSentence), 0)
+                            ic.commitText("$transformed ", 1)
+                            ic.endBatchEdit()
+                            showSubPanel(SubPanel.NONE)
+                        }
+                    }
+                )
+            }
+            body.addView(HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false; addView(regRow) })
+        }
+
+        if (activeGrammarTab == 0) {
+            val cats = listOf("all" to "All", "clause_core" to "Clause", "tense_aspect" to "Tense", "modal" to "Modals", "conditional" to "If", "academic" to "Academic")
+            val filterRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+            for ((catKey, catLabel) in cats) {
+                val sel = (grammarFilter.ifEmpty { "all" }) == catKey
+                filterRow.addView(
+                    makeChipButton(catLabel, if (sel) t.accentBg else t.keyBg, if (sel) t.accentText else t.keyText) {
+                        grammarFilter = if (catKey == "all") "" else catKey
+                        showSubPanel(SubPanel.GRAMMAR)
+                    }
+                )
+            }
+            body.addView(HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false; addView(filterRow) })
+            body.addView(makeSectionLabel("Tap any pattern example to insert:", t))
+
+            val list = if (grammarFilter.isEmpty()) {
+                EnglishGrammarEngine.patterns.take(36)
+            } else {
+                EnglishGrammarEngine.patterns.filter { it.category.contains(grammarFilter, ignoreCase = true) }.take(36)
+            }
+            for (p in list) {
+                body.addView(
+                    makeSnippetRow("${p.pattern}  →  ${p.example}", t) {
+                        playFeedback(isSpecial = false)
+                        currentInputConnection?.commitText("${p.example} ", 1)
+                        showSubPanel(SubPanel.NONE)
+                    }
+                )
+            }
+        } else {
+            val groups = listOf("" to "Top", "a-d" to "A–D", "e-k" to "E–K", "l-r" to "L–R", "s-w" to "S–W")
+            val filterRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+            for ((gKey, gLabel) in groups) {
+                val sel = grammarFilter == gKey
+                filterRow.addView(
+                    makeChipButton(gLabel, if (sel) t.accentBg else t.keyBg, if (sel) t.accentText else t.keyText) {
+                        grammarFilter = gKey
+                        showSubPanel(SubPanel.GRAMMAR)
+                    }
+                )
+            }
+            body.addView(HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false; addView(filterRow) })
+            body.addView(makeSectionLabel("V1 · V2 (Past) · V3 (Participle) · V-ing (Tap to insert):", t))
+
+            val verbs = EnglishGrammarEngine.irregularVerbs.filter { v ->
+                val c = v.v1.lowercase().firstOrNull() ?: 'a'
+                when (grammarFilter) {
+                    "a-d" -> c in 'a'..'d'
+                    "e-k" -> c in 'e'..'k'
+                    "l-r" -> c in 'l'..'r'
+                    "s-w" -> c in 's'..'z'
+                    else -> v.v1 in setOf("be", "begin", "break", "bring", "buy", "choose", "come", "do", "drink", "drive", "eat", "fall", "feel", "find", "fly", "forget", "get", "give", "go", "grow", "have", "hear", "keep", "know", "leave", "lose", "make", "meet", "pay", "put", "read", "run", "say", "see", "send", "sing", "sit", "sleep", "speak", "spend", "stand", "swim", "take", "teach", "tell", "think", "understand", "wake", "wear", "win", "write")
+                }
+            }.take(45)
+
+            for (v in verbs) {
+                val v2 = v.v2.joinToString("/")
+                val v3 = v.v3.joinToString("/")
+                body.addView(
+                    makeSnippetRow("${v.v1}  ·  $v2  ·  $v3  (${v.v4})", t) {
+                        playFeedback(isSpecial = false)
+                        currentInputConnection?.commitText("${v.v1} ", 1)
+                        showSubPanel(SubPanel.NONE)
+                    }
+                )
+            }
+        }
+
+        subPanelContainer.addView(
+            ScrollView(this).apply {
+                layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f)
+                addView(body)
             }
         )
     }
@@ -1643,6 +1971,305 @@ class NekoInputMethodService : InputMethodService(), NekoKeyboardView.Listener {
         )
     }
 
+    // ==================== SUB-PANEL 2B: 🔄 LONG-PRESS KEYBOARD & SYSTEM IME SWITCHER ====================
+
+    private fun openSystemInputMethodPicker() {
+        flushPendingPhoneticTop()
+        val imm = getSystemService(Context.INPUT_METHOD_SERVICE) as? InputMethodManager
+        if (imm != null) {
+            try {
+                imm.showInputMethodPicker()
+                return
+            } catch (_: Exception) {
+                // fallback below
+            }
+        }
+        try {
+            val intent = Intent(Settings.ACTION_INPUT_METHOD_SETTINGS).apply {
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            startActivity(intent)
+        } catch (_: Exception) {
+            toggleSubPanel(SubPanel.SWITCHER)
+        }
+    }
+
+    private fun buildSwitcherPanel(t: KeyboardTheme) {
+        val header = makePanelHeader("🔄 Switch Keyboard · Keyboard ပြောင်းရန်", t)
+        header.addView(
+            makeChipButton("⚙️ IME Settings", t.keyBg, t.keyText) {
+                playFeedback(isSpecial = true)
+                try {
+                    startActivity(Intent(Settings.ACTION_INPUT_METHOD_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                } catch (_: Exception) {
+                    // ignore
+                }
+            }
+        )
+        subPanelContainer.addView(header)
+
+        val body = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(10f), dp(4f), dp(10f), dp(10f))
+        }
+
+        // 1. Primary Action: Switch back to Gboard / Samsung / other Android system keyboards!
+        body.addView(
+            makeChipButton("📲 Switch Android Keyboard (Gboard / Other IMEs)", t.accentBg, t.accentText) {
+                playFeedback(isSpecial = true)
+                openSystemInputMethodPicker()
+            }.apply {
+                layoutParams = LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT,
+                ).apply { bottomMargin = dp(8f) }
+                setPadding(dp(12f), dp(10f), dp(12f), dp(10f))
+            }
+        )
+
+        body.addView(makeSectionLabel("Neko Keyboards · တစ်ချက်နှိပ်ပြီး ချက်ချင်းပြောင်းပါ", t))
+
+        val grid = GridLayout(this).apply { columnCount = 2 }
+
+        fun addSwitcherTile(title: String, subtitle: String, isActive: Boolean, onTap: () -> Unit) {
+            val card = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                setPadding(dp(10f), dp(8f), dp(10f), dp(8f))
+                background = GradientDrawable().apply {
+                    setColor(if (isActive) t.specialKeyBg else t.keyBg)
+                    cornerRadius = dp(12f).toFloat()
+                    setStroke(dp(if (isActive) 2f else 1f), if (isActive) t.accentBg else t.keyBorder)
+                }
+                layoutParams = GridLayout.LayoutParams().apply {
+                    width = 0
+                    height = ViewGroup.LayoutParams.WRAP_CONTENT
+                    columnSpec = GridLayout.spec(GridLayout.UNDEFINED, 1f)
+                    setMargins(dp(3f), dp(3f), dp(3f), dp(3f))
+                }
+                setOnClickListener {
+                    playFeedback(isSpecial = true)
+                    onTap()
+                }
+            }
+            card.addView(
+                TextView(this).apply {
+                    text = if (isActive) "$title ✓" else title
+                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
+                    setTextColor(if (isActive) t.accentBg else t.keyText)
+                    typeface = myanmarTypeface
+                    paint.isFakeBoldText = true
+                    maxLines = 1
+                    ellipsize = TextUtils.TruncateAt.END
+                }
+            )
+            card.addView(
+                TextView(this).apply {
+                    text = subtitle
+                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 10f)
+                    setTextColor(t.hintText)
+                    typeface = myanmarTypeface
+                    maxLines = 1
+                    ellipsize = TextUtils.TruncateAt.END
+                }
+            )
+            grid.addView(card)
+        }
+
+        addSwitcherTile("🇬🇧 English (QWERTY)", "Grammar + 421 Verbs", activeLang == "en") {
+            flushPendingPhoneticTop()
+            activeLang = "en"
+            prefs.activeLang = "en"
+            layer = KeyboardLayer.LETTERS
+            applyThemeAndLayout()
+            showSubPanel(SubPanel.NONE)
+        }
+
+        for (layout in MyanmarLayoutType.entries) {
+            val active = activeLang == "my" && prefs.myanmarLayout == layout
+            addSwitcherTile("${layout.emoji} ${layout.nameMy}", layout.previewKeys, active) {
+                flushPendingPhoneticTop()
+                prefs.myanmarLayout = layout
+                activeLang = "my"
+                prefs.activeLang = "my"
+                layer = KeyboardLayer.LETTERS
+                applyThemeAndLayout()
+                showSubPanel(SubPanel.NONE)
+            }
+        }
+
+        body.addView(grid)
+        subPanelContainer.addView(
+            ScrollView(this).apply {
+                layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f)
+                addView(body)
+            }
+        )
+    }
+
+    // ==================== SUB-PANEL 2C: 📘 ENGLISH GRAMMAR STUDIO (481 PATTERNS · 421 VERBS) ====================
+
+    private fun buildGrammarPanel(t: KeyboardTheme) {
+        EnglishGrammarEngine.ensureLoaded(this)
+        val header = makePanelHeader(
+            "📘 Grammar · ${EnglishGrammarEngine.patternCount} Patterns · ${EnglishGrammarEngine.irregularVerbCount} Verbs",
+            t,
+        )
+        subPanelContainer.addView(header)
+
+        val tabBar = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            setPadding(dp(8f), dp(2f), dp(8f), dp(4f))
+        }
+        val tabTitles = listOf("🧩 Patterns (${EnglishGrammarEngine.patternCount})", "🔤 Irregular Verbs (${EnglishGrammarEngine.irregularVerbCount})")
+        tabTitles.forEachIndexed { idx, label ->
+            val sel = activeGrammarTab == idx
+            tabBar.addView(
+                makeChipButton(label, if (sel) t.accentBg else t.keyBg, if (sel) t.accentText else t.keyText) {
+                    playFeedback(isSpecial = true)
+                    activeGrammarTab = idx
+                    grammarFilter = ""
+                    showSubPanel(SubPanel.GRAMMAR)
+                }
+            )
+        }
+        subPanelContainer.addView(
+            HorizontalScrollView(this).apply {
+                isHorizontalScrollBarEnabled = false
+                addView(tabBar)
+            }
+        )
+
+        val body = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(10f), dp(4f), dp(10f), dp(10f))
+        }
+
+        val ic = currentInputConnection
+        val beforeClause = ic?.getTextBeforeCursor(120, 0)?.toString().orEmpty()
+        val liveFix = EnglishGrammarEngine.checkClauseFix(beforeClause)
+        if (liveFix != null) {
+            body.addView(
+                makeChipButton("✨ Fix: ${liveFix.commitText} (${liveFix.reason})", t.accentBg, t.accentText) {
+                    playFeedback(isSpecial = false)
+                    ic?.beginBatchEdit()
+                    if (liveFix.replaceLength > 0) ic?.deleteSurroundingText(liveFix.replaceLength, 0)
+                    ic?.commitText("${liveFix.commitText} ", 1)
+                    ic?.endBatchEdit()
+                    showSubPanel(SubPanel.GRAMMAR)
+                }.apply {
+                    layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+                        bottomMargin = dp(6f)
+                    }
+                }
+            )
+        }
+
+        // UD Token inspector + Casual / Formal / Academic quick rewrite for current sentence
+        val lastSentence = beforeClause.substringAfterLast('\n').trim()
+        if (lastSentence.length >= 4) {
+            val udTags = EnglishGrammarEngine.analyzeClauseUD(lastSentence)
+            if (udTags.isNotEmpty()) {
+                val udStrip = udTags.take(6).joinToString(" · ") { "${it.word}[${it.deprel}]" }
+                body.addView(makeSectionLabel("🌳 UD Syntax: $udStrip", t))
+            }
+            val regRow = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                setPadding(0, dp(2f), 0, dp(6f))
+            }
+            for ((regId, regLabel) in listOf("casual" to "💬 Casual", "formal" to "💼 Formal", "academic" to "🎓 Academic")) {
+                regRow.addView(
+                    makeChipButton(regLabel, t.specialKeyBg, t.specialKeyText) {
+                        val transformed = EnglishGrammarEngine.transformRegister(lastSentence, regId)
+                        if (transformed != lastSentence && ic != null) {
+                            playFeedback(isSpecial = false)
+                            ic.beginBatchEdit()
+                            ic.deleteSurroundingText(beforeClause.length - beforeClause.lastIndexOf(lastSentence), 0)
+                            ic.commitText("$transformed ", 1)
+                            ic.endBatchEdit()
+                            showSubPanel(SubPanel.NONE)
+                        }
+                    }
+                )
+            }
+            body.addView(HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false; addView(regRow) })
+        }
+
+        if (activeGrammarTab == 0) {
+            val cats = listOf("all" to "All", "clause_core" to "Clause", "tense_aspect" to "Tense", "modal" to "Modals", "conditional" to "If", "academic" to "Academic")
+            val filterRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+            for ((catKey, catLabel) in cats) {
+                val sel = (grammarFilter.ifEmpty { "all" }) == catKey
+                filterRow.addView(
+                    makeChipButton(catLabel, if (sel) t.accentBg else t.keyBg, if (sel) t.accentText else t.keyText) {
+                        grammarFilter = if (catKey == "all") "" else catKey
+                        showSubPanel(SubPanel.GRAMMAR)
+                    }
+                )
+            }
+            body.addView(HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false; addView(filterRow) })
+            body.addView(makeSectionLabel("Tap any pattern example to insert:", t))
+
+            val list = if (grammarFilter.isEmpty()) {
+                EnglishGrammarEngine.patterns.take(36)
+            } else {
+                EnglishGrammarEngine.patterns.filter { it.category.contains(grammarFilter, ignoreCase = true) }.take(36)
+            }
+            for (p in list) {
+                body.addView(
+                    makeSnippetRow("${p.pattern}  →  ${p.example}", t) {
+                        playFeedback(isSpecial = false)
+                        currentInputConnection?.commitText("${p.example} ", 1)
+                        showSubPanel(SubPanel.NONE)
+                    }
+                )
+            }
+        } else {
+            val groups = listOf("" to "Top", "a-d" to "A–D", "e-k" to "E–K", "l-r" to "L–R", "s-w" to "S–W")
+            val filterRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+            for ((gKey, gLabel) in groups) {
+                val sel = grammarFilter == gKey
+                filterRow.addView(
+                    makeChipButton(gLabel, if (sel) t.accentBg else t.keyBg, if (sel) t.accentText else t.keyText) {
+                        grammarFilter = gKey
+                        showSubPanel(SubPanel.GRAMMAR)
+                    }
+                )
+            }
+            body.addView(HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false; addView(filterRow) })
+            body.addView(makeSectionLabel("V1 · V2 (Past) · V3 (Participle) · V-ing (Tap to insert):", t))
+
+            val verbs = EnglishGrammarEngine.irregularVerbs.filter { v ->
+                val c = v.v1.lowercase().firstOrNull() ?: 'a'
+                when (grammarFilter) {
+                    "a-d" -> c in 'a'..'d'
+                    "e-k" -> c in 'e'..'k'
+                    "l-r" -> c in 'l'..'r'
+                    "s-w" -> c in 's'..'z'
+                    else -> v.v1 in setOf("be", "begin", "break", "bring", "buy", "choose", "come", "do", "drink", "drive", "eat", "fall", "feel", "find", "fly", "forget", "get", "give", "go", "grow", "have", "hear", "keep", "know", "leave", "lose", "make", "meet", "pay", "put", "read", "run", "say", "see", "send", "sing", "sit", "sleep", "speak", "spend", "stand", "swim", "take", "teach", "tell", "think", "understand", "wake", "wear", "win", "write")
+                }
+            }.take(45)
+
+            for (v in verbs) {
+                val v2 = v.v2.joinToString("/")
+                val v3 = v.v3.joinToString("/")
+                body.addView(
+                    makeSnippetRow("${v.v1}  ·  $v2  ·  $v3  (${v.v4})", t) {
+                        playFeedback(isSpecial = false)
+                        currentInputConnection?.commitText("${v.v1} ", 1)
+                        showSubPanel(SubPanel.NONE)
+                    }
+                )
+            }
+        }
+
+        subPanelContainer.addView(
+            ScrollView(this).apply {
+                layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f)
+                addView(body)
+            }
+        )
+    }
+
     private fun makePanelHeader(title: String, t: KeyboardTheme): LinearLayout = LinearLayout(this).apply {
         orientation = LinearLayout.HORIZONTAL
         gravity = Gravity.CENTER_VERTICAL
@@ -1753,6 +2380,31 @@ class NekoInputMethodService : InputMethodService(), NekoKeyboardView.Listener {
         if (activeLang == "my" && prefs.myanmarLayout == MyanmarLayoutType.PHONETIC_MYANGLISH && layer == KeyboardLayer.LETTERS) {
             refreshPhoneticSuggestions(t, before)
             return
+        }
+
+        if (activeLang == "en") {
+            val ctxHint = EnglishGrammarEngine.contextualGrammarHint(before)
+            if (ctxHint != null) {
+                suggestionContainer.addView(
+                    TextView(this).apply {
+                        text = "📘 ${ctxHint.badge}"
+                        setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.2f)
+                        setTextColor(t.accentText)
+                        paint.isFakeBoldText = true
+                        gravity = Gravity.CENTER
+                        setPadding(dp(9f), dp(4f), dp(9f), dp(4f))
+                        background = pillDrawable(t.accentBg, dp(99f).toFloat())
+                        layoutParams = LinearLayout.LayoutParams(
+                            ViewGroup.LayoutParams.WRAP_CONTENT,
+                            dp(28f),
+                        ).apply { marginEnd = dp(6f) }
+                        setOnClickListener {
+                            playFeedback(isSpecial = true)
+                            toggleSubPanel(SubPanel.GRAMMAR)
+                        }
+                    }
+                )
+            }
         }
 
         val suggestions = lexicalEngine.suggest(activeLang, before, maxResults = 8)
@@ -2222,7 +2874,19 @@ class NekoInputMethodService : InputMethodService(), NekoKeyboardView.Listener {
                         ic.commitText("$fixOut ", 1)
                         ic.endBatchEdit()
                     } else {
-                        ic.commitText(" ", 1)
+                        if (isMy && prefs.myanmarLayout != MyanmarLayoutType.ROMAN_PALI) {
+                            val endEdit = MyanmarReorderEngine.flushAtWordEnd(before, " ")
+                            if (endEdit.deleteBeforeCursor > 0) {
+                                ic.beginBatchEdit()
+                                ic.deleteSurroundingText(endEdit.deleteBeforeCursor, 0)
+                                ic.commitText(endEdit.textToCommit, 1)
+                                ic.endBatchEdit()
+                            } else {
+                                ic.commitText(" ", 1)
+                            }
+                        } else {
+                            ic.commitText(" ", 1)
+                        }
                     }
                     lastSpaceTapMs = now
                 }
@@ -2237,7 +2901,19 @@ class NekoInputMethodService : InputMethodService(), NekoKeyboardView.Listener {
 
             KeyAction.ENTER -> {
                 mascotView?.pulseHappy()
-                if (ic != null) flushPendingPhoneticTop()
+                if (ic != null) {
+                    flushPendingPhoneticTop()
+                    if (activeLang == "my" && !isPhoneticMyanglishActive() && prefs.myanmarLayout != MyanmarLayoutType.ROMAN_PALI) {
+                        val before = ic.getTextBeforeCursor(20, 0)?.toString().orEmpty()
+                        val endEdit = MyanmarReorderEngine.flushAtWordEnd(before, "")
+                        if (endEdit.deleteBeforeCursor > 0) {
+                            ic.beginBatchEdit()
+                            ic.deleteSurroundingText(endEdit.deleteBeforeCursor, 0)
+                            if (endEdit.textToCommit.isNotEmpty()) ic.commitText(endEdit.textToCommit, 1)
+                            ic.endBatchEdit()
+                        }
+                    }
+                }
                 if (ic != null) {
                     val handled = when (currentImeAction) {
                         EditorInfo.IME_ACTION_SEARCH,
@@ -2351,6 +3027,18 @@ class NekoInputMethodService : InputMethodService(), NekoKeyboardView.Listener {
             ic.sendKeyEvent(KeyEvent(KeyEvent.ACTION_UP, keyCode))
         }
         refreshSuggestions()
+    }
+
+    override fun onSpaceLongPress() {
+        playFeedback(isSpecial = true)
+        mascotView?.pulseHappy()
+        toggleSubPanel(SubPanel.SWITCHER)
+    }
+
+    override fun onSwitchLangLongPress() {
+        playFeedback(isSpecial = true)
+        mascotView?.pulseHappy()
+        openSystemInputMethodPicker()
     }
 
     override fun onOneHandedSideAction(flip: Boolean, expand: Boolean) {

@@ -1,21 +1,23 @@
 package com.nekofolio.keyboard.engine
 
 /**
- * Smart Myanmar Unicode Reordering Engine for Neko Keyboard Android v1.2.0.
+ * Smart Myanmar Unicode Composition & Reordering Engine for Neko Keyboard Android.
  *
- * Supports BOTH:
+ * Implements canonical UTN #11 Myanmar Unicode composition + SIL Myanmar3 ligatures + Pāḷi stacking:
  * 1) Standard Logical Myanmar Unicode typing:
  *      အ + ေ + ာ + င + ်  =>  အောင်
  *      ပ + ေ + ါ            =>  ပေါ
  *      မ + ြ + င + ်       =>  မြင်
- * 2) Visual-Order / Handwriting / Zawgyi-style typing (auto-reorders cleanly into valid Unicode!):
+ * 2) Visual-Order & Transposed Coda Auto-Correction:
  *      ပ + ါ + ေ + စ       =>  ပါစေ  (NEVER corrupted into ပေါစ!)
  *      လ + ာ + ြ + ပ + ီ   =>  လာပြီ (NEVER corrupted into လြာပီ!)
- *      ပ + ါ + ေ + ြ + ပ + ာ => ပါပြော
- *      န + ေ + ြ + ပ + ီ   =>  နေပြီ
  *      ေ + အ + ာ + င + ်  =>  အောင်
  *      ြ + မ + င + ်       =>  မြင်
  *      ေ + ရ + ွ + ှ       =>  ရွှေ
+ *      မ + န + ြ + ်       =>  မြန်
+ *      အ + ာ + င + ေ + ်  =>  အောင်
+ *      ချ + စ + ိ + ်       =>  ချစ်
+ * 3) Safe Double-Tap Asat Pāḷi Stacking (`် + ် -> ္`, `င + ် + ် -> င်္`) + word-end dangling-virama rescue.
  */
 object MyanmarReorderEngine {
 
@@ -27,8 +29,39 @@ object MyanmarReorderEngine {
     private const val VIRAMA = '\u1039' // ္
     private const val ASAT = '\u103A' // ်
     private const val KINZI_NGA = '\u1004' // င
+    private const val KINZI_SEQ = "\u1004\u103A\u1039"
+
+    private const val BASE_CHAR_CLASS = "\\u1000-\\u1021\\u1023-\\u102A\\u103F\\u104E\\u1050-\\u1055"
+    private const val STACK_CHAR_CLASS = "\\u1000-\\u1021\\u103F\\u1050-\\u1055"
+
+    private val TRAILING_SYLLABLE_RE = Regex(
+        "(\\u1004\\u103A\\u1039)?[$BASE_CHAR_CLASS](?:[\\u102B-\\u103E]*\\u1039[$STACK_CHAR_CLASS])*[\\u102B-\\u103E]*$"
+    )
+    private val TRAILING_VIRAMA_HOIST_RE = Regex("[$BASE_CHAR_CLASS][\\u102B-\\u103E]+\\u1039$")
+    private val DOUBLE_ASAT_STACK_RE = Regex("[$BASE_CHAR_CLASS][\\u103B-\\u103E]*\\u1031?\\u103A$")
+
+    private val OPEN_RA_BASE_RE = Regex("^[\\u1000-\\u1002\\u1004\\u1015-\\u1019\\u101E]$")
+    private val OPEN_YA_BASE_RE = Regex("^[\\u1000-\\u1002\\u1015-\\u1019\\u101C]$")
+    private val OPEN_WA_BASE_RE = Regex("^[\\u1000-\\u1002\\u1004\\u1005\\u1006\\u1007\\u100A\\u1010-\\u1019\\u101B-\\u101E\\u101F\\u1021]$")
+
+    private val CODA_MEDIAL_BEFORE_ASAT_RE = Regex(
+        "([\\u1000-\\u1002\\u1004\\u1015-\\u1019\\u101E\\u101C\\u1010-\\u1013\\u101F\\u1021])" +
+            "([\\u1000\\u1004\\u1005\\u100A\\u1010\\u1014\\u1015\\u1019\\u101A])" +
+            "([\\u103B\\u103C\\u103D])$"
+    )
+    private val CODA_TRAP_E_BEFORE_ASAT_RE = Regex(
+        "([\\u1000-\\u1021][\\u103B-\\u103E]*)([\\u102B\\u102C])([\\u1000\\u1004\\u1005\\u100A\\u1010\\u1014\\u1015\\u1019\\u101A])\\u1031$"
+    )
+    private val CODA_TRAP_IU_BEFORE_ASAT_RE = Regex(
+        "([\\u1000-\\u1021][\\u103B-\\u103E]*)([\\u1000\\u1004\\u1005\\u100A\\u1010\\u1014\\u1015\\u1019\\u101A])([\\u102D\\u102F])$"
+    )
 
     fun isConsonant(ch: Char): Boolean {
+        val cp = ch.code
+        return (cp in 0x1000..0x1021) || (cp in 0x1023..0x102A) || cp == 0x103F || cp == 0x104E || (cp in 0x1050..0x1055)
+    }
+
+    private fun isStackConsonant(ch: Char): Boolean {
         val cp = ch.code
         return (cp in 0x1000..0x1021) || cp == 0x103F || (cp in 0x1050..0x1055)
     }
@@ -49,72 +82,141 @@ object MyanmarReorderEngine {
     )
 
     /**
-     * Given the text immediately before the cursor (up to ~12 chars) and the newly typed string,
+     * Given the text immediately before the cursor and the newly typed string,
      * computes how many chars before the cursor to replace so BOTH visual-order and logical typing
      * produce canonical Myanmar Unicode automatically.
      */
     fun computeEdit(beforeCursor: String, incoming: String, smartReorder: Boolean): CommitEdit {
-        if (!smartReorder || incoming.isEmpty() || beforeCursor.isEmpty()) {
+        if (incoming.isEmpty() || beforeCursor.isEmpty()) {
             return CommitEdit(0, incoming)
         }
 
-        // Only reorder single-character Myanmar inputs (multi-char suggestions/alts commit directly)
         if (incoming.length == 1) {
             val ch = incoming[0]
 
-            // SIL Myanmar3 Canonical Ligatures (sil_myanmar_my3.kmn lines 123-124):
-            // 1) သြော + ် -> ဪ (\u102A)
-            if (ch == ASAT && beforeCursor.endsWith("\u101E\u103C\u1031\u102C")) {
-                return CommitEdit(4, "\u102A")
+            // SIL Myanmar3 Canonical Ligatures:
+            // 1) ဩ + ် -> ဪ (\u102A), and သြော (+ ်) -> ဪ (\u102A)
+            if (ch == ASAT) {
+                if (beforeCursor.endsWith("\u1029")) {
+                    return CommitEdit(1, "\u102A")
+                }
+                val sylMatch = TRAILING_SYLLABLE_RE.find(beforeCursor)
+                val tailNorm = sylMatch?.let { normalizeSyllable(it.value) }.orEmpty()
+                if (tailNorm == "\u101E\u103C\u1031\u102C") {
+                    return CommitEdit(sylMatch!!.value.length, "\u102A")
+                }
             }
             // 2) ဥ + ီ -> ဦ (\u1026)
             if (ch == '\u102E' && beforeCursor.endsWith("\u1025")) {
                 return CommitEdit(1, "\u1026")
             }
 
-            // Case 1: Consonant typed right after leading visual ေ, ြ, ေြ, or ြေ!
-            // Example: ပါ + ေ + စ => ပါစေ, လာ + ြ + ပ + ီ => လာပြီ, ပါ + ေ + ြ + ပ + ာ => ပါပြော
-            if (isConsonant(ch)) {
-                val len = beforeCursor.length
-                val last1 = beforeCursor[len - 1]
-                val last2 = if (len >= 2) beforeCursor[len - 2] else '\u0000'
-                val prevBeforeLast1 = if (len >= 2) beforeCursor[len - 2] else '\u0000'
-                val prevBeforeLast2 = if (len >= 3) beforeCursor[len - 3] else '\u0000'
-
-                // A leading visual ေ/ြ starts a new syllable whenever it is NOT immediately
-                // attached to a preceding consonant, medial, or virama (e.g. start of line,
-                // after space, or after a completed syllable ending in ါ/ာ/ိ/ီ/ု/ူ/ဲ/ံ/့/း/်/ေ!).
-                val last2StartsCluster = !isConsonant(prevBeforeLast2) && !isMedial(prevBeforeLast2) && prevBeforeLast2 != VIRAMA
-                val last1StartsCluster = !isConsonant(prevBeforeLast1) && !isMedial(prevBeforeLast1) && prevBeforeLast1 != VIRAMA
-
-                // ေ + ြ + C  OR  ြ + ေ + C  =>  C + ြ + ေ  (e.g., ေ+ြ+မ => မြေ, ပါ+ေ+ြ+ပ+ာ => ပါပြော)
-                if (len >= 2 && last2StartsCluster &&
-                    ((last2 == E_VOWEL && last1 == MEDIAL_RA) || (last2 == MEDIAL_RA && last1 == E_VOWEL))
-                ) {
-                    return CommitEdit(2, "$ch$MEDIAL_RA$E_VOWEL")
+            // Safe Double-Tap Asat Pāḷi Stacking:
+            // ် + ် directly after consonant (+ medials + optional trapped ေ) -> Virama (\u1039)!
+            // Never triggers after vowels like မော် (`မ+ေ+ာ+်+် -> မော်`).
+            if (ch == ASAT && beforeCursor.endsWith(ASAT)) {
+                if (!DOUBLE_ASAT_STACK_RE.containsMatchIn(beforeCursor)) {
+                    return CommitEdit(0, "")
                 }
-
-                // Standalone ေ + C => C + ေ  (e.g., ပါ+ေ+စ => ပါစေ, ေ+အ+ာ+င+် => အောင်!)
-                if (last1 == E_VOWEL && last1StartsCluster) {
-                    return CommitEdit(1, "$ch$E_VOWEL")
-                }
-
-                // Standalone ြ + C => C + ြ  (e.g., လာ+ြ+ပ+ီ => လာပြီ, နေ+ြ+ပ+ီ => နေပြီ!)
-                if (last1 == MEDIAL_RA && last1StartsCluster) {
-                    return CommitEdit(1, "$ch$MEDIAL_RA")
+                return if (beforeCursor.endsWith("\u1004\u103A")) {
+                    CommitEdit(0, VIRAMA.toString())
+                } else {
+                    CommitEdit(1, VIRAMA.toString())
                 }
             }
 
-            // IMPORTANT: Leading visual marks ေ (1031) and ြ (103C) MUST NEVER be pulled backward
-            // into a preceding syllable's vowels/tones/asat!
-            // Example: ပါ + ေ MUST remain ပါေ (waiting for စ -> ပါစေ), NEVER พေါ!
-            // Example: လာ + ြ MUST remain လာြ (waiting for ပ -> လာပြ), NEVER လြာ!
+            // Consonant arrival:
+            if (isConsonant(ch)) {
+                // Hoist stray marks trapped before Virama when closing consonant finishes stack (ဒေ္ + ဓ -> ဒ္ဓေ)
+                if (TRAILING_VIRAMA_HOIST_RE.containsMatchIn(beforeCursor)) {
+                    val sylMatch = TRAILING_SYLLABLE_RE.find(beforeCursor)
+                    if (sylMatch != null) {
+                        val hoisted = normalizeSyllable(sylMatch.value + ch)
+                        return CommitEdit(sylMatch.value.length, hoisted)
+                    }
+                }
+
+                // Visual leading ေ / ြ / ေြ / ြေ -> C + [ြ][ေ]
+                if (smartReorder) {
+                    val len = beforeCursor.length
+                    val last1 = beforeCursor[len - 1]
+                    val last2 = if (len >= 2) beforeCursor[len - 2] else '\u0000'
+                    val prevBeforeLast1 = if (len >= 2) beforeCursor[len - 2] else '\u0000'
+                    val prevBeforeLast2 = if (len >= 3) beforeCursor[len - 3] else '\u0000'
+
+                    val last2StartsCluster = !isConsonant(prevBeforeLast2) && !isMedial(prevBeforeLast2) && prevBeforeLast2 != VIRAMA
+                    val last1StartsCluster = !isConsonant(prevBeforeLast1) && !isMedial(prevBeforeLast1) && prevBeforeLast1 != VIRAMA
+
+                    if (len >= 2 && last2StartsCluster &&
+                        ((last2 == E_VOWEL && last1 == MEDIAL_RA) || (last2 == MEDIAL_RA && last1 == E_VOWEL))
+                    ) {
+                        return CommitEdit(2, "$ch$MEDIAL_RA$E_VOWEL")
+                    }
+                    if (last1 == E_VOWEL && last1StartsCluster) {
+                        return CommitEdit(1, "$ch$E_VOWEL")
+                    }
+                    if (last1 == MEDIAL_RA && last1StartsCluster) {
+                        return CommitEdit(1, "$ch$MEDIAL_RA")
+                    }
+                }
+            }
+
+            if (!smartReorder) {
+                return CommitEdit(0, incoming)
+            }
+
+            // Do not pull leading visual ေ / ြ backward into a finished syllable's vowels/tones/asat!
             if (ch == E_VOWEL || ch == MEDIAL_RA) {
                 return CommitEdit(0, incoming)
             }
 
-            // Case 2: Post-consonant medial (ျ/ွ/ှ) typed AFTER clean C (+ medial)* + ေ
-            // Example: ေ + ခ + ျ + ာ => ချော, ေ + ရ + ွ + ှ => ရွှေ, မ + ေ + ွ + း => မွေး
+            // Transposed Coda Rescue when Asat (်) arrives:
+            // 1) `မနြ + ် -> မြန်`, `မငြ + ် -> မြင်`, `မတြ + ် -> မြတ်`, `ကညျ + ် -> ကျည်`
+            if (ch == ASAT && beforeCursor.length >= 3) {
+                val cm = CODA_MEDIAL_BEFORE_ASAT_RE.find(beforeCursor)
+                if (cm != null) {
+                    val prefixEnd = cm.range.first
+                    val c1 = cm.groupValues[1]
+                    val c2 = cm.groupValues[2]
+                    val med = cm.groupValues[3]
+                    val validC1ForMed = when (med) {
+                        MEDIAL_RA.toString() -> OPEN_RA_BASE_RE.matches(c1)
+                        MEDIAL_YA.toString() -> OPEN_YA_BASE_RE.matches(c1)
+                        MEDIAL_WA.toString() -> OPEN_WA_BASE_RE.matches(c1)
+                        else -> false
+                    }
+                    val hasPrecedingVirama = prefixEnd > 0 && beforeCursor[prefixEnd - 1] == VIRAMA
+                    if (validC1ForMed && !hasPrecedingVirama) {
+                        return CommitEdit(3, "$c1$med$c2$ASAT")
+                    }
+                }
+                // 2) `အာငေ + ် -> အောင်`
+                val ce = CODA_TRAP_E_BEFORE_ASAT_RE.find(beforeCursor)
+                if (ce != null) {
+                    val prefixEnd = ce.range.first
+                    val hasPrecedingVirama = prefixEnd > 0 && beforeCursor[prefixEnd - 1] == VIRAMA
+                    if (!hasPrecedingVirama) {
+                        return CommitEdit(
+                            ce.value.length,
+                            "${ce.groupValues[1]}$E_VOWEL${ce.groupValues[2]}${ce.groupValues[3]}$ASAT",
+                        )
+                    }
+                }
+                // 3) `ချစိ + ် -> ချစ်`, `လပု + ် -> လုပ်`
+                val ciu = CODA_TRAP_IU_BEFORE_ASAT_RE.find(beforeCursor)
+                if (ciu != null) {
+                    val prefixEnd = ciu.range.first
+                    val hasPrecedingVirama = prefixEnd > 0 && beforeCursor[prefixEnd - 1] == VIRAMA
+                    if (!hasPrecedingVirama) {
+                        return CommitEdit(
+                            ciu.value.length,
+                            "${ciu.groupValues[1]}${ciu.groupValues[3]}${ciu.groupValues[2]}$ASAT",
+                        )
+                    }
+                }
+            }
+
+            // Post-consonant medial (ျ/ွ/ှ) typed AFTER clean C (+ ္C)? + medial* + ေ
             if (isPostConsonantMedial(ch) && beforeCursor.endsWith(E_VOWEL)) {
                 val tail = extractCurrentSyllable(beforeCursor)
                 if (isCleanConsonantPlusE(tail)) {
@@ -125,11 +227,11 @@ object MyanmarReorderEngine {
                 }
             }
 
-            // Case 3: Canonical vowel/tone/medial ordering within the active Myanmar syllable
-            // (Only for non-pre-base combining marks: ျ ွ ှ ိ ီ ု ူ ဲ ာ ါ ံ ် ့ း)
+            // Canonical vowel/tone/medial UTN #11 ordering within active Myanmar syllable
             if (isCombiningMark(ch)) {
-                val tail = extractCurrentSyllable(beforeCursor)
-                if (tail.isNotEmpty() && isConsonant(tail[0])) {
+                val sylMatch = TRAILING_SYLLABLE_RE.find(beforeCursor)
+                val tail = sylMatch?.value.orEmpty()
+                if (tail.isNotEmpty() && (isConsonant(tail[0]) || tail.startsWith(KINZI_SEQ))) {
                     val combined = tail + ch
                     val normalized = normalizeSyllable(combined)
                     if (normalized != combined) {
@@ -143,15 +245,55 @@ object MyanmarReorderEngine {
     }
 
     /**
-     * Returns true iff [syllable] is strictly `C (+ ္C)? + medial* + ေ`
-     * with NO intervening vowels, tones, or asat before `ေ`.
+     * Cleans up dangling Virama / Kinzi or trailing visual marks when Space, Enter, or punctuation is pressed.
      */
+    fun flushAtWordEnd(beforeCursor: String, delimiter: String): CommitEdit {
+        if (beforeCursor.endsWith(KINZI_SEQ)) {
+            return CommitEdit(1, delimiter)
+        }
+        if (beforeCursor.endsWith(VIRAMA)) {
+            return CommitEdit(1, "$ASAT$delimiter")
+        }
+        val sylMatch = TRAILING_SYLLABLE_RE.find(beforeCursor)
+        if (sylMatch != null) {
+            val syl = sylMatch.value
+            // Rescue `ဓါေ` + Space -> `ဓေါ `
+            if (syl.endsWith(E_VOWEL) && syl.length >= 2 && (syl[syl.length - 2] == '\u102B' || syl[syl.length - 2] == '\u102C')) {
+                val norm = normalizeSyllable(syl)
+                if (norm != syl) {
+                    return CommitEdit(syl.length, "$norm$delimiter")
+                }
+            }
+        }
+        return CommitEdit(0, delimiter)
+    }
+
+    /**
+     * Batch normalizer for visual-order & transposed coda slips anywhere in a Burmese string.
+     */
+    fun autoFixMyanmarVisualOrder(text: String): String {
+        if (text.isEmpty()) return text
+        return text
+            .replace(Regex("\\u1031\\u103C([\\u1000-\\u1021\\u103F])"), "$1\u103C\u1031")
+            .replace(Regex("\\u103C\\u1031([\\u1000-\\u1021\\u103F])"), "$1\u103C\u1031")
+            .replace(Regex("\\u1031([\\u1000-\\u1021\\u103F])"), "$1\u1031")
+            .replace(Regex("\\u103C([\\u1000-\\u1021\\u103F])"), "$1\u103C")
+            .replace(
+                Regex("([\\u1000-\\u1002\\u1004\\u1015-\\u1019\\u101E])([\\u1000\\u1004\\u1005\\u100A\\u1010\\u1014\\u1015\\u1019\\u101A\\u101C\\u101E])\\u103C\\u103A"),
+                "$1\u103C$2\u103A",
+            )
+            .replace(
+                Regex("([\\u1000-\\u1021][\\u103B-\\u103E]*)([\\u102B\\u102C])([\\u1000\\u1004\\u1005\\u100A\\u1010\\u1014\\u1015\\u1019\\u101A])\\u1031\\u103A"),
+                "$1\u1031$2$3\u103A",
+            )
+    }
+
     private fun isCleanConsonantPlusE(syllable: String): Boolean {
         if (syllable.length < 2 || !isConsonant(syllable[0]) || syllable.last() != E_VOWEL) {
             return false
         }
         var idx = 1
-        if (idx + 1 < syllable.length && syllable[idx] == VIRAMA && isConsonant(syllable[idx + 1])) {
+        while (idx + 1 < syllable.length && syllable[idx] == VIRAMA && isStackConsonant(syllable[idx + 1])) {
             idx += 2
         }
         for (i in idx until syllable.length - 1) {
@@ -161,57 +303,53 @@ object MyanmarReorderEngine {
     }
 
     private fun extractCurrentSyllable(beforeCursor: String): String {
-        var i = beforeCursor.length - 1
-        while (i >= 0 && isCombiningMark(beforeCursor[i])) {
-            i--
-        }
-        if (i >= 0 && isConsonant(beforeCursor[i])) {
-            // Check for stacked subscript consonant (C1 + ္ + C2)
-            if (i >= 2 && beforeCursor[i - 1] == VIRAMA && isConsonant(beforeCursor[i - 2])) {
-                i -= 2
-            }
-            return beforeCursor.substring(i)
-        }
-        return ""
+        val m = TRAILING_SYLLABLE_RE.find(beforeCursor)
+        return m?.value ?: ""
     }
 
     /**
-     * Canonical Myanmar Unicode UTN11 order inside a syllable after its base consonant:
-     * 1. Base consonant (+ optional stacked ္ + C)
-     * 2. Medials: ျ (103B) / ြ (103C) -> ွ (103D) -> ှ (103E)
-     * 3. ေ (1031)
-     * 4. Upper/Lower vowels: ိ/ီ/ဲ (102D,102E,1032) -> ု/ူ (102F,1030)
-     * 5. Tall/short AA: ါ/ာ (102B,102C)
-     * 6. Anusvara ံ (1036)
-     * 7. Asat ် (103A)
-     * 8. Tone marks: ့ (1037) -> း (1038)
+     * Canonical Myanmar Unicode UTN #11 order inside a syllable (supports Kinzi + multi-level stacks + mark dedup).
      */
     fun normalizeSyllable(syllable: String): String {
-        if (syllable.length < 2 || !isConsonant(syllable[0])) return syllable
+        if (syllable.length <= 1) return syllable
 
-        var idx = 1
-        val base = StringBuilder().append(syllable[0])
-        if (idx + 1 < syllable.length && syllable[idx] == VIRAMA && isConsonant(syllable[idx + 1])) {
-            base.append(syllable[idx]).append(syllable[idx + 1])
-            idx += 2
+        var prefix = ""
+        var body = syllable
+        if (body.startsWith(KINZI_SEQ) && body.length > 3) {
+            prefix = KINZI_SEQ
+            body = body.substring(3)
+        }
+        if (body.isEmpty() || !isConsonant(body[0])) return syllable
+
+        val baseParts = StringBuilder().append(body[0])
+        val marksRaw = ArrayList<Char>(8)
+        var i = 1
+        while (i < body.length) {
+            val ch = body[i]
+            if (ch == VIRAMA && i + 1 < body.length && isStackConsonant(body[i + 1])) {
+                baseParts.append(VIRAMA).append(body[i + 1])
+                i += 2
+                continue
+            }
+            if (markOrder(ch) >= 90) {
+                return syllable
+            }
+            if (ch !in marksRaw) {
+                marksRaw.add(ch)
+            }
+            i++
         }
 
-        val marks = syllable.substring(idx)
-        if (marks.length <= 1) return syllable
-
-        // If kinzi (င + ် + ္) or already contains virama after base, leave untouched
-        if (marks.contains(VIRAMA) || (syllable[0] == KINZI_NGA && marks.contains(ASAT))) {
-            return syllable
-        }
-
-        val sorted = marks.toList().sortedBy { markOrder(it) }.joinToString("")
-        return base.append(sorted).toString()
+        if (marksRaw.isEmpty()) return "$prefix$baseParts"
+        val sorted = marksRaw.sortedBy { markOrder(it) }.joinToString("")
+        return "$prefix$baseParts$sorted"
     }
 
     private fun markOrder(ch: Char): Int = when (ch) {
-        MEDIAL_YA, MEDIAL_RA -> 10
-        MEDIAL_WA -> 11
-        MEDIAL_HA -> 12
+        MEDIAL_YA -> 10
+        MEDIAL_RA -> 11
+        MEDIAL_WA -> 12
+        MEDIAL_HA -> 13
         E_VOWEL -> 20
         '\u102D', '\u102E', '\u1032' -> 30 // ိ ီ ဲ
         '\u102F', '\u1030' -> 35 // ု ူ
@@ -220,11 +358,12 @@ object MyanmarReorderEngine {
         ASAT -> 60 // ်
         '\u1037' -> 70 // ့
         '\u1038' -> 80 // း
-        else -> 90
+        else -> 99
     }
 
     /**
-     * Deletes 1 logical character (handling UTF-16 surrogate pairs for emojis like 🎀🌸💖 cleanly!).
+     * Deletes 1 logical character (or full surrogate pair / variation selector for emojis),
+     * while peeling 1 combining mark on Myanmar syllables cleanly.
      */
     fun deleteCountForBackspace(beforeCursor: String): Int {
         if (beforeCursor.isEmpty()) return 1

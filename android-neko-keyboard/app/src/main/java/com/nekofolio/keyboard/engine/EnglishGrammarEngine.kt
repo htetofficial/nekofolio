@@ -1,5 +1,12 @@
 package com.nekofolio.keyboard.engine
 
+import android.content.Context
+import org.json.JSONObject
+import java.io.BufferedReader
+import java.io.InputStreamReader
+import java.util.concurrent.ConcurrentHashMap
+import java.util.zip.GZIPInputStream
+
 /**
  * Offline English Grammar-Aware Prediction & Correction Engine for Neko Keyboard v1.2.0.
  *
@@ -21,7 +28,156 @@ object EnglishGrammarEngine {
         val display: String,
         val commitText: String,
         val replaceLength: Int,
+        val reason: String = "",
     )
+
+    data class GrammarPatternEntry(
+        val id: String,
+        val category: String,
+        val pattern: String,
+        val example: String,
+    )
+
+    data class IrregularVerbEntry(
+        val v1: String,
+        val v2: List<String>,
+        val v3: List<String>,
+        val v4: String,
+        val v5: String,
+        val notes: String,
+    )
+
+    data class ContextualHint(
+        val badge: String,
+        val hint: String,
+        val completions: List<String>,
+    )
+
+    data class UDTokenTag(
+        val word: String,
+        val upos: String,
+        val deprel: String,
+    )
+
+    @Volatile
+    var loaded: Boolean = false
+        private set
+
+    @Volatile
+    var patternCount: Int = 0
+        private set
+
+    @Volatile
+    var irregularVerbCount: Int = 0
+        private set
+
+    var patterns: List<GrammarPatternEntry> = emptyList()
+        private set
+
+    var irregularVerbs: List<IrregularVerbEntry> = emptyList()
+        private set
+
+    private val dynamicV2ToV1 = ConcurrentHashMap<String, String>()
+    private val dynamicV2ToV3 = ConcurrentHashMap<String, String>()
+    private val dynamicBaseToV3 = ConcurrentHashMap<String, String>()
+    private val dynamicBaseToV4 = ConcurrentHashMap<String, String>()
+    private val dynamicBaseToV5 = ConcurrentHashMap<String, String>()
+    private val dynamicVerb3rd = ConcurrentHashMap<String, String>()
+
+    fun ensureLoaded(context: Context) {
+        if (loaded) return
+        synchronized(this) {
+            if (loaded) return
+            loadIrregularVerbsAsset(context)
+            loadGrammarPatternsAsset(context)
+            loaded = true
+        }
+    }
+
+    private fun loadIrregularVerbsAsset(context: Context) {
+        try {
+            val rawJson = context.assets.open("dictionaries/neko_irregular_verbs.json.gz").use { raw ->
+                GZIPInputStream(raw).use { gz ->
+                    BufferedReader(InputStreamReader(gz, Charsets.UTF_8)).readText()
+                }
+            }
+            val root = JSONObject(rawJson)
+            val arr = root.optJSONArray("verbs") ?: return
+            val list = ArrayList<IrregularVerbEntry>(arr.length())
+            for (i in 0 until arr.length()) {
+                val obj = arr.optJSONObject(i) ?: continue
+                val v1 = obj.optString("v1").trim()
+                if (v1.isEmpty()) continue
+                val v2Arr = obj.optJSONArray("v2")
+                val v3Arr = obj.optJSONArray("v3")
+                val v2List = ArrayList<String>(2)
+                if (v2Arr != null) {
+                    for (j in 0 until v2Arr.length()) {
+                        v2Arr.optString(j).trim().takeIf { it.isNotEmpty() }?.let { v2List.add(it) }
+                    }
+                }
+                val v3List = ArrayList<String>(2)
+                if (v3Arr != null) {
+                    for (j in 0 until v3Arr.length()) {
+                        v3Arr.optString(j).trim().takeIf { it.isNotEmpty() }?.let { v3List.add(it) }
+                    }
+                }
+                val v4 = obj.optString("v4").trim()
+                val v5 = obj.optString("v5").trim()
+                val notes = obj.optString("notes").trim()
+                list.add(IrregularVerbEntry(v1, v2List, v3List, v4, v5, notes))
+
+                val v1Low = v1.lowercase()
+                val primaryV3 = v3List.firstOrNull()?.lowercase().orEmpty()
+                if (primaryV3.isNotEmpty()) dynamicBaseToV3.putIfAbsent(v1Low, primaryV3)
+                if (v4.isNotEmpty()) dynamicBaseToV4.putIfAbsent(v1Low, v4.lowercase())
+                if (v5.isNotEmpty()) {
+                    dynamicBaseToV5.putIfAbsent(v1Low, v5.lowercase())
+                    dynamicVerb3rd.putIfAbsent(v1Low, v5.lowercase())
+                }
+                for (v2Raw in v2List) {
+                    val v2Low = v2Raw.lowercase()
+                    if (v2Low != v1Low && v2Low.isNotEmpty()) {
+                        dynamicV2ToV1.putIfAbsent(v2Low, v1Low)
+                        if (primaryV3.isNotEmpty() && primaryV3 != v2Low) {
+                            dynamicV2ToV3.putIfAbsent(v2Low, primaryV3)
+                        }
+                    }
+                }
+            }
+            irregularVerbs = list
+            irregularVerbCount = list.size
+        } catch (_: Exception) {
+            // Keep built-in fallback tables
+        }
+    }
+
+    private fun loadGrammarPatternsAsset(context: Context) {
+        try {
+            val rawJson = context.assets.open("dictionaries/neko_english_grammar.json.gz").use { raw ->
+                GZIPInputStream(raw).use { gz ->
+                    BufferedReader(InputStreamReader(gz, Charsets.UTF_8)).readText()
+                }
+            }
+            val root = JSONObject(rawJson)
+            val arr = root.optJSONArray("patterns") ?: return
+            val list = ArrayList<GrammarPatternEntry>(arr.length())
+            for (i in 0 until arr.length()) {
+                val obj = arr.optJSONObject(i) ?: continue
+                val id = obj.optString("id").trim()
+                val category = obj.optString("category").trim()
+                val pattern = obj.optString("pattern").trim()
+                val example = obj.optString("example").trim()
+                if (pattern.isNotEmpty() && example.isNotEmpty()) {
+                    list.add(GrammarPatternEntry(id, category, pattern, example))
+                }
+            }
+            patterns = list
+            patternCount = list.size
+        } catch (_: Exception) {
+            // Optional patterns studio fallback
+        }
+    }
 
     private val SUBJECT_SINGULAR_3RD = setOf(
         "he", "she", "it", "everyone", "everybody", "someone", "somebody",
@@ -249,9 +405,9 @@ object EnglishGrammarEngine {
                 "do" -> return GrammarFix("✨ does", fmt("does"), currentRaw.length)
                 "don't", "dont", "don" -> return GrammarFix("✨ doesn't", fmt("doesn't"), currentRaw.length)
                 else -> {
-                    val v3rd = VERB_3RD_SINGULAR[cur]
+                    val v3rd = VERB_3RD_SINGULAR[cur] ?: dynamicVerb3rd[cur]
                     if (v3rd != null && prev2 != "let" && prev2 != "make" && prev2 != "help") {
-                        return GrammarFix("✨ $v3rd", fmt(v3rd), currentRaw.length)
+                        return GrammarFix("✨ $v3rd", fmt(v3rd), currentRaw.length, "3rd-person singular agreement")
                     }
                 }
             }
@@ -263,28 +419,28 @@ object EnglishGrammarEngine {
             if (prev1 == "a" && shouldUseAn) {
                 val art = if (prev1Raw.first().isUpperCase()) "An" else "an"
                 val fixed = "$art $currentRaw"
-                return GrammarFix("✨ $fixed", fixed, prev1Raw.length + 1 + currentRaw.length)
+                return GrammarFix("✨ $fixed", fixed, prev1Raw.length + 1 + currentRaw.length, "Article agreement (an)")
             }
             if (prev1 == "an" && !shouldUseAn && cur.length >= 3) {
                 val art = if (prev1Raw.first().isUpperCase()) "A" else "a"
                 val fixed = "$art $currentRaw"
-                return GrammarFix("✨ $fixed", fixed, prev1Raw.length + 1 + currentRaw.length)
+                return GrammarFix("✨ $fixed", fixed, prev1Raw.length + 1 + currentRaw.length, "Article agreement (a)")
             }
         }
 
         // 3. Didn't / Modal + Past Tense -> Bare Infinitive ("didn't went" -> "go", "can went" -> "go")
         if (prev1 in MODALS && prev1 != "to") {
-            val base = PAST_TO_BASE[cur]
+            val base = PAST_TO_BASE[cur] ?: dynamicV2ToV1[cur]
             if (base != null) {
-                return GrammarFix("✨ $base", fmt(base), currentRaw.length)
+                return GrammarFix("✨ $base", fmt(base), currentRaw.length, "Bare infinitive (V1) after modal/do")
             }
         }
 
         // 4. Have/Has/Had + Past Tense V2 -> Past Participle V3 ("have went" -> "gone", "has saw" -> "seen")
         if (prev1 in HAVE_AUX) {
-            val v3 = PAST_TO_V3[cur]
-            if (v3 != null) {
-                return GrammarFix("✨ $v3", fmt(v3), currentRaw.length)
+            val v3 = PAST_TO_V3[cur] ?: dynamicV2ToV3[cur]
+            if (v3 != null && v3 != cur) {
+                return GrammarFix("✨ $v3", fmt(v3), currentRaw.length, "Past participle (V3) after $prev1")
             }
         }
 
@@ -456,7 +612,7 @@ object EnglishGrammarEngine {
         }
         if (prev1 in MODALS) {
             if (w in COMMON_BASE_VERBS) score += 32
-            if (w in PAST_TO_BASE.keys) score -= 35
+            if (w in PAST_TO_BASE.keys || dynamicV2ToV1.containsKey(w)) score -= 35
         }
         if (prev1 in PLURAL_QUANTIFIERS) {
             if (w.endsWith("s") && !w.endsWith("ss") && w.length >= 4) score += 26
@@ -573,4 +729,232 @@ object EnglishGrammarEngine {
         "doesn't" to listOf("matter", "work", "make", "have", "seem", "look", "know"),
         "didn't" to listOf("know", "see", "get", "mean", "go", "have", "do", "want"),
     )
+
+    // ==================== CLAUSE GRAMMAR CHECKER, HINTS & REGISTER (WEB PARITY) ====================
+
+    private val CLAUSE_RULES: List<Pair<Regex, (MatchResult) -> Pair<String, String>>> = listOf(
+        // Modal + to V1 ("must to leave" -> "must leave")
+        Regex("\\b(can|could|will|would|shall|should|may|might|must)\\s+to\\s+([a-z]+)$", RegexOption.IGNORE_CASE) to { m ->
+            "${m.groupValues[1]} ${m.groupValues[2]}" to "No 'to' after modal '${m.groupValues[1]}'"
+        },
+        // enjoy / avoid / finish / suggest / mind + to V1 -> V-ing
+        Regex("\\b(enjoy|enjoys|enjoyed|avoid|avoids|avoided|finish|finishes|finished|suggest|suggests|suggested|consider|considers|keep|keeps|mind|practice)\\s+to\\s+([a-z]+)$", RegexOption.IGNORE_CASE) to { m ->
+            "${m.groupValues[1]} ${toGerund(m.groupValues[2])}" to "'${m.groupValues[1]}' + V-ing"
+        },
+        // look forward to / am used to + V1 -> V-ing
+        Regex("\\b(look forward to|am used to|is used to|are used to|get used to)\\s+([a-z]+)$", RegexOption.IGNORE_CASE) to { m ->
+            val w = m.groupValues[2]
+            val ger = if (w.endsWith("ing", ignoreCase = true) || w.lowercase() in setOf("you", "it", "the", "my", "this")) w else toGerund(w)
+            "${m.groupValues[1]} $ger" to "'to' is a preposition → V-ing"
+        },
+        // want / hope / decide / promise + V-ing -> to V1
+        Regex("\\b(want|wants|wanted|hope|hopes|hoped|decide|decides|decided|agree|agrees|promise|promises)\\s+([a-z]+ing)$", RegexOption.IGNORE_CASE) to { m ->
+            val ing = m.groupValues[2].lowercase()
+            val base = if (ing == "going") "go" else ing.dropLast(3)
+            "${m.groupValues[1]} to $base" to "'${m.groupValues[1]}' + to V1"
+        },
+        // Prepositions: interested on -> in, good in -> at, depend of -> on, discussed about -> discussed
+        Regex("\\b(interested)\\s+on$", RegexOption.IGNORE_CASE) to { m ->
+            "${m.groupValues[1]} in" to "Collocation: interested in"
+        },
+        Regex("\\b(good)\\s+in\\s+([a-z]+ing|[a-z]+)$", RegexOption.IGNORE_CASE) to { m ->
+            "${m.groupValues[1]} at ${m.groupValues[2]}" to "Collocation: good at"
+        },
+        Regex("\\b(depend|depends|depended)\\s+of$", RegexOption.IGNORE_CASE) to { m ->
+            "${m.groupValues[1]} on" to "Collocation: depend on"
+        },
+        Regex("\\b(discuss|discussed|discusses)\\s+about$", RegexOption.IGNORE_CASE) to { m ->
+            m.groupValues[1] to "No 'about' after '${m.groupValues[1]}'"
+        },
+        // Redundant double comparative/superlative ("more easier", "most tallest")
+        Regex("\\bmore\\s+([a-z]+er)$", RegexOption.IGNORE_CASE) to { m ->
+            m.groupValues[1] to "Drop redundant 'more' before -er"
+        },
+        Regex("\\bmost\\s+([a-z]+est)$", RegexOption.IGNORE_CASE) to { m ->
+            m.groupValues[1] to "Drop redundant 'most' before -est"
+        },
+        // very + love/like/enjoy/hate/prefer -> really ...
+        Regex("\\bvery\\s+(like|love|enjoy|hate|prefer|want)$", RegexOption.IGNORE_CASE) to { m ->
+            "really ${m.groupValues[1]}" to "Use 'really' before verbs"
+        },
+        // Uncountable plurals ("informations", "furnitures")
+        Regex("\\b(information|furniture|advice|equipment|luggage)s$", RegexOption.IGNORE_CASE) to { m ->
+            m.groupValues[1] to "Uncountable noun (no -s)"
+        },
+        // Although ..., but -> drop 'but'
+        Regex("\\b(Although|Though|Even though)\\s+([^,.!?]{2,40}),\\s*but$", RegexOption.IGNORE_CASE) to { m ->
+            "${m.groupValues[1]} ${m.groupValues[2]}," to "Do not pair '${m.groupValues[1]}' with 'but'"
+        },
+        // Because ..., so -> drop 'so'
+        Regex("\\b(Because|Since)\\s+([^,.!?]{2,40}),\\s*so$", RegexOption.IGNORE_CASE) to { m ->
+            "${m.groupValues[1]} ${m.groupValues[2]}," to "Do not pair '${m.groupValues[1]}' with 'so'"
+        },
+        // Common homophones / word choice
+        Regex("\\bYour\\s+welcome$", RegexOption.IGNORE_CASE) to { _ ->
+            "You're welcome" to "Contraction: You are → You're"
+        },
+        Regex("\\bIts\\s+(raining|snowing|cold|hot|okay|true|time|my)$", RegexOption.IGNORE_CASE) to { m ->
+            "It's ${m.groupValues[1]}" to "Contraction: It is → It's"
+        },
+        Regex("\\b(He|She)\\s+said\\s+me$", RegexOption.IGNORE_CASE) to { m ->
+            "${m.groupValues[1]} told me" to "say + sth / tell + someone"
+        },
+        Regex("\\bI\\s+am\\s+agree$", RegexOption.IGNORE_CASE) to { _ ->
+            "I agree" to "'agree' is a main verb, not 'am agree'"
+        },
+        Regex("\\bThere\\s+(is|was)\\s+(two|three|four|five|many|several|both)$", RegexOption.IGNORE_CASE) to { m ->
+            val fixedBe = if (m.groupValues[1].equals("is", ignoreCase = true)) "are" else "were"
+            "There $fixedBe ${m.groupValues[2]}" to "Plural agreement after 'There'"
+        },
+    )
+
+    private fun toGerund(verb: String): String {
+        val low = verb.lowercase()
+        dynamicBaseToV4[low]?.let { return it }
+        return when {
+            low == "be" -> "being"
+            low.endsWith("ie") -> "${low.dropLast(2)}ying"
+            low.endsWith("e") && !low.endsWith("ee") && !low.endsWith("ye") -> "${low.dropLast(1)}ing"
+            else -> "${low}ing"
+        }
+    }
+
+    /**
+     * Checks trailing text at the end of a word/clause (right before Space or typing) for multi-word
+     * LanguageTool-style grammar improvements.
+     */
+    fun checkClauseFix(beforeCursor: String): GrammarFix? {
+        val trimmed = beforeCursor.trimEnd()
+        if (trimmed.isEmpty()) return null
+        val tail = trimmed.takeLast(72)
+        val trailingWsLen = beforeCursor.length - trimmed.length
+        for ((regex, builder) in CLAUSE_RULES) {
+            val match = regex.find(tail) ?: continue
+            val (replacement, reason) = builder(match)
+            if (replacement.isNotEmpty() && !replacement.equals(match.value, ignoreCase = false)) {
+                return GrammarFix(
+                    display = "📘 $replacement",
+                    commitText = replacement,
+                    replaceLength = match.value.length + trailingWsLen,
+                    reason = reason,
+                )
+            }
+        }
+        return null
+    }
+
+    /**
+     * Real-time structural grammar hint (`+ V-ing`, `+ to V1`, Collocations, Connectors) from trailing context.
+     */
+    fun contextualGrammarHint(beforeCursor: String): ContextualHint? {
+        val tail = beforeCursor.takeLast(64)
+        val lower = tail.trimEnd().lowercase()
+        if (lower.isEmpty() || lower.endsWith(".") || lower.endsWith("!") || lower.endsWith("?")) {
+            return ContextualHint(
+                badge = "Starter",
+                hint = "Sentence starters",
+                completions = listOf("I would like to", "In my opinion,", "Could you please", "Thank you for"),
+            )
+        }
+        if (Regex("\\b(?:enjoy|avoid|finish|suggest|consider|mind|keep|practice|look forward to|am used to)\\s+[a-z]*$", RegexOption.IGNORE_CASE).containsMatchIn(tail)) {
+            return ContextualHint("+ V-ing", "Gerund follows", listOf("reading", "working", "writing", "learning", "meeting you"))
+        }
+        if (Regex("\\b(?:want|hope|plan|decide|agree|refuse|promise|would like|need|seem)\\s+(?:to\\s*)?[a-z]*$", RegexOption.IGNORE_CASE).containsMatchIn(tail)) {
+            return ContextualHint("+ to V1", "to-Infinitive", listOf("to study", "to help", "to finish", "to discuss"))
+        }
+        if (Regex("\\b(?:make|made)\\s+[a-z]*$", RegexOption.IGNORE_CASE).containsMatchIn(tail)) {
+            return ContextualHint("Collocation", "make + N", listOf("a decision", "progress", "sure", "a mistake"))
+        }
+        if (Regex("\\b(?:take|took)\\s+[a-z]*$", RegexOption.IGNORE_CASE).containsMatchIn(tail)) {
+            return ContextualHint("Collocation", "take + N", listOf("a break", "notes", "time", "care"))
+        }
+        if (lower.endsWith(",")) {
+            return ContextualHint("Connector", "Join clause", listOf("but", "so", "however,", "therefore,", "for example,"))
+        }
+        return null
+    }
+
+    fun transformRegister(text: String, target: String): String {
+        var out = text
+        when (target) {
+            "casual" -> {
+                out = out
+                    .replace(Regex("\\bdo not\\b", RegexOption.IGNORE_CASE), "don't")
+                    .replace(Regex("\\bdoes not\\b", RegexOption.IGNORE_CASE), "doesn't")
+                    .replace(Regex("\\bdid not\\b", RegexOption.IGNORE_CASE), "didn't")
+                    .replace(Regex("\\bcannot\\b", RegexOption.IGNORE_CASE), "can't")
+                    .replace(Regex("\\bwill not\\b", RegexOption.IGNORE_CASE), "won't")
+                    .replace(Regex("\\bTherefore,\\s*", RegexOption.IGNORE_CASE), "So ")
+                    .replace(Regex("\\bHowever,\\s*", RegexOption.IGNORE_CASE), "But ")
+            }
+            "formal" -> {
+                out = out
+                    .replace(Regex("\\bdon't\\b", RegexOption.IGNORE_CASE), "do not")
+                    .replace(Regex("\\bdoesn't\\b", RegexOption.IGNORE_CASE), "does not")
+                    .replace(Regex("\\bdidn't\\b", RegexOption.IGNORE_CASE), "did not")
+                    .replace(Regex("\\bcan't\\b", RegexOption.IGNORE_CASE), "cannot")
+                    .replace(Regex("\\bwon't\\b", RegexOption.IGNORE_CASE), "will not")
+                    .replace(Regex("\\ba lot of\\b", RegexOption.IGNORE_CASE), "many")
+                    .replace(Regex("\\bwant to\\b", RegexOption.IGNORE_CASE), "would like to")
+            }
+            "academic" -> {
+                out = out
+                    .replace(Regex("\\bdon't\\b", RegexOption.IGNORE_CASE), "do not")
+                    .replace(Regex("\\bdoesn't\\b", RegexOption.IGNORE_CASE), "does not")
+                    .replace(Regex("\\bdidn't\\b", RegexOption.IGNORE_CASE), "did not")
+                    .replace(Regex("\\bcan't\\b", RegexOption.IGNORE_CASE), "cannot")
+                    .replace(Regex("\\bwon't\\b", RegexOption.IGNORE_CASE), "will not")
+                    .replace(Regex("\\bI think (?:that )?", RegexOption.IGNORE_CASE), "Evidence suggests that ")
+                    .replace(Regex("\\ba lot of\\b", RegexOption.IGNORE_CASE), "a substantial number of")
+                    .replace(Regex("\\bshow that\\b", RegexOption.IGNORE_CASE), "demonstrate that")
+            }
+        }
+        return out
+    }
+
+    private val UD_PRON_SUBJ = setOf("i", "you", "he", "she", "it", "we", "they", "who", "everyone", "everybody", "someone", "anyone")
+    private val UD_PRON_OBJ = setOf("me", "him", "her", "us", "them", "whom")
+    private val UD_AUX = setOf("am", "is", "are", "was", "were", "be", "been", "being", "do", "does", "did", "have", "has", "had", "can", "could", "will", "would", "shall", "should", "may", "might", "must")
+    private val UD_DET = setOf("a", "an", "the", "this", "that", "these", "those", "my", "your", "his", "her", "its", "our", "their", "some", "any", "every", "each", "many", "much", "no")
+    private val UD_ADP = setOf("in", "on", "at", "to", "for", "from", "with", "by", "of", "about", "after", "before", "during", "under", "over", "into", "between")
+
+    fun analyzeClauseUD(clause: String): List<UDTokenTag> {
+        val words = Regex("[A-Za-z0-9'’-]+").findAll(clause.trim()).map { it.value }.take(14).toList()
+        var seenRootVerb = false
+        var seenPrep = false
+        return words.mapIndexed { idx, w ->
+            val low = w.lowercase()
+            when {
+                low in UD_PRON_SUBJ -> UDTokenTag(w, "PRON", if (seenRootVerb) "obj" else "nsubj")
+                low in UD_PRON_OBJ -> UDTokenTag(w, "PRON", if (seenPrep) "obl" else "obj")
+                low in UD_DET -> UDTokenTag(w, "DET", "det")
+                low in UD_AUX -> {
+                    val isCop = low in setOf("am", "is", "are", "was", "were") &&
+                        !(words.getOrNull(idx + 1)?.lowercase()?.endsWith("ing") == true)
+                    if (isCop) seenRootVerb = true
+                    UDTokenTag(w, "AUX", if (isCop) "cop" else "aux")
+                }
+                low in UD_ADP -> {
+                    seenPrep = true
+                    UDTokenTag(w, "ADP", "case")
+                }
+                low in setOf("and", "but", "or", "yet", "so") -> {
+                    seenPrep = false
+                    UDTokenTag(w, "CCONJ", "cc")
+                }
+                low in setOf("because", "although", "though", "if", "unless", "since", "while", "when") -> {
+                    seenPrep = false
+                    UDTokenTag(w, "SCONJ", "mark")
+                }
+                !seenRootVerb && (dynamicV2ToV1.containsKey(low) || dynamicBaseToV3.containsKey(low) ||
+                    dynamicBaseToV4.containsKey(low) || dynamicBaseToV5.containsKey(low) || low in COMMON_BASE_VERBS ||
+                    (idx >= 1 && low.endsWith("ing"))) -> {
+                    seenRootVerb = true
+                    UDTokenTag(w, "VERB", "root")
+                }
+                low.endsWith("ly") -> UDTokenTag(w, "ADV", "advmod")
+                else -> UDTokenTag(w, "NOUN", if (!seenRootVerb) "nsubj" else if (seenPrep) "obl" else "obj")
+            }
+        }
+    }
 }

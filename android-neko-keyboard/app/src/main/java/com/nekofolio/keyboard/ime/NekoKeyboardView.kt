@@ -29,6 +29,8 @@ class NekoKeyboardView(context: Context) : View(context) {
         fun onActionKey(action: KeyAction)
         fun onBackspaceTick(fastBurst: Boolean)
         fun onSpaceCursorMove(delta: Int)
+        fun onSpaceLongPress()
+        fun onSwitchLangLongPress()
         fun onOneHandedSideAction(flip: Boolean, expand: Boolean)
     }
 
@@ -122,14 +124,30 @@ class NekoKeyboardView(context: Context) : View(context) {
 
     private val longPressRunnable = Runnable {
         val k = pressedKey ?: return@Runnable
-        if (k.spec.action == KeyAction.BACKSPACE) {
-            backspaceRepeatCount = 0
-            handler.post(backspaceRepeatRunnable)
-        } else if (k.spec.alts.isNotEmpty() && !spaceGlideActive && !swipeUpShiftTriggered) {
-            activeAltsKey = k
-            activeAltIndex = 0
-            computeAltPopupRects(k)
-            invalidate()
+        when {
+            k.spec.action == KeyAction.BACKSPACE -> {
+                backspaceRepeatCount = 0
+                handler.post(backspaceRepeatRunnable)
+            }
+            k.spec.action == KeyAction.SPACE && !spaceGlideActive && !swipeUpShiftTriggered -> {
+                activePointerId = MotionEvent.INVALID_POINTER_ID
+                pressedKey = null
+                spaceGlideActive = false
+                invalidate()
+                listener?.onSpaceLongPress()
+            }
+            k.spec.action == KeyAction.SWITCH_LANG -> {
+                activePointerId = MotionEvent.INVALID_POINTER_ID
+                pressedKey = null
+                invalidate()
+                listener?.onSwitchLangLongPress()
+            }
+            k.spec.alts.isNotEmpty() && !spaceGlideActive && !swipeUpShiftTriggered -> {
+                activeAltsKey = k
+                activeAltIndex = 0
+                computeAltPopupRects(k)
+                invalidate()
+            }
         }
     }
 
@@ -424,11 +442,16 @@ class NekoKeyboardView(context: Context) : View(context) {
             val textY = drawRect.centerY() - (fm.ascent + fm.descent) / 2f + dp(1.2f)
             canvas.drawText(displayLabel, drawRect.centerX(), textY, labelPaint)
 
-            // Clear mini top-right Shift / Swipe-Up hint
-            if (spec.hint.isNotEmpty() && !shifted && !(isPressed && swipeUpShiftTriggered)) {
+            // Clear mini top-right Shift / Swipe-Up / Long-Press Switcher hint
+            val topRightHint = when {
+                spec.hint.isNotEmpty() -> spec.hint
+                spec.action == KeyAction.SWITCH_LANG -> "⇅"
+                else -> ""
+            }
+            if (topRightHint.isNotEmpty() && !shifted && !(isPressed && swipeUpShiftTriggered)) {
                 hintPaint.color = theme.hintText
                 hintPaint.textSize = dp(8.8f * fontMul.coerceAtMost(1.18f))
-                canvas.drawText(spec.hint, drawRect.right - dp(3.8f), drawRect.top + dp(10.8f), hintPaint)
+                canvas.drawText(topRightHint, drawRect.right - dp(3.8f), drawRect.top + dp(10.8f), hintPaint)
             }
 
             // Long-press sub-character preview hint (top-left) so users see hidden ပါဌ်ဆင့် / IAST / alts!
@@ -607,10 +630,11 @@ class NekoKeyboardView(context: Context) : View(context) {
         pressedKey = findKeyAt(x, y)
         val pk = pressedKey
         if (pk != null) {
-            if (pk.spec.action == KeyAction.BACKSPACE) {
-                handler.postDelayed(longPressRunnable, 320L)
-            } else if (pk.spec.alts.isNotEmpty()) {
-                handler.postDelayed(longPressRunnable, 360L)
+            when {
+                pk.spec.action == KeyAction.BACKSPACE -> handler.postDelayed(longPressRunnable, 320L)
+                pk.spec.action == KeyAction.SPACE -> handler.postDelayed(longPressRunnable, 420L)
+                pk.spec.action == KeyAction.SWITCH_LANG -> handler.postDelayed(longPressRunnable, 380L)
+                pk.spec.alts.isNotEmpty() -> handler.postDelayed(longPressRunnable, 360L)
             }
         }
         invalidate()
@@ -680,6 +704,7 @@ class NekoKeyboardView(context: Context) : View(context) {
                     val stepPx = dp(18f)
                     val dxFromStart = abs(x - downX)
                     if (!spaceGlideActive && dxFromStart > dp(16f)) {
+                        handler.removeCallbacks(longPressRunnable)
                         spaceGlideActive = true
                         spaceLastX = x
                     }

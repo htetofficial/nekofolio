@@ -13,6 +13,7 @@ import android.graphics.Shader
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.LayerDrawable
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
@@ -248,7 +249,7 @@ class MainActivity : AppCompatActivity() {
 
         rootContainer.addView(
             TextView(this).apply {
-                text = "🎀 Neko Keyboard v1.3.1 · Apple Liquid Glass + Material 3\n100% Offline & Private · Crafted with love in Myanmar 🐱✨"
+                text = "🎀 Neko Keyboard v1.5.0 · Apple Liquid Glass + Material 3\nMyanglish Phonetic · 481 Grammar · 421 Verbs · Long-Press Keyboard Switcher ✨"
                 setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f)
                 setTextColor(t.hintText)
                 typeface = myanmarTypeface
@@ -267,6 +268,7 @@ class MainActivity : AppCompatActivity() {
         rootContainer.addView(buildSetupCard(t, enabled, selected))
         rootContainer.addView(buildTestBoxCard(t))
         rootContainer.addView(buildQuickSettingsGroupedCard(t))
+        rootContainer.addView(buildDeveloperNoticeCard(t))
     }
 
     private fun buildHeroCard(t: KeyboardTheme, enabled: Boolean, selected: Boolean): View {
@@ -306,7 +308,7 @@ class MainActivity : AppCompatActivity() {
         )
         col.addView(
             TextView(this).apply {
-                text = "v1.3.1 · PNFO Multi-Script Pāḷi + UCD + Yuttadhammo 12k + Ornagai + Liquid Glass"
+                text = "v1.5.0 · Myanglish Phonetic 💬 · UTN11 Unicode 18 · 481 Grammar + 421 Verbs · Long-Press Switcher"
                 setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.8f)
                 setTextColor(t.hintText)
                 typeface = myanmarTypeface
@@ -338,7 +340,7 @@ class MainActivity : AppCompatActivity() {
         card.addView(
             TextView(this).apply {
                 val dictLabel = if (dictLoadedCount > 0) "${dictLoadedCount}+ Dictionary Entries" else "Ornagai EN↔MY + WordNet Offline"
-                text = "🧠 Smart Predict & Autocorrect: 65,000+ မြန်မာစကားလုံး · $dictLabel · 8 Layouts (Monastic & Roman Pāḷi ☸)"
+                text = "🧠 Smart Predict & Grammar: 65,000+ မြန်မာ · $dictLabel · 9 Layouts (Phonetic Myanglish 💬 & Pāḷi ☸)\n💡 Space ကို ကြာကြာဖိ၍ Neko Keyboard များပြောင်းနိုင်ပြီး 🌐 ကို ကြာကြာဖိ၍ Android အခြား Keyboard (Gboard စသဖြင့်) သို့ ပြန်ပြောင်းနိုင်ပါသည်"
                 setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.3f)
                 setTextColor(t.specialKeyText)
                 typeface = myanmarTypeface
@@ -350,6 +352,49 @@ class MainActivity : AppCompatActivity() {
                 ).apply { topMargin = dp(12f) }
             }
         )
+        return card
+    }
+
+    private fun buildDeveloperNoticeCard(t: KeyboardTheme): View {
+        val card = makeGlassCard(t)
+        card.addView(makeAppleSectionHeader("📢", "Developer Notice & Community", t))
+        card.addView(
+            TextView(this).apply {
+                text = "Developer အနေဖြင့် ဆောင်းပါးရေးသားမှုများနှင့် ပညာရေးပြင်ဆင်မှုများကြောင့် feature အသစ်တိုးချဲ့ခြင်းကို ခဏယာယီရပ်နားထားမည်ဖြစ်ပါသည်။\n\nApp Community တည်ဆောက်ခြင်းနှင့် သုံးစွဲသူရှာဖွေခြင်းကို ဆက်လက်လုပ်ဆောင်နေပါမည်။ Error / Bug များတွေ့ရှိပါက Email သို့ ဆက်သွယ်ပြောကြားနိုင်ပါသည် (htethtet2025ideahub@gmail.com)။\n\nTemporary Notice: Feature updates are paused temporarily while focusing on writing & study preparations. Community building & bug support remain active."
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.6f)
+                setTextColor(t.keyText)
+                typeface = myanmarTypeface
+                setPadding(0, 0, 0, dp(10f))
+            }
+        )
+        val btnRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        btnRow.addView(
+            makeActionButton("✉️ Report Bug (Email)", t.accentBg, t.accentText) {
+                try {
+                    val intent = Intent(Intent.ACTION_SENDTO).apply {
+                        data = Uri.parse("mailto:htethtet2025ideahub@gmail.com")
+                        putExtra(Intent.EXTRA_SUBJECT, "Neko Keyboard Android v1.5.0 Feedback / Bug Report")
+                    }
+                    startActivity(intent)
+                } catch (_: Exception) {
+                    copyToClipboard("htethtet2025ideahub@gmail.com")
+                }
+            }.apply {
+                layoutParams = LinearLayout.LayoutParams(0, dp(40f), 1f).apply { marginEnd = dp(8f) }
+            }
+        )
+        btnRow.addView(
+            makeActionButton("🌐 Community & GitHub", t.specialKeyBg, t.specialKeyText) {
+                try {
+                    startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/htetofficial/nekofolio")))
+                } catch (_: Exception) {
+                    copyToClipboard("https://github.com/htetofficial/nekofolio")
+                }
+            }.apply {
+                layoutParams = LinearLayout.LayoutParams(0, dp(40f), 1f)
+            }
+        )
+        card.addView(btnRow)
         return card
     }
 

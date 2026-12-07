@@ -75,6 +75,7 @@ class LexicalSuggestionEngine(
         executor.execute {
             try {
                 PaliUniversalEngine.ensureUnicodeLoaded(context)
+                EnglishGrammarEngine.ensureLoaded(context)
                 loadEnglishModel("keyboard-models/english.json.gz")
                 loadMyanmar65kModel("keyboard-models/myanmar_65k.json.gz")
                 mergeExtraJsonModel("dictionaries/myanmar3.json.gz")
@@ -467,12 +468,23 @@ class LexicalSuggestionEngine(
         val endedWithSpace = beforeCursor.isEmpty() || beforeCursor.last().isWhitespace()
 
         if (endedWithSpace) {
+            val clauseFix = EnglishGrammarEngine.checkClauseFix(beforeCursor)
+            if (clauseFix != null) {
+                add(clauseFix.commitText, clauseFix.replaceLength, display = clauseFix.display, grammarFix = true, autoCorrect = true)
+            }
             val (prev2, prev1) = extractLastTwoEnglishWords(beforeCursor)
             // 1. Personal learned bigrams first
             if (prev1.isNotEmpty()) {
                 prefs.getPersonalNextWords(prev1).forEach { add(it, 0) }
             }
-            // 2. Grammar-aware trigram & bigram next-word predictions!
+            // 2. Contextual pattern completions (+ V-ing, + to V1, Collocations, Connectors)
+            val ctxHint = EnglishGrammarEngine.contextualGrammarHint(beforeCursor)
+            if (ctxHint != null) {
+                for (comp in ctxHint.completions.take(4)) {
+                    add(comp, 0)
+                }
+            }
+            // 3. Grammar-aware trigram & bigram next-word predictions!
             val grammarNext = EnglishGrammarEngine.predictNextWords(prev2, prev1)
             val capFirst = shouldCapitalizeNext(beforeCursor)
             for (w in grammarNext) {
@@ -503,6 +515,10 @@ class LexicalSuggestionEngine(
         }
 
         // 1. REAL-TIME GRAMMAR FIX & TYPO AUTOCORRECT (#1 priority!)
+        val clauseFix = EnglishGrammarEngine.checkClauseFix(beforeCursor)
+        if (clauseFix != null) {
+            add(clauseFix.commitText, clauseFix.replaceLength, display = clauseFix.display, grammarFix = true, autoCorrect = true)
+        }
         val fix = EnglishGrammarEngine.checkGrammarFix(prev2, prev1, currentToken)
         if (fix != null) {
             add(fix.commitText, fix.replaceLength, display = fix.display, grammarFix = true, autoCorrect = true)
