@@ -23,6 +23,7 @@
 export type KeyboardLangId =
   | "english"
   | "myanmar3"
+  | "myanglish"
   | "pali"
   | "roman-pali"
   | "shan"

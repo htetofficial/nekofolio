@@ -49,6 +49,12 @@ import {
   type MyanmarInputMethod,
 } from "../services/unicodeCompositionEngine";
 import {
+  getSharedMyanglishEngine,
+  MYANGLISH_STATS,
+  type MyanglishCandidate,
+  type MyanglishTypingMode,
+} from "../services/myanglishPhoneticEngine";
+import {
   analyzeEnglishClauseUD,
   checkEnglishTextGrammar,
   CONNECTOR_GROUPS,
@@ -147,6 +153,8 @@ interface CustomKeyOverride {
 interface KeyboardPrefs {
   hiddenLangs: EthnicKeyboardId[];
   myanmarMethod: MyanmarInputMethod;
+  myanglishMode: MyanglishTypingMode;
+  myanglishClauseBuffer: boolean;
   formFactor: KeyboardFormFactor;
   sizeScale: number; // 0.80 .. 1.40
   largeMode: boolean; // Elder / Easy-Tap Large Mode
@@ -162,10 +170,13 @@ interface KeyboardPrefs {
 }
 
 const PREFS_STORAGE_KEY = "nekofolio_kbd_prefs_v3";
+const MYANGLISH_LEARN_STORAGE_KEY = "nekofolio_myanglish_learn_v1";
 
 const DEFAULT_PREFS: KeyboardPrefs = {
   hiddenLangs: [],
   myanmarMethod: "logical", // Default: Logical Myanmar3 + Auto-Fix Visual Order
+  myanglishMode: "myanglish", // Default: Myanglish Phonetic with Space-to-Commit + Candidate Bar
+  myanglishClauseBuffer: false,
   formFactor: "docked",
   sizeScale: 1.0,
   largeMode: false,
@@ -204,6 +215,56 @@ function loadPrefs(): KeyboardPrefs {
  * Built-in Multilingual Layouts with Long-Press Variants
  * Includes English (QWERTY) + Myanmar (Visual & Logical Myanmar3) + Shan + Sgaw Karen + Geba Karen + Mon
  */
+export const ENGLISH_QWERTY_ROWS: KeySpec[][] = [
+  [
+    { code: "1", base: "1", shift: "!", alts: ["¹", "½", "⅓", "¼", "၁"] },
+    { code: "2", base: "2", shift: "@", alts: ["²", "⅔", "၂"] },
+    { code: "3", base: "3", shift: "#", alts: ["³", "¾", "၃"] },
+    { code: "4", base: "4", shift: "$", alts: ["€", "£", "¥", "ကျပ်", "၄"] },
+    { code: "5", base: "5", shift: "%", alts: ["‰", "၅"] },
+    { code: "6", base: "6", shift: "^", alts: ["၆"] },
+    { code: "7", base: "7", shift: "&", alts: ["၇"] },
+    { code: "8", base: "8", shift: "*", alts: ["×", "•", "★", "၈"] },
+    { code: "9", base: "9", shift: "(", alts: ["[", "{", "«", "၉"] },
+    { code: "0", base: "0", shift: ")", alts: ["]", "}", "»", "°", "၀"] },
+  ],
+  [
+    { code: "q", base: "q", shift: "Q" },
+    { code: "w", base: "w", shift: "W" },
+    { code: "e", base: "e", shift: "E", alts: ["é", "è", "ê", "ë", "ē"] },
+    { code: "r", base: "r", shift: "R", alts: ["®"] },
+    { code: "t", base: "t", shift: "T", alts: ["™"] },
+    { code: "y", base: "y", shift: "Y", alts: ["ý", "ÿ"] },
+    { code: "u", base: "u", shift: "U", alts: ["ú", "ù", "û", "ü", "ū"] },
+    { code: "i", base: "i", shift: "I", alts: ["í", "ì", "î", "ï", "ī"] },
+    { code: "o", base: "o", shift: "O", alts: ["ó", "ò", "ô", "ö", "õ", "ø", "œ"] },
+    { code: "p", base: "p", shift: "P", alts: ["π"] },
+  ],
+  [
+    { code: "a", base: "a", shift: "A", alts: ["á", "à", "â", "ä", "ã", "å", "æ"] },
+    { code: "s", base: "s", shift: "S", alts: ["ß", "§", "š"] },
+    { code: "d", base: "d", shift: "D", alts: ["đ", "°"] },
+    { code: "f", base: "f", shift: "F" },
+    { code: "g", base: "g", shift: "G" },
+    { code: "h", base: "h", shift: "H" },
+    { code: "j", base: "j", shift: "J" },
+    { code: "k", base: "k", shift: "K" },
+    { code: "l", base: "l", shift: "L", alts: ["ł"] },
+    { code: ";", base: ";", shift: ":", alts: ["—", "–", "…", "“", "”"] },
+  ],
+  [
+    { code: "z", base: "z", shift: "Z", alts: ["ž"] },
+    { code: "x", base: "x", shift: "X", alts: ["×"] },
+    { code: "c", base: "c", shift: "C", alts: ["ç", "©", "ć"] },
+    { code: "v", base: "v", shift: "V", alts: ["√"] },
+    { code: "b", base: "b", shift: "B" },
+    { code: "n", base: "n", shift: "N", alts: ["ñ", "ń"] },
+    { code: "m", base: "m", shift: "M", alts: ["µ"] },
+    { code: ",", base: ",", shift: "?", alts: ["!", "¿", "၊", "‘", "’"] },
+    { code: ".", base: ".", shift: "/", alts: ["…", "。", "။", "“", "”"] },
+  ],
+];
+
 export const MULTILINGUAL_KEYBOARDS: KeyboardLayoutDef[] = [
   {
     id: "english",
@@ -212,55 +273,7 @@ export const MULTILINGUAL_KEYBOARDS: KeyboardLayoutDef[] = [
     nativeLabel: "English (US)",
     scriptBadge: "en-Latin",
     credit: "Standard QWERTY",
-    rows: [
-      [
-        { code: "1", base: "1", shift: "!", alts: ["¹", "½", "⅓", "¼", "၁"] },
-        { code: "2", base: "2", shift: "@", alts: ["²", "⅔", "၂"] },
-        { code: "3", base: "3", shift: "#", alts: ["³", "¾", "၃"] },
-        { code: "4", base: "4", shift: "$", alts: ["€", "£", "¥", "ကျပ်", "၄"] },
-        { code: "5", base: "5", shift: "%", alts: ["‰", "၅"] },
-        { code: "6", base: "6", shift: "^", alts: ["၆"] },
-        { code: "7", base: "7", shift: "&", alts: ["၇"] },
-        { code: "8", base: "8", shift: "*", alts: ["×", "•", "★", "၈"] },
-        { code: "9", base: "9", shift: "(", alts: ["[", "{", "«", "၉"] },
-        { code: "0", base: "0", shift: ")", alts: ["]", "}", "»", "°", "၀"] },
-      ],
-      [
-        { code: "q", base: "q", shift: "Q" },
-        { code: "w", base: "w", shift: "W" },
-        { code: "e", base: "e", shift: "E", alts: ["é", "è", "ê", "ë", "ē"] },
-        { code: "r", base: "r", shift: "R", alts: ["®"] },
-        { code: "t", base: "t", shift: "T", alts: ["™"] },
-        { code: "y", base: "y", shift: "Y", alts: ["ý", "ÿ"] },
-        { code: "u", base: "u", shift: "U", alts: ["ú", "ù", "û", "ü", "ū"] },
-        { code: "i", base: "i", shift: "I", alts: ["í", "ì", "î", "ï", "ī"] },
-        { code: "o", base: "o", shift: "O", alts: ["ó", "ò", "ô", "ö", "õ", "ø", "œ"] },
-        { code: "p", base: "p", shift: "P", alts: ["π"] },
-      ],
-      [
-        { code: "a", base: "a", shift: "A", alts: ["á", "à", "â", "ä", "ã", "å", "æ"] },
-        { code: "s", base: "s", shift: "S", alts: ["ß", "§", "š"] },
-        { code: "d", base: "d", shift: "D", alts: ["đ", "°"] },
-        { code: "f", base: "f", shift: "F" },
-        { code: "g", base: "g", shift: "G" },
-        { code: "h", base: "h", shift: "H" },
-        { code: "j", base: "j", shift: "J" },
-        { code: "k", base: "k", shift: "K" },
-        { code: "l", base: "l", shift: "L", alts: ["ł"] },
-        { code: ";", base: ";", shift: ":", alts: ["—", "–", "…", "“", "”"] },
-      ],
-      [
-        { code: "z", base: "z", shift: "Z", alts: ["ž"] },
-        { code: "x", base: "x", shift: "X", alts: ["×"] },
-        { code: "c", base: "c", shift: "C", alts: ["ç", "©", "ć"] },
-        { code: "v", base: "v", shift: "V", alts: ["√"] },
-        { code: "b", base: "b", shift: "B" },
-        { code: "n", base: "n", shift: "N", alts: ["ñ", "ń"] },
-        { code: "m", base: "m", shift: "M", alts: ["µ"] },
-        { code: ",", base: ",", shift: "?", alts: ["!", "¿", "၊", "‘", "’"] },
-        { code: ".", base: ".", shift: "/", alts: ["…", "。", "။", "“", "”"] },
-      ],
-    ],
+    rows: ENGLISH_QWERTY_ROWS,
   },
   {
     id: "myanmar3",
@@ -319,6 +332,15 @@ export const MULTILINGUAL_KEYBOARDS: KeyboardLayoutDef[] = [
         { code: ".", base: "။", shift: "၏", alts: ["၏", "ဪ", "ဩ", "@", "?", "!", "…"] },
       ],
     ],
+  },
+  {
+    id: "myanglish",
+    shortTag: "Phonetic",
+    name: "Myanglish Phonetic",
+    nativeLabel: "MY · Phonetic",
+    scriptBadge: "my-Latn→Mymr",
+    credit: "Neko Phonetic IME · Hybrid Rules + 3.3k+ Words · DatarrX & myRoman",
+    rows: ENGLISH_QWERTY_ROWS,
   },
   {
     id: "pali",
@@ -748,6 +770,53 @@ export function MultilingualKeyboardDock({
     recentTrailRef.current = next;
   }, []);
 
+  // Neko Phonetic IME (Myanglish -> Myanmar Unicode) composing state + personal adaptive learning
+  const myanglishEngine = useMemo(() => getSharedMyanglishEngine(), []);
+  const [phoneticRaw, setPhoneticRaw] = useState<string>("");
+  const phoneticRawRef = useRef<string>("");
+  const phoneticEditorLenRef = useRef<number>(0);
+  const [phoneticLastCommit, setPhoneticLastCommit] = useState<{
+    raw: string;
+    committed: string;
+    candidates: MyanglishCandidate[];
+  } | null>(null);
+  const phoneticLastCommitRef = useRef<{
+    raw: string;
+    committed: string;
+    candidates: MyanglishCandidate[];
+  } | null>(null);
+  const [phoneticCustomWord, setPhoneticCustomWord] = useState("");
+  const [phoneticCustomAlias, setPhoneticCustomAlias] = useState("");
+
+  const updatePhoneticRaw = useCallback((next: string, editorLen?: number) => {
+    phoneticRawRef.current = next;
+    setPhoneticRaw(next);
+    if (typeof editorLen === "number") {
+      phoneticEditorLenRef.current = editorLen;
+    }
+  }, []);
+
+  const updatePhoneticLastCommit = useCallback(
+    (next: { raw: string; committed: string; candidates: MyanglishCandidate[] } | null) => {
+      phoneticLastCommitRef.current = next;
+      setPhoneticLastCommit(next);
+    },
+    []
+  );
+
+  // Hydrate persisted adaptive Myanglish learning once on mount
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem(MYANGLISH_LEARN_STORAGE_KEY);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed)) myanglishEngine.importLearning(parsed);
+      }
+    } catch {
+      // ignore storage errors
+    }
+  }, [myanglishEngine]);
+
   // Long-press character & language popup state (press-and-hold, slide-to-select, desktop right-click, 1..9 quick pick)
   const [longPressPopup, setLongPressPopup] = useState<{
     kind?: "chars" | "langs";
@@ -816,6 +885,15 @@ export function MultilingualKeyboardDock({
   const [focusedFieldHint, setFocusedFieldHint] = useState<AutofillCategory | null>(null);
   const [isSensitiveInput, setIsSensitiveInput] = useState(false);
 
+  const persistMyanglishLearning = useCallback(() => {
+    if (isSensitiveInput) return;
+    try {
+      localStorage.setItem(MYANGLISH_LEARN_STORAGE_KEY, JSON.stringify(myanglishEngine.exportLearning()));
+    } catch {
+      // ignore
+    }
+  }, [isSensitiveInput, myanglishEngine]);
+
   // Fast accelerating Delete (Backspace) repeat refs
   const deleteHoldTimeoutRef = useRef<number | null>(null);
   const deleteRepeatIntervalRef = useRef<number | null>(null);
@@ -879,6 +957,8 @@ export function MultilingualKeyboardDock({
   const cycleLanguage = useCallback(() => {
     playKeyboardSound("modifier", prefs.soundProfile, prefs.soundVolume);
     updateCompState({ preBase: "" });
+    updatePhoneticRaw("", 0);
+    updatePhoneticLastCommit(null);
     updateCurrentWord("");
     updateRecentTrail("");
     setPrevWord("");
@@ -962,7 +1042,7 @@ export function MultilingualKeyboardDock({
         : "/";
     workerRef.current.postMessage({
       type: "load-model",
-      lang: layoutId,
+      lang: layoutId === "myanglish" ? "myanmar3" : layoutId,
       baseUrl,
     });
   }, [isActive, layoutId]);
@@ -970,6 +1050,7 @@ export function MultilingualKeyboardDock({
   // Request fresh Trie / N-gram / Spelling predictions from Web Worker on every word change!
   useEffect(() => {
     if (!isActive || !workerRef.current) return;
+    const workerLang = layoutId === "myanglish" ? "myanmar3" : layoutId;
     const reqId = ++reqIdRef.current;
     pendingReqMetaRef.current[reqId] = { word: currentWord, lang: layoutId };
     // Prune older request metadata entries
@@ -977,7 +1058,7 @@ export function MultilingualKeyboardDock({
     workerRef.current.postMessage({
       type: "predict",
       reqId,
-      lang: layoutId,
+      lang: workerLang,
       prefix: currentWord,
       prevWord,
     });
@@ -1580,8 +1661,96 @@ export function MultilingualKeyboardDock({
         playKeyboardSound(soundKind, prefs.soundProfile, prefs.soundVolume);
       }
 
-      const activePreBase = compStateRef.current.preBase;
       const isWordBreak = rawChar === " " || rawChar === "\n" || /^[.,!?;:()၊။«»“”]$/.test(rawChar);
+
+      // Clear pre-base buffer when in myanglish mode; run Hybrid Myanglish Phonetic pipeline
+      if (layoutId === "myanglish") {
+        const isContinuePhonetic =
+          /^[A-Za-z'’\-]$/.test(rawChar) ||
+          (phoneticRawRef.current.length > 0 && /^[123\u1037]$/.test(rawChar));
+        if (isContinuePhonetic) {
+          const liveBefore = getActualTextBeforeCaret(64);
+          const prevCtx = liveBefore.slice(0, Math.max(0, liveBefore.length - phoneticEditorLenRef.current));
+          const nextRaw = phoneticRawRef.current + rawChar;
+          const comp = myanglishEngine.compose(nextRaw, {
+            mode: prefs.myanglishMode === "mixed" ? "mixed" : "myanglish",
+            prevMyanmarContext: prevCtx,
+          });
+          const editorPreview = prefs.myanglishMode === "live" && comp.preview ? comp.preview : nextRaw;
+          replaceInTarget(phoneticEditorLenRef.current, editorPreview);
+          updatePhoneticRaw(nextRaw, editorPreview.length);
+          updatePhoneticLastCommit(null);
+          updateCurrentWord(comp.preview || nextRaw);
+          return;
+        }
+        if (rawChar === " " && phoneticRawRef.current) {
+          if (
+            prefs.myanglishClauseBuffer &&
+            !phoneticRawRef.current.endsWith(" ") &&
+            phoneticRawRef.current.length < 48
+          ) {
+            const liveBefore = getActualTextBeforeCaret(64);
+            const prevCtx = liveBefore.slice(0, Math.max(0, liveBefore.length - phoneticEditorLenRef.current));
+            const nextRaw = phoneticRawRef.current + " ";
+            const comp = myanglishEngine.compose(nextRaw, {
+              mode: prefs.myanglishMode === "mixed" ? "mixed" : "myanglish",
+              prevMyanmarContext: prevCtx,
+            });
+            const editorPreview = prefs.myanglishMode === "live" && comp.preview ? comp.preview : nextRaw;
+            replaceInTarget(phoneticEditorLenRef.current, editorPreview);
+            updatePhoneticRaw(nextRaw, editorPreview.length);
+            updateCurrentWord(comp.preview || nextRaw);
+            return;
+          }
+          const rawClean = phoneticRawRef.current.trimEnd();
+          const liveBefore = getActualTextBeforeCaret(64);
+          const prevCtx = liveBefore.slice(0, Math.max(0, liveBefore.length - phoneticEditorLenRef.current));
+          const comp = myanglishEngine.compose(rawClean, {
+            mode: prefs.myanglishMode === "mixed" ? "mixed" : "myanglish",
+            prevMyanmarContext: prevCtx,
+          });
+          const best = comp.candidates[0];
+          const bestText = best ? best.text : rawClean;
+          const isRawAscii = best?.source === "raw" || /^[A-Za-z0-9]/.test(bestText);
+          const trailingSep = isRawAscii || prefs.myanglishClauseBuffer ? " " : "";
+          replaceInTarget(phoneticEditorLenRef.current, bestText + trailingSep);
+          if (!isSensitiveInput && /[\u1000-\u109F]/.test(bestText)) {
+            myanglishEngine.learn(rawClean, bestText);
+            persistMyanglishLearning();
+          }
+          updatePhoneticLastCommit({ raw: rawClean, committed: bestText, candidates: comp.candidates });
+          updatePhoneticRaw("", 0);
+          setPrevWord(bestText);
+          updateCurrentWord("");
+          return;
+        }
+        if (phoneticRawRef.current) {
+          const rawClean = phoneticRawRef.current.trimEnd();
+          const liveBefore = getActualTextBeforeCaret(64);
+          const prevCtx = liveBefore.slice(0, Math.max(0, liveBefore.length - phoneticEditorLenRef.current));
+          const comp = myanglishEngine.compose(rawClean, {
+            mode: prefs.myanglishMode === "mixed" ? "mixed" : "myanglish",
+            prevMyanmarContext: prevCtx,
+          });
+          const best = comp.candidates[0];
+          const bestText = best ? best.text : rawClean;
+          replaceInTarget(phoneticEditorLenRef.current, bestText + rawChar);
+          if (!isSensitiveInput && /[\u1000-\u109F]/.test(bestText)) {
+            myanglishEngine.learn(rawClean, bestText);
+            persistMyanglishLearning();
+          }
+          updatePhoneticLastCommit(
+            isWordBreak && rawChar !== "\n" ? null : { raw: rawClean, committed: bestText, candidates: comp.candidates }
+          );
+          updatePhoneticRaw("", 0);
+          setPrevWord(bestText);
+          updateCurrentWord("");
+          return;
+        }
+        updatePhoneticLastCommit(null);
+      }
+
+      const activePreBase = compStateRef.current.preBase;
       if (isWordBreak) {
         const liveBefore = getActualTextBeforeCaret();
         const extractedLiveWord = (() => {
@@ -1700,6 +1869,27 @@ export function MultilingualKeyboardDock({
   const triggerSmartBackspace = useCallback(
     (burstCount?: number) => {
       playKeyboardSound("backspace", prefs.soundProfile, prefs.soundVolume);
+
+      if (layoutId === "myanglish" && phoneticRawRef.current.length > 0 && !burstCount) {
+        const nextRaw = phoneticRawRef.current.slice(0, -1);
+        if (!nextRaw) {
+          replaceInTarget(phoneticEditorLenRef.current, "");
+          updatePhoneticRaw("", 0);
+          updateCurrentWord("");
+          return;
+        }
+        const liveBefore = getActualTextBeforeCaret(64);
+        const prevCtx = liveBefore.slice(0, Math.max(0, liveBefore.length - phoneticEditorLenRef.current));
+        const comp = myanglishEngine.compose(nextRaw, {
+          mode: prefs.myanglishMode === "mixed" ? "mixed" : "myanglish",
+          prevMyanmarContext: prevCtx,
+        });
+        const editorPreview = prefs.myanglishMode === "live" && comp.preview ? comp.preview : nextRaw;
+        replaceInTarget(phoneticEditorLenRef.current, editorPreview);
+        updatePhoneticRaw(nextRaw, editorPreview.length);
+        updateCurrentWord(comp.preview || nextRaw);
+        return;
+      }
 
       if (compStateRef.current.preBase) {
         updateCompState({ preBase: compStateRef.current.preBase.slice(0, -1) });
@@ -1936,6 +2126,104 @@ export function MultilingualKeyboardDock({
     [layoutId, maybeLearnWordLocally, prefs.soundProfile, prefs.soundVolume, replaceInTarget, updateCompState, updateCurrentWord, updateRecentTrail]
   );
 
+  // Live Neko Phonetic Candidates (active composing buffer OR post-commit swap options!)
+  const phoneticCompose = useMemo(() => {
+    if (layoutId !== "myanglish" || !phoneticRaw) return null;
+    const liveBefore = getActualTextBeforeCaret(64);
+    const prevCtx = liveBefore.slice(0, Math.max(0, liveBefore.length - phoneticEditorLenRef.current));
+    return myanglishEngine.compose(phoneticRaw.trimEnd(), {
+      mode: prefs.myanglishMode === "mixed" ? "mixed" : "myanglish",
+      prevMyanmarContext: prevCtx,
+      limit: 8,
+    });
+  }, [getActualTextBeforeCaret, layoutId, myanglishEngine, phoneticRaw, prefs.myanglishMode]);
+
+  const handleSelectPhoneticCandidate = useCallback(
+    (text: string, isRawFallback = false) => {
+      playKeyboardSound("space", prefs.soundProfile, prefs.soundVolume);
+      const isAscii = isRawFallback || /^[A-Za-z0-9]/.test(text);
+      if (phoneticRawRef.current) {
+        const rawClean = phoneticRawRef.current.trimEnd();
+        const trail = isAscii ? " " : "";
+        replaceInTarget(phoneticEditorLenRef.current, text + trail);
+        if (!isAscii && !isSensitiveInput && /[\u1000-\u109F]/.test(text)) {
+          myanglishEngine.learn(rawClean, text);
+          persistMyanglishLearning();
+        }
+        updatePhoneticLastCommit(isAscii ? null : { raw: rawClean, committed: text, candidates: phoneticCompose?.candidates || [] });
+        updatePhoneticRaw("", 0);
+        setPrevWord(text);
+        updateCurrentWord("");
+        return;
+      }
+      if (phoneticLastCommitRef.current) {
+        const prevCommit = phoneticLastCommitRef.current;
+        const liveBefore = getActualTextBeforeCaret(Math.max(32, prevCommit.committed.length + 8));
+        if (prevCommit.committed && liveBefore.endsWith(prevCommit.committed)) {
+          replaceInTarget(prevCommit.committed.length, text);
+          if (!isAscii && !isSensitiveInput && /[\u1000-\u109F]/.test(text)) {
+            myanglishEngine.learn(prevCommit.raw, text);
+            persistMyanglishLearning();
+          }
+          updatePhoneticLastCommit({ ...prevCommit, committed: text });
+          setPrevWord(text);
+          return;
+        }
+      }
+      replaceInTarget(0, text);
+    },
+    [
+      getActualTextBeforeCaret,
+      isSensitiveInput,
+      myanglishEngine,
+      persistMyanglishLearning,
+      phoneticCompose?.candidates,
+      prefs.soundProfile,
+      prefs.soundVolume,
+      replaceInTarget,
+      updateCurrentWord,
+      updatePhoneticLastCommit,
+      updatePhoneticRaw,
+    ]
+  );
+
+  const handlePhoneticBulkConvert = useCallback(() => {
+    playKeyboardSound("modifier", prefs.soundProfile, prefs.soundVolume);
+    if (phoneticRawRef.current) {
+      const converted = myanglishEngine.convert(phoneticRawRef.current, {
+        mode: prefs.myanglishMode === "mixed" ? "mixed" : "myanglish",
+      });
+      replaceInTarget(phoneticEditorLenRef.current, converted);
+      updatePhoneticRaw("", 0);
+      emitCuteToast("success", `Converted → ${converted.slice(0, 24)} ✓`);
+      return;
+    }
+    const before = getActualTextBeforeCaret(220);
+    const latinChunk = before.match(/[A-Za-z0-9\s'’\-.,!?]+$/);
+    if (!latinChunk || !/[A-Za-z]{2,}/.test(latinChunk[0])) {
+      emitCuteToast("info", "Type or place cursor after Myanglish text to convert");
+      return;
+    }
+    const rawSlice = latinChunk[0];
+    const converted = myanglishEngine.convert(rawSlice, {
+      mode: prefs.myanglishMode === "mixed" ? "mixed" : "myanglish",
+    });
+    if (converted && converted !== rawSlice) {
+      replaceInTarget(rawSlice.length, converted);
+      emitCuteToast("success", `Converted → “${converted.slice(0, 26)}” ✓`);
+    } else {
+      emitCuteToast("info", "No convertible Myanglish words found before cursor");
+    }
+  }, [
+    getActualTextBeforeCaret,
+    myanglishEngine,
+    prefs.myanglishMode,
+    prefs.soundProfile,
+    prefs.soundVolume,
+    replaceInTarget,
+    updatePhoneticRaw,
+  ]);
+
   // --- Physical Laptop / Desktop / Tablet Hardware Keyboard Connection ---
   // Works seamlessly in BOTH Full Keyboard AND Compact Companion Bar modes!
   // Auto-detects OS IME / composition so it NEVER fights macOS/Windows native Myanmar keyboards.
@@ -2039,13 +2327,22 @@ export function MultilingualKeyboardDock({
       const target = (e.target as HTMLElement | null) || (document.activeElement as HTMLElement | null);
       if (!isEditableElement(target)) return;
 
-      // Navigation / Esc clears pending pre-base composition cleanly without blocking editor movement
+      // Navigation / Esc clears pending pre-base composition (or commits raw Latin in Phonetic mode)
       if (e.code === "Escape") {
         if (longPressPopup) setLongPressPopup(null);
+        if (layoutId === "myanglish" && phoneticRawRef.current) {
+          replaceInTarget(phoneticEditorLenRef.current, phoneticRawRef.current);
+          updatePhoneticRaw("", 0);
+          updatePhoneticLastCommit(null);
+        }
         updateCompState({ preBase: "" });
         return;
       }
       if (["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Home", "End", "PageUp", "PageDown", "Tab"].includes(e.code)) {
+        if (layoutId === "myanglish" && phoneticRawRef.current) {
+          updatePhoneticRaw("", 0);
+          updatePhoneticLastCommit(null);
+        }
         if (compStateRef.current.preBase) {
           const live = getActualTextBeforeCaret();
           const flushed = flushMyanmarPreBaseAtWordEnd(live, compStateRef.current.preBase, "");
@@ -2059,6 +2356,23 @@ export function MultilingualKeyboardDock({
         return;
       }
       if (e.code === "Enter" || e.code === "NumpadEnter") {
+        if (layoutId === "myanglish" && phoneticRawRef.current) {
+          const rawClean = phoneticRawRef.current.trimEnd();
+          const liveBefore = getActualTextBeforeCaret(64);
+          const prevCtx = liveBefore.slice(0, Math.max(0, liveBefore.length - phoneticEditorLenRef.current));
+          const comp = myanglishEngine.compose(rawClean, {
+            mode: prefs.myanglishMode === "mixed" ? "mixed" : "myanglish",
+            prevMyanmarContext: prevCtx,
+          });
+          const bestText = comp.candidates[0]?.text || rawClean;
+          replaceInTarget(phoneticEditorLenRef.current, bestText);
+          if (!isSensitiveInput && /[\u1000-\u109F]/.test(bestText)) {
+            myanglishEngine.learn(rawClean, bestText);
+            persistMyanglishLearning();
+          }
+          updatePhoneticRaw("", 0);
+          updatePhoneticLastCommit(null);
+        }
         if (compStateRef.current.preBase) {
           const live = getActualTextBeforeCaret();
           const flushed = flushMyanmarPreBaseAtWordEnd(live, compStateRef.current.preBase, "");
@@ -2096,6 +2410,12 @@ export function MultilingualKeyboardDock({
 
       const mappedCode = PHYSICAL_CODE_TO_KEY[e.code];
       if (!mappedCode) {
+        if (layoutId === "myanglish" && (e.key === "'" || e.key === "-" || e.key === "’")) {
+          e.preventDefault();
+          e.stopPropagation();
+          emitComposedChar(e.key, "char");
+          return;
+        }
         // Flush pending visual mark if user hits an unmapped punctuation key like '-', '/', '\''
         if (compStateRef.current.preBase && e.key.length === 1) {
           const pre = compStateRef.current.preBase;
@@ -3095,6 +3415,55 @@ export function MultilingualKeyboardDock({
                     <Plus size={12} /> Add
                   </button>
                 </div>
+              </div>
+
+              {/* Custom Myanglish Phonetic Alias + Adaptive Learning Reset */}
+              <div className="nf-kbd-set-row inline">
+                <div className="nf-kbd-dict-add" style={{ flex: 1 }}>
+                  <input
+                    value={phoneticCustomAlias}
+                    onChange={(e) => setPhoneticCustomAlias(e.target.value)}
+                    placeholder="Myanglish (e.g. nekofolio)"
+                    style={{ maxWidth: 150 }}
+                  />
+                  <input
+                    value={phoneticCustomWord}
+                    onChange={(e) => setPhoneticCustomWord(e.target.value)}
+                    placeholder="Myanmar (e.g. နီကိုဖိုလီယို)"
+                  />
+                  <button
+                    type="button"
+                    className="nf-dd-btn primary"
+                    onClick={() => {
+                      const alias = phoneticCustomAlias.trim();
+                      const txt = phoneticCustomWord.trim();
+                      if (!alias || !txt) return;
+                      myanglishEngine.addEntry({ text: txt, aliases: [alias], category: "custom", priority: 10 });
+                      myanglishEngine.learn(alias, txt);
+                      persistMyanglishLearning();
+                      setPhoneticCustomAlias("");
+                      setPhoneticCustomWord("");
+                      emitCuteToast("success", `Added Myanglish: ${alias} → ${txt} ✓`);
+                    }}
+                  >
+                    <Plus size={12} /> Add Phonetic Alias
+                  </button>
+                </div>
+                <button
+                  type="button"
+                  className="nf-dd-btn"
+                  onClick={() => {
+                    myanglishEngine.resetLearning();
+                    try {
+                      localStorage.removeItem(MYANGLISH_LEARN_STORAGE_KEY);
+                    } catch {
+                      // ignore
+                    }
+                    emitCuteToast("info", "Myanglish Adaptive Learning cleared");
+                  }}
+                >
+                  <RotateCcw size={12} /> Reset Myanglish Learning
+                </button>
               </div>
 
               <div className="nf-kbd-dict-list">
@@ -4255,6 +4624,61 @@ export function MultilingualKeyboardDock({
             </div>
           )}
 
+          {/* Neko Phonetic (Myanglish -> Myanmar Unicode) Utility Strip */}
+          {layoutId === "myanglish" && (
+            <div className="nf-kbd-quick-pali-strip">
+              {(
+                [
+                  ["myanglish", "Phonetic", "Standard Myanglish → Myanmar (Space commits top choice)"],
+                  ["live", "Live (တိုက်ရိုက်)", "Japanese-style Live Conversion right inside the editor"],
+                  ["mixed", "Mixed (EN+မြန်)", "Keep English words & acronyms alongside Burmese (e.g. meeting)"],
+                ] as Array<[MyanglishTypingMode, string, string]>
+              ).map(([mId, lbl, tip]) => (
+                <button
+                  key={mId}
+                  type="button"
+                  className={`nf-kbd-quick-btn ${prefs.myanglishMode === mId ? "active" : ""}`}
+                  onPointerDown={(e) => e.preventDefault()}
+                  onClick={() => updatePref("myanglishMode", mId)}
+                  title={tip}
+                >
+                  {lbl}
+                </button>
+              ))}
+              <button
+                type="button"
+                className={`nf-kbd-quick-btn ${prefs.myanglishClauseBuffer ? "active" : ""}`}
+                onPointerDown={(e) => e.preventDefault()}
+                onClick={() => updatePref("myanglishClauseBuffer", !prefs.myanglishClauseBuffer)}
+                title="Compose multi-word Myanglish clauses with spaces (e.g. min ko chit tal) — Double-Space or Enter commits"
+              >
+                📝 Phrase: {prefs.myanglishClauseBuffer ? "ON" : "OFF"}
+              </button>
+              <button
+                type="button"
+                className="nf-kbd-quick-btn"
+                onPointerDown={(e) => e.preventDefault()}
+                onClick={handlePhoneticBulkConvert}
+                title="Bulk convert Myanglish paragraph/words before cursor into Myanmar Unicode"
+              >
+                ✨ Bulk Convert
+              </button>
+              <button
+                type="button"
+                className="nf-kbd-quick-btn"
+                onPointerDown={(e) => e.preventDefault()}
+                onClick={() => {
+                  setShowSettings(true);
+                  setSettingsTab("dictionary");
+                  setActiveTray("none");
+                }}
+                title="Add custom Myanglish aliases or reset learned preferences"
+              >
+                + Custom Alias
+              </button>
+            </div>
+          )}
+
           {/* Quick Monastic Pāḷi, Kinzi, Stacking & Symbols Utility Strip (Always available in Compact Companion Mode too!) */}
           {(layoutId === "myanmar3" || layoutId === "pali" || layoutId === "roman-pali") && (
             <div className="nf-kbd-quick-pali-strip">
@@ -4398,7 +4822,57 @@ export function MultilingualKeyboardDock({
                     </span>
                   </button>
                 ))}
-            {predictions.length > 0 ? (
+            {layoutId === "myanglish" && (phoneticCompose || phoneticLastCommit) ? (
+              <>
+                {phoneticRaw && (
+                  <span className="nf-kbd-comp-pill" title="Active Myanglish composing buffer">
+                    {phoneticRaw} →
+                  </span>
+                )}
+                {(phoneticCompose?.candidates ?? phoneticLastCommit?.candidates ?? []).map((cand, idx) => (
+                  <button
+                    key={`${cand.text}-${cand.source}-${idx}`}
+                    type="button"
+                    className={`nf-kbd-pred-chip ${
+                      idx === 0 || (phoneticLastCommit && cand.text === phoneticLastCommit.committed)
+                        ? "kind-spell"
+                        : "kind-dict"
+                    }`}
+                    onPointerDown={(e) => e.preventDefault()}
+                    onClick={() => handleSelectPhoneticCandidate(cand.text)}
+                    title={`${cand.source} · Tap to ${phoneticRaw ? "commit" : "swap"} “${cand.text}”`}
+                  >
+                    {idx === 0 && <Sparkles size={11} />}
+                    <span>{cand.text}</span>
+                  </button>
+                ))}
+                {(phoneticRaw || phoneticLastCommit?.raw) && (
+                  <button
+                    type="button"
+                    className="nf-kbd-pred-chip kind-dict"
+                    onPointerDown={(e) => e.preventDefault()}
+                    onClick={() =>
+                      handleSelectPhoneticCandidate((phoneticRaw || phoneticLastCommit?.raw || "").trimEnd(), true)
+                    }
+                    title="Keep original English/Myanglish text"
+                  >
+                    <span>{(phoneticRaw || phoneticLastCommit?.raw || "").trimEnd()}</span>
+                  </button>
+                )}
+                <span className="nf-kbd-model-badge" title={`${MYANGLISH_STATS.lexiconEntries} entries · ${MYANGLISH_STATS.totalAliases} Myanglish aliases`}>
+                  {MYANGLISH_STATS.lexiconEntries.toLocaleString()}
+                </span>
+              </>
+            ) : layoutId === "myanglish" ? (
+              <>
+                <span className="nf-kbd-pred-hint">
+                  Type Myanglish (e.g. <code>mingalarpar</code>, <code>chit tal</code>, <code>naykaunglar</code>) · Space commits top match
+                </span>
+                <span className="nf-kbd-model-badge" title={`Hybrid Rules (${MYANGLISH_STATS.onsets} onsets × ${MYANGLISH_STATS.rimes} rimes) + ${MYANGLISH_STATS.lexiconEntries} entries`}>
+                  {MYANGLISH_STATS.lexiconEntries.toLocaleString()}
+                </span>
+              </>
+            ) : predictions.length > 0 ? (
               predictions.map((cand, idx) => (
                 <button
                   key={`${cand.text}-${idx}`}
@@ -4428,7 +4902,7 @@ export function MultilingualKeyboardDock({
                   : "Loading official lexical model…"}
               </span>
             )}
-            {loadedModels[activeLayout.id] && (
+            {layoutId !== "myanglish" && loadedModels[activeLayout.id] && (
               <span
                 className="nf-kbd-model-badge"
                 title={`${loadedModels[activeLayout.id]!.source} (${loadedModels[activeLayout.id]!.license}) — ${loadedModels[activeLayout.id]!.wordCount.toLocaleString()} words${loadedModels[activeLayout.id]!.bigramCount ? ` + ${loadedModels[activeLayout.id]!.bigramCount.toLocaleString()} bigrams` : ""}`}

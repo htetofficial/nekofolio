@@ -128,7 +128,13 @@ object KeyboardLayouts {
     ): List<List<KeySpec>> {
         val rows = mutableListOf<List<KeySpec>>()
         if (showNumbers) {
-            rows.add(if (layout == MyanmarLayoutType.ROMAN_PALI) NUMBER_ROW_EN else NUMBER_ROW_MY)
+            rows.add(
+                if (layout == MyanmarLayoutType.ROMAN_PALI || layout == MyanmarLayoutType.PHONETIC_MYANGLISH) {
+                    NUMBER_ROW_EN
+                } else {
+                    NUMBER_ROW_MY
+                }
+            )
         }
         when (layout) {
             MyanmarLayoutType.GBOARD_STANDARD -> rows.addAll(myanmarGboardStandard())
@@ -137,6 +143,7 @@ object KeyboardLayouts {
             MyanmarLayoutType.ZAWGYI_FEEL -> rows.addAll(myanmarZawgyiStyle())
             MyanmarLayoutType.PHONETIC_ABC -> rows.addAll(myanmarPhoneticAbc())
             MyanmarLayoutType.BIG_COZY -> rows.addAll(myanmarBigCozy())
+            MyanmarLayoutType.PHONETIC_MYANGLISH -> rows.addAll(englishRows(showNumbers = false, spaceBadge = "MY · Phonetic 💬"))
             MyanmarLayoutType.PALI_MONASTIC -> rows.addAll(myanmarPaliMonastic())
             MyanmarLayoutType.ROMAN_PALI -> rows.addAll(romanPaliRows())
         }

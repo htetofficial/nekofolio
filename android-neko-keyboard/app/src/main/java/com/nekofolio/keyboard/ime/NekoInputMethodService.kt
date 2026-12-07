@@ -29,6 +29,8 @@ import com.nekofolio.keyboard.engine.CuteSoundEngine
 import com.nekofolio.keyboard.engine.FancyFontStyle
 import com.nekofolio.keyboard.engine.FancyTextEngine
 import com.nekofolio.keyboard.engine.LexicalSuggestionEngine
+import com.nekofolio.keyboard.engine.MyanglishCandidate
+import com.nekofolio.keyboard.engine.MyanglishPhoneticEngine
 import com.nekofolio.keyboard.engine.MyanmarReorderEngine
 import com.nekofolio.keyboard.engine.PaliUniversalEngine
 import com.nekofolio.keyboard.engine.SuggestionItem
@@ -70,6 +72,7 @@ class NekoInputMethodService : InputMethodService(), NekoKeyboardView.Listener {
 
     private lateinit var prefs: KeyboardPrefs
     private lateinit var lexicalEngine: LexicalSuggestionEngine
+    private lateinit var myanglishEngine: MyanglishPhoneticEngine
     private val soundEngine = CuteSoundEngine()
     private var clipboardManager: ClipboardManager? = null
     private var myanmarTypeface: Typeface = Typeface.DEFAULT
@@ -101,6 +104,12 @@ class NekoInputMethodService : InputMethodService(), NekoKeyboardView.Listener {
     private var cursorSelectMode: Boolean = false
     private var calcExpression: String = ""
     private var calcPreview: String = "0"
+
+    private var phoneticRawBuffer: String = ""
+    private var phoneticEditorLen: Int = 0
+    private var phoneticLastCommitRaw: String = ""
+    private var phoneticLastCommitText: String = ""
+    private var phoneticLastCommitCands: List<MyanglishCandidate> = emptyList()
 
     private val density get() = resources.displayMetrics.density
     private fun dp(v: Float): Int = (v * density).toInt()
@@ -139,6 +148,12 @@ class NekoInputMethodService : InputMethodService(), NekoKeyboardView.Listener {
         }
         lexicalEngine = LexicalSuggestionEngine(this, prefs)
         lexicalEngine.preloadAsync {
+            if (::suggestionContainer.isInitialized) {
+                suggestionContainer.post { refreshSuggestions() }
+            }
+        }
+        myanglishEngine = MyanglishPhoneticEngine(this, prefs)
+        myanglishEngine.preloadAsync {
             if (::suggestionContainer.isInitialized) {
                 suggestionContainer.post { refreshSuggestions() }
             }
@@ -239,6 +254,11 @@ class NekoInputMethodService : InputMethodService(), NekoKeyboardView.Listener {
         activePanel = SubPanel.NONE
         layer = KeyboardLayer.LETTERS
         cursorSelectMode = false
+        phoneticRawBuffer = ""
+        phoneticEditorLen = 0
+        phoneticLastCommitRaw = ""
+        phoneticLastCommitText = ""
+        phoneticLastCommitCands = emptyList()
         isPasswordField = detectPasswordField(info)
         currentImeAction = (info?.imeOptions ?: 0) and EditorInfo.IME_MASK_ACTION
         shiftState = if (activeLang == "en" && prefs.autoCap && !isPasswordField && shouldAutoCapitalize()) {
@@ -349,7 +369,11 @@ class NekoInputMethodService : InputMethodService(), NekoKeyboardView.Listener {
 
         // 2. Cute Language Pill
         val langPill = TextView(this).apply {
-            text = if (activeLang == "my") "မြန်မာ" else "EN"
+            text = if (activeLang == "my") {
+                if (prefs.myanmarLayout == MyanmarLayoutType.PHONETIC_MYANGLISH) "MY·Ph" else "မြန်မာ"
+            } else {
+                "EN"
+            }
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f)
             setTextColor(t.accentText)
             typeface = myanmarTypeface
@@ -1031,6 +1055,10 @@ class NekoInputMethodService : InputMethodService(), NekoKeyboardView.Listener {
                 ).apply { bottomMargin = dp(6f) }
                 setOnClickListener {
                     playFeedback(isSpecial = true)
+                    phoneticRawBuffer = ""
+                    phoneticEditorLen = 0
+                    phoneticLastCommitText = ""
+                    currentInputConnection?.finishComposingText()
                     prefs.myanmarLayout = layout
                     activeLang = "my"
                     prefs.activeLang = "my"
@@ -1721,6 +1749,12 @@ class NekoInputMethodService : InputMethodService(), NekoKeyboardView.Listener {
         }
 
         val before = currentInputConnection?.getTextBeforeCursor(56, 0)?.toString().orEmpty()
+
+        if (activeLang == "my" && prefs.myanmarLayout == MyanmarLayoutType.PHONETIC_MYANGLISH && layer == KeyboardLayer.LETTERS) {
+            refreshPhoneticSuggestions(t, before)
+            return
+        }
+
         val suggestions = lexicalEngine.suggest(activeLang, before, maxResults = 8)
 
         for ((idx, item) in suggestions.withIndex()) {
@@ -1828,7 +1862,175 @@ class NekoInputMethodService : InputMethodService(), NekoKeyboardView.Listener {
         }
     }
 
+    private fun isPhoneticMyanglishActive(): Boolean =
+        activeLang == "my" &&
+            layer == KeyboardLayer.LETTERS &&
+            prefs.myanmarLayout == MyanmarLayoutType.PHONETIC_MYANGLISH &&
+            !isPasswordField
+
+    private fun refreshPhoneticSuggestions(t: KeyboardTheme, before: String) {
+        val modeLabel = when (prefs.myanglishMode) {
+            "live" -> "⚡ Live"
+            "mixed" -> "🌐 Mixed"
+            else -> "💬 Phonetic"
+        }
+        suggestionContainer.addView(
+            makeChipButton(modeLabel, t.specialKeyBg, t.specialKeyText) {
+                playFeedback(isSpecial = true)
+                prefs.myanglishMode = when (prefs.myanglishMode) {
+                    "myanglish" -> "live"
+                    "live" -> "mixed"
+                    else -> "myanglish"
+                }
+                if (phoneticRawBuffer.isNotEmpty()) {
+                    val ic = currentInputConnection
+                    val comp = myanglishEngine.compose(phoneticRawBuffer.trimEnd(), prefs.myanglishMode, before.dropLast(minOf(before.length, phoneticEditorLen)))
+                    val preview = if (prefs.myanglishMode == "live" && comp.preview.isNotEmpty()) comp.preview else phoneticRawBuffer
+                    ic?.setComposingText(preview, 1)
+                    phoneticEditorLen = preview.length
+                }
+                refreshSuggestions()
+            }
+        )
+
+        if (phoneticRawBuffer.isNotEmpty()) {
+            val prevCtx = if (before.length >= phoneticEditorLen) before.dropLast(phoneticEditorLen) else ""
+            val comp = myanglishEngine.compose(phoneticRawBuffer.trimEnd(), prefs.myanglishMode, prevCtx, limit = 8)
+
+            suggestionContainer.addView(
+                makeChipButton("$phoneticRawBuffer →", t.keyBg, t.hintText) {
+                    // Tap raw Latin to commit raw text
+                    commitPhoneticCandidate(phoneticRawBuffer.trimEnd(), isRawAscii = true)
+                }
+            )
+            for ((idx, cand) in comp.candidates.withIndex()) {
+                val isTop = idx == 0
+                suggestionContainer.addView(
+                    makeChipButton(
+                        if (isTop) "✨ ${cand.text}" else cand.text,
+                        if (isTop) t.accentBg else t.keyBg,
+                        if (isTop) t.accentText else t.keyText,
+                    ) {
+                        commitPhoneticCandidate(cand.text, isRawAscii = cand.source == "raw")
+                    }
+                )
+            }
+            return
+        }
+
+        if (phoneticLastCommitText.isNotEmpty() && before.endsWith(phoneticLastCommitText) && phoneticLastCommitCands.size > 1) {
+            for (cand in phoneticLastCommitCands.take(6)) {
+                val isSelected = cand.text == phoneticLastCommitText
+                suggestionContainer.addView(
+                    makeChipButton(
+                        cand.text,
+                        if (isSelected) t.accentBg else t.keyBg,
+                        if (isSelected) t.accentText else t.keyText,
+                    ) {
+                        swapLastPhoneticCommit(cand.text)
+                    }
+                )
+            }
+            return
+        }
+
+        suggestionContainer.addView(
+            makeChipButton(
+                if (prefs.myanglishClauseBuffer) "📝 Phrase ON" else "📝 Phrase OFF",
+                if (prefs.myanglishClauseBuffer) t.accentBg else t.keyBg,
+                if (prefs.myanglishClauseBuffer) t.accentText else t.keyText,
+            ) {
+                playFeedback(isSpecial = true)
+                prefs.myanglishClauseBuffer = !prefs.myanglishClauseBuffer
+                refreshSuggestions()
+            }
+        )
+        suggestionContainer.addView(
+            makeChipButton("✨ Bulk Convert", t.keyBg, t.accentBg) {
+                bulkConvertBeforeCursor()
+            }
+        )
+    }
+
+    private fun commitPhoneticCandidate(text: String, isRawAscii: Boolean = false, trailingChar: String = "") {
+        val ic = currentInputConnection ?: return
+        playFeedback(isSpecial = false)
+        mascotView?.pulseHappy()
+        val rawClean = phoneticRawBuffer.trimEnd()
+        val isAsciiOut = isRawAscii || (text.isNotEmpty() && text[0] in 'A'..'z')
+        val sep = if (trailingChar.isEmpty() && (isAsciiOut || prefs.myanglishClauseBuffer)) " " else trailingChar
+        ic.beginBatchEdit()
+        ic.commitText(text + sep, 1)
+        ic.endBatchEdit()
+
+        if (!isAsciiOut && !isPasswordField && rawClean.isNotEmpty()) {
+            myanglishEngine.learn(rawClean, text)
+            val prevCtx = ic.getTextBeforeCursor(56, 0)?.toString().orEmpty()
+            val comp = myanglishEngine.compose(rawClean, prefs.myanglishMode, prevCtx.dropLast(minOf(prevCtx.length, (text + sep).length)), limit = 6)
+            phoneticLastCommitRaw = rawClean
+            phoneticLastCommitText = text
+            phoneticLastCommitCands = comp.candidates
+        } else {
+            phoneticLastCommitRaw = ""
+            phoneticLastCommitText = ""
+            phoneticLastCommitCands = emptyList()
+        }
+        phoneticRawBuffer = ""
+        phoneticEditorLen = 0
+        refreshSuggestions()
+    }
+
+    private fun swapLastPhoneticCommit(nextText: String) {
+        val ic = currentInputConnection ?: return
+        val before = ic.getTextBeforeCursor(64, 0)?.toString().orEmpty()
+        if (phoneticLastCommitText.isEmpty() || !before.endsWith(phoneticLastCommitText)) return
+        playFeedback(isSpecial = false)
+        ic.beginBatchEdit()
+        ic.deleteSurroundingText(phoneticLastCommitText.length, 0)
+        ic.commitText(nextText, 1)
+        ic.endBatchEdit()
+        if (!isPasswordField && phoneticLastCommitRaw.isNotEmpty()) {
+            myanglishEngine.learn(phoneticLastCommitRaw, nextText)
+        }
+        phoneticLastCommitText = nextText
+        refreshSuggestions()
+    }
+
+    private fun bulkConvertBeforeCursor() {
+        val ic = currentInputConnection ?: return
+        val before = ic.getTextBeforeCursor(160, 0)?.toString().orEmpty()
+        val m = Regex("[A-Za-z0-9\\s'’\\-.,!?]+$").find(before) ?: return
+        val slice = m.value
+        if (!Regex("[A-Za-z]{2,}").containsMatchIn(slice)) return
+        val converted = myanglishEngine.convert(slice, prefs.myanglishMode)
+        if (converted.isNotEmpty() && converted != slice) {
+            playFeedback(isSpecial = false)
+            ic.beginBatchEdit()
+            ic.deleteSurroundingText(slice.length, 0)
+            ic.commitText(converted, 1)
+            ic.endBatchEdit()
+            refreshSuggestions()
+        }
+    }
+
+    private fun flushPendingPhoneticTop(ic: InputConnection, trailingChar: String = "") {
+        if (!isPhoneticMyanglishActive() || phoneticRawBuffer.isEmpty()) return
+        val before = ic.getTextBeforeCursor(64, 0)?.toString().orEmpty()
+        val prevCtx = if (before.length >= phoneticEditorLen) before.dropLast(phoneticEditorLen) else ""
+        val comp = myanglishEngine.compose(phoneticRawBuffer.trimEnd(), prefs.myanglishMode, prevCtx)
+        val best = comp.candidates.firstOrNull()
+        commitPhoneticCandidate(best?.text ?: phoneticRawBuffer.trimEnd(), isRawAscii = best?.source == "raw", trailingChar = trailingChar)
+    }
+
     private fun toggleLanguage() {
+        if (phoneticRawBuffer.isNotEmpty()) {
+            currentInputConnection?.commitText(phoneticRawBuffer, 1)
+        } else {
+            currentInputConnection?.finishComposingText()
+        }
+        phoneticRawBuffer = ""
+        phoneticEditorLen = 0
+        phoneticLastCommitText = ""
         activeLang = if (activeLang == "my") "en" else "my"
         prefs.activeLang = activeLang
         layer = KeyboardLayer.LETTERS
@@ -1866,7 +2068,28 @@ class NekoInputMethodService : InputMethodService(), NekoKeyboardView.Listener {
         mascotView?.pulseHappy()
 
         if (activeLang == "my" && layer == KeyboardLayer.LETTERS) {
-            if (prefs.myanmarLayout == MyanmarLayoutType.ROMAN_PALI) {
+            if (prefs.myanmarLayout == MyanmarLayoutType.PHONETIC_MYANGLISH && !isPasswordField) {
+                val isContinue =
+                    (text.length == 1 && (text[0] in 'a'..'z' || text[0] in 'A'..'Z' || text == "'" || text == "’" || text == "-")) ||
+                        (phoneticRawBuffer.isNotEmpty() && (text == "1" || text == "2" || text == "3"))
+                if (isContinue) {
+                    val before = ic.getTextBeforeCursor(64, 0)?.toString().orEmpty()
+                    val prevCtx = if (before.length >= phoneticEditorLen) before.dropLast(phoneticEditorLen) else ""
+                    phoneticRawBuffer += text
+                    val comp = myanglishEngine.compose(phoneticRawBuffer.trimEnd(), prefs.myanglishMode, prevCtx)
+                    val preview = if (prefs.myanglishMode == "live" && comp.preview.isNotEmpty()) comp.preview else phoneticRawBuffer
+                    ic.setComposingText(preview, 1)
+                    phoneticEditorLen = preview.length
+                    phoneticLastCommitText = ""
+                } else {
+                    if (phoneticRawBuffer.isNotEmpty()) {
+                        flushPendingPhoneticTop(ic, trailingChar = text)
+                    } else {
+                        phoneticLastCommitText = ""
+                        ic.commitText(text, 1)
+                    }
+                }
+            } else if (prefs.myanmarLayout == MyanmarLayoutType.ROMAN_PALI) {
                 if (prefs.velthuisPali && !isPasswordField) {
                     val before = ic.getTextBeforeCursor(4, 0)?.toString().orEmpty()
                     val combined = before + text
@@ -1935,7 +2158,21 @@ class NekoInputMethodService : InputMethodService(), NekoKeyboardView.Listener {
             }
 
             KeyAction.SPACE -> {
-                if (ic != null) {
+                if (ic != null && isPhoneticMyanglishActive() && phoneticRawBuffer.isNotEmpty()) {
+                    if (prefs.myanglishClauseBuffer && !phoneticRawBuffer.endsWith(" ") && phoneticRawBuffer.length < 48) {
+                        val before = ic.getTextBeforeCursor(64, 0)?.toString().orEmpty()
+                        val prevCtx = if (before.length >= phoneticEditorLen) before.dropLast(phoneticEditorLen) else ""
+                        phoneticRawBuffer += " "
+                        val comp = myanglishEngine.compose(phoneticRawBuffer.trimEnd(), prefs.myanglishMode, prevCtx)
+                        val preview = if (prefs.myanglishMode == "live" && comp.preview.isNotEmpty()) comp.preview else phoneticRawBuffer
+                        ic.setComposingText(preview, 1)
+                        phoneticEditorLen = preview.length
+                        refreshSuggestions()
+                    } else {
+                        flushPendingPhoneticTop(ic)
+                    }
+                } else if (ic != null) {
+                    phoneticLastCommitText = ""
                     val before = ic.getTextBeforeCursor(40, 0)?.toString().orEmpty()
                     val isMy = activeLang == "my"
                     val tok = lexicalEngine.extractCurrentToken(before, isMy)
@@ -1999,6 +2236,7 @@ class NekoInputMethodService : InputMethodService(), NekoKeyboardView.Listener {
 
             KeyAction.ENTER -> {
                 mascotView?.pulseHappy()
+                if (ic != null) flushPendingPhoneticTop(ic)
                 if (ic != null) {
                     val handled = when (currentImeAction) {
                         EditorInfo.IME_ACTION_SEARCH,
@@ -2020,12 +2258,14 @@ class NekoInputMethodService : InputMethodService(), NekoKeyboardView.Listener {
             KeyAction.SWITCH_LANG -> toggleLanguage()
 
             KeyAction.MODE_SYMBOLS -> {
+                if (ic != null) flushPendingPhoneticTop(ic)
                 layer = KeyboardLayer.SYMBOLS
                 shiftState = ShiftState.OFF
                 applyThemeAndLayout()
             }
 
             KeyAction.MODE_SYMBOLS_EXTRA -> {
+                if (ic != null) flushPendingPhoneticTop(ic)
                 layer = KeyboardLayer.SYMBOLS_EXTRA
                 shiftState = ShiftState.OFF
                 applyThemeAndLayout()
@@ -2046,6 +2286,30 @@ class NekoInputMethodService : InputMethodService(), NekoKeyboardView.Listener {
     override fun onBackspaceTick(fastBurst: Boolean) {
         val ic = currentInputConnection ?: return
         playFeedback(isSpecial = true)
+
+        if (isPhoneticMyanglishActive() && phoneticRawBuffer.isNotEmpty() && !fastBurst) {
+            phoneticRawBuffer = phoneticRawBuffer.dropLast(1)
+            if (phoneticRawBuffer.isEmpty()) {
+                ic.setComposingText("", 1)
+                ic.finishComposingText()
+                phoneticEditorLen = 0
+            } else {
+                val before = ic.getTextBeforeCursor(64, 0)?.toString().orEmpty()
+                val prevCtx = if (before.length >= phoneticEditorLen) before.dropLast(phoneticEditorLen) else ""
+                val comp = myanglishEngine.compose(phoneticRawBuffer.trimEnd(), prefs.myanglishMode, prevCtx)
+                val preview = if (prefs.myanglishMode == "live" && comp.preview.isNotEmpty()) comp.preview else phoneticRawBuffer
+                ic.setComposingText(preview, 1)
+                phoneticEditorLen = preview.length
+            }
+            refreshSuggestions()
+            return
+        }
+        if (phoneticRawBuffer.isNotEmpty()) {
+            ic.finishComposingText()
+            phoneticRawBuffer = ""
+            phoneticEditorLen = 0
+        }
+        phoneticLastCommitText = ""
 
         val selected = ic.getSelectedText(0)
         if (!selected.isNullOrEmpty()) {

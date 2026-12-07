@@ -91,6 +91,14 @@ enum class MyanmarLayoutType(
         descMy = "တစ်တန်း ၉ လုံးသာပါ၍ ခလုတ်ကြီးကြီး လက်ချော်မရှိဘဲ သက်သောင့်သက်သာရိုက်နိုင်",
         previewKeys = "က တ န မ ပ အ ဟ ရ ဝ ယ (ခလုတ်ကြီး)",
     ),
+    PHONETIC_MYANGLISH(
+        id = "phonetic_myanglish",
+        emoji = "💬",
+        nameEn = "Myanglish Phonetic IME (QWERTY)",
+        nameMy = "Myanglish Phonetic (အသံထွက် → မြန်မာ)",
+        descMy = "mingalarpar → မင်္ဂလာပါ · chit tal → ချစ်တယ် · English QWERTY ဖြင့် မြန်မာစာ အသံထွက်အတိုင်း ရိုက်နိုင် (Space=ရွေးချယ်)",
+        previewKeys = "mingalarpar→မင်္ဂလာပါ · naykaunglar→နေကောင်းလား",
+    ),
     PALI_MONASTIC(
         id = "pali_monastic",
         emoji = "☸",

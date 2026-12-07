@@ -100,3 +100,8 @@ Both Web compressed TSV packs (`public/offline-data/*.tsv.gz`) and Desktop SQLit
 - **Lucide React** — ISC
 - **`rusqlite`** (bundled SQLite) — MIT (SQLite itself is Public Domain)
 - **`serde` / `serde_json`** — Apache-2.0 / MIT
+
+## Neko Phonetic (Myanglish) Language Data
+- **DatarrX (`myX-myanmar-to-myanglish-corpus`)** — CC BY-SA 4.0 (used to enrich colloquial Myanglish phrase coverage and empirical Myanmar context pairs)
+- **myRoman (`ye-kyaw-thu/myRoman`)** — Apache-2.0 (used for high-frequency Myanmar syllable romanizations and Burmese name variants)
+- **Mya2Rom (`myanmaropenwordnet/mya2rom`)** — CC BY-SA 4.0 (referenced for syllable romanization correspondences)

@@ -115,6 +115,21 @@ class KeyboardPrefs(context: Context) {
         get() = prefs.getBoolean("show_cute_sparkles", true)
         set(v) = prefs.edit().putBoolean("show_cute_sparkles", v).apply()
 
+    /** Myanglish Phonetic typing mode: "myanglish", "live", or "mixed" */
+    var myanglishMode: String
+        get() = prefs.getString("myanglish_mode", "myanglish") ?: "myanglish"
+        set(v) = prefs.edit().putString("myanglish_mode", v).apply()
+
+    /** Keep spaces inside active Myanglish composing clause ("min ko chit tal") */
+    var myanglishClauseBuffer: Boolean
+        get() = prefs.getBoolean("myanglish_clause_buffer", false)
+        set(v) = prefs.edit().putBoolean("myanglish_clause_buffer", v).apply()
+
+    /** Persisted adaptive Myanglish selection counts JSON (paused in passwords) */
+    var myanglishLearningJson: String
+        get() = prefs.getString("myanglish_learning_json", "[]") ?: "[]"
+        set(v) = prefs.edit().putString("myanglish_learning_json", v).apply()
+
     fun getPersonalWords(): List<String> = readStringList("personal_words")
 
     fun addPersonalWord(word: String) {
