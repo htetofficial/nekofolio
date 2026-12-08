@@ -29612,3 +29612,253 @@ dialog.nf-device-guide-dialog[open]:not(:modal) {
     transition: none;
   }
 }
+
+/* ============================================================================
+   17. NEKO KEYBOARD v2.1 — ALL TOOLS, EMOJI SEARCH, CLIPBOARD, CALC, TRANSLATE
+   ============================================================================ */
+.nf-kbd-actions[role="toolbar"] {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+
+.nf-kbd-actions button:focus-visible,
+.nf-kbd-alltools-grid button:focus-visible,
+.nf-kbd-calc-grid button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.nf-kbd-tier-strip {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+
+.nf-kbd-tier-lbl {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+.nf-kbd-alltools-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(128px, 1fr));
+  gap: 8px;
+  max-height: 230px;
+  overflow-y: auto;
+  padding: 2px;
+}
+
+.nf-kbd-tool-tile {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: color-mix(in srgb, var(--bg-surface) 92%, var(--accent) 4%);
+  padding: 6px;
+}
+
+.nf-kbd-tool-tile.is-pinned {
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--border));
+}
+
+.nf-kbd-tool-tile-main {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  text-align: center;
+  background: transparent;
+  border: 0;
+  color: var(--text);
+  cursor: pointer;
+  padding: 4px 2px;
+}
+
+.nf-kbd-tool-ico {
+  font-size: 20px;
+  line-height: 1.1;
+}
+
+.nf-kbd-tool-tile-main strong {
+  font-size: 11.5px;
+  font-weight: 700;
+}
+
+.nf-kbd-tool-tile-main small {
+  font-size: 10px;
+  color: var(--text-muted);
+}
+
+.nf-kbd-tool-pin {
+  font-size: 10.5px;
+  font-weight: 700;
+  border-radius: 7px;
+  border: 1px solid var(--border);
+  background: var(--bg-app);
+  color: var(--text-muted);
+  padding: 3px 6px;
+  cursor: pointer;
+}
+
+.nf-kbd-tool-pin.active {
+  background: color-mix(in srgb, var(--accent) 16%, var(--bg-surface));
+  color: var(--accent);
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--border));
+}
+
+/* Main-Keyboard Emoji Search Slim Strip */
+.nf-kbd-emoji-panel.is-keyboard-search-mode {
+  padding-bottom: 6px;
+}
+
+.nf-kbd-emoji-grid.is-single-row-strip {
+  display: flex !important;
+  flex-wrap: nowrap !important;
+  overflow-x: auto !important;
+  overflow-y: hidden !important;
+  max-height: 54px !important;
+  gap: 6px !important;
+  padding: 4px 2px !important;
+}
+
+.nf-kbd-emoji-grid.is-single-row-strip .nf-kbd-emoji-btn {
+  flex: 0 0 auto;
+  min-width: 40px;
+  height: 40px;
+}
+
+/* Clipboard Image Thumbnails & Extracted Entities */
+.nf-kbd-clip-thumb {
+  width: 42px;
+  height: 42px;
+  object-fit: cover;
+  border-radius: 7px;
+  border: 1px solid var(--border);
+  flex-shrink: 0;
+}
+
+.nf-kbd-clip-extracted-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 4px 0;
+}
+
+/* Keyboard Calculator Keypad */
+.nf-kbd-calc-display {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 10px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--bg-app);
+  margin-bottom: 8px;
+}
+
+.nf-kbd-calc-expr {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text);
+  overflow-x: auto;
+  white-space: nowrap;
+}
+
+.nf-kbd-calc-res {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--accent);
+  white-space: nowrap;
+}
+
+.nf-kbd-calc-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.nf-kbd-calc-key {
+  min-height: 36px;
+  border-radius: 9px;
+  border: 1px solid var(--border);
+  background: var(--bg-surface);
+  color: var(--text);
+  font-size: 13.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.nf-kbd-calc-key.is-op {
+  background: color-mix(in srgb, var(--accent) 12%, var(--bg-surface));
+  color: var(--accent);
+}
+
+.nf-kbd-calc-key.is-del {
+  background: color-mix(in srgb, #e11d48 12%, var(--bg-surface));
+  color: #e11d48;
+  border-color: color-mix(in srgb, #e11d48 35%, var(--border));
+}
+
+.nf-kbd-translate-result {
+  margin-top: 8px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: color-mix(in srgb, var(--accent) 6%, var(--bg-app));
+}
+
+.nf-kbd-translate-out-meta {
+  font-size: 10.5px;
+  font-weight: 700;
+  color: var(--text-muted);
+  margin-bottom: 3px;
+}
+
+.nf-kbd-translate-out-text {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text);
+  line-height: 1.45;
+}
+
+.nf-kbd-ocr-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.nf-kbd-ocr-status {
+  font-size: 11.5px;
+  color: var(--text-muted);
+}
+
+.nf-kbd-pred-chip.kind-context102k {
+  border-color: color-mix(in srgb, var(--accent) 42%, var(--border));
+  background: color-mix(in srgb, var(--accent) 10%, var(--bg-surface));
+}
+
+.nf-kbd-pred-102k-dot {
+  font-size: 10px;
+}
+
+.nf-kbd-gram-cat.sev-spell {
+  color: #dc2626;
+}
+
+.nf-kbd-gram-cat.sev-grammar {
+  color: #2563eb;
+}
+
+.nf-kbd-gram-cat.sev-style {
+  color: #059669;
+}

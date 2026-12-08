@@ -19,6 +19,17 @@ package com.nekofolio.keyboard.engine
  *      ချ + စ + ိ + ်       =>  ချစ်
  * 3) Safe Double-Tap Asat Pāḷi Stacking (`် + ် -> ္`, `င + ် + ် -> င်္`) + word-end dangling-virama rescue.
  */
+enum class MyanmarInputMode(val id: String, val labelMy: String) {
+    HYBRID("hybrid", "Intelligent Hybrid (Default)"),
+    VISUAL_CLDR("visual", "Visual Order (CLDR ◌ေ/◌ြ)"),
+    STRICT_LOGICAL("logical", "Strict Logical (Unicode)"),
+    ;
+
+    companion object {
+        fun fromId(id: String?): MyanmarInputMode = entries.firstOrNull { it.id == id } ?: HYBRID
+    }
+}
+
 object MyanmarReorderEngine {
 
     private const val E_VOWEL = '\u1031' // ေ
@@ -79,7 +90,42 @@ object MyanmarReorderEngine {
     data class CommitEdit(
         val deleteBeforeCursor: Int,
         val textToCommit: String,
+        val nextPreBase: String = "",
+        val keepBufferedOnly: Boolean = false,
     )
+
+    /**
+     * CLDR Pre-Base + 3-Mode Composition (`HYBRID`, `VISUAL_CLDR`, `STRICT_LOGICAL`):
+     * In VISUAL_CLDR mode, typing ေ or ြ places them in temporary CLDR pre-base marker [preBase]
+     * (`◌ေ` / `◌ြ`), guaranteeing `မြန်မာက` + `ေ` + `လ` NEVER collapses into `မြန်မာကေလ`.
+     */
+    fun computeEditWithMode(
+        beforeCursor: String,
+        preBase: String,
+        incoming: String,
+        mode: MyanmarInputMode,
+    ): CommitEdit {
+        if (incoming.length == 1) {
+            val ch = incoming[0]
+            val isPre = ch == E_VOWEL || ch == MEDIAL_RA
+            if (isPre && (mode == MyanmarInputMode.VISUAL_CLDR || preBase.isNotEmpty())) {
+                val nextBuf = if (preBase.contains(ch)) preBase else preBase + ch
+                return CommitEdit(0, "", nextPreBase = nextBuf, keepBufferedOnly = true)
+            }
+            if (preBase.isNotEmpty()) {
+                val orderedPre = buildString {
+                    if (preBase.contains(MEDIAL_RA)) append(MEDIAL_RA)
+                    if (preBase.contains(E_VOWEL)) append(E_VOWEL)
+                }
+                if (isConsonant(ch)) {
+                    return CommitEdit(0, "$ch$orderedPre", nextPreBase = "", keepBufferedOnly = false)
+                }
+                // Non-consonant breaks buffer cleanly
+                return CommitEdit(0, "$orderedPre$incoming", nextPreBase = "", keepBufferedOnly = false)
+            }
+        }
+        return computeEdit(beforeCursor, incoming, smartReorder = mode != MyanmarInputMode.STRICT_LOGICAL)
+    }
 
     /**
      * Given the text immediately before the cursor and the newly typed string,

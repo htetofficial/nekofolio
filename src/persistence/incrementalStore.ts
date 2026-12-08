@@ -112,6 +112,8 @@ export interface ClipboardClipRecord {
   pinned: boolean;
   source: "local" | "external";
   createdAt: number;
+  imageDataUrl?: string;
+  mimeType?: string;
 }
 
 export interface NekoNoteRecord {

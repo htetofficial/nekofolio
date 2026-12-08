@@ -799,6 +799,16 @@ object KeyboardLayouts {
             ),
         ),
         CuteEmojiTab(
+            icon = "🧑",
+            titleEn = "People & Work",
+            titleMy = "လူနှင့် အလုပ်",
+            keywords = "person woman man girl boy doctor student teacher dev chef wave shrug လူ ကျောင်းသား ဆရာ ဆရာဝန်",
+            items = listOf(
+                "🧑", "🧒", "🙋", "🙇", "💁", "🙅", "🙆", "🤷", "🤦", "🏃", "🚶", "🧘", "💃",
+                "🧑‍🎓", "🧑‍🏫", "🧑‍⚕️", "🧑‍💻", "🧑‍🍳", "🧑‍🎨", "👮", "👷", "🫅",
+            ),
+        ),
+        CuteEmojiTab(
             icon = "🔢",
             titleEn = "Checks & Arrows",
             titleMy = "အမှတ်/မြှား",
@@ -830,6 +840,73 @@ object KeyboardLayouts {
         EmojiSearchEntry("✅✔️❌⚠️💯🔥👍👎👏🙏🤝✌️💪", "check yes ok cross no warn hundred clap pray hand strong good အမှန် အိုကေ ကျေးဇူး"),
         EmojiSearchEntry("⬆️⬇️⬅️➡️↗️↘️↙️↖️↔️↕️🔄", "arrow up down left right direction repeat မြှား"),
     )
+
+    val EMOJI_SKIN_TONES: List<Pair<String, String>> = listOf(
+        "" to "👋",
+        "🏻" to "👋🏻",
+        "🏼" to "👋🏼",
+        "🏽" to "👋🏽",
+        "🏾" to "👋🏾",
+        "🏿" to "👋🏿",
+    )
+
+    val EMOJI_GENDERS: List<Pair<String, String>> = listOf(
+        "neutral" to "🧑",
+        "woman" to "👩",
+        "man" to "👨",
+    )
+
+    private val GENDER_VARIANT_MAP: Map<String, Triple<String, String, String>> = mapOf(
+        "🧑" to Triple("🧑", "👩", "👨"),
+        "🙋" to Triple("🙋", "🙋‍♀️", "🙋‍♂️"),
+        "🙇" to Triple("🙇", "🙇‍♀️", "🙇‍♂️"),
+        "💁" to Triple("💁", "💁‍♀️", "💁‍♂️"),
+        "🙅" to Triple("🙅", "🙅‍♀️", "🙅‍♂️"),
+        "🙆" to Triple("🙆", "🙆‍♀️", "🙆‍♂️"),
+        "🤷" to Triple("🤷", "🤷‍♀️", "🤷‍♂️"),
+        "🤦" to Triple("🤦", "🤦‍♀️", "🤦‍♂️"),
+        "🏃" to Triple("🏃", "🏃‍♀️", "🏃‍♂️"),
+        "🚶" to Triple("🚶", "🚶‍♀️", "🚶‍♂️"),
+        "🧘" to Triple("🧘", "🧘‍♀️", "🧘‍♂️"),
+        "🧑‍🎓" to Triple("🧑‍🎓", "👩‍🎓", "👨‍🎓"),
+        "🧑‍🏫" to Triple("🧑‍🏫", "👩‍🏫", "👨‍🏫"),
+        "🧑‍⚕️" to Triple("🧑‍⚕️", "👩‍⚕️", "👨‍⚕️"),
+        "🧑‍💻" to Triple("🧑‍💻", "👩‍💻", "👨‍💻"),
+        "🧑‍🍳" to Triple("🧑‍🍳", "👩‍🍳", "👨‍🍳"),
+        "🧑‍🎨" to Triple("🧑‍🎨", "👩‍🎨", "👨‍🎨"),
+        "👮" to Triple("👮", "👮‍♀️", "👮‍♂️"),
+        "👷" to Triple("👷", "👷‍♀️", "👷‍♂️"),
+        "💃" to Triple("🧑‍🤝‍🧑", "💃", "🕺"),
+        "🫅" to Triple("🫅", "👸", "🤴"),
+    )
+
+    private val SKIN_TONE_BASES: Set<String> = setOf(
+        "👋", "🤚", "✋", "🖖", "👌", "🤌", "✌️", "🤞", "🫰", "🤟", "🤘", "🤙",
+        "👈", "👉", "👆", "👇", "☝️", "👍", "👎", "✊", "👊", "🤛", "🤜", "👏", "🙌",
+        "🫶", "👐", "🤲", "🤝", "🙏", "✍️", "💪", "🧑", "👩", "👨", "🧒",
+        "🙋", "🙇", "💁", "🙅", "🙆", "🤷", "🤦", "🏃", "🚶", "🧘", "💃",
+        "🧑‍🎓", "🧑‍🏫", "🧑‍⚕️", "🧑‍💻", "🧑‍🍳", "🧑‍🎨", "👮", "👷", "🫅",
+    )
+
+    fun applyEmojiVariation(baseChar: String, skinTone: String, gender: String): String {
+        val gv = GENDER_VARIANT_MAP[baseChar]
+        var target = when {
+            gv == null -> baseChar
+            gender == "woman" -> gv.second
+            gender == "man" -> gv.third
+            else -> gv.first
+        }
+        if (skinTone.isEmpty()) return target
+        val firstCpLen = Character.charCount(target.codePointAt(0))
+        val firstCp = target.substring(0, firstCpLen)
+        val cleanKey = target.replace("\uFE0F", "")
+        if (baseChar in SKIN_TONE_BASES || firstCp in SKIN_TONE_BASES || cleanKey in SKIN_TONE_BASES) {
+            var rest = target.substring(firstCpLen)
+            if (rest.startsWith("\uFE0F")) rest = rest.substring(1)
+            return "$firstCp$skinTone$rest"
+        }
+        return target
+    }
 
     fun searchEmojis(query: String, limit: Int = 80): List<String> {
         val q = query.trim().lowercase()

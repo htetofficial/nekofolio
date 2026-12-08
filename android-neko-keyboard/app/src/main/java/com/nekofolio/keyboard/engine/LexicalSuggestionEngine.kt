@@ -14,6 +14,7 @@ data class SuggestionItem(
     val replaceLength: Int,
     val isGrammarFix: Boolean = false,
     val isAutoCorrect: Boolean = false,
+    val joinWithSpace: Boolean = false,
 )
 
 /**
@@ -60,6 +61,19 @@ class LexicalSuggestionEngine(
     @Volatile
     private var loaded = false
 
+    private data class Context102kEntry(
+        val pred: String,
+        val weight: Int,
+        val domIdx: Int,
+        val joinSpace: Boolean,
+    )
+
+    @Volatile
+    private var context102kDomains: List<String> = emptyList()
+
+    @Volatile
+    private var context102kMap: Map<String, List<Context102kEntry>> = emptyMap()
+
     @Volatile
     private var paliRomanWords: List<String> = emptyList()
 
@@ -77,6 +91,7 @@ class LexicalSuggestionEngine(
                 EnglishGrammarEngine.ensureLoaded(context)
                 loadEnglishModel("keyboard-models/english.json")
                 loadMyanmar65kModel("keyboard-models/myanmar_65k.json")
+                loadContext102kModel("keyboard-models/myanmar_context_102k.json.gz")
                 mergeExtraJsonModel("dictionaries/myanmar3.json")
                 loadPaliWords("dictionaries/pali-words.tsv")
                 offlineDict.ensureLoaded()
@@ -89,6 +104,100 @@ class LexicalSuggestionEngine(
             }
             onReady?.invoke()
         }
+    }
+
+    private fun loadContext102kModel(assetPath: String) {
+        try {
+            val raw = AssetDataOpener.readText(context, assetPath)
+            val root = JSONObject(raw)
+            val dArr = root.optJSONArray("domains")
+            val domains = ArrayList<String>(dArr?.length() ?: 0)
+            if (dArr != null) {
+                for (i in 0 until dArr.length()) domains.add(dArr.optString(i))
+            }
+            val mObj = root.optJSONObject("records") ?: return
+            val map = HashMap<String, List<Context102kEntry>>(mObj.length())
+            val keys = mObj.keys()
+            while (keys.hasNext()) {
+                val ctxKey = keys.next()
+                val arr = mObj.optJSONArray(ctxKey) ?: continue
+                val list = ArrayList<Context102kEntry>(arr.length().coerceAtMost(8))
+                for (j in 0 until arr.length()) {
+                    val row = arr.optJSONArray(j) ?: continue
+                    val p = row.optString(0)
+                    if (p.isEmpty()) continue
+                    val w = row.optInt(1, 50)
+                    val d = row.optInt(2, 0)
+                    val jCode = row.optInt(3, 1)
+                    list.add(Context102kEntry(p, w, d, joinSpace = (jCode == 1)))
+                }
+                if (list.isNotEmpty()) map[ctxKey] = list
+            }
+            context102kDomains = domains
+            context102kMap = map
+        } catch (_: Exception) {
+            // Optional fallback if asset missing
+        }
+    }
+
+    private fun lookup102kLongestContext(
+        beforeCursor: String,
+        currentRun: String,
+        activeModes: Set<String>,
+        maxOut: Int = 5,
+    ): List<SuggestionItem> {
+        if (context102kMap.isEmpty()) return emptyList()
+        val trailingSpace = beforeCursor.isEmpty() || beforeCursor.last().isWhitespace() || beforeCursor.last() == '။'
+        val scored = ArrayList<Pair<Int, SuggestionItem>>(maxOut * 2)
+        val seen = HashSet<String>()
+
+        // Split multi-word tail to check longest 6-word down to 1-word exact contexts
+        val trimmedClause = beforeCursor.split('။', '\n').lastOrNull()?.trimEnd().orEmpty()
+        val words = trimmedClause.split(Regex("\\s+")).filter { it.isNotEmpty() }
+        val maxN = minOf(6, words.size)
+        for (n in maxN downTo 1) {
+            val phrase = words.takeLast(n).joinToString(" ")
+            val list = context102kMap[phrase] ?: continue
+            for (ent in list) {
+                if (!seen.add(ent.pred)) continue
+                val domName = context102kDomains.getOrNull(ent.domIdx) ?: ""
+                val domBoost = if (domName.isNotEmpty() && domName in activeModes) 35 else 0
+                val rank = ent.weight + (n * 18) + domBoost
+                scored.add(
+                    rank to SuggestionItem(
+                        display = "⚡ ${ent.pred}",
+                        commitText = ent.pred,
+                        replaceLength = 0,
+                        joinWithSpace = ent.joinSpace && !trailingSpace && beforeCursor.isNotEmpty(),
+                    ),
+                )
+            }
+        }
+
+        // Also check unspaced Burmese suffix windows when mid-word (e.g. "...လာပြီ" or "မနက်ဖြန်")
+        if (!trailingSpace && currentRun.isNotEmpty()) {
+            val starts = findMyanmarSyllableStarts(currentRun)
+            for (idx in starts) {
+                val tailCtx = currentRun.substring(idx)
+                val list = context102kMap[tailCtx] ?: continue
+                for (ent in list) {
+                    if (!seen.add(ent.pred)) continue
+                    val domName = context102kDomains.getOrNull(ent.domIdx) ?: ""
+                    val domBoost = if (domName.isNotEmpty() && domName in activeModes) 35 else 0
+                    val rank = ent.weight + (tailCtx.length * 4) + domBoost
+                    scored.add(
+                        rank to SuggestionItem(
+                            display = "⚡ ${ent.pred}",
+                            commitText = ent.pred,
+                            replaceLength = 0,
+                            joinWithSpace = ent.joinSpace && beforeCursor.isNotEmpty(),
+                        ),
+                    )
+                }
+            }
+        }
+
+        return scored.sortedByDescending { it.first }.take(maxOut).map { it.second }
     }
 
     private fun loadPaliWords(assetPath: String) {
@@ -300,13 +409,25 @@ class LexicalSuggestionEngine(
         val seen = HashSet<String>()
         val personal = if (includePersonal) prefs.getPersonalWords() else emptyList()
 
-        fun add(word: String, replaceLen: Int, display: String = word, autoCorrect: Boolean = false) {
+        fun add(word: String, replaceLen: Int, display: String = word, autoCorrect: Boolean = false, joinSpace: Boolean = false) {
             if (items.size >= maxResults || word.isEmpty() || !seen.add(word)) return
-            items.add(SuggestionItem(display = display, commitText = word, replaceLength = replaceLen, isAutoCorrect = autoCorrect))
+            items.add(SuggestionItem(display = display, commitText = word, replaceLength = replaceLen, isAutoCorrect = autoCorrect, joinWithSpace = joinSpace))
         }
 
-        // Case A: Empty or right after whitespace/punctuation -> ICU Segmented Trigram + Bigram Next-word prediction!
+        // Cross-Syllable Boundary Repair chip (when NOT strict logical)
+        if (prefs.myanmarInputMode != MyanmarInputMode.STRICT_LOGICAL && beforeCursor.isNotEmpty()) {
+            val boundaryFix = MyanmarBoundaryGuard.detectRepair(beforeCursor, myVocabSet)
+            if (boundaryFix != null) {
+                add(boundaryFix.repaired, boundaryFix.replaceLen, display = "✨ ${boundaryFix.repaired}", autoCorrect = false)
+            }
+        }
+
+        // Case A: Empty or right after whitespace/punctuation -> 102k Context + Trigram + Bigram Next-word prediction!
         if (beforeCursor.isEmpty() || beforeCursor.last().isWhitespace() || beforeCursor.last() == '။' || beforeCursor.last() == '၊') {
+            val activeModes = prefs.getEnabledModeIds().toSet()
+            for (c102 in lookup102kLongestContext(beforeCursor, "", activeModes, maxOut = 4)) {
+                add(c102.commitText, 0, display = c102.display, joinSpace = c102.joinWithSpace)
+            }
             val (prev2, prevWord) = extractMyanmarContextWindow(beforeCursor)
             if (prev2.isNotEmpty() && prevWord.isNotEmpty()) {
                 MY_TRIGRAMS["$prev2 $prevWord"]?.forEach { add(it, 0) }
@@ -382,7 +503,11 @@ class LexicalSuggestionEngine(
         // Works seamlessly BOTH for single words ("မင်္ဂ" -> "မင်္ဂလာပါ")
         // AND for continuous unspaced Burmese ("မနက်ဖြန်သွားမ" -> "သွားမယ်" replacing ONLY "သွားမ"!)
 
-        // 2a. First check if the END of currentRun matches a known complete word with high-value next-word predictions!
+        // 2a. First check 102k Longest-Context + bigram predictions for trailing context!
+        val activeModes = prefs.getEnabledModeIds().toSet()
+        for (c102 in lookup102kLongestContext(beforeCursor, currentRun, activeModes, maxOut = 3)) {
+            add(c102.commitText, 0, display = c102.display, joinSpace = c102.joinWithSpace)
+        }
         for (startIdx in candidateStarts) {
             val seg = currentRun.substring(startIdx)
             if (seg.length < 2) continue

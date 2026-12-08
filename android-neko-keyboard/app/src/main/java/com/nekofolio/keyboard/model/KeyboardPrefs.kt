@@ -54,6 +54,145 @@ class KeyboardPrefs(context: Context) {
         get() = OneHandedMode.fromId(prefs.getString("one_handed_mode", OneHandedMode.OFF.id))
         set(v) = prefs.edit().putString("one_handed_mode", v.id).apply()
 
+    var myanmarInputMode: com.nekofolio.keyboard.engine.MyanmarInputMode
+        get() = com.nekofolio.keyboard.engine.MyanmarInputMode.fromId(
+            prefs.getString("myanmar_input_mode", com.nekofolio.keyboard.engine.MyanmarInputMode.HYBRID.id)
+        )
+        set(v) = prefs.edit().putString("myanmar_input_mode", v.id).apply()
+
+    var toolbarTier: com.nekofolio.keyboard.engine.ToolbarTierPreset
+        get() = com.nekofolio.keyboard.engine.ToolbarTierPreset.fromId(
+            prefs.getString("toolbar_tier", com.nekofolio.keyboard.engine.ToolbarTierPreset.STUDENT.id)
+        )
+        set(v) = prefs.edit().putString("toolbar_tier", v.id).apply()
+
+    fun getCustomToolbarTools(): List<String> {
+        val raw = prefs.getString("custom_toolbar_tools", null)
+        if (raw == null) return toolbarTier.defaultTools
+        val list = readStringList("custom_toolbar_tools")
+        return list.ifEmpty { toolbarTier.defaultTools }
+    }
+
+    fun applyToolbarTier(tier: com.nekofolio.keyboard.engine.ToolbarTierPreset) {
+        toolbarTier = tier
+        writeStringList("custom_toolbar_tools", tier.defaultTools)
+    }
+
+    fun toggleCustomToolbarTool(toolId: String): Boolean {
+        val cur = getCustomToolbarTools().toMutableList()
+        val added = if (cur.contains(toolId)) {
+            if (cur.size > 1) cur.remove(toolId)
+            false
+        } else {
+            cur.add(toolId)
+            true
+        }
+        writeStringList("custom_toolbar_tools", cur)
+        return added
+    }
+
+    var emojiSkinTone: String
+        get() = prefs.getString("emoji_skin_tone", "") ?: ""
+        set(v) = prefs.edit().putString("emoji_skin_tone", v).apply()
+
+    var emojiGender: String
+        get() = prefs.getString("emoji_gender", "neutral") ?: "neutral"
+        set(v) = prefs.edit().putString("emoji_gender", v).apply()
+
+    /** Saved Stylized Fancy Text Vault */
+    fun getSavedFancyClips(): List<String> {
+        val stored = readStringList("saved_fancy_clips")
+        if (stored.isNotEmpty()) return stored
+        return listOf("✨ 𝓝𝓮𝓴𝓸 𝓚𝓮𝔂𝓫𝓸𝓪𝓻𝓭 ✨", "【 𝐎𝐧𝐥𝐢𝐧𝐞 𝐒𝐡𝐨𝐩 · 𝐑𝐞𝐚𝐝𝐲 】", "♡ 𝐓𝐡𝐚𝐧𝐤 𝐲𝐨𝐮 𝐬𝐨 𝐦𝐮𝐜𝐡 ♡")
+    }
+
+    fun addSavedFancyClip(text: String) {
+        val clean = text.trim()
+        if (clean.isEmpty()) return
+        val list = getSavedFancyClips().toMutableList()
+        list.remove(clean)
+        list.add(0, clean)
+        writeStringList("saved_fancy_clips", list.take(40))
+    }
+
+    fun removeSavedFancyClip(text: String) {
+        val list = getSavedFancyClips().toMutableList()
+        list.remove(text)
+        writeStringList("saved_fancy_clips", list)
+    }
+
+    /** Favorite Dictionary Bookmarks (MainActivity Dictionary Explorer) */
+    fun getFavoriteDictWords(): List<String> = readStringList("favorite_dict_words")
+
+    fun toggleFavoriteDictWord(headword: String): Boolean {
+        val clean = headword.trim()
+        if (clean.isEmpty()) return false
+        val list = getFavoriteDictWords().toMutableList()
+        val added = if (list.contains(clean)) {
+            list.remove(clean)
+            false
+        } else {
+            list.add(0, clean)
+            true
+        }
+        writeStringList("favorite_dict_words", list.take(150))
+        return added
+    }
+
+    /** Pinned Clipboard History + Edit/Multi-Delete helpers */
+    fun getPinnedClipboardItems(): List<String> = readStringList("pinned_clipboard_items")
+
+    fun togglePinClipboardItem(text: String): Boolean {
+        val clean = text.trim()
+        if (clean.isEmpty()) return false
+        val list = getPinnedClipboardItems().toMutableList()
+        val pinned = if (list.contains(clean)) {
+            list.remove(clean)
+            false
+        } else {
+            list.add(0, clean)
+            true
+        }
+        writeStringList("pinned_clipboard_items", list.take(24))
+        return pinned
+    }
+
+    fun editClipboardHistoryItem(oldText: String, newText: String) {
+        val cleanNew = newText.trim()
+        if (cleanNew.isEmpty()) return
+        val now = System.currentTimeMillis()
+        val cur = getClipboardHistory().toMutableList()
+        val idx = cur.indexOf(oldText)
+        if (idx >= 0) cur[idx] = cleanNew else cur.add(0, cleanNew)
+        val outArr = JSONArray()
+        for (item in cur.take(20)) {
+            outArr.put(JSONObject().apply { put("text", item); put("ts", now) })
+        }
+        prefs.edit().putString("clipboard_history_v2", outArr.toString()).apply()
+        writeStringList("clipboard_history", cur.take(20))
+        val pins = getPinnedClipboardItems().toMutableList()
+        val pIdx = pins.indexOf(oldText)
+        if (pIdx >= 0) {
+            pins[pIdx] = cleanNew
+            writeStringList("pinned_clipboard_items", pins)
+        }
+    }
+
+    fun removeClipboardItems(items: Collection<String>) {
+        if (items.isEmpty()) return
+        val rem = items.toSet()
+        val now = System.currentTimeMillis()
+        val cur = getClipboardHistory().filterNot { it in rem }
+        val outArr = JSONArray()
+        for (item in cur.take(20)) {
+            outArr.put(JSONObject().apply { put("text", item); put("ts", now) })
+        }
+        prefs.edit().putString("clipboard_history_v2", outArr.toString()).apply()
+        writeStringList("clipboard_history", cur)
+        val pins = getPinnedClipboardItems().filterNot { it in rem }
+        writeStringList("pinned_clipboard_items", pins)
+    }
+
     /** Enables smart visual-order reordering (ေ+အ+ာ+င+် -> အောင်, ြ+မ+င+် -> မြင်) */
     var myanmarSmartReorder: Boolean
         get() = prefs.getBoolean("myanmar_smart_reorder", true)

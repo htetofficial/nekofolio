@@ -92,6 +92,8 @@ class MainActivity : AppCompatActivity() {
     private var dictResults: List<OfflineDictEntry> = emptyList()
     private var dictLoadedCount: Int = 0
     private var dictResultsContainer: LinearLayout? = null
+    private var dictFilterSource: String = "all" // all | ornagai | wordnet | pali | saved
+    private var paliConverterExpanded: Boolean = false
     private var paliScratchInput: String = "Buddho dhammo saṅgho"
     private var paliTargetScript: PaliUniversalEngine.PaliTargetScript =
         PaliUniversalEngine.PaliTargetScript.MYANMAR
@@ -868,111 +870,21 @@ class MainActivity : AppCompatActivity() {
     // ==================== TAB 1: OFFLINE DICTIONARY + ROMAN PĀḶI CONVERTER ====================
 
     private fun renderDictionaryTab(t: KeyboardTheme) {
-        // 1. Live Roman Pali -> Myanmar Converter Card
-        val convCard = makeGlassCard(t)
-        convCard.addView(makeAppleSectionHeader("☸", "Multi-Script Pāḷi Converter (PNFO + UTN #11)", t))
-        val targetRow = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            setPadding(0, 0, 0, dp(8f))
-        }
-        for (tgt in PaliUniversalEngine.PaliTargetScript.entries) {
-            val active = tgt == paliTargetScript
-            targetRow.addView(
-                TextView(this).apply {
-                    text = tgt.label
-                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.2f)
-                    setTextColor(if (active) t.accentText else t.keyText)
-                    paint.isFakeBoldText = active
-                    setPadding(dp(10f), dp(5f), dp(10f), dp(5f))
-                    background = roundedBg(if (active) t.accentBg else t.specialKeyBg, 99f)
-                    layoutParams = LinearLayout.LayoutParams(
-                        ViewGroup.LayoutParams.WRAP_CONTENT,
-                        ViewGroup.LayoutParams.WRAP_CONTENT,
-                    ).apply { marginEnd = dp(6f) }
-                    setOnClickListener {
-                        paliTargetScript = tgt
-                        renderAll()
-                    }
-                }
-            )
-        }
-        convCard.addView(
-            HorizontalScrollView(this).apply {
-                isHorizontalScrollBarEnabled = false
-                addView(targetRow)
-            }
-        )
-
-        val previewOut = TextView(this).apply {
-            text = PaliUniversalEngine.convertPaliScript(paliScratchInput, paliTargetScript)
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 17f)
-            setTextColor(t.accentBg)
-            typeface = myanmarTypeface
-            paint.isFakeBoldText = true
-            setPadding(dp(12f), dp(10f), dp(12f), dp(10f))
-            background = innerGlassWellBg(t)
-            layoutParams = LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT,
-            ).apply { topMargin = dp(8f); bottomMargin = dp(8f) }
-        }
-        val scratchEdit = EditText(this).apply {
-            setText(paliScratchInput)
-            hint = "Type Roman Pāḷi / Velthuis (e.g. Buddhassa, Dhamma, Sa.ngha, Buddho)…"
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f)
-            setTextColor(t.keyText)
-            setHintTextColor(t.hintText)
-            setPadding(dp(12f), dp(9f), dp(12f), dp(9f))
-            background = innerGlassWellBg(t)
-            addTextChangedListener(object : TextWatcher {
-                override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
-                override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) = Unit
-                override fun afterTextChanged(s: Editable?) {
-                    paliScratchInput = s?.toString().orEmpty()
-                    val conv = PaliUniversalEngine.convertPaliScript(paliScratchInput, paliTargetScript)
-                    previewOut.text = conv.ifEmpty { "—" }
-                }
-            })
-        }
-        convCard.addView(scratchEdit)
-        convCard.addView(previewOut)
-        val convActions = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        convActions.addView(
-            makeActionButton("📋 Copy Myanmar", t.accentBg, t.accentText) {
-                copyToClipboard(previewOut.text.toString())
-            }.apply {
-                layoutParams = LinearLayout.LayoutParams(0, dp(38f), 1f).apply { marginEnd = dp(8f) }
-            }
-        )
-        convActions.addView(
-            makeActionButton("+ Save Snippet", t.specialKeyBg, t.specialKeyText) {
-                val v = previewOut.text.toString().trim()
-                if (v.isNotEmpty() && v != "—") {
-                    prefs.addQuickSnippet(v)
-                    Toast.makeText(this, "Saved \"$v\" ☸", Toast.LENGTH_SHORT).show()
-                }
-            }.apply {
-                layoutParams = LinearLayout.LayoutParams(0, dp(38f), 1f)
-            }
-        )
-        convCard.addView(convActions)
-        rootContainer.addView(convCard)
-
-        // 2. Built-in Offline Ornagai + Open English WordNet Dictionary Search
+        // 1. Sleek Dictionary Explorer Hero Card (Primary Focus of Tab!)
         val dictCard = makeGlassCard(t)
         val countStats = if (offlineDict.totalEntryCount > 0) {
-            "Ornagai ${offlineDict.ornagaiEntryCount} + Pāḷi ${offlineDict.paliEntryCount} + WordNet ${offlineDict.wordnetEntryCount} (= ${offlineDict.totalEntryCount} entries)"
+            "Ornagai ${offlineDict.ornagaiEntryCount} · Pāḷi ${offlineDict.paliEntryCount} · WordNet ${offlineDict.wordnetEntryCount}"
         } else {
-            "Loading Ornagai + Pāḷi + WordNet offline databases…"
+            "Loading offline dictionaries…"
         }
-        dictCard.addView(makeAppleSectionHeader("📖", "Offline Dictionary (${offlineDict.totalEntryCount} words)", t))
+        dictCard.addView(makeAppleSectionHeader("📖", "Neko Dictionary Explorer (${offlineDict.totalEntryCount} words)", t))
         dictCard.addView(
             TextView(this).apply {
-                text = "အင်တာနက်မလိုဘဲ အင်္ဂလိပ်-မြန်မာ (Ornagai)၊ ပါဠိ နှင့် WordNet တို့ကို တိုက်ရိုက်ရှာနိုင်ပါသည်\n📦 $countStats"
-                setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.2f)
+                text = "100% Offline English ↔ Myanmar, WordNet & Pāḷi Lexicon · $countStats"
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.4f)
                 setTextColor(t.hintText)
                 typeface = myanmarTypeface
-                setPadding(0, 0, 0, dp(8f))
+                setPadding(0, 0, 0, dp(10f))
             }
         )
 
@@ -986,13 +898,13 @@ class MainActivity : AppCompatActivity() {
         }
         val searchInput = EditText(this).apply {
             setText(dictQuery)
-            hint = "Search English or Myanmar word (e.g. happy, wisdom, မေတ္တာ)…"
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
+            hint = "Search English, Myanmar, or Pāḷi word…"
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 14.5f)
             setTextColor(t.keyText)
             setHintTextColor(t.hintText)
             typeface = myanmarTypeface
             isSingleLine = true
-            setPadding(dp(12f), dp(10f), dp(12f), dp(10f))
+            setPadding(dp(14f), dp(11f), dp(14f), dp(11f))
             background = innerGlassWellBg(t)
             layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
                 marginEnd = dp(8f)
@@ -1019,21 +931,61 @@ class MainActivity : AppCompatActivity() {
         )
         dictCard.addView(searchRow)
 
+        // Source Filter Tabs (All · Ornagai · WordNet · Pāḷi · ★ Saved)
+        val filterScroll = HorizontalScrollView(this).apply {
+            isHorizontalScrollBarEnabled = false
+            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+                bottomMargin = dp(8f)
+            }
+        }
+        val filterRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        val savedCount = prefs.getFavoriteDictWords().size
+        for ((fId, fLbl) in listOf(
+            "all" to "All",
+            "ornagai" to "Ornagai EN↔MY",
+            "wordnet" to "WordNet EN",
+            "pali" to "☸ Pāḷi",
+            "saved" to "★ Saved ($savedCount)",
+        )) {
+            val active = dictFilterSource == fId
+            filterRow.addView(
+                TextView(this).apply {
+                    text = fLbl
+                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.4f)
+                    setTextColor(if (active) t.accentText else t.keyText)
+                    paint.isFakeBoldText = active
+                    setPadding(dp(11f), dp(5f), dp(11f), dp(5f))
+                    background = roundedBg(if (active) t.accentBg else t.specialKeyBg, 99f)
+                    layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+                        marginEnd = dp(6f)
+                    }
+                    setOnClickListener {
+                        dictFilterSource = fId
+                        renderAll()
+                    }
+                }
+            )
+        }
+        filterScroll.addView(filterRow)
+        dictCard.addView(filterScroll)
+
+        // Quick Search Suggestion Pills
         val quickPillsScroll = HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false }
         val quickRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        for (sample in listOf("metta", "happy", "wisdom", "compassion", "peace", "mindfulness", "မေတ္တာ", "ပညာ", "ကံ")) {
+        for (sample in listOf("happy", "wisdom", "metta", "compassion", "peace", "မေတ္တာ", "ပညာ", "ကံ")) {
             val chip = TextView(this).apply {
                 text = sample
-                setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f)
-                setTextColor(t.keyText)
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.2f)
+                setTextColor(t.hintText)
                 typeface = myanmarTypeface
-                setPadding(dp(10f), dp(5f), dp(10f), dp(5f))
-                background = roundedBg(t.specialKeyBg, 99f)
+                setPadding(dp(9f), dp(4f), dp(9f), dp(4f))
+                background = innerGlassWellBg(t)
                 layoutParams = LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.WRAP_CONTENT,
                     ViewGroup.LayoutParams.WRAP_CONTENT,
                 ).apply { marginEnd = dp(6f) }
                 setOnClickListener {
+                    dictFilterSource = "all"
                     searchInput.setText(sample)
                     searchInput.setSelection(sample.length)
                 }
@@ -1059,13 +1011,13 @@ class MainActivity : AppCompatActivity() {
                 dictQuery = q
                 if (offlineDict.isPrimaryReady && offlineDict.isSecondaryReady) {
                     dictLoadedCount = offlineDict.totalEntryCount
-                    dictResults = if (q.isNotEmpty()) offlineDict.search(q, 24) else emptyList()
+                    dictResults = if (q.isNotEmpty()) offlineDict.search(q, 32) else emptyList()
                     refreshDictionaryResultsView()
                 } else {
                     dictExecutor.execute {
                         offlineDict.ensureAllLoadedSync()
                         dictLoadedCount = offlineDict.totalEntryCount
-                        val found = if (q.isNotEmpty()) offlineDict.search(q, 24) else emptyList()
+                        val found = if (q.isNotEmpty()) offlineDict.search(q, 32) else emptyList()
                         runOnUiThread {
                             if (dictQuery == q) {
                                 dictResults = found
@@ -1079,15 +1031,144 @@ class MainActivity : AppCompatActivity() {
 
         if (offlineDict.isPrimaryReady && dictResults.isEmpty() && dictQuery.isNotBlank()) {
             dictLoadedCount = offlineDict.totalEntryCount
-            dictResults = offlineDict.search(dictQuery, 24)
+            dictResults = offlineDict.search(dictQuery, 32)
         }
         refreshDictionaryResultsView()
+
+        // 2. Collapsible Multi-Script Pāḷi Converter Card (Accessible cleanly right inside Keyboard & App!)
+        val convCard = makeGlassCard(t)
+        val convToggle = makeAppleSectionHeader("☸", "Multi-Script Pāḷi Converter ${if (paliConverterExpanded) "▾" else "▸ (Tap to expand)"}", t)
+        convToggle.setOnClickListener {
+            paliConverterExpanded = !paliConverterExpanded
+            renderAll()
+        }
+        convCard.addView(convToggle)
+        if (paliConverterExpanded) {
+            val targetRow = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                setPadding(0, dp(6f), 0, dp(8f))
+            }
+            for (tgt in PaliUniversalEngine.PaliTargetScript.entries) {
+                val active = tgt == paliTargetScript
+                targetRow.addView(
+                    TextView(this).apply {
+                        text = tgt.label
+                        setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.2f)
+                        setTextColor(if (active) t.accentText else t.keyText)
+                        paint.isFakeBoldText = active
+                        setPadding(dp(10f), dp(5f), dp(10f), dp(5f))
+                        background = roundedBg(if (active) t.accentBg else t.specialKeyBg, 99f)
+                        layoutParams = LinearLayout.LayoutParams(
+                            ViewGroup.LayoutParams.WRAP_CONTENT,
+                            ViewGroup.LayoutParams.WRAP_CONTENT,
+                        ).apply { marginEnd = dp(6f) }
+                        setOnClickListener {
+                            paliTargetScript = tgt
+                            renderAll()
+                        }
+                    }
+                )
+            }
+            convCard.addView(HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false; addView(targetRow) })
+            val previewOut = TextView(this).apply {
+                text = PaliUniversalEngine.convertPaliScript(paliScratchInput, paliTargetScript)
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 17f)
+                setTextColor(t.accentBg)
+                typeface = myanmarTypeface
+                paint.isFakeBoldText = true
+                setPadding(dp(12f), dp(10f), dp(12f), dp(10f))
+                background = innerGlassWellBg(t)
+                layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(8f); bottomMargin = dp(8f) }
+            }
+            val scratchEdit = EditText(this).apply {
+                setText(paliScratchInput)
+                hint = "Type Roman Pāḷi / Velthuis…"
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f)
+                setTextColor(t.keyText)
+                setHintTextColor(t.hintText)
+                setPadding(dp(12f), dp(9f), dp(12f), dp(9f))
+                background = innerGlassWellBg(t)
+                addTextChangedListener(object : TextWatcher {
+                    override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
+                    override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) = Unit
+                    override fun afterTextChanged(s: Editable?) {
+                        paliScratchInput = s?.toString().orEmpty()
+                        previewOut.text = PaliUniversalEngine.convertPaliScript(paliScratchInput, paliTargetScript).ifEmpty { "—" }
+                    }
+                })
+            }
+            convCard.addView(scratchEdit)
+            convCard.addView(previewOut)
+            val convActions = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+            convActions.addView(
+                makeActionButton("📋 Copy Myanmar", t.accentBg, t.accentText) {
+                    copyToClipboard(previewOut.text.toString())
+                }.apply { layoutParams = LinearLayout.LayoutParams(0, dp(38f), 1f).apply { marginEnd = dp(8f) } }
+            )
+            convActions.addView(
+                makeActionButton("+ Save Snippet", t.specialKeyBg, t.specialKeyText) {
+                    val v = previewOut.text.toString().trim()
+                    if (v.isNotEmpty() && v != "—") {
+                        prefs.addQuickSnippet(v)
+                        Toast.makeText(this, "Saved \"$v\" ☸", Toast.LENGTH_SHORT).show()
+                    }
+                }.apply { layoutParams = LinearLayout.LayoutParams(0, dp(38f), 1f) }
+            )
+            convCard.addView(convActions)
+        }
+        rootContainer.addView(convCard)
     }
 
     private fun refreshDictionaryResultsView() {
         val box = dictResultsContainer ?: return
         val t = NekoThemes.byId(prefs.themeId)
         box.removeAllViews()
+
+        if (dictFilterSource == "saved") {
+            val savedWords = prefs.getFavoriteDictWords()
+            if (savedWords.isEmpty()) {
+                box.addView(
+                    TextView(this).apply {
+                        text = "★ No bookmarked words yet. Tap ★ on any dictionary card to save it here."
+                        setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.2f)
+                        setTextColor(t.hintText)
+                        setPadding(dp(4f), dp(10f), dp(4f), dp(10f))
+                    }
+                )
+                return
+            }
+            for (w in savedWords) {
+                val hits = if (offlineDict.isPrimaryReady) offlineDict.search(w, 2) else emptyList()
+                val match = hits.firstOrNull { it.headword.equals(w, ignoreCase = true) } ?: hits.firstOrNull()
+                if (match != null) {
+                    box.addView(buildModernDictEntryCard(match, t))
+                } else {
+                    val chipRow = LinearLayout(this).apply {
+                        orientation = LinearLayout.HORIZONTAL
+                        gravity = Gravity.CENTER_VERTICAL
+                        setPadding(dp(12f), dp(10f), dp(12f), dp(10f))
+                        background = innerGlassWellBg(t)
+                        layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(8f) }
+                    }
+                    chipRow.addView(TextView(this).apply { text = "★ $w"; setTextColor(t.accentBg); setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f); layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f) })
+                    chipRow.addView(
+                        TextView(this).apply {
+                            text = "Lookup →"
+                            setTextColor(t.accentText)
+                            background = roundedBg(t.accentBg, 99f)
+                            setPadding(dp(10f), dp(4f), dp(10f), dp(4f))
+                            setOnClickListener {
+                                dictFilterSource = "all"
+                                dictSearchInputRef?.setText(w)
+                                renderAll()
+                            }
+                        }
+                    )
+                    box.addView(chipRow)
+                }
+            }
+            return
+        }
 
         if (!offlineDict.isPrimaryReady && dictLoadedCount == 0) {
             box.addView(
@@ -1101,11 +1182,20 @@ class MainActivity : AppCompatActivity() {
             return
         }
 
-        if (dictResults.isEmpty()) {
+        val filtered = dictResults.filter { e ->
+            when (dictFilterSource) {
+                "ornagai" -> e.source.contains("Ornagai", ignoreCase = true)
+                "wordnet" -> e.source.contains("WordNet", ignoreCase = true)
+                "pali" -> e.source.contains("Pali", ignoreCase = true) || e.source.contains("Pāḷi", ignoreCase = true)
+                else -> true
+            }
+        }
+
+        if (filtered.isEmpty()) {
             box.addView(
                 TextView(this).apply {
-                    text = if (dictQuery.isBlank()) "Type any English or Myanmar word above to look it up." else "No matches found for \"$dictQuery\"."
-                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
+                    text = if (dictQuery.isBlank()) "Type any English, Myanmar or Pāḷi word above to explore definitions." else "No matches in \"${dictFilterSource.uppercase()}\" for \"$dictQuery\"."
+                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.2f)
                     setTextColor(t.hintText)
                     setPadding(dp(4f), dp(8f), dp(4f), dp(8f))
                 }
@@ -1113,77 +1203,198 @@ class MainActivity : AppCompatActivity() {
             return
         }
 
-        for (entry in dictResults) {
-            val row = LinearLayout(this).apply {
-                orientation = LinearLayout.VERTICAL
-                setPadding(dp(12f), dp(10f), dp(12f), dp(10f))
-                background = innerGlassWellBg(t)
-                layoutParams = LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT,
-                    ViewGroup.LayoutParams.WRAP_CONTENT,
-                ).apply { bottomMargin = dp(8f) }
-            }
-            val meta = listOfNotNull(
-                entry.pos.takeIf { it.isNotBlank() },
-                entry.ipa.takeIf { it.isNotBlank() }?.let { "/$it/" },
-                entry.source,
-            ).joinToString(" · ")
-            val headRow = LinearLayout(this).apply {
-                orientation = LinearLayout.HORIZONTAL
-                gravity = Gravity.CENTER_VERTICAL
-            }
-            headRow.addView(
-                TextView(this).apply {
-                    text = "${entry.headword}   ${if (meta.isNotEmpty()) "($meta)" else ""}"
-                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f)
-                    setTextColor(t.accentBg)
-                    typeface = myanmarTypeface
-                    paint.isFakeBoldText = true
-                    layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
-                }
-            )
-            headRow.addView(
-                TextView(this).apply {
-                    text = "🔊"
-                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
-                    setPadding(dp(8f), dp(3f), dp(8f), dp(3f))
-                    background = roundedBg(t.specialKeyBg, 99f)
-                    setOnClickListener {
-                        voiceEngine.speak("${entry.headword}. ${entry.example}".trimEnd('.'), prefs.ttsSpeechRate)
-                    }
-                }
-            )
-            row.addView(headRow)
-            row.addView(
-                TextView(this).apply {
-                    text = entry.definition
-                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f)
-                    setTextColor(t.keyText)
-                    typeface = myanmarTypeface
-                    setPadding(0, dp(3f), 0, 0)
-                }
-            )
-            if (entry.example.isNotBlank()) {
-                row.addView(
-                    TextView(this).apply {
-                        text = "Ex: ${entry.example}"
-                        setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.2f)
-                        setTextColor(t.hintText)
-                        typeface = myanmarTypeface
-                        setPadding(0, dp(3f), 0, 0)
-                    }
-                )
-            }
-            row.setOnClickListener {
-                copyToClipboard("${entry.headword} — ${entry.definition}")
-            }
-            box.addView(row)
+        for (entry in filtered) {
+            box.addView(buildModernDictEntryCard(entry, t))
         }
     }
 
-    // ==================== TAB 2: LAYOUTS (8 LAYOUTS + SLIDERS + CUSTOM KEY REMAPPER) ====================
+    private fun buildModernDictEntryCard(entry: OfflineDictEntry, t: KeyboardTheme): View {
+        val isSaved = prefs.getFavoriteDictWords().contains(entry.headword)
+        val row = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(14f), dp(12f), dp(14f), dp(12f))
+            background = innerGlassWellBg(t)
+            layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+            ).apply { bottomMargin = dp(10f) }
+        }
+        val headRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        headRow.addView(
+            TextView(this).apply {
+                text = entry.headword
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)
+                setTextColor(t.accentBg)
+                typeface = myanmarTypeface
+                paint.isFakeBoldText = true
+                layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+            }
+        )
+        headRow.addView(
+            TextView(this).apply {
+                text = if (isSaved) "★" else "☆"
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
+                setTextColor(if (isSaved) t.accentText else t.keyText)
+                setPadding(dp(8f), dp(3f), dp(8f), dp(3f))
+                background = roundedBg(if (isSaved) t.accentBg else t.specialKeyBg, 99f)
+                layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { marginEnd = dp(6f) }
+                setOnClickListener {
+                    prefs.toggleFavoriteDictWord(entry.headword)
+                    refreshDictionaryResultsView()
+                }
+            }
+        )
+        headRow.addView(
+            TextView(this).apply {
+                text = "+ Dict"
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 10.5f)
+                setTextColor(t.specialKeyText)
+                setPadding(dp(8f), dp(4f), dp(8f), dp(4f))
+                background = roundedBg(t.specialKeyBg, 99f)
+                layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { marginEnd = dp(6f) }
+                setOnClickListener {
+                    prefs.addPersonalWord(entry.headword)
+                    Toast.makeText(this@MainActivity, "Added \"${entry.headword}\" to Keyboard Dictionary ✓", Toast.LENGTH_SHORT).show()
+                }
+            }
+        )
+        headRow.addView(
+            TextView(this).apply {
+                text = "🔊"
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
+                setPadding(dp(8f), dp(3f), dp(8f), dp(3f))
+                background = roundedBg(t.specialKeyBg, 99f)
+                setOnClickListener {
+                    voiceEngine.speak("${entry.headword}. ${entry.example}".trimEnd('.'), prefs.ttsSpeechRate)
+                }
+            }
+        )
+        row.addView(headRow)
+
+        // Clean Badges Row (POS · /IPA/ · Source)
+        val badgesRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            setPadding(0, dp(4f), 0, dp(4f))
+        }
+        for (badgeTxt in listOfNotNull(
+            entry.pos.takeIf { it.isNotBlank() },
+            entry.ipa.takeIf { it.isNotBlank() }?.let { "/$it/" },
+            entry.source.takeIf { it.isNotBlank() },
+        )) {
+            badgesRow.addView(
+                TextView(this).apply {
+                    text = badgeTxt
+                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 10f)
+                    setTextColor(t.hintText)
+                    setPadding(dp(7f), dp(2f), dp(7f), dp(2f))
+                    background = roundedBg(t.keyBg, 6f)
+                    layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { marginEnd = dp(5f) }
+                }
+            )
+        }
+        if (badgesRow.childCount > 0) row.addView(badgesRow)
+
+        row.addView(
+            TextView(this).apply {
+                text = entry.definition
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f)
+                setTextColor(t.keyText)
+                typeface = myanmarTypeface
+                setLineSpacing(dp(2f).toFloat(), 1.1f)
+                setPadding(0, dp(3f), 0, 0)
+            }
+        )
+        if (entry.example.isNotBlank()) {
+            row.addView(
+                TextView(this).apply {
+                    text = "“${entry.example}”"
+                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f)
+                    setTextColor(t.hintText)
+                    typeface = myanmarTypeface
+                    setPadding(dp(8f), dp(5f), 0, 0)
+                }
+            )
+        }
+        row.setOnClickListener {
+            copyToClipboard("${entry.headword} — ${entry.definition}")
+        }
+        return row
+    }
+
+    // ==================== TAB 2: LAYOUTS (8 LAYOUTS + V2.1 CONTROLS + SLIDERS + REMAPPER) ====================
 
     private fun renderLayoutsTab(t: KeyboardTheme) {
+        val v21Card = makeGlassCard(t)
+        v21Card.addView(makeAppleSectionHeader("✨", "v2.1 Input Method, Toolbar Tier & Emoji Settings", t))
+        v21Card.addView(
+            TextView(this).apply {
+                text = "Myanmar Composition Mode (Cross-Syllable Safe):"
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f)
+                setTextColor(t.hintText)
+                setPadding(0, dp(4f), 0, dp(4f))
+            }
+        )
+        val modeRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        for (m in com.nekofolio.keyboard.engine.MyanmarInputMode.entries) {
+            val active = prefs.myanmarInputMode == m
+            modeRow.addView(
+                TextView(this).apply {
+                    text = m.labelMy
+                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f)
+                    setTextColor(if (active) t.accentText else t.keyText)
+                    setPadding(dp(10f), dp(6f), dp(10f), dp(6f))
+                    background = roundedBg(if (active) t.accentBg else t.specialKeyBg, 99f)
+                    layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { marginEnd = dp(6f) }
+                    setOnClickListener {
+                        prefs.myanmarInputMode = m
+                        renderAll()
+                    }
+                }
+            )
+        }
+        v21Card.addView(HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false; addView(modeRow) })
+
+        v21Card.addView(
+            TextView(this).apply {
+                text = "Emoji Default Skin Tone & Gender:"
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f)
+                setTextColor(t.hintText)
+                setPadding(0, dp(10f), 0, dp(4f))
+            }
+        )
+        val emojiPrefRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        for ((tone, preview) in KeyboardLayouts.EMOJI_SKIN_TONES) {
+            val active = prefs.emojiSkinTone == tone
+            emojiPrefRow.addView(
+                TextView(this).apply {
+                    text = preview
+                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)
+                    setPadding(dp(8f), dp(4f), dp(8f), dp(4f))
+                    background = roundedBg(if (active) t.accentBg else t.specialKeyBg, 99f)
+                    layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { marginEnd = dp(4f) }
+                    setOnClickListener { prefs.emojiSkinTone = tone; renderAll() }
+                }
+            )
+        }
+        for ((gId, gIcon) in KeyboardLayouts.EMOJI_GENDERS) {
+            val active = prefs.emojiGender == gId
+            emojiPrefRow.addView(
+                TextView(this).apply {
+                    text = gIcon
+                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)
+                    setPadding(dp(8f), dp(4f), dp(8f), dp(4f))
+                    background = roundedBg(if (active) t.accentBg else t.keyBg, 99f)
+                    layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { marginEnd = dp(4f) }
+                    setOnClickListener { prefs.emojiGender = gId; renderAll() }
+                }
+            )
+        }
+        v21Card.addView(HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false; addView(emojiPrefRow) })
+        rootContainer.addView(v21Card)
+
         rootContainer.addView(buildLayoutsCard(t))
         rootContainer.addView(buildSizeSlidersCard(t))
         rootContainer.addView(buildCustomKeyRemapperCard(t))

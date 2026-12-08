@@ -29,6 +29,13 @@
             android:launchMode="singleTask"
             android:theme="@android:style/Theme.Translucent.NoTitleBar" />
 
+        <activity
+            android:name=".ime.NekoOcrScanActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:launchMode="singleTask"
+            android:theme="@style/Theme.NekoKeyboard" />
+
         <service
             android:name=".ime.NekoInputMethodService"
             android:label="@string/ime_name"

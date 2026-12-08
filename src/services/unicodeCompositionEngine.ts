@@ -31,7 +31,7 @@ export type KeyboardLangId =
   | "geba-karen"
   | "mon";
 
-export type MyanmarInputMethod = "logical" | "visual";
+export type MyanmarInputMethod = "hybrid" | "visual" | "logical";
 
 export interface CompositionState {
   /** Buffered pre-base marks in Visual mode (e.g., ေ, ြ, or ေ + ြ waiting for base consonant) */
@@ -235,14 +235,16 @@ export function composeKeystroke(
   }
 
   // --- STAGE 1: PRE-BASE BUFFERING ---
-  // Visual mode ALWAYS buffers ေ/ြ; Logical mode ALSO auto-catches ANY orphan pre-consonant medial/ေ (`ေ`, `ြ`, `ျ`, `ွ`, `ှ`)!
+  // Visual (CLDR) mode ALWAYS buffers ေ/ြ in temporary pre-base marker (`◌ေ`/`◌ြ`) so preceding
+  // syllables like `မြန်မာက` + `ေ` + `လ` NEVER swallow `ေ` backwards into `မြန်မာကေလ`!
+  // Hybrid / Strict Logical modes only buffer if preceding char cannot accept the mark.
   const isPreBufferableMark =
     char === "\u1031" || char === "\u103B" || char === "\u103C" || char === "\u103D" || char === "\u103E";
   if (isPreBufferableMark) {
     const shouldBufferAsVisualPreBase =
       (myanmarMethod === "visual" && (char === "\u1031" || char === "\u103C")) ||
       state.preBase.length > 0 ||
-      !canTrailingAcceptPreBaseMark(trailingContext, char);
+      (myanmarMethod !== "logical" && !canTrailingAcceptPreBaseMark(trailingContext, char));
 
     if (shouldBufferAsVisualPreBase) {
       if (!state.preBase.includes(char)) {
@@ -370,7 +372,7 @@ export function composeKeystroke(
   }
 
   // --- STAGE 2: CATCH ALREADY-EMITTED ORPHAN ေ/ြ OR VIRAMA-TRAPPED MARKS BEFORE CONSONANT ---
-  if (MY_CONSONANT_RE.test(char) && trailingContext.length > 0) {
+  if (myanmarMethod !== "logical" && MY_CONSONANT_RE.test(char) && trailingContext.length > 0) {
     if (TRAILING_VIRAMA_HOIST_RE.test(trailingContext)) {
       const sylMatch = trailingContext.match(TRAILING_SYLLABLE_RE);
       if (sylMatch) {

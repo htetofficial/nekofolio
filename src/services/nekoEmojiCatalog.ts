@@ -6,6 +6,89 @@
 export interface EmojiItemDef {
   char: string;
   tags: string; // Space-separated English + Burmese search keywords
+  skinToneSupport?: boolean;
+  genderVariants?: { neutral: string; woman: string; man: string };
+}
+
+export type EmojiSkinTone = "" | "🏻" | "🏼" | "🏽" | "🏾" | "🏿";
+export type EmojiGenderPref = "neutral" | "woman" | "man";
+
+export const EMOJI_SKIN_TONE_OPTIONS: Array<{ id: EmojiSkinTone; preview: string; label: string }> = [
+  { id: "", preview: "👋", label: "Default" },
+  { id: "🏻", preview: "👋🏻", label: "Light" },
+  { id: "🏼", preview: "👋🏼", label: "Med-Light" },
+  { id: "🏽", preview: "👋🏽", label: "Medium" },
+  { id: "🏾", preview: "👋🏾", label: "Med-Dark" },
+  { id: "🏿", preview: "👋🏿", label: "Dark" },
+];
+
+export const EMOJI_GENDER_OPTIONS: Array<{ id: EmojiGenderPref; icon: string; label: string }> = [
+  { id: "neutral", icon: "🧑", label: "Neutral" },
+  { id: "woman", icon: "👩", label: "Woman" },
+  { id: "man", icon: "👨", label: "Man" },
+];
+
+const SKIN_TONE_BASE_SET = new Set<string>([
+  "👋", "🤚", "✋", "🖖", "👌", "🤌", "🤏", "✌️", "🤞", "🫰", "🤟", "🤘", "🤙",
+  "👈", "👉", "👆", "👇", "☝️", "👍", "👎", "✊", "👊", "🤛", "🤜", "👏", "🙌",
+  "🫶", "👐", "🤲", "🤝", "🙏", "✍️", "💅", "💪", "👶", "🧒", "👦", "👧",
+  "🧑", "👩", "👨", "🧓", "👵", "👴", "🙋", "🙇", "💁", "🙅", "🙆", "🤷",
+  "🤦", "🏃", "🚶", "💃", "🕺", "🧗", "🏋️", "🧘", "🛌", "🤰", "🤱", "👼",
+  "🧑\u200D🎓", "👩\u200D🎓", "👨\u200D🎓",
+  "🧑\u200D🏫", "👩\u200D🏫", "👨\u200D🏫",
+  "🧑\u200D⚕️", "👩\u200D⚕️", "👨\u200D⚕️",
+  "🧑\u200D💻", "👩\u200D💻", "👨\u200D💻",
+  "🧑\u200D🍳", "👩\u200D🍳", "👨\u200D🍳",
+  "🧑\u200D🎨", "👩\u200D🎨", "👨\u200D🎨",
+  "👮", "🕵️", "💂", "🥷", "👷", "🫅", "👸", "🤴",
+]);
+
+export const GENDER_VARIANT_MAP: Record<string, { neutral: string; woman: string; man: string }> = {
+  "🧑": { neutral: "🧑", woman: "👩", man: "👨" },
+  "👶": { neutral: "🧒", woman: "👧", man: "👦" },
+  "🙋": { neutral: "🙋", woman: "🙋‍♀️", man: "🙋‍♂️" },
+  "🙇": { neutral: "🙇", woman: "🙇‍♀️", man: "🙇‍♂️" },
+  "💁": { neutral: "💁", woman: "💁‍♀️", man: "💁‍♂️" },
+  "🙅": { neutral: "🙅", woman: "🙅‍♀️", man: "🙅‍♂️" },
+  "🙆": { neutral: "🙆", woman: "🙆‍♀️", man: "🙆‍♂️" },
+  "🤷": { neutral: "🤷", woman: "🤷‍♀️", man: "🤷‍♂️" },
+  "🤦": { neutral: "🤦", woman: "🤦‍♀️", man: "🤦‍♂️" },
+  "🏃": { neutral: "🏃", woman: "🏃‍♀️", man: "🏃‍♂️" },
+  "🚶": { neutral: "🚶", woman: "🚶‍♀️", man: "🚶‍♂️" },
+  "🧘": { neutral: "🧘", woman: "🧘‍♀️", man: "🧘‍♂️" },
+  "🧑‍🎓": { neutral: "🧑‍🎓", woman: "👩‍🎓", man: "👨‍🎓" },
+  "🧑‍🏫": { neutral: "🧑‍🏫", woman: "👩‍🏫", man: "👨‍🏫" },
+  "🧑‍⚕️": { neutral: "🧑‍⚕️", woman: "👩‍⚕️", man: "👨‍⚕️" },
+  "🧑‍💻": { neutral: "🧑‍💻", woman: "👩‍💻", man: "👨‍💻" },
+  "🧑‍🍳": { neutral: "🧑‍🍳", woman: "👩‍🍳", man: "👨‍🍳" },
+  "🧑‍🎨": { neutral: "🧑‍🎨", woman: "👩‍🎨", man: "👨‍🎨" },
+  "👮": { neutral: "👮", woman: "👮‍♀️", man: "👮‍♂️" },
+  "🕵️": { neutral: "🕵️", woman: "🕵️‍♀️", man: "🕵️‍♂️" },
+  "👷": { neutral: "👷", woman: "👷‍♀️", man: "👷‍♂️" },
+  "💃": { neutral: "🧑‍🤝‍🧑", woman: "💃", man: "🕺" },
+  "🫅": { neutral: "🫅", woman: "👸", man: "🤴" },
+};
+
+export function applyEmojiVariations(
+  baseChar: string,
+  skinTone: EmojiSkinTone = "",
+  genderPref: EmojiGenderPref = "neutral"
+): string {
+  let target = baseChar;
+  const gv = GENDER_VARIANT_MAP[baseChar];
+  if (gv) {
+    target = gv[genderPref];
+  }
+  if (!skinTone) return target;
+  // Insert skin tone after first base codepoint if it's a ZWJ sequence or supported emoji
+  const firstCp = Array.from(target)[0];
+  const rest = Array.from(target).slice(1).join("");
+  if (SKIN_TONE_BASE_SET.has(baseChar) || SKIN_TONE_BASE_SET.has(firstCp) || SKIN_TONE_BASE_SET.has(target.replace(/\uFE0F/g, ""))) {
+    const cleanFirst = firstCp === "\uFE0F" ? "" : firstCp;
+    const cleanRest = rest.startsWith("\uFE0F") ? rest.slice(1) : rest;
+    return `${cleanFirst}${skinTone}${cleanRest}`;
+  }
+  return target;
 }
 
 export interface EmojiCategoryDef {
@@ -154,6 +237,37 @@ export const NEKO_EMOJI_CATEGORIES: EmojiCategoryDef[] = [
       e("💪", "strong muscle power gym အား"),
       e("🫂", "hug people embrace care"),
       ...expandGroup(["👆", "👇", "👈", "👉", "☝️", "🫵", "✊", "👊", "🤛", "🤜", "👏", "👐", "🤲"], "hand point arrow direction လက် ညွှန်"),
+    ],
+  },
+  {
+    id: "people-professions",
+    icon: "🧑",
+    titleEn: "People & Professions",
+    titleMy: "လူနှင့် အလုပ်အကိုင်",
+    tags: "person woman man girl boy student doctor developer teacher chef artist wave shrug လူ ကျောင်းသား ဆရာ ဆရာဝန် မိန်းကလေး ယောက်ျားလေး",
+    items: [
+      e("🧑", "person neutral adult face"),
+      e("🧒", "child kid boy girl"),
+      e("🙋", "raise hand question ask me"),
+      e("🙇", "bow sorry thanks please"),
+      e("💁", "tipping hand info help"),
+      e("🙅", "no stop disagree"),
+      e("🙆", "ok agree yes"),
+      e("🤷", "shrug dunno idk"),
+      e("🤦", "facepalm omg duh"),
+      e("🏃", "run runner exercise"),
+      e("🚶", "walk stroll"),
+      e("🧘", "meditate yoga calm zen တရားထိုင်"),
+      e("💃", "dance party celebrate"),
+      e("🧑‍🎓", "student graduate study ကျောင်းသား ဘွဲ့"),
+      e("🧑‍🏫", "teacher professor teach ဆရာ ဆရာမ"),
+      e("🧑‍⚕️", "doctor nurse health ဆရာဝန် သူနာပြု"),
+      e("🧑‍💻", "developer programmer coding tech ပရိုဂရမ်မာ"),
+      e("🧑‍🍳", "chef cook food စားဖိုမှူး"),
+      e("🧑‍🎨", "artist paint design ပန်းချီ"),
+      e("👮", "police officer ရဲ"),
+      e("👷", "builder worker engineer အင်ဂျင်နီယာ"),
+      e("🫅", "royal crown prince princess မင်းသား မင်းသမီး"),
     ],
   },
   {

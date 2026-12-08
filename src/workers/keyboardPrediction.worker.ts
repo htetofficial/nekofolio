@@ -14,9 +14,113 @@
 import { decompressGzipToUtf8 } from "../services/gzipDecompress";
 import { PALI_BUILTIN_SUGGESTIONS } from "../services/paliUniversalEngine";
 import { getContextualNextPredictions } from "../services/myanmarContextPredictor";
+import { detectCrossSyllableRepair } from "../services/myanmarBoundaryGuard";
 import { getAdjacentCharVariants } from "../services/touchCorrectionEngine";
 
 type LangId = "english" | "myanmar3" | "pali" | "roman-pali" | "shan" | "sgaw-karen" | "geba-karen" | "mon";
+
+interface Context102kPayload {
+  schema: number;
+  domains: string[];
+  totalInputRecords: number;
+  uniqueContexts: number;
+  // context -> [pred, weight, domainIdx, joinCode(1=space, 0=none)]
+  records: Record<string, Array<[string, number, number, number]>>;
+}
+
+let ctx102kStore: Context102kPayload | null = null;
+let ctx102kLoading = false;
+
+async function ensureContext102kLoaded(cleanBase: string): Promise<void> {
+  if (ctx102kStore || ctx102kLoading) return;
+  ctx102kLoading = true;
+  try {
+    const resp = await fetch(`${cleanBase}offline-data/keyboard-models/myanmar_context_102k.json.gz`);
+    if (resp.ok) {
+      const buf = await resp.arrayBuffer();
+      const jsonText = await decompressGzipToUtf8(buf);
+      ctx102kStore = JSON.parse(jsonText) as Context102kPayload;
+    }
+  } catch {
+    // Graceful fallback to built-in bigrams/trigrams if asset unavailable
+  } finally {
+    ctx102kLoading = false;
+  }
+}
+
+function lookup102kLongestContext(
+  beforeCaretRaw: string,
+  cleanPrefix: string,
+  cleanPrev: string,
+  cleanPrevPrev: string,
+  domainBias: string[]
+): Array<{ text: string; score: number; joinMode: "none" | "space"; domainTag: string }> {
+  if (!ctx102kStore || !ctx102kStore.records) return [];
+  const recs = ctx102kStore.records;
+  const domNames = ctx102kStore.domains || [];
+  const biasSet = new Set(domainBias);
+
+  const raw = (beforeCaretRaw || "").replace(/\s+$/, "");
+  const queryTail = cleanPrefix ? raw : raw;
+  const candidateKeys: string[] = [];
+  const seenKeys = new Set<string>();
+  const addKey = (k: string) => {
+    const t = k.trim();
+    if (t && !seenKeys.has(t)) {
+      seenKeys.add(t);
+      candidateKeys.push(t);
+    }
+  };
+
+  // 1. Longest trailing clause word-windows (6 words down to 1 word)
+  if (queryTail) {
+    const words = queryTail.split(/\s+/).filter(Boolean);
+    for (let n = Math.min(6, words.length); n >= 1; n--) {
+      addKey(words.slice(words.length - n).join(" "));
+    }
+    // Also check unspaced Burmese trailing substrings (e.g. `မြန်မာက` -> `က`, `ကျောင်းကို` -> `ကို`)
+    const lastW = words[words.length - 1] || "";
+    if (lastW.length > 2 && /[\u1000-\u104F]/.test(lastW)) {
+      for (let len = Math.min(18, lastW.length); len >= 2; len--) {
+        const sub = lastW.slice(lastW.length - len);
+        if (recs[sub]) addKey(sub);
+      }
+    }
+  }
+  if (cleanPrevPrev && cleanPrev) addKey(`${cleanPrevPrev} ${cleanPrev}`);
+  if (cleanPrev) addKey(cleanPrev);
+
+  const scored = new Map<string, { text: string; score: number; joinMode: "none" | "space"; domainTag: string }>();
+  for (const key of candidateKeys) {
+    const hits = recs[key];
+    if (!hits) continue;
+    const lenBonus = key.length * 14 + (key.includes(" ") ? 35 : 0);
+    for (const [pred, weight, domIdx, joinCode] of hits) {
+      if (cleanPrefix && !pred.startsWith(cleanPrefix) && !key.endsWith(cleanPrefix)) {
+        // Still allow next-phrase completion if key exactly equals typed prefix!
+        if (key !== cleanPrefix) continue;
+      }
+      const dom = domNames[domIdx] || "general";
+      const domBonus = biasSet.has(dom) ? 38 : 0;
+      const totalScore = lenBonus + weight + domBonus;
+      const prevBest = scored.get(pred);
+      if (!prevBest || totalScore > prevBest.score) {
+        scored.set(pred, {
+          text: pred,
+          score: totalScore,
+          joinMode: joinCode === 1 ? "space" : "none",
+          domainTag: dom,
+        });
+      }
+    }
+    // Stop early once we have strong hits from a long multi-word context match
+    if (key.includes(" ") && scored.size >= 6) break;
+  }
+
+  return Array.from(scored.values())
+    .sort((a, b) => b.score - a.score)
+    .slice(0, 6);
+}
 
 interface LexicalModelPayload {
   schema: number;
@@ -37,8 +141,10 @@ interface TrieNode {
 
 export interface PredictionCandidate {
   text: string;
-  kind: "spell" | "prefix" | "next" | "personal";
+  kind: "spell" | "prefix" | "next" | "personal" | "context102k";
   replaceLen: number;
+  joinMode?: "none" | "space";
+  domainTag?: string;
 }
 
 export interface ModelMetaInfo {
@@ -62,7 +168,10 @@ interface PredictRequest {
   prefix: string;
   prevWord: string;
   prevPrevWord?: string;
+  beforeCaretRaw?: string;
+  myanmarMethod?: "hybrid" | "visual" | "logical";
   modeBoostWords?: string[];
+  activeDomainBias?: string[];
   includePersonal?: boolean;
 }
 
@@ -185,6 +294,7 @@ async function ensureModelLoaded(lang: LangId, baseUrl: string): Promise<void> {
     }
 
     if (lang === "pali" || lang === "roman-pali" || lang === "myanmar3") {
+      void ensureContext102kLoaded(cleanBase);
       try {
         const paliResp = await fetch(`${cleanBase}offline-data/dictionaries/pali-words.json.gz`);
         if (paliResp.ok) {
@@ -458,7 +568,18 @@ self.onmessage = (ev: MessageEvent<WorkerMessage>) => {
   }
 
   if (msg.type === "predict") {
-    const { reqId, lang, prefix, prevWord, prevPrevWord = "", modeBoostWords = [], includePersonal = true } = msg;
+    const {
+      reqId,
+      lang,
+      prefix,
+      prevWord,
+      prevPrevWord = "",
+      beforeCaretRaw = "",
+      myanmarMethod = "hybrid",
+      modeBoostWords = [],
+      activeDomainBias = [],
+      includePersonal = true,
+    } = msg;
     const st = stores[lang];
     const out: PredictionCandidate[] = [];
     const seen = new Set<string>();
@@ -472,6 +593,32 @@ self.onmessage = (ev: MessageEvent<WorkerMessage>) => {
     const cleanPrefix = (prefix || "").trim();
     const cleanPrev = (prevWord || "").trim();
     const cleanPrevPrev = (prevPrevWord || "").trim();
+
+    // 0. Non-Destructive Cross-Syllable & Pre-Base Repair Candidate (e.g. မြန်မာကေလ -> ✨ မြန်မာကလေ)
+    if ((lang === "myanmar3" || lang === "pali") && myanmarMethod !== "logical" && beforeCaretRaw) {
+      const boundaryFix = detectCrossSyllableRepair(beforeCaretRaw, st.vocabSet);
+      if (boundaryFix) {
+        pushUnique({
+          text: boundaryFix.repaired,
+          kind: "spell",
+          replaceLen: boundaryFix.replaceLen,
+        });
+      }
+    }
+
+    // 0b. 102,547-Record Longest-Context + Domain-Aware + Grammar/Join-Aware Burmese Predictions
+    if ((lang === "myanmar3" || lang === "pali") && ctx102kStore) {
+      const ctxHits = lookup102kLongestContext(beforeCaretRaw, cleanPrefix, cleanPrev, cleanPrevPrev, activeDomainBias);
+      for (const ch of ctxHits) {
+        pushUnique({
+          text: ch.text,
+          kind: "context102k",
+          replaceLen: 0,
+          joinMode: ch.joinMode,
+          domainTag: ch.domainTag,
+        });
+      }
+    }
 
     if (cleanPrefix) {
       // 1. Real dictionary-backed spelling / visual-order / touch-proximity autocorrect fixes
