@@ -174,7 +174,7 @@ object ModularModesEngine {
     fun detectSensitiveSecret(text: String): String? {
         val clean = text.trim()
         if (clean.isEmpty()) return null
-        if (Regex("^(?:G-)?\\d{4,8}$", RegexOption.IGNORE_CASE).matches(clean)) return "OTP Code"
+        if (Regex("^G-\\d{4,8}$", RegexOption.IGNORE_CASE).matches(clean)) return "OTP Code"
         if (clean.length <= 220 &&
             Regex("(?:otp|verification|one[- ]time|passcode|pin|cvv|စကားဝှက်|လျှို့ဝှက်နံပါတ်)", RegexOption.IGNORE_CASE).containsMatchIn(clean) &&
             Regex("\\b\\d{4,8}\\b").containsMatchIn(clean)

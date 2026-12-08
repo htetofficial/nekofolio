@@ -89,6 +89,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var bottomDockWrapper: FrameLayout
 
     private var activeTab: Int = 0
+    private var designThemeFilter: String = "all"
     private var showHomeGuideDrawer: Boolean = false
     private var showHomeSellerDrawer: Boolean = false
     private var onboardingPage: Int = 0
@@ -304,7 +305,7 @@ class MainActivity : AppCompatActivity() {
 
         rootContainer.addView(
             TextView(this).apply {
-                text = "🎀 Neko Keyboard v2.2.1 · Apple/Google Minimal Design\nLive Translate 🌐 · Fancy Text ✨ · Content Writer ✍️ · Seller Mode 🛍️"
+                text = "🎀 Neko Keyboard v2.3.0 · Apple/Google Minimal Design\nNeko Flow Duo 🌊 · Water & Forest Themes 🌲 · ML Kit OCR 📷 · Auto-Sync Clipboard 📋"
                 setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f)
                 setTextColor(t.hintText)
                 typeface = myanmarTypeface
@@ -570,6 +571,7 @@ class MainActivity : AppCompatActivity() {
                     "Gboard (အများသုံး) သို့ Myanglish (အင်္ဂလိပ်လိုရိုက် မြန်မာထွက်)",
                     listOf(
                         MyanmarLayoutType.GBOARD_STANDARD,
+                        MyanmarLayoutType.NEKO_FLOW_DUO,
                         MyanmarLayoutType.BAGAN_SMART,
                         MyanmarLayoutType.PHONETIC_MYANGLISH,
                         MyanmarLayoutType.PALI_MONASTIC,
@@ -849,7 +851,7 @@ class MainActivity : AppCompatActivity() {
         )
         col.addView(
             TextView(this).apply {
-                text = "v2.2.1 · Minimalist UI · Live Translate 🌍 · Fancy & Writer ✨ · Seller 🛍️"
+                text = "v2.3.0 · Neko Flow Duo 🌊 · Water & Forest 🎨 · ML Kit OCR 📷 · Clipboard 📋"
                 setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.8f)
                 setTextColor(t.hintText)
                 typeface = myanmarTypeface
@@ -1828,7 +1830,33 @@ class MainActivity : AppCompatActivity() {
 
     private fun renderLayoutsTab(t: KeyboardTheme) {
         val v21Card = makeGlassCard(t)
-        v21Card.addView(makeAppleSectionHeader("✨", "v2.1 Input Method, Toolbar Tier & Emoji Settings", t))
+        v21Card.addView(makeAppleSectionHeader("✨", "Input Engine, Neko Flow Duo & Adaptive Settings", t))
+        v21Card.addView(
+            makeAppleSwitchRow(
+                "🌊",
+                "#0284C7",
+                "Neko Flow Duo English (EAISHRNOT)",
+                "Neko Flow Duo သုံးနေစဉ် English ကို EAISHRNOT Home Row ဖြင့် တွဲသုံးမည် (ပိတ်ပါက QWERTY သုံးမည်)",
+                prefs.nekoFlowEnglishEnabled,
+                t,
+            ) {
+                prefs.nekoFlowEnglishEnabled = it
+            }
+        )
+        v21Card.addView(makeAppleDivider(t))
+        v21Card.addView(
+            makeAppleSwitchRow(
+                "🎯",
+                "#15803D",
+                "Adaptive Touch & Frequency Learning",
+                "သင့်စာရိုက်ပုံ Key နှိပ်နေရာနှင့် အသုံးများစကားလုံးများကို အလိုအလျောက် ချိန်ညှိသင်ယူမည်",
+                prefs.adaptiveTouchEnabled,
+                t,
+            ) {
+                prefs.adaptiveTouchEnabled = it
+            }
+        )
+        v21Card.addView(makeAppleDivider(t))
         v21Card.addView(
             TextView(this).apply {
                 text = "Myanmar Composition Mode (Cross-Syllable Safe):"
@@ -1896,8 +1924,46 @@ class MainActivity : AppCompatActivity() {
         rootContainer.addView(v21Card)
 
         rootContainer.addView(buildLayoutsCard(t))
+        rootContainer.addView(buildNekoFlowDuoGuideCard(t))
         rootContainer.addView(buildSizeSlidersCard(t))
         rootContainer.addView(buildCustomKeyRemapperCard(t))
+    }
+
+    private fun buildNekoFlowDuoGuideCard(t: KeyboardTheme): View {
+        val card = makeGlassCard(t)
+        card.addView(makeAppleSectionHeader("🌊", "Neko Flow Duo · Corpus Frequency-First Layout", t))
+        card.addView(
+            TextView(this).apply {
+                text = """
+                    မြန်မာ ဝါကျ ၃.၄ သိန်းကျော် Corpus သုတေသန (၇၂.၈% အသုံးများဆုံး ကငသပစရနမတ) နှင့် English Ngram (EAISHRNOT) တို့ကို Home Row တွင် စုစည်းထားသော Bilingual လက်ကွက်ဖြစ်ပါသည်။
+
+                    • Top Row: အ လ ည ခ ယ ဖ ထ ဆ ဘ ဝ  |  L D C U M F P G W Y
+                    • Home Row: က င သ ပ စ ရ န မ တ  |  E A I S H R N O T
+                    • Bottom Row: ဒ ဟ ဂ ဗ ဇ ဉ ဏ  |  B V K X J Q Z
+                    • Primary Signs: ေ ာ ိ ု ် း ျ ြ ွ ှ  (Shift: ဲ ါ ီ ူ ္ ံ ့ ၊ ။ ၌)
+                    • Desktop / Bluetooth Keyboard တွဲသုံးပါက အပေါ်ပါ Physical QWERTY နေရာအတိုင်း တိုက်ရိုက်ရိုက်နိုင်ပါသည် (; ' [ ] \ / , . - = တို့ဖြင့် သရ/အသတ် ရိုက်နိုင်သည်)။
+                """.trimIndent()
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.4f)
+                setTextColor(t.keyText)
+                typeface = myanmarTypeface
+                setPadding(0, 0, 0, dp(8f))
+            }
+        )
+        val isFlowActive = prefs.myanmarLayout == MyanmarLayoutType.NEKO_FLOW_DUO
+        card.addView(
+            makeActionButton(
+                if (isFlowActive) "✓ Neko Flow Duo Active Now" else "🌊 Activate Neko Flow Duo Now",
+                t.accentBg,
+                t.accentText,
+            ) {
+                soundEngine.play(prefs.soundStyle, isSpecialKey = true)
+                prefs.myanmarLayout = MyanmarLayoutType.NEKO_FLOW_DUO
+                prefs.activeLang = "my"
+                renderAll()
+                Toast.makeText(this, "Neko Flow Duo Activated 🌊", Toast.LENGTH_SHORT).show()
+            }.apply { layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(42f)) }
+        )
+        return card
     }
 
     private fun buildLayoutsCard(t: KeyboardTheme): View {
@@ -2142,19 +2208,61 @@ class MainActivity : AppCompatActivity() {
 
     private fun buildThemesSection(t: KeyboardTheme): View {
         val card = makeGlassCard(t)
-        card.addView(makeAppleSectionHeader("🎨", "${NekoThemes.ALL.size} Cute & Liquid Glass Themes", t))
+        card.addView(makeAppleSectionHeader("🎨", "${NekoThemes.ALL.size} Water, Forest & Liquid Glass Themes", t))
         card.addView(
             TextView(this).apply {
-                text = "တစ်ချက်နှိပ်ရုံဖြင့် App နှင့် Keyboard Theme ၂ ခုစလုံး Liquid Glass ပုံစံဖြင့် ချက်ချင်းပြောင်းလဲပေးပါသည် ✨"
+                text = "တစ်ချက်နှိပ်ရုံဖြင့် App နှင့် Keyboard Theme ၂ ခုစလုံး Liquid Water 🌊 / Forest 🌲 / Liquid Glass ပုံစံဖြင့် ချက်ချင်းပြောင်းလဲပေးပါသည် ✨"
                 setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.6f)
                 setTextColor(t.hintText)
                 typeface = myanmarTypeface
-                setPadding(0, 0, 0, dp(10f))
+                setPadding(0, 0, 0, dp(8f))
             }
         )
 
+        val filterRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            setPadding(0, 0, 0, dp(8f))
+        }
+        val filterSpecs = listOf(
+            "all" to "All (${NekoThemes.ALL.size})",
+            "water" to "🌊 Water",
+            "forest" to "🌲 Forest",
+            "glass" to "✨ Liquid Glass",
+            "dark" to "🌙 Dark",
+        )
+        for ((fId, fLbl) in filterSpecs) {
+            val active = designThemeFilter == fId
+            filterRow.addView(
+                TextView(this).apply {
+                    text = fLbl
+                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.4f)
+                    setTextColor(if (active) t.accentText else t.keyText)
+                    paint.isFakeBoldText = active
+                    setPadding(dp(11f), dp(6f), dp(11f), dp(6f))
+                    background = roundedBg(if (active) t.accentBg else t.specialKeyBg, 99f)
+                    layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+                        marginEnd = dp(6f)
+                    }
+                    setOnClickListener {
+                        soundEngine.play(prefs.soundStyle, isSpecialKey = false)
+                        designThemeFilter = fId
+                        renderAll()
+                    }
+                }
+            )
+        }
+        card.addView(HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false; addView(filterRow) })
+
+        val filteredThemes = when (designThemeFilter) {
+            "water" -> NekoThemes.ALL.filter { it.id.contains("water") || it.id.contains("ocean") || it.id.contains("dew") || it.id == "liquid_frosted" || it.id == "baby_sky_cloud" }
+            "forest" -> NekoThemes.ALL.filter { it.id.contains("forest") || it.id.contains("bamboo") || it.id.contains("jade") || it.id == "matcha_milk" }
+            "glass" -> NekoThemes.ALL.filter { it.isGlass }
+            "dark" -> NekoThemes.ALL.filter { it.isDark }
+            else -> NekoThemes.ALL
+        }
+
         val grid = GridLayout(this).apply { columnCount = 2 }
-        for (item in NekoThemes.ALL) {
+        for (item in filteredThemes) {
             val isSelected = item.id == prefs.themeId
             val tile = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL

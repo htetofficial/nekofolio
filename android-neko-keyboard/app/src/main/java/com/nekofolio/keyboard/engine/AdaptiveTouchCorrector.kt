@@ -67,6 +67,9 @@ class AdaptiveTouchCorrector(private val prefs: KeyboardPrefs) {
 
     fun calibratedKeyCount(): Int = stats.size
 
+    fun topCalibratedKeys(limit: Int = 5): List<String> =
+        stats.entries.sortedByDescending { it.value.count }.take(limit).map { "${it.key}(${it.value.count})" }
+
     fun resetAll() {
         stats.clear()
         prefs.touchCalibrationJson = ""

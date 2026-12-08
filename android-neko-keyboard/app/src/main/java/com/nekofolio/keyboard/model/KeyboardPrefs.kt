@@ -54,6 +54,11 @@ class KeyboardPrefs(context: Context) {
         get() = OneHandedMode.fromId(prefs.getString("one_handed_mode", OneHandedMode.OFF.id))
         set(v) = prefs.edit().putString("one_handed_mode", v.id).apply()
 
+    /** Use Frequency-First EAISHRNOT English mapping when Neko Flow Duo is active */
+    var nekoFlowEnglishEnabled: Boolean
+        get() = prefs.getBoolean("neko_flow_english_enabled", true)
+        set(v) = prefs.edit().putBoolean("neko_flow_english_enabled", v).apply()
+
     var onboardingCompleted: Boolean
         get() = prefs.getBoolean("onboarding_completed_v22", false)
         set(v) = prefs.edit().putBoolean("onboarding_completed_v22", v).apply()
@@ -408,7 +413,7 @@ class KeyboardPrefs(context: Context) {
 
     /** Auto-delete clipboard history TTL in minutes (15, 60, 1440, or 0 for manual only) */
     var clipboardTtlMinutes: Int
-        get() = prefs.getInt("clipboard_ttl_minutes", 60)
+        get() = prefs.getInt("clipboard_ttl_minutes", 1440)
         set(v) = prefs.edit().putInt("clipboard_ttl_minutes", v).apply()
 
     /** Serialized touch calibration stats JSON */

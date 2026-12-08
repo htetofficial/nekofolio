@@ -168,6 +168,7 @@ class NekoInputMethodService : InputMethodService(), NekoKeyboardView.Listener {
     private var paliLiveTypeStrip: Boolean = true
     private val mainHandler = Handler(Looper.getMainLooper())
     private var liveTranslateRunnable: Runnable? = null
+    private var themeFilterTab: String = "all" // all | water | forest | glass | dark
     private var inlineAutofillViews: List<View> = emptyList()
 
     private fun isTabletScreen(): Boolean = resources.configuration.smallestScreenWidthDp >= 600
@@ -481,11 +482,8 @@ class NekoInputMethodService : InputMethodService(), NekoKeyboardView.Listener {
         if (pendingVoice != null) {
             handleVoiceTranscript(pendingVoice.first, pendingVoice.second)
         }
-        val pendingOcr = NekoKeyboardExtras.pendingOcrResult
-        if (pendingOcr.isNotEmpty()) {
-            NekoKeyboardExtras.pendingOcrResult = ""
-            currentInputConnection?.commitText(pendingOcr, 1)
-        }
+        consumePendingOcr()
+        syncPrimaryClipNow()
         preBaseBuffer = ""
         inlineAutofillViews = emptyList()
         shiftState = if (activeLang == "en" && prefs.autoCap && !isPasswordField && !activeAppProfile.isUriOrEmailField && shouldAutoCapitalize()) {
@@ -497,6 +495,47 @@ class NekoInputMethodService : InputMethodService(), NekoKeyboardView.Listener {
             showSubPanel(SubPanel.NONE)
             applyThemeAndLayout()
             refreshSuggestions()
+        }
+    }
+
+    override fun onWindowShown() {
+        super.onWindowShown()
+        consumePendingOcr()
+        syncPrimaryClipNow()
+        val pendingVoice = SpeechAndVoiceEngine.consumePendingResult()
+        if (pendingVoice != null) {
+            handleVoiceTranscript(pendingVoice.first, pendingVoice.second)
+        }
+    }
+
+    private fun consumePendingOcr() {
+        val pendingOcr = NekoKeyboardExtras.pendingOcrResult
+        if (pendingOcr.isNotEmpty()) {
+            val ic = currentInputConnection
+            if (ic != null) {
+                NekoKeyboardExtras.pendingOcrResult = ""
+                ic.commitText(pendingOcr, 1)
+                refreshSuggestions()
+            }
+        }
+    }
+
+    private fun syncPrimaryClipNow() {
+        if (!prefs.clipboardEnabled || prefs.incognitoMode || isPasswordField) return
+        try {
+            val clip = clipboardManager?.primaryClip ?: return
+            val desc = clip.description
+            val isSensitive = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                desc?.extras?.getBoolean("android.content.extra.IS_SENSITIVE", false) == true
+            if (isSensitive) return
+            if (clip.itemCount > 0) {
+                val txt = clip.getItemAt(0).coerceToText(this)?.toString().orEmpty()
+                if (txt.isNotBlank()) {
+                    prefs.pushClipboardItem(txt)
+                }
+            }
+        } catch (_: Exception) {
+            // Android 10+ background restriction before focus
         }
     }
 
@@ -557,11 +596,13 @@ class NekoInputMethodService : InputMethodService(), NekoKeyboardView.Listener {
         val isMy = activeLang == "my"
         val layoutKey = if (isMy) prefs.myanmarLayout.id else "en"
         val customOverrides = prefs.getCustomOverrides(layoutKey)
+        val useFlowEnglish = !isMy && prefs.myanmarLayout == MyanmarLayoutType.NEKO_FLOW_DUO && prefs.nekoFlowEnglishEnabled
         val activeFancy = FancyFontStyle.fromId(prefs.fancyFontId)
-        val enSpaceBadge = if (activeFancy != FancyFontStyle.NORMAL && !isPasswordField) {
-            "EN · ${activeFancy.preview} 🎀"
-        } else {
-            "English 🎀"
+        val enSpaceBadge = when {
+            activeFancy != FancyFontStyle.NORMAL && !isPasswordField ->
+                if (useFlowEnglish) "🌊 EN · ${activeFancy.preview}" else "EN · ${activeFancy.preview} 🎀"
+            useFlowEnglish -> "🌊 EN · Flow Duo"
+            else -> "English 🎀"
         }
 
         val isForceRomanRows = (activePanel == SubPanel.UNIVERSAL && activeUniversalTab == 0 && paliLiveTypeStrip)
@@ -570,6 +611,11 @@ class NekoInputMethodService : InputMethodService(), NekoKeyboardView.Listener {
                 KeyboardLayouts.myanmarRows(MyanmarLayoutType.ROMAN_PALI, prefs.showNumberRow, customOverrides)
             } else if (isMy) {
                 KeyboardLayouts.myanmarRows(prefs.myanmarLayout, prefs.showNumberRow, customOverrides)
+            } else if (useFlowEnglish) {
+                KeyboardLayouts.applyOverrides(
+                    KeyboardLayouts.nekoFlowEnglishRows(prefs.showNumberRow, enSpaceBadge),
+                    customOverrides,
+                )
             } else {
                 KeyboardLayouts.applyOverrides(
                     KeyboardLayouts.englishRows(prefs.showNumberRow, enSpaceBadge),
@@ -594,10 +640,11 @@ class NekoInputMethodService : InputMethodService(), NekoKeyboardView.Listener {
                 when (prefs.myanmarLayout) {
                     MyanmarLayoutType.PHONETIC_MYANGLISH -> "မြန်·Ph"
                     MyanmarLayoutType.ROMAN_PALI -> "Pāḷi"
+                    MyanmarLayoutType.NEKO_FLOW_DUO -> "မြန်·Flow"
                     else -> "မြန်မာ"
                 }
             } else {
-                "EN"
+                if (prefs.myanmarLayout == MyanmarLayoutType.NEKO_FLOW_DUO && prefs.nekoFlowEnglishEnabled) "EN·Flow" else "EN"
             }
             setTextSize(TypedValue.COMPLEX_UNIT_SP, if (isTab) 14f else 12.8f)
             setTextColor(t.accentText)
@@ -3566,14 +3613,37 @@ class NekoInputMethodService : InputMethodService(), NekoKeyboardView.Listener {
     // ==================== SUB-PANEL 3: 16 GIRLY CUTE THEMES PICKER ====================
 
     private fun buildThemePickerPanel(t: KeyboardTheme) {
-        val header = makePanelHeader("🎨 Cute Themes (${NekoThemes.ALL.size})", t)
+        val header = makePanelHeader("🎨 Themes (${NekoThemes.ALL.size})", t)
         subPanelContainer.addView(header)
+
+        val filterRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            setPadding(dp(8f), dp(2f), dp(8f), dp(4f))
+        }
+        for ((fId, fLbl) in listOf("all" to "All", "water" to "🌊 Water", "forest" to "🌲 Forest", "glass" to "✨ Glass", "dark" to "🌙 Dark")) {
+            val sel = themeFilterTab == fId
+            filterRow.addView(
+                makeChipButton(fLbl, if (sel) t.accentBg else t.keyBg, if (sel) t.accentText else t.keyText) {
+                    themeFilterTab = fId
+                    showSubPanel(SubPanel.THEMES)
+                }
+            )
+        }
+        subPanelContainer.addView(HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false; addView(filterRow) })
+
+        val filteredThemes = when (themeFilterTab) {
+            "water" -> NekoThemes.ALL.filter { it.id.contains("water") || it.id.contains("ocean") || it.id.contains("dew") || it.id == "liquid_frosted" || it.id == "baby_sky_cloud" }
+            "forest" -> NekoThemes.ALL.filter { it.id.contains("forest") || it.id.contains("bamboo") || it.id.contains("jade") || it.id == "matcha_milk" }
+            "glass" -> NekoThemes.ALL.filter { it.isGlass }
+            "dark" -> NekoThemes.ALL.filter { it.isDark }
+            else -> NekoThemes.ALL
+        }
 
         val grid = GridLayout(this).apply {
             columnCount = 3
             setPadding(dp(8f), dp(4f), dp(8f), dp(10f))
         }
-        for (item in NekoThemes.ALL) {
+        for (item in filteredThemes) {
             val active = item.id == prefs.themeId
             val card = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
@@ -4092,7 +4162,8 @@ class NekoInputMethodService : InputMethodService(), NekoKeyboardView.Listener {
     // ==================== SUB-PANEL 8: CLIPBOARD + ZAWGYI→UNICODE + SNIPPETS ====================
 
     private fun buildClipboardPanel(t: KeyboardTheme) {
-        val header = makePanelHeader("📋 Clipboard · OTP Guard ✓", t)
+        syncPrimaryClipNow()
+        val header = makePanelHeader("📋 Clipboard · Auto-Sync ✓", t)
         header.addView(
             makeChipButton(if (clipMultiSelectMode) "✓ Multi" else "☑️ Multi", if (clipMultiSelectMode) t.accentBg else t.keyBg, if (clipMultiSelectMode) t.accentText else t.keyText) {
                 clipMultiSelectMode = !clipMultiSelectMode
@@ -4122,7 +4193,7 @@ class NekoInputMethodService : InputMethodService(), NekoKeyboardView.Listener {
         )
         subPanelContainer.addView(header)
 
-        // Filter tabs: All · Pinned · Extracted Info (Phone/Email/URL/MMK/OTP)
+        // Filter tabs + Sync / TTL / Save Current
         val filterRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             setPadding(dp(10f), dp(2f), dp(10f), dp(4f))
@@ -4136,6 +4207,33 @@ class NekoInputMethodService : InputMethodService(), NekoKeyboardView.Listener {
                 }
             )
         }
+        filterRow.addView(
+            makeChipButton("🔄 Sync", t.specialKeyBg, t.specialKeyText) {
+                syncPrimaryClipNow()
+                showSubPanel(SubPanel.CLIPBOARD)
+            }
+        )
+        val selOrCursor = currentInputConnection?.getSelectedText(0)?.toString()?.trim().orEmpty()
+        if (selOrCursor.isNotEmpty()) {
+            filterRow.addView(
+                makeChipButton("+ Pin Selection", t.accentBg, t.accentText) {
+                    prefs.pushClipboardItem(selOrCursor)
+                    prefs.togglePinClipboardItem(selOrCursor)
+                    showSubPanel(SubPanel.CLIPBOARD)
+                }
+            )
+        }
+        val ttlLabel = when (prefs.clipboardTtlMinutes) { 0 -> "Keep: ∞"; 60 -> "Keep: 1h"; else -> "Keep: 24h" }
+        filterRow.addView(
+            makeChipButton(ttlLabel, t.keyBg, t.hintText) {
+                prefs.clipboardTtlMinutes = when (prefs.clipboardTtlMinutes) {
+                    1440 -> 0
+                    0 -> 60
+                    else -> 1440
+                }
+                showSubPanel(SubPanel.CLIPBOARD)
+            }
+        )
         if (clipMultiSelectMode && selectedClipsForBatch.isNotEmpty()) {
             filterRow.addView(
                 makeChipButton("Merge Paste (${selectedClipsForBatch.size})", t.accentBg, t.accentText) {
@@ -4272,6 +4370,12 @@ class NekoInputMethodService : InputMethodService(), NekoKeyboardView.Listener {
                 row.addView(
                     makeChipButton(if (isPinned) "📍" else "📌", if (isPinned) t.accentBg else t.keyBg, if (isPinned) t.accentText else t.keyText) {
                         prefs.togglePinClipboardItem(c)
+                        showSubPanel(SubPanel.CLIPBOARD)
+                    }
+                )
+                row.addView(
+                    makeChipButton("🗑", t.keyBg, t.hintText) {
+                        prefs.removeClipboardItems(listOf(c))
                         showSubPanel(SubPanel.CLIPBOARD)
                     }
                 )
@@ -4965,16 +5069,22 @@ class NekoInputMethodService : InputMethodService(), NekoKeyboardView.Listener {
         }
 
     private fun pasteCurrentClipboard(convertZawgyi: Boolean) {
-        val raw = try {
+        val sysClip = try {
             clipboardManager?.primaryClip?.takeIf { it.itemCount > 0 }
                 ?.getItemAt(0)?.coerceToText(this)?.toString().orEmpty()
         } catch (_: Exception) {
             ""
         }
+        val raw = sysClip.ifBlank { prefs.getClipboardHistory().firstOrNull().orEmpty() }
         if (raw.isNotEmpty()) {
             val out = if (convertZawgyi) FancyTextEngine.quickZawgyiToUnicode(raw) else raw
             currentInputConnection?.commitText(out, 1)
             showSubPanel(SubPanel.NONE)
+            refreshSuggestions()
+        } else {
+            // Final fallback: ask host EditText to run native Android Paste (works even if OEM blocks IME clip read!)
+            val handled = currentInputConnection?.performContextMenuAction(android.R.id.paste) == true
+            if (handled) showSubPanel(SubPanel.NONE)
         }
     }
 
@@ -5997,6 +6107,102 @@ class NekoInputMethodService : InputMethodService(), NekoKeyboardView.Listener {
                         return true
                     }
                 }
+            }
+        }
+        // Physical / Desktop / USB / Bluetooth Hardware Key Mapping for Neko Flow Duo
+        if (event != null &&
+            prefs.myanmarLayout == MyanmarLayoutType.NEKO_FLOW_DUO &&
+            (event.metaState and (KeyEvent.META_CTRL_ON or KeyEvent.META_ALT_ON or KeyEvent.META_META_ON)) == 0
+        ) {
+            val shifted = event.isShiftPressed
+            if (activeLang == "my") {
+                val flowMy = when (keyCode) {
+                    KeyEvent.KEYCODE_Q -> if (shifted) "ဧ" else "အ"
+                    KeyEvent.KEYCODE_W -> if (shifted) "ဠ" else "လ"
+                    KeyEvent.KEYCODE_E -> if (shifted) "ဉ" else "ည"
+                    KeyEvent.KEYCODE_R -> if (shifted) "ဃ" else "ခ"
+                    KeyEvent.KEYCODE_T -> if (shifted) "ျ" else "ယ"
+                    KeyEvent.KEYCODE_Y -> if (shifted) "ဗ" else "ဖ"
+                    KeyEvent.KEYCODE_U -> if (shifted) "ဌ" else "ထ"
+                    KeyEvent.KEYCODE_I -> if (shifted) "ဈ" else "ဆ"
+                    KeyEvent.KEYCODE_O -> if (shifted) "ဨ" else "ဘ"
+                    KeyEvent.KEYCODE_P -> if (shifted) "ွ" else "ဝ"
+                    KeyEvent.KEYCODE_A -> if (shifted) "္က" else "က"
+                    KeyEvent.KEYCODE_S -> if (shifted) "င်္" else "င"
+                    KeyEvent.KEYCODE_D -> if (shifted) "ဿ" else "သ"
+                    KeyEvent.KEYCODE_F -> if (shifted) "္ပ" else "ပ"
+                    KeyEvent.KEYCODE_G -> if (shifted) "္စ" else "စ"
+                    KeyEvent.KEYCODE_H -> if (shifted) "ြ" else "ရ"
+                    KeyEvent.KEYCODE_J -> if (shifted) "ဏ" else "န"
+                    KeyEvent.KEYCODE_K -> if (shifted) "ှ" else "မ"
+                    KeyEvent.KEYCODE_L -> if (shifted) "ဋ" else "တ"
+                    KeyEvent.KEYCODE_Z -> if (shifted) "ဓ" else "ဒ"
+                    KeyEvent.KEYCODE_X -> if (shifted) "ှ" else "ဟ"
+                    KeyEvent.KEYCODE_C -> if (shifted) "ဃ" else "ဂ"
+                    KeyEvent.KEYCODE_V -> if (shifted) "ဘ" else "ဗ"
+                    KeyEvent.KEYCODE_B -> if (shifted) "ဈ" else "ဇ"
+                    KeyEvent.KEYCODE_N -> if (shifted) "ဋ" else "ဉ"
+                    KeyEvent.KEYCODE_M -> if (shifted) "ဿ" else "ဏ"
+                    // Physical Sign & Vowel Layer (; ' [ ] \ / , . - =)
+                    KeyEvent.KEYCODE_SEMICOLON -> if (shifted) "ဲ" else "ေ"
+                    KeyEvent.KEYCODE_APOSTROPHE -> if (shifted) "ါ" else "ာ"
+                    KeyEvent.KEYCODE_LEFT_BRACKET -> if (shifted) "ီ" else "ိ"
+                    KeyEvent.KEYCODE_RIGHT_BRACKET -> if (shifted) "ူ" else "ု"
+                    KeyEvent.KEYCODE_BACKSLASH -> if (shifted) "္" else "်"
+                    KeyEvent.KEYCODE_SLASH -> if (shifted) "ံ" else "း"
+                    KeyEvent.KEYCODE_COMMA -> if (shifted) "၊" else "ျ"
+                    KeyEvent.KEYCODE_PERIOD -> if (shifted) "။" else "ြ"
+                    KeyEvent.KEYCODE_MINUS -> if (shifted) "့" else "ွ"
+                    KeyEvent.KEYCODE_EQUALS -> if (shifted) "၌" else "ှ"
+                    else -> null
+                }
+                if (flowMy != null) {
+                    onKeyCommit(flowMy, isSpecial = false)
+                    return true
+                }
+            } else if (prefs.nekoFlowEnglishEnabled && keyCode in KeyEvent.KEYCODE_A..KeyEvent.KEYCODE_Z) {
+                val flowEn = when (keyCode) {
+                    KeyEvent.KEYCODE_Q -> "l"
+                    KeyEvent.KEYCODE_W -> "d"
+                    KeyEvent.KEYCODE_E -> "c"
+                    KeyEvent.KEYCODE_R -> "u"
+                    KeyEvent.KEYCODE_T -> "m"
+                    KeyEvent.KEYCODE_Y -> "f"
+                    KeyEvent.KEYCODE_U -> "p"
+                    KeyEvent.KEYCODE_I -> "g"
+                    KeyEvent.KEYCODE_O -> "w"
+                    KeyEvent.KEYCODE_P -> "y"
+                    KeyEvent.KEYCODE_A -> "e"
+                    KeyEvent.KEYCODE_S -> "a"
+                    KeyEvent.KEYCODE_D -> "i"
+                    KeyEvent.KEYCODE_F -> "s"
+                    KeyEvent.KEYCODE_G -> "h"
+                    KeyEvent.KEYCODE_H -> "r"
+                    KeyEvent.KEYCODE_J -> "n"
+                    KeyEvent.KEYCODE_K -> "o"
+                    KeyEvent.KEYCODE_L -> "t"
+                    KeyEvent.KEYCODE_Z -> "b"
+                    KeyEvent.KEYCODE_X -> "v"
+                    KeyEvent.KEYCODE_C -> "k"
+                    KeyEvent.KEYCODE_V -> "x"
+                    KeyEvent.KEYCODE_B -> "j"
+                    KeyEvent.KEYCODE_N -> "q"
+                    KeyEvent.KEYCODE_M -> "z"
+                    else -> null
+                }
+                if (flowEn != null) {
+                    val out = if (shifted) flowEn.uppercase() else flowEn
+                    onKeyCommit(out, isSpecial = false)
+                    return true
+                }
+            }
+            if (keyCode == KeyEvent.KEYCODE_SPACE) {
+                onActionKey(KeyAction.SPACE)
+                return true
+            }
+            if (keyCode == KeyEvent.KEYCODE_DEL) {
+                onBackspaceTick(fastBurst = false)
+                return true
             }
         }
         // Route external / emulator / Bluetooth physical keyboard A-Z keys into Phonetic Myanglish when active
