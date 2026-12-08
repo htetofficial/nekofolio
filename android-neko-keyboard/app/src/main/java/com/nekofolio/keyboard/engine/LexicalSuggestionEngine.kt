@@ -418,7 +418,7 @@ class LexicalSuggestionEngine(
         if (prefs.myanmarInputMode != MyanmarInputMode.STRICT_LOGICAL && beforeCursor.isNotEmpty()) {
             val boundaryFix = MyanmarBoundaryGuard.detectRepair(beforeCursor, myVocabSet)
             if (boundaryFix != null) {
-                add(boundaryFix.repaired, boundaryFix.replaceLen, display = "✨ ${boundaryFix.repaired}", autoCorrect = false)
+                add(boundaryFix.fixed, boundaryFix.wrong.length, display = "✨ ${boundaryFix.fixed}", autoCorrect = false)
             }
         }
 

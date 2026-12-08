@@ -1366,7 +1366,7 @@ class MainActivity : AppCompatActivity() {
             }
         )
         val emojiPrefRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        for ((tone, preview) in KeyboardLayouts.EMOJI_SKIN_TONES) {
+        for ((tone, preview) in com.nekofolio.keyboard.model.KeyboardLayouts.EMOJI_SKIN_TONES) {
             val active = prefs.emojiSkinTone == tone
             emojiPrefRow.addView(
                 TextView(this).apply {
@@ -1379,7 +1379,7 @@ class MainActivity : AppCompatActivity() {
                 }
             )
         }
-        for ((gId, gIcon) in KeyboardLayouts.EMOJI_GENDERS) {
+        for ((gId, gIcon) in com.nekofolio.keyboard.model.KeyboardLayouts.EMOJI_GENDERS) {
             val active = prefs.emojiGender == gId
             emojiPrefRow.addView(
                 TextView(this).apply {

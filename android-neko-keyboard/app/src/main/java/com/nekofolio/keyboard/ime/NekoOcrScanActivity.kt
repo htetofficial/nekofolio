@@ -40,7 +40,7 @@ class NekoOcrScanActivity : Activity() {
 
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setBackgroundColor(t.keyboardBg)
+            setBackgroundColor(t.bgTop)
             setPadding(dp(16), dp(22), dp(16), dp(18))
             layoutParams = ViewGroup.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
