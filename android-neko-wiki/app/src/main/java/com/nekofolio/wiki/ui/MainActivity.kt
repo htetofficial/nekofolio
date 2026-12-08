@@ -871,7 +871,7 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
 
         val titleMy = inputField("ခေါင်းစဉ် (မြန်မာ)*", existing?.titleMy ?: prefillEn)
         val titleEn = inputField("Title (English)*", existing?.titleEn ?: prefillEn)
-        val slugEdit = inputField("Article ID slug (e.g. my-topic)*", existing?.let { if (it.isCustom) it.id else "${it.id}-custom" } ?: prefillSlug)
+        val slugEdit = inputField("Article ID slug (e.g. my-topic)*", existing?.id ?: prefillSlug)
         val catSpinner = Spinner(this).apply {
             adapter = ArrayAdapter(
                 this@MainActivity,
@@ -884,7 +884,16 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         val leadMy = inputField("Myanmar Executive Summary*", existing?.leadMy ?: "", 2)
         val simpleMy = inputField("Simple Myanmar (နားလည်လွယ်သော ရှင်းလင်းချက်)", existing?.simpleMy ?: "", 2)
         val wikRoot = inputField("Wiktionary Root / Etymology", existing?.wiktionary?.etymologyMy ?: "")
-        val bodyMy = inputField("Full Body (supports [[slug|Label]] links)", existing?.sections?.joinToString("\n\n") { "${it.headingMy}\n${it.bodyMy}" } ?: "", 4)
+        val infoboxText = inputField(
+            "Quick Facts Infobox (Label: Value per line)",
+            existing?.infobox?.joinToString("\n") { "${it.labelMy}: ${it.value}" } ?: "",
+            2
+        )
+        val bodyMy = inputField(
+            "Full Chapters (supports ## Heading & [[slug|Label]])",
+            existing?.sections?.joinToString("\n\n") { "## ${it.headingMy}\n${it.bodyMy}" } ?: "",
+            5
+        )
         val nmsBtn = actionButton("✨ Fix Myanmar Unicode (NMS-1.0)") {
             titleMy.setText(WikiVault.normalizeMyanmarNms(titleMy.text.toString()))
             leadMy.setText(WikiVault.normalizeMyanmarNms(leadMy.text.toString()))
@@ -893,14 +902,14 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
             toast("Applied NMS-1.0 normalization ✓")
         }
 
-        listOf(titleMy, titleEn, slugEdit, catSpinner, nmsBtn, leadMy, simpleMy, wikRoot, bodyMy).forEach { wrap.addView(it) }
+        listOf(titleMy, titleEn, slugEdit, catSpinner, nmsBtn, leadMy, simpleMy, infoboxText, wikRoot, bodyMy).forEach { wrap.addView(it) }
         val scroll = ScrollView(this).apply { addView(wrap) }
 
         MaterialAlertDialogBuilder(this)
-            .setTitle(if (existing?.isCustom == true) "✏️ Edit Article" else "✍️ ကိုယ်ပိုင်ဆောင်းပါး ရေးရန်")
+            .setTitle(if (existing != null) "🛠️ Admin Edit Post" else "✍️ New NekoWiki Post")
             .setView(scroll)
             .setNegativeButton("Cancel", null)
-            .setPositiveButton("💾 Save to Vault") { _, _ ->
+            .setPositiveButton("💾 Save & Publish") { _, _ ->
                 val tMy = titleMy.text.toString().trim()
                 val tEn = titleEn.text.toString().trim().ifBlank { tMy }
                 if (tMy.isEmpty()) {
@@ -909,43 +918,72 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
                 }
                 val finalSlug = WikiVault.slugify(slugEdit.text.toString().ifBlank { tEn })
                 val catId = vault.categories.getOrNull(catSpinner.selectedItemPosition)?.id ?: "social-science"
+                val parsedInfobox = infoboxText.text.toString().lines()
+                    .mapNotNull { line ->
+                        val idx = line.indexOf(":")
+                        if (idx > 0) {
+                            com.nekofolio.wiki.model.WikiInfoboxRow(
+                                labelMy = line.substring(0, idx).trim(),
+                                labelEn = "",
+                                value = line.substring(idx + 1).trim(),
+                            )
+                        } else null
+                    }
+                val parsedSections = mutableListOf<WikiSection>()
+                var curHeading = "၁။ အသေးစိတ် ရှင်းလင်းချက်"
+                val curBody = StringBuilder()
+                bodyMy.text.toString().lines().forEach { ln ->
+                    if (ln.trim().startsWith("##")) {
+                        if (curBody.isNotBlank()) {
+                            parsedSections.add(WikiSection(curHeading, "", curBody.toString().trim(), ""))
+                            curBody.clear()
+                        }
+                        curHeading = ln.trim().removePrefix("###").removePrefix("##").trim()
+                    } else {
+                        curBody.append(ln).append("\n")
+                    }
+                }
+                if (curBody.isNotBlank() || parsedSections.isEmpty()) {
+                    parsedSections.add(WikiSection(curHeading, "", curBody.toString().trim(), ""))
+                }
                 val saved = vault.saveCustomArticle(
                     WikiArticle(
                         id = finalSlug,
                         titleMy = tMy,
                         titleEn = tEn,
-                        subtitleMy = "ကိုယ်ပိုင်/ရပ်ရွာပြုစုထည့်သွင်းသည့် ဆောင်းပါး",
-                        subtitleEn = "Community / Custom Entry",
+                        subtitleMy = existing?.subtitleMy ?: "NekoWiki Admin / Community Entry",
+                        subtitleEn = existing?.subtitleEn ?: "Admin / Community Entry",
                         category = catId,
-                        readingMinutes = 4,
-                        difficulty = "Community",
-                        offlinePackId = "custom",
-                        tags = listOf("custom", catId),
+                        readingMinutes = existing?.readingMinutes ?: 4,
+                        difficulty = existing?.difficulty ?: "Admin / Community",
+                        offlinePackId = existing?.offlinePackId ?: "custom",
+                        tags = existing?.tags ?: listOf("custom", catId),
                         leadMy = leadMy.text.toString().trim(),
-                        leadEn = "",
+                        leadEn = existing?.leadEn ?: "",
                         simpleMy = simpleMy.text.toString().trim(),
                         wiktionary = WikiWiktionary(
                             term = tEn,
-                            ipa = "",
-                            posMy = "ကိုယ်ပိုင်ဝေါဟာရ",
-                            posEn = "Custom Lexicon",
+                            ipa = existing?.wiktionary?.ipa ?: "",
+                            posMy = existing?.wiktionary?.posMy ?: "ဝေါဟာရ",
+                            posEn = existing?.wiktionary?.posEn ?: "Lexicon",
                             rootLanguage = wikRoot.text.toString().trim(),
                             etymologyMy = wikRoot.text.toString().trim(),
-                            etymologyEn = "",
-                            wordParts = emptyList(),
-                            synonymsMy = "",
+                            etymologyEn = existing?.wiktionary?.etymologyEn ?: "",
+                            wordParts = existing?.wiktionary?.wordParts ?: emptyList(),
+                            synonymsMy = existing?.wiktionary?.synonymsMy ?: "",
                         ),
-                        sections = listOf(WikiSection("၁။ အသေးစိတ် ရှင်းလင်းချက်", "1. Overview", bodyMy.text.toString().trim(), "")),
-                        links = emptyList(),
-                        citations = emptyList(),
-                        flashcards = emptyList(),
+                        sections = parsedSections,
+                        links = existing?.links ?: emptyList(),
+                        citations = existing?.citations ?: emptyList(),
+                        flashcards = existing?.flashcards ?: emptyList(),
                         isCustom = true,
+                        infobox = parsedInfobox.ifEmpty { existing?.infobox ?: emptyList() },
                     ),
-                    replaceOriginalId = if (existing?.isCustom == true) existing.id else null,
+                    replaceOriginalId = existing?.id,
                 )
                 refreshListAndReader()
                 openArticle(saved.id)
-                toast("Saved '${saved.titleMy}' offline ✓")
+                toast("Published '${saved.titleMy}' ✓")
             }
             .show()
     }
@@ -1046,8 +1084,29 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         dlg.show()
     }
 
+    private fun openAdminManagerDialog() {
+        val articles = vault.getAllArticles()
+        val labels = (listOf("+ ✍️ Create New Post") + articles.map {
+            val tag = if (it.isCustom) "✍️" else if (it.isLive) "🌐" else "📚"
+            "$tag ${it.titleMy} (${it.titleEn})"
+        }).toTypedArray()
+
+        MaterialAlertDialogBuilder(this)
+            .setTitle("🛠️ Admin CMS — Manage & Edit Posts (${articles.size})")
+            .setItems(labels) { _, which ->
+                if (which == 0) {
+                    openComposer(null)
+                } else {
+                    openComposer(articles[which - 1])
+                }
+            }
+            .setNegativeButton("Close", null)
+            .show()
+    }
+
     private fun showToolsMenu() {
         val options = arrayOf(
+            "🛠️ Admin CMS Studio (Create / Edit Any Post)",
             "🔄 Sync Live Articles & Glossary Online",
             "📖 Browse Contemporary 520-Term Glossary",
             "🌐 Language: Bilingual (MY + EN)",
@@ -1058,17 +1117,18 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
             "⬆ Import Pack / Markdown (.json / .md)",
         )
         MaterialAlertDialogBuilder(this)
-            .setTitle("NekoWiki Settings & Packs")
+            .setTitle("NekoWiki Settings & Admin")
             .setItems(options) { _, which ->
                 when (which) {
-                    0 -> triggerLiveSync(silent = false)
-                    1 -> openGlossaryDialog()
-                    2 -> { readingMode = "bilingual"; renderActiveArticle() }
-                    3 -> { readingMode = "my"; renderActiveArticle() }
-                    4 -> { readingMode = "simple"; renderActiveArticle() }
-                    5 -> { readingMode = "en"; renderActiveArticle() }
-                    6 -> exportPackLauncher.launch("neko-wiki-vault.nekowiki.json")
-                    7 -> importPackLauncher.launch(arrayOf("application/json", "text/markdown", "text/plain", "*/*"))
+                    0 -> openAdminManagerDialog()
+                    1 -> triggerLiveSync(silent = false)
+                    2 -> openGlossaryDialog()
+                    3 -> { readingMode = "bilingual"; renderActiveArticle() }
+                    4 -> { readingMode = "my"; renderActiveArticle() }
+                    5 -> { readingMode = "simple"; renderActiveArticle() }
+                    6 -> { readingMode = "en"; renderActiveArticle() }
+                    7 -> exportPackLauncher.launch("neko-wiki-vault.nekowiki.json")
+                    8 -> importPackLauncher.launch(arrayOf("application/json", "text/markdown", "text/plain", "*/*"))
                 }
             }
             .show()
