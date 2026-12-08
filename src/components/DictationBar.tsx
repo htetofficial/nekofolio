@@ -290,16 +290,20 @@ export function DictationBar({
             <>
               <span className="nf-dictate-live-dot" />
               <span className="nf-dictate-timer">{formatElapsed(elapsedSec)}</span>
-              {engineInfo?.onDevice && (
-                <span className="nf-dictate-chip offline" title="100% On-Device Offline Speech">
-                  <WifiOff size={10} /> Offline
+              {engineInfo?.onDevice ? (
+                <span className="nf-dictate-chip offline" title="100% On-Device Offline Speech Processing (No Audio Sent to Cloud)">
+                  <WifiOff size={10} /> Offline On-Device
+                </span>
+              ) : (
+                <span className="nf-dictate-chip web" title="Online Speech Recognition (Browser / Cloud Speech Engine)">
+                  🌐 Online Processing
                 </span>
               )}
             </>
           ) : isTauriRuntime() && isNativeOnDevice ? (
-            <span className="nf-dictate-chip offline">🍎 On-Device Offline ✓</span>
+            <span className="nf-dictate-chip offline" title="Local on-device acoustic model">🔒 Offline On-Device ✓</span>
           ) : !isTauriRuntime() ? (
-            <span className="nf-dictate-chip web">🌐 Web Speech</span>
+            <span className="nf-dictate-chip web" title="Uses browser online speech service when microphone starts">🌐 Online Web Speech</span>
           ) : null}
 
           {wordsAdded > 0 && (

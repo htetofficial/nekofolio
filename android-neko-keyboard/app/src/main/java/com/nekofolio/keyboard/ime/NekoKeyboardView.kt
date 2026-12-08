@@ -12,6 +12,7 @@ import android.os.Looper
 import android.os.SystemClock
 import android.view.MotionEvent
 import android.view.View
+import com.nekofolio.keyboard.engine.AdaptiveTouchCorrector
 import com.nekofolio.keyboard.model.KeyAction
 import com.nekofolio.keyboard.model.KeyShape
 import com.nekofolio.keyboard.model.KeySpec
@@ -33,6 +34,11 @@ class NekoKeyboardView(context: Context) : View(context) {
         fun onSwitchLangLongPress()
         fun onOneHandedSideAction(flip: Boolean, expand: Boolean)
     }
+
+    var touchCorrector: AdaptiveTouchCorrector? = null
+    var learningPaused: Boolean = false
+    private var lastTouchX: Float = 0f
+    private var lastTouchY: Float = 0f
 
     var listener: Listener? = null
 
@@ -399,8 +405,14 @@ class NekoKeyboardView(context: Context) : View(context) {
             canvas.drawRoundRect(drawRect, keyRadius, keyRadius, keyFillPaint)
             canvas.drawRoundRect(drawRect, keyRadius, keyRadius, keyBorderPaint)
 
-            // Glossy marshmallow highlight
-            if (keyShape == KeyShape.BUBBLE || keyShape == KeyShape.SQUIRCLE) {
+            // Glossy Liquid Glass / Marshmallow specular highlight
+            if (theme.isGlass || keyShape == KeyShape.BUBBLE || keyShape == KeyShape.SQUIRCLE) {
+                if (theme.isGlass) {
+                    keyHighlightPaint.color = if (theme.isDark) 0x38FFFFFF else 0xEEFFFFFF.toInt()
+                    keyHighlightPaint.strokeWidth = dp(1.3f)
+                } else {
+                    keyHighlightPaint.strokeWidth = dp(1f)
+                }
                 val insetRect = RectF(drawRect.left + dp(1.5f), drawRect.top + dp(1f), drawRect.right - dp(1.5f), drawRect.bottom - dp(2f))
                 canvas.drawRoundRect(
                     insetRect,
@@ -579,6 +591,16 @@ class NekoKeyboardView(context: Context) : View(context) {
         for (box in keyBoxes) {
             if (box.rect.contains(x, y)) return box
         }
+        // Adaptive Touch Correction: gently pull slightly off-center strikes using calibrated EMA
+        val tc = touchCorrector
+        if (tc != null && !learningPaused) {
+            for (box in keyBoxes) {
+                if (y in box.rect.top..box.rect.bottom && box.spec.action == KeyAction.CHAR) {
+                    val adjX = tc.adjustedX(x, box.rect.width(), box.spec.output)
+                    if (box.rect.contains(adjX, y)) return box
+                }
+            }
+        }
         var best: KeyBox? = null
         var bestDist = dp(24f)
         for (box in keyBoxes) {
@@ -622,6 +644,8 @@ class NekoKeyboardView(context: Context) : View(context) {
         activePointerId = pointerId
         downX = x
         downY = y
+        lastTouchX = x
+        lastTouchY = y
         spaceLastX = x
         spaceGlideActive = false
         swipeUpShiftTriggered = false
@@ -680,6 +704,8 @@ class NekoKeyboardView(context: Context) : View(context) {
                 if (pIdx < 0) return true
                 val x = event.getX(pIdx)
                 val y = event.getY(pIdx)
+                lastTouchX = x
+                lastTouchY = y
 
                 val ak = activeAltsKey
                 if (ak != null && altCellRects.isNotEmpty()) {
@@ -817,6 +843,11 @@ class NekoKeyboardView(context: Context) : View(context) {
         invalidate()
 
         if (pk != null && !spaceGlideActive) {
+            if (!learningPaused && pk.spec.action == KeyAction.CHAR && pk.rect.width() > 8f && pk.rect.height() > 8f) {
+                val nx = (lastTouchX - pk.rect.centerX()) / pk.rect.width()
+                val ny = (lastTouchY - pk.rect.centerY()) / pk.rect.height()
+                touchCorrector?.recordTapDelta(pk.spec.output, nx, ny)
+            }
             commitPressedKey(pk, forceShift)
         }
         spaceGlideActive = false

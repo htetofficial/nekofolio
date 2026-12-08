@@ -1,9 +1,11 @@
 package com.nekofolio.keyboard.engine
 
 import android.content.Context
+import android.icu.text.BreakIterator
 import com.nekofolio.keyboard.model.KeyboardPrefs
 import com.nekofolio.keyboard.model.MyanmarLayoutType
 import org.json.JSONObject
+import java.util.Locale
 import java.util.concurrent.Executors
 
 data class SuggestionItem(
@@ -239,36 +241,87 @@ class LexicalSuggestionEngine(
     /**
      * Returns up to [maxResults] rich SuggestionItems with exact [SuggestionItem.replaceLength].
      */
-    fun suggest(lang: String, beforeCursor: String, maxResults: Int = 8): List<SuggestionItem> {
+    fun suggest(
+        lang: String,
+        beforeCursor: String,
+        maxResults: Int = 8,
+        includePersonal: Boolean = true,
+    ): List<SuggestionItem> {
         return if (lang == "my") {
-            suggestMyanmar(beforeCursor, maxResults)
+            suggestMyanmar(beforeCursor, maxResults, includePersonal)
         } else {
-            suggestEnglish(beforeCursor, maxResults)
+            suggestEnglish(beforeCursor, maxResults, includePersonal)
         }
     }
 
-    // ==================== MYANMAR CONTINUOUS + NEXT-WORD PREDICTION ====================
+    // ==================== MYANMAR CONTINUOUS + CONTEXT N-GRAM PREDICTION ====================
 
-    private fun suggestMyanmar(beforeCursor: String, maxResults: Int): List<SuggestionItem> {
+    private fun extractMyanmarContextWindow(beforeCursor: String): Pair<String, String> {
+        val trimmed = beforeCursor.trimEnd()
+        if (trimmed.isEmpty()) return "" to ""
+        val clause = trimmed.split('။', '\n').lastOrNull()?.takeLast(120)?.trim() ?: ""
+        if (clause.isEmpty()) return "" to ""
+
+        val tokens = ArrayList<String>(16)
+        try {
+            val it = BreakIterator.getWordInstance(Locale("my"))
+            it.setText(clause)
+            var start = it.first()
+            var end = it.next()
+            while (end != BreakIterator.DONE) {
+                val seg = clause.substring(start, end).trim()
+                if (seg.isNotEmpty() && seg.any { ch -> ch.isLetterOrDigit() || ch.code in 0x1000..0x104F }) {
+                    tokens.add(seg)
+                }
+                start = end
+                end = it.next()
+            }
+        } catch (_: Exception) {
+            tokens.addAll(clause.split(Regex("\\s+")).filter { it.isNotBlank() })
+        }
+
+        if (tokens.isEmpty()) return "" to ""
+        val last = tokens.last()
+        val prev = if (tokens.size >= 2) tokens[tokens.size - 2] else ""
+        if (last in MY_CASE_PARTICLES && prev.isNotEmpty()) {
+            val mergedPrev = prev + last
+            val prev2 = if (tokens.size >= 3) tokens[tokens.size - 3] else ""
+            return prev2 to mergedPrev
+        }
+        return prev to last
+    }
+
+    private fun suggestMyanmar(
+        beforeCursor: String,
+        maxResults: Int,
+        includePersonal: Boolean = true,
+    ): List<SuggestionItem> {
         val items = ArrayList<SuggestionItem>(maxResults + 2)
         val seen = HashSet<String>()
-        val personal = prefs.getPersonalWords()
+        val personal = if (includePersonal) prefs.getPersonalWords() else emptyList()
 
         fun add(word: String, replaceLen: Int, display: String = word, autoCorrect: Boolean = false) {
             if (items.size >= maxResults || word.isEmpty() || !seen.add(word)) return
             items.add(SuggestionItem(display = display, commitText = word, replaceLength = replaceLen, isAutoCorrect = autoCorrect))
         }
 
-        // Case A: Empty or right after whitespace/punctuation -> Next-word prediction!
+        // Case A: Empty or right after whitespace/punctuation -> ICU Segmented Trigram + Bigram Next-word prediction!
         if (beforeCursor.isEmpty() || beforeCursor.last().isWhitespace() || beforeCursor.last() == '။' || beforeCursor.last() == '၊') {
-            val prevWord = extractPreviousWord(beforeCursor)
+            val (prev2, prevWord) = extractMyanmarContextWindow(beforeCursor)
+            if (prev2.isNotEmpty() && prevWord.isNotEmpty()) {
+                MY_TRIGRAMS["$prev2 $prevWord"]?.forEach { add(it, 0) }
+            }
             if (prevWord.isNotEmpty()) {
-                prefs.getPersonalNextWords(prevWord).forEach { add(it, 0) }
+                if (includePersonal) prefs.getPersonalNextWords(prevWord).forEach { add(it, 0) }
                 MY_CHAT_BIGRAMS[prevWord]?.forEach { add(it, 0) }
                 myBigrams[prevWord]?.forEach { add(it, 0) }
             }
             if (prefs.myanmarLayout == MyanmarLayoutType.PALI_MONASTIC) {
                 PaliUniversalEngine.PALI_SUGGESTION_WORDS.take(6).forEach { add(it, 0) }
+            }
+            // Boost enabled Modular Domain Mode starter vocabulary
+            for (mId in prefs.getEnabledModeIds()) {
+                KeyboardModeId.fromId(mId)?.boostWords?.take(2)?.forEach { add(it, 0) }
             }
             DEFAULT_MY_STARTERS.forEach { add(it, 0) }
             return items
@@ -438,10 +491,14 @@ class LexicalSuggestionEngine(
 
     // ==================== ENGLISH GRAMMAR-AWARE PREDICTION ====================
 
-    private fun suggestEnglish(beforeCursor: String, maxResults: Int): List<SuggestionItem> {
+    private fun suggestEnglish(
+        beforeCursor: String,
+        maxResults: Int,
+        includePersonal: Boolean = true,
+    ): List<SuggestionItem> {
         val items = ArrayList<SuggestionItem>(maxResults + 2)
         val seen = HashSet<String>()
-        val personal = prefs.getPersonalWords()
+        val personal = if (includePersonal) prefs.getPersonalWords() else emptyList()
 
         fun add(word: String, replaceLen: Int, display: String = word, grammarFix: Boolean = false, autoCorrect: Boolean = false) {
             val key = word.lowercase()
@@ -457,8 +514,8 @@ class LexicalSuggestionEngine(
                 add(clauseFix.commitText, clauseFix.replaceLength, display = clauseFix.display, grammarFix = true, autoCorrect = true)
             }
             val (prev2, prev1) = extractLastTwoEnglishWords(beforeCursor)
-            // 1. Personal learned bigrams first
-            if (prev1.isNotEmpty()) {
+            // 1. Personal learned bigrams first (respects Incognito!)
+            if (includePersonal && prev1.isNotEmpty()) {
                 prefs.getPersonalNextWords(prev1).forEach { add(it, 0) }
             }
             // 2. Contextual pattern completions (+ V-ing, + to V1, Collocations, Connectors)
@@ -735,8 +792,26 @@ class LexicalSuggestionEngine(
             "isnt" to "isn't", "arent" to "aren't", "ive" to "I've", "youve" to "you've",
         )
 
-        /** High-frequency everyday Burmese chat bigrams so continuous Burmese feels magical! */
+        private val MY_CASE_PARTICLES = setOf("ကို", "မှာ", "မှ", "တွင်", "၌", "သို့", "နှင့်", "ဖြင့်", "အား")
+
+        private val MY_TRIGRAMS: Map<String, List<String>> = mapOf(
+            "မနက်ဖြန် ကျောင်းကို" to listOf("သွားမယ်", "လာမယ်", "မသွားဘူး", "တက်မယ်"),
+            "မနက်ဖြန် ရုံးကို" to listOf("သွားမယ်", "လာမယ်", "မသွားဘူး", "စောစောသွားမယ်"),
+            "ဒီနေ့ ကျောင်းကို" to listOf("သွားမယ်", "သွားခဲ့တယ်", "မသွားဘူး", "ရောက်နေတယ်"),
+            "ထမင်း စား" to listOf("ပြီးပြီလား", "ကြမယ်", "တော့မယ်", "လိုက်ဦးမယ်"),
+            "နေကောင်း လား" to listOf("ခင်ဗျာ", "ရှင့်", "နော်", "အစ်ကို"),
+            "ကျေးဇူး တင်ပါတယ်" to listOf("ခင်ဗျာ", "ရှင့်", "နော်", "အများကြီး"),
+            "ပစ္စည်း လက်ကျန်" to listOf("ရှိပါသေးတယ်", "ကုန်နေပါပြီ", "စစ်ပေးပါမယ်"),
+            "ငွေ လွှဲ" to listOf("ပြီးပါပြီ", "ပေးပါမယ်", "ပြေစာပို့ပေးပါ"),
+            "လေးစား စွာ" to listOf("တင်ပြအပ်ပါသည်", "အကြောင်းကြားအပ်ပါသည်", "ဖြင့်"),
+            "နမော တဿ" to listOf("ဘဂဝတော", "အရဟတော", "သမ္မာသမ္ဗုဒ္ဓဿ"),
+        )
+
+        /** High-frequency everyday Burmese chat bigrams + school/office frames */
         private val MY_CHAT_BIGRAMS: Map<String, List<String>> = mapOf(
+            "မနက်ဖြန်" to listOf("ကျောင်းကို", "ရုံးကို", "မနက်", "တွေ့မယ်", "သွားမယ်"),
+            "ကျောင်းကို" to listOf("သွားမယ်", "လာမယ်", "မသွားဘူး", "တက်မယ်", "ရောက်ပြီ"),
+            "ရုံးကို" to listOf("သွားမယ်", "လာမယ်", "မသွားဘူး", "ရောက်ပြီ"),
             "မင်္ဂလာပါ" to listOf("ရှင့်", "ခင်ဗျာ", "နော်", "နေကောင်းလား"),
             "မင်္ဂလာ" to listOf("ပါ", "နံနက်ခင်းပါ", "ညချမ်းပါ", "ပါရှင့်"),
             "ဟုတ်ကဲ့" to listOf("ရှင့်", "ပါ", "နော်", "ခင်ဗျာ", "ကျေးဇူးပါ"),

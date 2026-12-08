@@ -1431,7 +1431,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun buildThemesSection(t: KeyboardTheme): View {
         val card = makeGlassCard(t)
-        card.addView(makeAppleSectionHeader("🎨", "${NekoThemes.ALL.size} Cute & Liquid Themes · Theme ၁၆ မျိုး", t))
+        card.addView(makeAppleSectionHeader("🎨", "${NekoThemes.ALL.size} Cute & Liquid Glass Themes", t))
         card.addView(
             TextView(this).apply {
                 text = "တစ်ချက်နှိပ်ရုံဖြင့် App နှင့် Keyboard Theme ၂ ခုစလုံး Liquid Glass ပုံစံဖြင့် ချက်ချင်းပြောင်းလဲပေးပါသည် ✨"
@@ -1612,8 +1612,16 @@ class MainActivity : AppCompatActivity() {
             prefs.doubleSpacePeriod = it
         })
         card.addView(makeAppleDivider(t))
-        card.addView(makeAppleSwitchRow("📋", "#10B981", "Clipboard History & Zawgyi Fix", "ကူးထားသောစာများကို 📋 မှ Paste နှင့် Zawgyi→Unicode ပြောင်းနိုင်မည်", prefs.clipboardEnabled, t) {
+        card.addView(makeAppleSwitchRow("📋", "#10B981", "Clipboard History & Zawgyi Fix", "ကူးထားသောစာများကို 📋 မှ Paste နှင့် OTP/Password ကာကွယ်စနစ်", prefs.clipboardEnabled, t) {
             prefs.clipboardEnabled = it
+        })
+        card.addView(makeAppleDivider(t))
+        card.addView(makeAppleSwitchRow("🕶️", "#8B5CF6", "Incognito Privacy Mode", "Personal Learning, Bigram နှင့် Clipboard မှတ်သားမှုများ ခေတ္တရပ်နားရန်", prefs.incognitoMode, t) {
+            prefs.incognitoMode = it
+        })
+        card.addView(makeAppleDivider(t))
+        card.addView(makeAppleSwitchRow("🎯", "#0EA5E9", "Adaptive Touch Correction", "လက်ချောင်းနှိပ်တတ်ပုံအလိုက် စာရိုက်မှားမှု အလိုအလျောက် လျှော့ချပေးမည်", prefs.adaptiveTouchEnabled, t) {
+            prefs.adaptiveTouchEnabled = it
         })
 
         return card

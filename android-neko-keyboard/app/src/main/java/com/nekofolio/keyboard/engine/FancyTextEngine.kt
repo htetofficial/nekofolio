@@ -7,11 +7,15 @@ package com.nekofolio.keyboard.engine
 enum class FancyFontStyle(val id: String, val preview: String, val label: String) {
     NORMAL("normal", "Abc", "Normal"),
     SCRIPT("script", "𝒜𝒷𝒸", "Cute Script"),
+    BOLD_SCRIPT("bold_script", "𝓐𝓫𝓬", "Bold Script"),
     BOLD_SERIF("bold_serif", "𝐀𝐛𝐜", "Bold Serif"),
+    ITALIC_SERIF("italic_serif", "𝐴𝑏𝑐", "Italic Serif"),
     BOLD_SANS("bold_sans", "𝗔𝗯𝗰", "Clean Bold"),
+    FRAKTUR("fraktur", "𝔄𝔟𝔠", "Gothic"),
     BUBBLE("bubble", "ⓐⓑⓒ", "Bubble"),
     FULLWIDTH("fullwidth", "Ａｂｃ", "Aesthetic"),
-    SMALL_CAPS("small_caps", "ᴀʙᴄ", "Small Caps");
+    SMALL_CAPS("small_caps", "ᴀʙᴄ", "Small Caps"),
+    MONOSPACE("monospace", "𝙰𝚋𝚌", "Typewriter");
 
     companion object {
         fun fromId(id: String?): FancyFontStyle = entries.firstOrNull { it.id == id } ?: NORMAL
@@ -36,6 +40,10 @@ object FancyTextEngine {
         "𝒶", "𝒷", "𝒸", "𝒹", "ℯ", "𝒻", "ℊ", "𝒽", "𝒾", "𝒿", "𝓀", "𝓁", "𝓂",
         "𝓃", "ℴ", "𝓅", "𝓆", "𝓇", "𝓈", "𝓉", "𝓊", "𝓋", "𝓌", "𝓍", "𝓎", "𝓏",
     )
+    private val FRAKTUR_UPPER = arrayOf(
+        "𝔄", "𝔅", "ℭ", "𝔇", "𝔈", "𝔉", "𝔊", "ℌ", "ℑ", "𝔍", "𝔎", "𝔏", "𝔐",
+        "𝔑", "𝔒", "𝔓", "𝔔", "ℜ", "𝔖", "𝔗", "𝔘", "𝔙", "𝔚", "𝔛", "𝔜", "ℨ",
+    )
 
     fun stylize(text: String, style: FancyFontStyle): String {
         if (style == FancyFontStyle.NORMAL || text.isEmpty()) return text
@@ -55,16 +63,38 @@ object FancyTextEngine {
                 in 'a'..'z' -> SCRIPT_LOWER[code - 'a'.code]
                 else -> ch.toString()
             }
+            FancyFontStyle.BOLD_SCRIPT -> when (ch) {
+                in 'A'..'Z' -> String(Character.toChars(0x1D4D0 + (code - 'A'.code)))
+                in 'a'..'z' -> String(Character.toChars(0x1D4EA + (code - 'a'.code)))
+                else -> ch.toString()
+            }
             FancyFontStyle.BOLD_SERIF -> when (ch) {
                 in 'A'..'Z' -> String(Character.toChars(0x1D400 + (code - 'A'.code)))
                 in 'a'..'z' -> String(Character.toChars(0x1D41A + (code - 'a'.code)))
                 in '0'..'9' -> String(Character.toChars(0x1D7CE + (code - '0'.code)))
                 else -> ch.toString()
             }
+            FancyFontStyle.ITALIC_SERIF -> when (ch) {
+                'h' -> "ℎ"
+                in 'A'..'Z' -> String(Character.toChars(0x1D434 + (code - 'A'.code)))
+                in 'a'..'z' -> String(Character.toChars(0x1D44E + (code - 'a'.code)))
+                else -> ch.toString()
+            }
             FancyFontStyle.BOLD_SANS -> when (ch) {
                 in 'A'..'Z' -> String(Character.toChars(0x1D5D4 + (code - 'A'.code)))
                 in 'a'..'z' -> String(Character.toChars(0x1D5EE + (code - 'a'.code)))
                 in '0'..'9' -> String(Character.toChars(0x1D7EC + (code - '0'.code)))
+                else -> ch.toString()
+            }
+            FancyFontStyle.FRAKTUR -> when (ch) {
+                in 'A'..'Z' -> FRAKTUR_UPPER[code - 'A'.code]
+                in 'a'..'z' -> String(Character.toChars(0x1D51E + (code - 'a'.code)))
+                else -> ch.toString()
+            }
+            FancyFontStyle.MONOSPACE -> when (ch) {
+                in 'A'..'Z' -> String(Character.toChars(0x1D670 + (code - 'A'.code)))
+                in 'a'..'z' -> String(Character.toChars(0x1D68A + (code - 'a'.code)))
+                in '0'..'9' -> String(Character.toChars(0x1D7F6 + (code - '0'.code)))
                 else -> ch.toString()
             }
             FancyFontStyle.BUBBLE -> when (ch) {

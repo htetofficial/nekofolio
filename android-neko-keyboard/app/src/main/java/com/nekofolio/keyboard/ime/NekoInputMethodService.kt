@@ -27,6 +27,7 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.SeekBar
 import android.widget.TextView
+import com.nekofolio.keyboard.engine.AdaptiveTouchCorrector
 import com.nekofolio.keyboard.engine.AppContextEngine
 import com.nekofolio.keyboard.engine.AppContextProfile
 import com.nekofolio.keyboard.engine.AppSmartAction
@@ -34,10 +35,14 @@ import com.nekofolio.keyboard.engine.CuteSoundEngine
 import com.nekofolio.keyboard.engine.EnglishGrammarEngine
 import com.nekofolio.keyboard.engine.FancyFontStyle
 import com.nekofolio.keyboard.engine.FancyTextEngine
+import com.nekofolio.keyboard.engine.KeyboardModeId
 import com.nekofolio.keyboard.engine.LexicalSuggestionEngine
+import com.nekofolio.keyboard.engine.ModularModesEngine
 import com.nekofolio.keyboard.engine.MyanglishCandidate
 import com.nekofolio.keyboard.engine.MyanglishPhoneticEngine
+import com.nekofolio.keyboard.engine.MyanmarAssistCategory
 import com.nekofolio.keyboard.engine.MyanmarReorderEngine
+import com.nekofolio.keyboard.engine.MyanmarWritingAssistant
 import com.nekofolio.keyboard.engine.PaliUniversalEngine
 import com.nekofolio.keyboard.engine.PopularAppKind
 import com.nekofolio.keyboard.engine.SellerAssistantEngine
@@ -84,12 +89,17 @@ class NekoInputMethodService : InputMethodService(), NekoKeyboardView.Listener {
         CLIPBOARD,
         GUIDE,
         SELLER,
+        MODULAR_MODES,
+        DOMAIN_MODE,
+        CONTENT_WRITER,
+        MY_WRITING_ASST,
     }
 
     private lateinit var prefs: KeyboardPrefs
     private lateinit var lexicalEngine: LexicalSuggestionEngine
     private lateinit var myanglishEngine: MyanglishPhoneticEngine
     private lateinit var voiceEngine: SpeechAndVoiceEngine
+    private lateinit var adaptiveTouchCorrector: AdaptiveTouchCorrector
     private val soundEngine = CuteSoundEngine()
     private var clipboardManager: ClipboardManager? = null
     private var myanmarTypeface: Typeface = Typeface.DEFAULT
@@ -99,9 +109,10 @@ class NekoInputMethodService : InputMethodService(), NekoKeyboardView.Listener {
     private var mascotView: MiniNekoMascotView? = null
     private lateinit var suggestionScroll: HorizontalScrollView
     private lateinit var suggestionContainer: LinearLayout
-    private lateinit var appSmartScroll: HorizontalScrollView
-    private lateinit var appSmartContainer: LinearLayout
-    private lateinit var contentHost: FrameLayout
+        private lateinit var appSmartScroll: HorizontalScrollView
+        private lateinit var appSmartContainer: LinearLayout
+        private lateinit var contentWriterStripHost: LinearLayout
+        private lateinit var contentHost: FrameLayout
     private lateinit var keyboardView: NekoKeyboardView
     private lateinit var subPanelContainer: LinearLayout
 
@@ -133,6 +144,12 @@ class NekoInputMethodService : InputMethodService(), NekoKeyboardView.Listener {
     private var grammarFilter: String = ""
     private var activeAppProfile: AppContextProfile = AppContextEngine.detect(null)
     private var selectedAppTabKind: PopularAppKind? = null
+    private var activeDomainMode: KeyboardModeId = KeyboardModeId.STUDENT
+    private var domainCatFilter: String = "all"
+    private var flashcardIdx: Int = 0
+    private var flashcardFlipped: Boolean = false
+    private var myAssistLiterary: Boolean = true
+    private var myAssistHonorific: String = "neutral"
     private var voiceCaptureMode: VoiceCaptureMode = VoiceCaptureMode.DICTATE_TYPE
     private var voiceStatusText: String = "Tap Mic to speak · 🔊 Tap Read Aloud to listen"
     private var voicePartialPreview: String = ""
@@ -162,7 +179,7 @@ class NekoInputMethodService : InputMethodService(), NekoKeyboardView.Listener {
     }
 
     private val clipListener = ClipboardManager.OnPrimaryClipChangedListener {
-        if (!prefs.clipboardEnabled || isPasswordField) return@OnPrimaryClipChangedListener
+        if (!prefs.clipboardEnabled || prefs.incognitoMode || isPasswordField) return@OnPrimaryClipChangedListener
         try {
             val clip = clipboardManager?.primaryClip ?: return@OnPrimaryClipChangedListener
             val desc = clip.description
@@ -181,6 +198,7 @@ class NekoInputMethodService : InputMethodService(), NekoKeyboardView.Listener {
     override fun onCreate() {
         super.onCreate()
         prefs = KeyboardPrefs(this)
+        adaptiveTouchCorrector = AdaptiveTouchCorrector(prefs)
         soundEngine.attachContext(this)
         activeLang = prefs.activeLang
         myanmarTypeface = try {
@@ -314,6 +332,17 @@ class NekoInputMethodService : InputMethodService(), NekoKeyboardView.Listener {
         }
         rootLayout.addView(appSmartScroll)
 
+        // 2C. Content Writer Strip Host (Sits cleanly ABOVE Full Keyboard when Content Writer Mode is active)
+        contentWriterStripHost = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            visibility = View.GONE
+            layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+            )
+        }
+        rootLayout.addView(contentWriterStripHost)
+
         // 3. Keyboard / Sub-Panel Host
         contentHost = FrameLayout(this).apply {
             layoutParams = LinearLayout.LayoutParams(
@@ -413,6 +442,9 @@ class NekoInputMethodService : InputMethodService(), NekoKeyboardView.Listener {
 
         val effectiveHeight = if (prefs.largeMode) maxOf(prefs.heightPercent, 124) else prefs.heightPercent
         val effectiveFontScale = if (prefs.largeMode) maxOf(prefs.fontScalePercent, 122) else prefs.fontScalePercent
+
+        keyboardView.touchCorrector = adaptiveTouchCorrector
+        keyboardView.learningPaused = isPasswordField || prefs.incognitoMode
 
         keyboardView.applyConfig(
             newTheme = t,
@@ -571,30 +603,34 @@ class NekoInputMethodService : InputMethodService(), NekoKeyboardView.Listener {
         val fancyActive = FancyFontStyle.fromId(prefs.fancyFontId) != FancyFontStyle.NORMAL
 
         addToolBtn("🎀", SubPanel.EMOJI) { toggleSubPanel(SubPanel.EMOJI) }
-        addToolBtn("🛍️", SubPanel.SELLER) { toggleSubPanel(SubPanel.SELLER) }
-        addToolBtn("🎙️", SubPanel.VOICE) { toggleSubPanel(SubPanel.VOICE) }
-        addToolBtn("📖", SubPanel.DICTIONARY) { toggleSubPanel(SubPanel.DICTIONARY) }
-        addToolBtn("📘", SubPanel.GRAMMAR) { toggleSubPanel(SubPanel.GRAMMAR) }
-        addToolBtn("🚀", SubPanel.APP_TOOLS, active = activeAppProfile.kind != PopularAppKind.GENERAL) {
-            toggleSubPanel(SubPanel.APP_TOOLS)
-        }
-        addToolBtn("☸", SubPanel.UNIVERSAL, textSizeSp = 15.5f) { toggleSubPanel(SubPanel.UNIVERSAL) }
-        addToolBtn("🇲🇲", SubPanel.LAYOUTS) { toggleSubPanel(SubPanel.LAYOUTS) }
-        addToolBtn("🎨", SubPanel.THEMES) { toggleSubPanel(SubPanel.THEMES) }
-        addToolBtn("📏", SubPanel.RESIZE) { toggleSubPanel(SubPanel.RESIZE) }
-        addToolBtn("✥", SubPanel.CURSOR, textSizeSp = 15.5f) { toggleSubPanel(SubPanel.CURSOR) }
-        addToolBtn("𝒜", SubPanel.FANCY_FONT, active = fancyActive, textSizeSp = 15f) { toggleSubPanel(SubPanel.FANCY_FONT) }
-        addToolBtn("🧮", SubPanel.CALCULATOR) { toggleSubPanel(SubPanel.CALCULATOR) }
-        addToolBtn("📋", SubPanel.CLIPBOARD) { toggleSubPanel(SubPanel.CLIPBOARD) }
-        addToolBtn("📘", SubPanel.GUIDE) { toggleSubPanel(SubPanel.GUIDE) }
-        addToolBtn("✋", active = prefs.oneHandedMode != OneHandedMode.OFF) {
-            prefs.oneHandedMode = when (prefs.oneHandedMode) {
-                OneHandedMode.OFF -> OneHandedMode.RIGHT
-                OneHandedMode.RIGHT -> OneHandedMode.LEFT
-                OneHandedMode.LEFT -> OneHandedMode.OFF
+        addToolBtn("🧩", SubPanel.MODULAR_MODES) { toggleSubPanel(SubPanel.MODULAR_MODES) }
+
+        // Only dynamically enabled/pinned Modular Modes appear on the clean main toolbar!
+        for (mId in prefs.getEnabledModeIds().take(3)) {
+            val mode = KeyboardModeId.fromId(mId) ?: continue
+            val modePanel = when (mode) {
+                KeyboardModeId.SELLER -> SubPanel.SELLER
+                KeyboardModeId.CONTENT_WRITER -> SubPanel.CONTENT_WRITER
+                else -> null
             }
-            applyThemeAndLayout()
+            val isAct = (modePanel != null && activePanel == modePanel) ||
+                (modePanel == null && activePanel == SubPanel.DOMAIN_MODE && activeDomainMode == mode) ||
+                (mode == KeyboardModeId.CONTENT_WRITER && fancyActive)
+            addToolBtn(mode.icon, active = isAct) {
+                openKeyboardMode(mode)
+            }
         }
+
+        addToolBtn("✍️", SubPanel.MY_WRITING_ASST) { toggleSubPanel(SubPanel.MY_WRITING_ASST) }
+        addToolBtn("🕶️", active = prefs.incognitoMode) {
+            prefs.incognitoMode = !prefs.incognitoMode
+            applyThemeAndLayout()
+            refreshSuggestions()
+        }
+        addToolBtn("🎙️", SubPanel.VOICE) { toggleSubPanel(SubPanel.VOICE) }
+        addToolBtn("📋", SubPanel.CLIPBOARD) { toggleSubPanel(SubPanel.CLIPBOARD) }
+        addToolBtn("📖", SubPanel.DICTIONARY) { toggleSubPanel(SubPanel.DICTIONARY) }
+        addToolBtn("🎨", SubPanel.THEMES) { toggleSubPanel(SubPanel.THEMES) }
         addToolBtn("⚙️") {
             val intent = Intent(this, MainActivity::class.java).apply {
                 addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
@@ -610,6 +646,22 @@ class NekoInputMethodService : InputMethodService(), NekoKeyboardView.Listener {
         toolbarRow.addView(toolScroll)
     }
 
+    private fun openKeyboardMode(mode: KeyboardModeId) {
+        when (mode) {
+            KeyboardModeId.SELLER -> toggleSubPanel(SubPanel.SELLER)
+            KeyboardModeId.CONTENT_WRITER -> toggleSubPanel(SubPanel.CONTENT_WRITER)
+            else -> {
+                domainCatFilter = "all"
+                if (activePanel == SubPanel.DOMAIN_MODE && activeDomainMode == mode) {
+                    showSubPanel(SubPanel.NONE)
+                } else {
+                    activeDomainMode = mode
+                    showSubPanel(SubPanel.DOMAIN_MODE)
+                }
+            }
+        }
+    }
+
     private fun toggleSubPanel(panel: SubPanel) {
         showSubPanel(if (activePanel == panel) SubPanel.NONE else panel)
     }
@@ -618,9 +670,21 @@ class NekoInputMethodService : InputMethodService(), NekoKeyboardView.Listener {
         activePanel = panel
         val t = currentTheme()
         rebuildToolbar(t)
+        if (::contentWriterStripHost.isInitialized) {
+            contentWriterStripHost.removeAllViews()
+            contentWriterStripHost.visibility = View.GONE
+        }
         if (panel == SubPanel.NONE) {
             subPanelContainer.visibility = View.GONE
             keyboardView.visibility = View.VISIBLE
+            return
+        }
+        if (panel == SubPanel.CONTENT_WRITER && ::contentWriterStripHost.isInitialized) {
+            subPanelContainer.visibility = View.GONE
+            keyboardView.visibility = View.VISIBLE
+            contentWriterStripHost.visibility = View.VISIBLE
+            contentWriterStripHost.setBackgroundColor(t.toolbarBg)
+            buildContentWriterStrip(t)
             return
         }
         val targetH = maxOf(dp(256f), keyboardView.height)
@@ -650,11 +714,316 @@ class NekoInputMethodService : InputMethodService(), NekoKeyboardView.Listener {
             SubPanel.CLIPBOARD -> buildClipboardPanel(t)
             SubPanel.GUIDE -> buildGuidePanel(t)
             SubPanel.SELLER -> buildSellerPanel(t)
-            SubPanel.NONE -> Unit
+            SubPanel.MODULAR_MODES -> buildModularModesPanel(t)
+            SubPanel.DOMAIN_MODE -> buildDomainModePanel(t)
+            SubPanel.MY_WRITING_ASST -> buildMyanmarWritingAssistantPanel(t)
+            SubPanel.CONTENT_WRITER, SubPanel.NONE -> Unit
         }
     }
 
     // ==================== SUB-PANEL 12: 📘 COMPLETE KEYBOARD GUIDE ====================
+
+    // ==================== MODULAR MODES PICKER, SPECIALTY DOMAINS, CONTENT WRITER & MY ASSISTANT ====================
+
+    private fun buildModularModesPanel(t: KeyboardTheme) {
+        val header = makePanelHeader("🧩 Modular Modes · လိုအပ်သည့် Mode များ ဖွင့်/ပိတ်ရန်", t)
+        subPanelContainer.addView(header)
+
+        val body = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(10f), dp(4f), dp(10f), dp(10f))
+        }
+
+        // Clean Quick Utility Hub row so extra tools stay organized instead of cluttering top bar
+        val utilRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        utilRow.addView(makeChipButton("☸ Pāḷi", t.keyBg, t.keyText) { toggleSubPanel(SubPanel.UNIVERSAL) })
+        utilRow.addView(makeChipButton("📘 EN Grammar", t.keyBg, t.keyText) { toggleSubPanel(SubPanel.GRAMMAR) })
+        utilRow.addView(makeChipButton("🚀 App Strip", t.keyBg, t.keyText) { toggleSubPanel(SubPanel.APP_TOOLS) })
+        utilRow.addView(makeChipButton("🧮 Calc", t.keyBg, t.keyText) { toggleSubPanel(SubPanel.CALCULATOR) })
+        utilRow.addView(makeChipButton("📏 Size", t.keyBg, t.keyText) { toggleSubPanel(SubPanel.RESIZE) })
+        utilRow.addView(makeChipButton("✥ Cursor", t.keyBg, t.keyText) { toggleSubPanel(SubPanel.CURSOR) })
+        utilRow.addView(makeChipButton("✋ 1-Hand", if (prefs.oneHandedMode != OneHandedMode.OFF) t.accentBg else t.keyBg, if (prefs.oneHandedMode != OneHandedMode.OFF) t.accentText else t.keyText) {
+            prefs.oneHandedMode = when (prefs.oneHandedMode) {
+                OneHandedMode.OFF -> OneHandedMode.RIGHT
+                OneHandedMode.RIGHT -> OneHandedMode.LEFT
+                OneHandedMode.LEFT -> OneHandedMode.OFF
+            }
+            applyThemeAndLayout()
+        })
+        utilRow.addView(makeChipButton("📖 Guide", t.keyBg, t.keyText) { toggleSubPanel(SubPanel.GUIDE) })
+        body.addView(HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false; addView(utilRow) })
+
+        // Privacy / Adaptive Touch Toggles row
+        val privRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; setPadding(0, dp(6f), 0, dp(6f)) }
+        privRow.addView(makeChipButton(
+            if (prefs.incognitoMode) "🕶️ Incognito: ON" else "🕶️ Incognito: OFF",
+            if (prefs.incognitoMode) t.accentBg else t.keyBg,
+            if (prefs.incognitoMode) t.accentText else t.keyText,
+        ) {
+            prefs.incognitoMode = !prefs.incognitoMode
+            applyThemeAndLayout()
+            refreshSuggestions()
+            showSubPanel(SubPanel.MODULAR_MODES)
+        })
+        privRow.addView(makeChipButton(
+            if (prefs.adaptiveTouchEnabled) "🎯 Touch Correct: ON" else "🎯 Touch Correct: OFF",
+            if (prefs.adaptiveTouchEnabled) t.specialKeyBg else t.keyBg,
+            if (prefs.adaptiveTouchEnabled) t.specialKeyText else t.keyText,
+        ) {
+            prefs.adaptiveTouchEnabled = !prefs.adaptiveTouchEnabled
+            showSubPanel(SubPanel.MODULAR_MODES)
+        })
+        if (adaptiveTouchCorrector.calibratedKeyCount() > 0) {
+            privRow.addView(makeChipButton("↺ Reset Touch (${adaptiveTouchCorrector.calibratedKeyCount()})", t.keyBg, t.keyText) {
+                adaptiveTouchCorrector.resetAll()
+                showSubPanel(SubPanel.MODULAR_MODES)
+            })
+        }
+        body.addView(HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false; addView(privRow) })
+
+        val pinnedSet = prefs.getEnabledModeIds().toSet()
+        for (mode in KeyboardModeId.entries) {
+            val pinned = mode.id in pinnedSet
+            val row = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding(dp(10f), dp(8f), dp(10f), dp(8f))
+                background = pillDrawable(if (pinned) t.specialKeyBg else t.keyBg, dp(10f).toFloat(), if (pinned) t.accentBg else t.keyBorder)
+                layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(6f) }
+            }
+            val infoCol = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+            }
+            infoCol.addView(TextView(this).apply {
+                text = "${mode.icon} ${mode.nameEn} · ${mode.nameMy}"
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.2f)
+                setTextColor(t.keyText)
+                typeface = myanmarTypeface
+                paint.isFakeBoldText = true
+            })
+            infoCol.addView(TextView(this).apply {
+                text = mode.taglineMy
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 10.5f)
+                setTextColor(t.hintText)
+                typeface = myanmarTypeface
+                maxLines = 1
+                ellipsize = TextUtils.TruncateAt.END
+            })
+            row.addView(infoCol)
+            row.addView(makeChipButton(if (pinned) "📌 Pinned" else "Pin", if (pinned) t.accentBg else t.keyBg, if (pinned) t.accentText else t.keyText) {
+                prefs.toggleEnabledMode(mode.id)
+                rebuildToolbar(currentTheme())
+                showSubPanel(SubPanel.MODULAR_MODES)
+            })
+            row.addView(makeChipButton("Open →", t.accentBg, t.accentText) {
+                openKeyboardMode(mode)
+            })
+            body.addView(row)
+        }
+
+        subPanelContainer.addView(
+            ScrollView(this).apply {
+                layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f)
+                addView(body)
+            }
+        )
+    }
+
+    private fun buildDomainModePanel(t: KeyboardTheme) {
+        val header = makePanelHeader("${activeDomainMode.icon} ${activeDomainMode.nameEn} · ${activeDomainMode.nameMy}", t)
+        header.addView(makeChipButton("🧩 Modes", t.specialKeyBg, t.specialKeyText) {
+            showSubPanel(SubPanel.MODULAR_MODES)
+        })
+        subPanelContainer.addView(header)
+
+        val body = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(10f), dp(4f), dp(10f), dp(10f))
+        }
+
+        if (activeDomainMode == KeyboardModeId.LANGUAGE_LEARNER) {
+            val card = ModularModesEngine.FLASHCARDS[flashcardIdx % ModularModesEngine.FLASHCARDS.size]
+            val fcCard = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                gravity = Gravity.CENTER
+                setPadding(dp(12f), dp(10f), dp(12f), dp(10f))
+                background = pillDrawable(t.specialKeyBg, dp(12f).toFloat(), t.accentBg)
+                layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(8f) }
+                setOnClickListener {
+                    flashcardFlipped = !flashcardFlipped
+                    showSubPanel(SubPanel.DOMAIN_MODE)
+                }
+            }
+            fcCard.addView(TextView(this).apply {
+                text = if (!flashcardFlipped) "${card.front}  (${card.ipa}) · Tap to flip" else "${card.backMy}\n${card.exampleEn}"
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f)
+                setTextColor(t.keyText)
+                typeface = myanmarTypeface
+                paint.isFakeBoldText = true
+                gravity = Gravity.CENTER
+            })
+            body.addView(fcCard)
+            val fcBtns = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; setPadding(0, 0, 0, dp(6f)) }
+            fcBtns.addView(makeChipButton("🔊 Pronounce", t.keyBg, t.keyText) {
+                voiceEngine.speak(card.front, prefs.ttsSpeechRate)
+            })
+            fcBtns.addView(makeChipButton("Insert Word →", t.accentBg, t.accentText) {
+                currentInputConnection?.commitText("${card.front} (${card.backMy}) ", 1)
+                showSubPanel(SubPanel.NONE)
+            })
+            fcBtns.addView(makeChipButton("Next Card →", t.specialKeyBg, t.specialKeyText) {
+                flashcardFlipped = false
+                flashcardIdx = (flashcardIdx + 1) % ModularModesEngine.FLASHCARDS.size
+                showSubPanel(SubPanel.DOMAIN_MODE)
+            })
+            body.addView(fcBtns)
+        }
+
+        val snippets = ModularModesEngine.snippetsFor(activeDomainMode)
+        val cats = listOf("all") + snippets.map { it.category }.distinct()
+        val catRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; setPadding(0, 0, 0, dp(6f)) }
+        for (c in cats) {
+            val sel = domainCatFilter == c
+            catRow.addView(makeChipButton(if (c == "all") "All" else c, if (sel) t.accentBg else t.keyBg, if (sel) t.accentText else t.keyText) {
+                domainCatFilter = c
+                showSubPanel(SubPanel.DOMAIN_MODE)
+            })
+        }
+        body.addView(HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false; addView(catRow) })
+
+        val filtered = if (domainCatFilter == "all") snippets else snippets.filter { it.category == domainCatFilter }
+        for (snip in filtered) {
+            body.addView(makeSnippetRow("${snip.label}  —  ${snip.subLabel}", t) {
+                playFeedback(isSpecial = false)
+                currentInputConnection?.commitText(snip.text, 1)
+                showSubPanel(SubPanel.NONE)
+            })
+        }
+
+        subPanelContainer.addView(
+            ScrollView(this).apply {
+                layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f)
+                addView(body)
+            }
+        )
+    }
+
+    /**
+     * Content Writer Mode Bar (sits flush ABOVE Full Keyboard so user gets full keyboard + Fancy Fonts + Hooks!)
+     */
+    private fun buildContentWriterStrip(t: KeyboardTheme) {
+        val bar = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(8f), dp(4f), dp(8f), dp(4f))
+        }
+
+        // Row 1: Fancy Fonts live selector (affects English typing on the Full Keyboard right below!)
+        val fontRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+        val activeFancy = FancyFontStyle.fromId(prefs.fancyFontId)
+        fontRow.addView(makeChipButton("✕ Close", t.specialKeyBg, t.specialKeyText) {
+            showSubPanel(SubPanel.NONE)
+        })
+        for (fs in FancyFontStyle.entries) {
+            val sel = fs == activeFancy
+            fontRow.addView(makeChipButton("${fs.preview} ${fs.label}", if (sel) t.accentBg else t.keyBg, if (sel) t.accentText else t.keyText) {
+                prefs.fancyFontId = fs.id
+                if (fs != FancyFontStyle.NORMAL) {
+                    activeLang = "en"
+                    prefs.activeLang = "en"
+                }
+                applyThemeAndLayout()
+                buildContentWriterStripUpdate(t)
+            })
+        }
+        bar.addView(HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false; addView(fontRow) })
+
+        // Row 2: Quick Social Hooks, CTAs, Zawgyi->Unicode & Myanmar Assistant shortcut
+        val hookRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; setPadding(0, dp(3f), 0, 0) }
+        hookRow.addView(makeChipButton("✍️ MY Assist", t.specialKeyBg, t.specialKeyText) {
+            showSubPanel(SubPanel.MY_WRITING_ASST)
+        })
+        hookRow.addView(makeChipButton("✨ ZG→Uni", t.keyBg, t.keyText) {
+            pasteCurrentClipboard(convertZawgyi = true)
+        })
+        for (snip in ModularModesEngine.snippetsFor(KeyboardModeId.CONTENT_WRITER)) {
+            hookRow.addView(makeChipButton(snip.label, t.keyBg, t.keyText) {
+                playFeedback(isSpecial = false)
+                currentInputConnection?.commitText(snip.text, 1)
+            })
+        }
+        bar.addView(HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false; addView(hookRow) })
+
+        contentWriterStripHost.removeAllViews()
+        contentWriterStripHost.addView(bar)
+    }
+
+    private fun buildContentWriterStripUpdate(t: KeyboardTheme) {
+        if (activePanel == SubPanel.CONTENT_WRITER && ::contentWriterStripHost.isInitialized) {
+            buildContentWriterStrip(t)
+        }
+    }
+
+    private fun buildMyanmarWritingAssistantPanel(t: KeyboardTheme) {
+        val header = makePanelHeader("✍️ မြန်မာစာ သတ်ပုံနှင့် စာဟန် အကြံပြုစနစ်", t)
+        header.addView(makeChipButton(if (myAssistLiterary) "📜 စာစကား" else "💬 စကားပြော", t.specialKeyBg, t.specialKeyText) {
+            myAssistLiterary = !myAssistLiterary
+            showSubPanel(SubPanel.MY_WRITING_ASST)
+        })
+        val honLbl = when (myAssistHonorific) { "male" -> "👨 ခင်ဗျာ"; "female" -> "👩 ရှင့်"; "monastic" -> "☸️ ဘုရား"; else -> "Neutral" }
+        header.addView(makeChipButton(honLbl, t.keyBg, t.keyText) {
+            myAssistHonorific = when (myAssistHonorific) { "neutral" -> "female"; "female" -> "male"; "male" -> "monastic"; else -> "neutral" }
+            showSubPanel(SubPanel.MY_WRITING_ASST)
+        })
+        subPanelContainer.addView(header)
+
+        val body = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(10f), dp(4f), dp(10f), dp(10f)) }
+        val before = currentInputConnection?.getTextBeforeCursor(220, 0)?.toString().orEmpty()
+        val suggestions = MyanmarWritingAssistant.analyze(before, myAssistLiterary, myAssistHonorific)
+        val spells = suggestions.filter { it.category == MyanmarAssistCategory.SPELLING }
+        val styles = suggestions.filter { it.category == MyanmarAssistCategory.STYLE }
+
+        body.addView(makeSectionLabel("🔴 သတ်ပုံအမှား စစ်ဆေးချက် (${spells.size})", t))
+        if (spells.isEmpty()) {
+            body.addView(makeSectionLabel("✅ သတ်ပုံအမှား မတွေ့ရှိပါ", t))
+        } else {
+            for (s in spells) {
+                body.addView(makeSnippetRow("${s.original} → ${s.replacement} (${s.reasonMy})", t) {
+                    val ic = currentInputConnection ?: return@makeSnippetRow
+                    if (before.endsWith(s.original)) {
+                        ic.deleteSurroundingText(s.original.length, 0)
+                        ic.commitText(s.replacement, 1)
+                    } else {
+                        ic.commitText(s.replacement, 1)
+                    }
+                    showSubPanel(SubPanel.NONE)
+                })
+            }
+        }
+
+        body.addView(makeSectionLabel("✨ စာဟန် / သဒ္ဒါ ရွေးချယ်စရာများ (Optional · ${styles.size})", t))
+        if (styles.isEmpty()) {
+            body.addView(makeSectionLabel("Formal, Punctuation (၊/။), Redundancy, Inclusive, Academic စာကြောင်းများ ရေးသားလျှင် အကြံပြုပေးပါမည်။", t))
+        } else {
+            for (s in styles) {
+                body.addView(makeSnippetRow("[${s.pillar.labelMy}] ${s.original} → ${s.replacement}\n${s.reasonMy}", t) {
+                    val ic = currentInputConnection ?: return@makeSnippetRow
+                    if (before.endsWith(s.original)) {
+                        ic.deleteSurroundingText(s.original.length, 0)
+                        ic.commitText(s.replacement, 1)
+                    } else {
+                        ic.commitText(s.replacement, 1)
+                    }
+                    showSubPanel(SubPanel.NONE)
+                })
+            }
+        }
+
+        subPanelContainer.addView(ScrollView(this).apply {
+            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f)
+            addView(body)
+        })
+    }
 
     private fun buildGuidePanel(t: KeyboardTheme) {
         val header = makePanelHeader("📘 Keyboard Guide · အသုံးပြုနည်း အပြည့်အစုံ", t)
@@ -1904,6 +2273,36 @@ class NekoInputMethodService : InputMethodService(), NekoKeyboardView.Listener {
             }
         }
 
+        val words = prefs.getPersonalWords()
+        val bigrams = prefs.getAllPersonalBigrams()
+        if (words.isNotEmpty() || bigrams.isNotEmpty()) {
+            val topPersRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+            topPersRow.addView(makeSectionLabel("📚 Personal Learned (${words.size} words · ${bigrams.size} bigrams) · Tap ✕ to delete", t).apply {
+                layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+            })
+            topPersRow.addView(makeChipButton("🗑 Clear All", t.specialKeyBg, t.specialKeyText) {
+                prefs.clearAllPersonalWords()
+                prefs.clearAllPersonalBigrams()
+                showSubPanel(SubPanel.DICTIONARY)
+            })
+            body.addView(topPersRow)
+
+            val persFlow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+            for (pw in words.take(20)) {
+                persFlow.addView(makeChipButton("$pw ✕", t.keyBg, t.keyText) {
+                    prefs.removePersonalWord(pw)
+                    showSubPanel(SubPanel.DICTIONARY)
+                })
+            }
+            for ((p, n) in bigrams.take(16)) {
+                persFlow.addView(makeChipButton("$p→$n ✕", t.specialKeyBg, t.specialKeyText) {
+                    prefs.removePersonalBigram(p, n)
+                    showSubPanel(SubPanel.DICTIONARY)
+                })
+            }
+            body.addView(HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false; addView(persFlow) })
+        }
+
         subPanelContainer.addView(
             ScrollView(this).apply {
                 layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f)
@@ -2052,6 +2451,7 @@ class NekoInputMethodService : InputMethodService(), NekoKeyboardView.Listener {
             }
         )
 
+        body.addView(makeSectionLabel(voiceEngine.getVoiceProcessingLabel(), t))
         body.addView(makeSectionLabel(voiceStatusText, t))
 
         // 2. Android Text-to-Speech Read Aloud & Speed Controls
@@ -3122,7 +3522,16 @@ class NekoInputMethodService : InputMethodService(), NekoKeyboardView.Listener {
     // ==================== SUB-PANEL 8: CLIPBOARD + ZAWGYI→UNICODE + SNIPPETS ====================
 
     private fun buildClipboardPanel(t: KeyboardTheme) {
-        val header = makePanelHeader("📋 Clipboard", t)
+        val header = makePanelHeader("📋 Clipboard · TTL: ${if (prefs.clipboardTtlMinutes == 0) "Manual" else "${prefs.clipboardTtlMinutes}m"} · OTP Guard ✓", t)
+        for ((mins, lbl) in listOf(15 to "15m", 60 to "1h", 1440 to "24h", 0 to "∞")) {
+            val sel = prefs.clipboardTtlMinutes == mins
+            header.addView(
+                makeChipButton(lbl, if (sel) t.accentBg else t.keyBg, if (sel) t.accentText else t.keyText) {
+                    prefs.clipboardTtlMinutes = mins
+                    showSubPanel(SubPanel.CLIPBOARD)
+                }
+            )
+        }
         header.addView(
             makeChipButton("📋 Paste", t.accentBg, t.accentText) {
                 playFeedback(isSpecial = false)
@@ -3295,16 +3704,16 @@ class NekoInputMethodService : InputMethodService(), NekoKeyboardView.Listener {
         candidateNavActions.clear()
         suggestionContainer.removeAllViews()
 
-        if (isPasswordField) {
+        if (isPasswordField || prefs.incognitoMode) {
             suggestionContainer.addView(
                 TextView(this).apply {
-                    text = "🔒 Private password field · Learning paused"
+                    text = if (isPasswordField) "🔒 Private password field · Learning paused" else "🕶️ Incognito Mode · Learning & Clipboard paused"
                     setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f)
                     setTextColor(t.hintText)
                     setPadding(dp(6f), dp(4f), dp(6f), dp(4f))
                 }
             )
-            return
+            if (isPasswordField) return
         }
 
         val before = currentInputConnection?.getTextBeforeCursor(56, 0)?.toString().orEmpty()
@@ -3363,7 +3772,7 @@ class NekoInputMethodService : InputMethodService(), NekoKeyboardView.Listener {
             }
         }
 
-        val suggestions = lexicalEngine.suggest(activeLang, before, maxResults = 8)
+        val suggestions = lexicalEngine.suggest(activeLang, before, maxResults = 8, includePersonal = !prefs.incognitoMode && !isPasswordField)
 
         for ((idx, item) in suggestions.withIndex()) {
             val isNavSelected = idx == candidateNavIdx
@@ -3418,8 +3827,8 @@ class NekoInputMethodService : InputMethodService(), NekoKeyboardView.Listener {
         val before = ic.getTextBeforeCursor(56, 0)?.toString().orEmpty()
         val isMy = activeLang == "my"
 
-        // Learn personal bigram from preceding word (never in password fields!)
-        if (!isPasswordField) {
+        // Learn personal bigram from preceding word (never in password fields or Incognito Mode!)
+        if (!isPasswordField && !prefs.incognitoMode) {
             val prefixBeforeReplaced = if (item.replaceLength > 0 && before.length >= item.replaceLength) {
                 before.dropLast(item.replaceLength)
             } else {
@@ -3600,7 +4009,7 @@ class NekoInputMethodService : InputMethodService(), NekoKeyboardView.Listener {
         ic.commitText(text + sep, 1)
         ic.endBatchEdit()
 
-        if (!isAsciiOut && !isPasswordField && rawClean.isNotEmpty()) {
+        if (!isAsciiOut && !isPasswordField && !prefs.incognitoMode && rawClean.isNotEmpty()) {
             myanglishEngine.learn(rawClean, text)
             val prevCtx = ic.getTextBeforeCursor(56, 0)?.toString().orEmpty()
             val comp = myanglishEngine.compose(rawClean, prefs.myanglishMode, prevCtx.dropLast(minOf(prevCtx.length, (text + sep).length)), limit = 6)
@@ -3626,7 +4035,7 @@ class NekoInputMethodService : InputMethodService(), NekoKeyboardView.Listener {
         ic.deleteSurroundingText(phoneticLastCommitText.length, 0)
         ic.commitText(nextText, 1)
         ic.endBatchEdit()
-        if (!isPasswordField && phoneticLastCommitRaw.isNotEmpty()) {
+        if (!isPasswordField && !prefs.incognitoMode && phoneticLastCommitRaw.isNotEmpty()) {
             myanglishEngine.learn(phoneticLastCommitRaw, nextText)
         }
         phoneticLastCommitText = nextText
@@ -3833,7 +4242,7 @@ class NekoInputMethodService : InputMethodService(), NekoKeyboardView.Listener {
                     val before = ic.getTextBeforeCursor(40, 0)?.toString().orEmpty()
                     val isMy = activeLang == "my"
                     val tok = lexicalEngine.extractCurrentToken(before, isMy)
-                    if (!isPasswordField && tok.length >= 2) {
+                    if (!isPasswordField && !prefs.incognitoMode && tok.length >= 2) {
                         prefs.addPersonalWord(tok)
                         val prevBefore = before.dropLast(tok.length)
                         val prevW = if (isMy) {

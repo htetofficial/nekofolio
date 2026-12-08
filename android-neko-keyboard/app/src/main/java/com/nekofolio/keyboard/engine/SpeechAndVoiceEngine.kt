@@ -4,6 +4,7 @@ import android.Manifest
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.os.Build
 import android.os.Bundle
 import android.speech.RecognitionListener
 import android.speech.RecognizerIntent
@@ -201,6 +202,17 @@ class SpeechAndVoiceEngine(private val context: Context) {
         }
         tts = null
     }
+
+    fun isOnDeviceSpeechSupported(): Boolean =
+        Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
+            SpeechRecognizer.isOnDeviceRecognitionAvailable(context)
+
+    fun getVoiceProcessingLabel(): String =
+        if (isOnDeviceSpeechSupported()) {
+            "🔒 Offline On-Device Speech Supported (Zero Cloud Audio)"
+        } else {
+            "🌐 Online Cloud Speech Recognition (System Speech Service)"
+        }
 
     companion object {
         @Volatile

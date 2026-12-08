@@ -8,7 +8,7 @@ class KeyboardPrefs(context: Context) {
     private val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
 
     var themeId: String
-        get() = prefs.getString("theme_id", "sakura_milk") ?: "sakura_milk"
+        get() = prefs.getString("theme_id", "liquid_frosted") ?: "liquid_frosted"
         set(v) = prefs.edit().putString("theme_id", v).apply()
 
     var myanmarLayout: MyanmarLayoutType
@@ -238,19 +238,142 @@ class KeyboardPrefs(context: Context) {
         }
     }
 
-    fun getClipboardHistory(): List<String> = readStringList("clipboard_history")
+    /** Incognito Mode: pauses all personal word, bigram, touch & clipboard history learning */
+    var incognitoMode: Boolean
+        get() = prefs.getBoolean("incognito_mode", false)
+        set(v) = prefs.edit().putBoolean("incognito_mode", v).apply()
 
-    fun pushClipboardItem(text: String) {
-        if (!clipboardEnabled) return
+    /** Adaptive Touch Correction based on per-key normalized tap offsets */
+    var adaptiveTouchEnabled: Boolean
+        get() = prefs.getBoolean("adaptive_touch_enabled", true)
+        set(v) = prefs.edit().putBoolean("adaptive_touch_enabled", v).apply()
+
+    /** Auto-delete clipboard history TTL in minutes (15, 60, 1440, or 0 for manual only) */
+    var clipboardTtlMinutes: Int
+        get() = prefs.getInt("clipboard_ttl_minutes", 60)
+        set(v) = prefs.edit().putInt("clipboard_ttl_minutes", v).apply()
+
+    /** Serialized touch calibration stats JSON */
+    var touchCalibrationJson: String
+        get() = prefs.getString("touch_calibration_json", "") ?: ""
+        set(v) = prefs.edit().putString("touch_calibration_json", v).apply()
+
+    /** Modular Keyboard Modes pinned on toolbar */
+    fun getEnabledModeIds(): List<String> {
+        val raw = prefs.getString("enabled_modular_modes", null)
+        if (raw == null) return listOf("seller", "content_writer")
+        return readStringList("enabled_modular_modes")
+    }
+
+    fun toggleEnabledMode(modeId: String): Boolean {
+        val cur = getEnabledModeIds().toMutableList()
+        val added = if (cur.contains(modeId)) {
+            cur.remove(modeId)
+            false
+        } else {
+            cur.add(modeId)
+            true
+        }
+        writeStringList("enabled_modular_modes", cur)
+        return added
+    }
+
+    fun clearAllPersonalWords() {
+        writeStringList("personal_words", emptyList())
+    }
+
+    fun getAllPersonalBigrams(): List<Pair<String, String>> {
+        val raw = prefs.getString("personal_bigrams", null) ?: return emptyList()
+        return try {
+            val obj = JSONObject(raw)
+            val list = ArrayList<Pair<String, String>>()
+            val keys = obj.keys()
+            while (keys.hasNext()) {
+                val p = keys.next()
+                val arr = obj.optJSONArray(p) ?: continue
+                for (i in 0 until arr.length()) {
+                    val w = arr.optString(i)
+                    if (w.isNotEmpty()) list.add(p to w)
+                }
+            }
+            list
+        } catch (_: Exception) {
+            emptyList()
+        }
+    }
+
+    fun removePersonalBigram(prevWord: String, nextWord: String) {
+        val raw = prefs.getString("personal_bigrams", null) ?: return
+        try {
+            val obj = JSONObject(raw)
+            val arr = obj.optJSONArray(prevWord) ?: return
+            val kept = JSONArray()
+            for (i in 0 until arr.length()) {
+                val w = arr.optString(i)
+                if (w != nextWord && w.isNotEmpty()) kept.put(w)
+            }
+            if (kept.length() == 0) obj.remove(prevWord) else obj.put(prevWord, kept)
+            prefs.edit().putString("personal_bigrams", obj.toString()).apply()
+        } catch (_: Exception) {
+            // ignore
+        }
+    }
+
+    fun clearAllPersonalBigrams() {
+        prefs.edit().remove("personal_bigrams").apply()
+    }
+
+    fun getClipboardHistory(): List<String> {
+        val rawV2 = prefs.getString("clipboard_history_v2", null)
+        val ttlMs = if (clipboardTtlMinutes > 0) clipboardTtlMinutes * 60_000L else 0L
+        val now = System.currentTimeMillis()
+        if (rawV2 != null) {
+            return try {
+                val arr = JSONArray(rawV2)
+                val out = ArrayList<String>()
+                val kept = JSONArray()
+                for (i in 0 until arr.length()) {
+                    val obj = arr.optJSONObject(i) ?: continue
+                    val txt = obj.optString("text")
+                    val ts = obj.optLong("ts", now)
+                    if (txt.isEmpty()) continue
+                    if (ttlMs > 0 && now - ts > ttlMs) continue
+                    out.add(txt)
+                    kept.put(obj)
+                }
+                if (kept.length() != arr.length()) {
+                    prefs.edit().putString("clipboard_history_v2", kept.toString()).apply()
+                }
+                out
+            } catch (_: Exception) {
+                emptyList()
+            }
+        }
+        return readStringList("clipboard_history")
+    }
+
+    /** Stores clip with TTL timestamp ONLY when NOT Incognito and NOT an OTP/password/token */
+    fun pushClipboardItem(text: String): String? {
+        if (!clipboardEnabled || incognitoMode) return "Paused"
         val clean = text.trim()
-        if (clean.isEmpty() || clean.length > 500) return
-        val list = getClipboardHistory().toMutableList()
-        list.remove(clean)
-        list.add(0, clean)
-        writeStringList("clipboard_history", list.take(20))
+        if (clean.isEmpty() || clean.length > 500) return "Ignored"
+        val secretReason = com.nekofolio.keyboard.engine.ModularModesEngine.detectSensitiveSecret(clean)
+        if (secretReason != null) return secretReason
+        val now = System.currentTimeMillis()
+        val existing = getClipboardHistory().toMutableList()
+        existing.remove(clean)
+        existing.add(0, clean)
+        val outArr = JSONArray()
+        for (item in existing.take(20)) {
+            outArr.put(JSONObject().apply { put("text", item); put("ts", now) })
+        }
+        prefs.edit().putString("clipboard_history_v2", outArr.toString()).apply()
+        writeStringList("clipboard_history", existing.take(20))
+        return null
     }
 
     fun clearClipboardHistory() {
+        prefs.edit().remove("clipboard_history_v2").apply()
         writeStringList("clipboard_history", emptyList())
     }
 

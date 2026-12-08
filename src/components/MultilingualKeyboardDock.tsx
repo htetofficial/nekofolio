@@ -3,6 +3,7 @@ import { createPortal } from "react-dom";
 import {
   ArrowLeftRight,
   ArrowUp,
+  Blocks,
   BookA,
   BookOpen,
   Calculator,
@@ -20,11 +21,14 @@ import {
   HelpCircle,
   KeyRound,
   Keyboard,
+  Lock,
   Mail,
   MapPin,
   Maximize2,
+  Mic,
   Minimize2,
   Move,
+  Palette,
   PanelBottom,
   Pin,
   Plus,
@@ -39,9 +43,11 @@ import {
   Sparkles,
   Star,
   Trash2,
+  Type,
   User,
   Volume2,
   VolumeX,
+  Wand2,
   X,
 } from "lucide-react";
 import {
@@ -144,8 +150,38 @@ import {
   serializeEncryptedSecret,
 } from "../services/securityGuard";
 import { emitCuteToast } from "./CuteFeedback";
+import {
+  DEFAULT_ENABLED_MODES,
+  DOMAIN_MODE_SNIPPETS,
+  FANCY_FONT_OPTIONS,
+  KEYBOARD_MODE_CATALOG,
+  LANGUAGE_LEARNER_FLASHCARDS,
+  detectSensitiveClipboardSecret,
+  getClipboardTtlMs,
+  quickFixZawgyiToUnicode,
+  stylizeFancyText,
+  type ClipboardTtlOption,
+  type FancyFontId,
+  type KeyboardModeId,
+} from "../services/nekoKeyboardModes";
+import { extractContextWindow } from "../services/myanmarContextPredictor";
+import {
+  analyzeMyanmarWriting,
+  type HonorificTarget,
+  type RegisterTarget,
+} from "../services/myanmarWritingAssistant";
+import {
+  loadTouchCalibration,
+  recordKeyTapDelta,
+  resetTouchCalibration,
+  resolveTouchCorrectedChar,
+  saveTouchCalibration,
+  type TouchCalibrationMap,
+} from "../services/touchCorrectionEngine";
 
 export type EthnicKeyboardId = KeyboardLangId;
+export type KeyboardThemeVariant = "liquid-glass" | "sakura-glass" | "midnight-glass" | "jade-glass" | "classic";
+export type KeyboardKeyShape = "squircle" | "pill" | "soft-square";
 
 type KeyboardFormFactor =
   | "docked"
@@ -155,7 +191,7 @@ type KeyboardFormFactor =
   | "onehand-right";
 
 type SymbolLayerMode = "letters" | "symbols1" | "symbols2";
-type SettingsTab = "languages" | "layout" | "dictionary" | "appearance";
+type SettingsTab = "languages" | "privacy" | "layout" | "dictionary" | "appearance";
 type UniversalTab = "pali" | "symbols" | "ethnic" | "unicode";
 
 interface KeySpec {
@@ -195,6 +231,12 @@ interface KeyboardPrefs {
   soundVolume: number; // 0.1 .. 1.0
   learnPersonalWords: boolean; // Privacy-first: OFF by default until user opts in!
   allowExternalClipboard: boolean; // Security-first: OFF by default until user grants opt-in!
+  incognito: boolean; // Pauses learning, personal bigrams, touch calibration & clipboard capture
+  clipboardTtl: ClipboardTtlOption; // Auto-delete unpinned clipboard history TTL
+  adaptiveTouch: boolean; // Adaptive Touch Correction via calibrated tap offsets
+  themeVariant: KeyboardThemeVariant;
+  keyShape: KeyboardKeyShape;
+  enabledModes: KeyboardModeId[]; // Modular System: only enabled domain modes show on toolbar
   suppressOsKeyboard: boolean;
   capturePhysical: boolean;
   physicalStandard: "auto" | "ansi" | "iso" | "jis";
@@ -203,6 +245,26 @@ interface KeyboardPrefs {
 
 const PREFS_STORAGE_KEY = "nekofolio_kbd_prefs_v3";
 const MYANGLISH_LEARN_STORAGE_KEY = "nekofolio_myanglish_learn_v1";
+const PERSONAL_BIGRAMS_STORAGE_KEY = "nekofolio_personal_bigrams_v1";
+
+interface PersonalBigramRecord {
+  id: string;
+  lang: EthnicKeyboardId;
+  prev: string;
+  word: string;
+  freq: number;
+}
+
+function loadPersonalBigrams(): PersonalBigramRecord[] {
+  try {
+    const raw = localStorage.getItem(PERSONAL_BIGRAMS_STORAGE_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? (parsed as PersonalBigramRecord[]) : [];
+  } catch {
+    return [];
+  }
+}
 
 const DEFAULT_PREFS: KeyboardPrefs = {
   hiddenLangs: [],
@@ -218,6 +280,12 @@ const DEFAULT_PREFS: KeyboardPrefs = {
   soundVolume: 0.78,
   learnPersonalWords: false, // Opt-in ONLY!
   allowExternalClipboard: false, // Opt-in ONLY! Never reads external OS clipboard silently without consent.
+  incognito: false,
+  clipboardTtl: "1h",
+  adaptiveTouch: true,
+  themeVariant: "liquid-glass",
+  keyShape: "squircle",
+  enabledModes: DEFAULT_ENABLED_MODES,
   suppressOsKeyboard: true,
   capturePhysical: true,
   physicalStandard: "auto",
@@ -233,6 +301,7 @@ function loadPrefs(): KeyboardPrefs {
       ...DEFAULT_PREFS,
       ...parsed,
       hiddenLangs: Array.isArray(parsed.hiddenLangs) ? parsed.hiddenLangs : [],
+      enabledModes: Array.isArray(parsed.enabledModes) ? parsed.enabledModes : DEFAULT_ENABLED_MODES,
       sizeScale:
         typeof parsed.sizeScale === "number" && parsed.sizeScale >= 0.8 && parsed.sizeScale <= 1.35
           ? parsed.sizeScale
@@ -1009,10 +1078,34 @@ export function MultilingualKeyboardDock({
   const [editShiftVal, setEditShiftVal] = useState("");
   const [editAltsVal, setEditAltsVal] = useState("");
 
-  // Copy/Paste Clipboard Manager + Universal Myanmar/Pali/Unicode Studio + English Grammar + Complete Guide + Searchable Emojis + Online Shop Seller Mode
+  // Copy/Paste Clipboard Manager + Universal Myanmar/Pali/Unicode Studio + English Grammar + Myanmar Writing Assistant + Modular Domain Modes + Content Writer
   const [activeTray, setActiveTray] = useState<
-    "none" | "clipboard" | "vault" | "universal" | "english-grammar" | "guide" | "emoji" | "seller"
+    | "none"
+    | "modes"
+    | "clipboard"
+    | "vault"
+    | "universal"
+    | "english-grammar"
+    | "myanmar-assistant"
+    | "guide"
+    | "emoji"
+    | "seller"
+    | "domain"
+    | "content-writer"
   >("none");
+  const [activeDomainMode, setActiveDomainMode] = useState<Exclude<KeyboardModeId, "seller" | "content_writer">>("student");
+  const [domainCatFilter, setDomainCatFilter] = useState<string>("all");
+  const [flashcardIdx, setFlashcardIdx] = useState<number>(0);
+  const [flashcardFlipped, setFlashcardFlipped] = useState<boolean>(false);
+  const [fancyFont, setFancyFont] = useState<FancyFontId>("normal");
+  const [contentWriterDraft, setContentWriterDraft] = useState<string>("");
+  const [contentWriterApplyDirect, setContentWriterApplyDirect] = useState<boolean>(false);
+  const contentWriterInputRef = useRef<HTMLTextAreaElement | null>(null);
+  const [myAssistantRegister, setMyAssistantRegister] = useState<RegisterTarget>("literary");
+  const [myAssistantHonorific, setMyAssistantHonorific] = useState<HonorificTarget>("neutral");
+  const [personalBigrams, setPersonalBigrams] = useState<PersonalBigramRecord[]>(loadPersonalBigrams);
+  const [dictSearchQuery, setDictSearchQuery] = useState<string>("");
+  const [touchCalibration, setTouchCalibration] = useState<TouchCalibrationMap>(loadTouchCalibration);
   const [sellerProfile, setSellerProfile] = useState<SellerProfile>(loadSellerProfile);
   const [sellerTab, setSellerTab] = useState<
     "replies" | "calc" | "shortcuts" | "form" | "vocab" | "shop"
@@ -1078,13 +1171,13 @@ export function MultilingualKeyboardDock({
   const [isSensitiveInput, setIsSensitiveInput] = useState(false);
 
   const persistMyanglishLearning = useCallback(() => {
-    if (isSensitiveInput) return;
+    if (isSensitiveInput || prefs.incognito) return;
     try {
       localStorage.setItem(MYANGLISH_LEARN_STORAGE_KEY, JSON.stringify(myanglishEngine.exportLearning()));
     } catch {
       // ignore
     }
-  }, [isSensitiveInput, myanglishEngine]);
+  }, [isSensitiveInput, myanglishEngine, prefs.incognito]);
 
   // Fast accelerating Delete (Backspace) repeat refs
   const deleteHoldTimeoutRef = useRef<number | null>(null);
@@ -1095,6 +1188,7 @@ export function MultilingualKeyboardDock({
   const workerRef = useRef<Worker | null>(null);
   const reqIdRef = useRef(0);
   const lastFocusedInputRef = useRef<HTMLInputElement | HTMLTextAreaElement | null>(null);
+  const externalDocInputRef = useRef<HTMLInputElement | HTMLTextAreaElement | null>(null);
 
   // Persist prefs to localStorage
   useEffect(() => {
@@ -1162,12 +1256,16 @@ export function MultilingualKeyboardDock({
   }, [visibleKeyboards, prefs.soundProfile, prefs.soundVolume, updateCompState, updateCurrentWord, updateRecentTrail]);
 
   // --- Boot Off-Main-Thread Prediction Web Worker + Hydrate Local IndexedDB Dictionary ---
-  const syncPersonalDictToWorker = useCallback((records: PersonalDictRecord[]) => {
-    workerRef.current?.postMessage({
-      type: "load-personal",
-      entries: records.map((r) => ({ lang: r.lang, word: r.word, freq: r.freq })),
-    });
-  }, []);
+  const syncPersonalDictToWorker = useCallback(
+    (records: PersonalDictRecord[], bigrams: PersonalBigramRecord[] = personalBigrams) => {
+      workerRef.current?.postMessage({
+        type: "load-personal",
+        entries: records.map((r) => ({ lang: r.lang, word: r.word, freq: r.freq })),
+        bigrams: bigrams.map((b) => ({ lang: b.lang, prev: b.prev, word: b.word, freq: b.freq })),
+      });
+    },
+    [personalBigrams]
+  );
 
   const reloadPersonalDict = useCallback(async () => {
     try {
@@ -1239,7 +1337,33 @@ export function MultilingualKeyboardDock({
     });
   }, [isActive, layoutId]);
 
-  // Request fresh Trie / N-gram / Spelling predictions from Web Worker on every word change!
+  // Active enabled mode prediction boost words (combined cleanly from user's enabled Modular Modes)
+  const activeModeBoostWords = useMemo(() => {
+    const out: string[] = [];
+    for (const meta of KEYBOARD_MODE_CATALOG) {
+      if (prefs.enabledModes.includes(meta.id)) {
+        for (const w of meta.predictionBoostWords) {
+          if (!out.includes(w)) out.push(w);
+        }
+      }
+    }
+    return out;
+  }, [prefs.enabledModes]);
+
+  // Helper to resolve live sentence context before caret (used right below in Worker predict)
+  const readContextWindowQuick = useCallback((wordPrefix: string): { prevPrevWord: string; prevWord: string } => {
+    const inp = lastFocusedInputRef.current;
+    let raw = "";
+    if (inp && document.contains(inp) && document.activeElement === inp) {
+      const pos = inp.selectionStart ?? inp.value.length;
+      raw = inp.value.slice(Math.max(0, pos - 120), pos);
+    } else {
+      raw = recentTrailRef.current;
+    }
+    return extractContextWindow(raw, wordPrefix);
+  }, []);
+
+  // Request fresh Trie / Context N-gram / Spelling predictions from Web Worker on every word change!
   useEffect(() => {
     if (!isActive || !workerRef.current) return;
     const workerLang = layoutId === "myanglish" ? "myanmar3" : layoutId;
@@ -1247,21 +1371,66 @@ export function MultilingualKeyboardDock({
     pendingReqMetaRef.current[reqId] = { word: currentWord, lang: layoutId };
     // Prune older request metadata entries
     if (reqId > 24) delete pendingReqMetaRef.current[reqId - 24];
+    const ctxWin = isSensitiveInput ? { prevPrevWord: "", prevWord: "" } : readContextWindowQuick(currentWord);
+    const effPrev = ctxWin.prevWord || prevWord;
     workerRef.current.postMessage({
       type: "predict",
       reqId,
       lang: workerLang,
       prefix: currentWord,
-      prevWord,
+      prevWord: isSensitiveInput ? "" : effPrev,
+      prevPrevWord: isSensitiveInput ? "" : ctxWin.prevPrevWord,
+      modeBoostWords: isSensitiveInput ? [] : activeModeBoostWords,
+      includePersonal: !prefs.incognito && !isSensitiveInput,
     });
-  }, [isActive, layoutId, currentWord, prevWord, personalEntries.length]);
+  }, [
+    isActive,
+    layoutId,
+    currentWord,
+    prevWord,
+    personalEntries.length,
+    personalBigrams.length,
+    prefs.incognito,
+    isSensitiveInput,
+    activeModeBoostWords,
+    readContextWindowQuick,
+  ]);
 
-  // Opt-In Local Personal Word Learning (ONLY runs when enabled AND NEVER inside password/sensitive inputs!)
+  // Opt-In Local Personal Word & Bigram Learning (strictly paused in Incognito & Password/Sensitive inputs!)
+  const recordPersonalBigram = useCallback(
+    (prevW: string, nextW: string, lang: EthnicKeyboardId) => {
+      if (!prefs.learnPersonalWords || prefs.incognito || isSensitiveInput) return;
+      const p = prevW.trim();
+      const w = nextW.trim();
+      if (p.length < 2 || w.length < 2 || p.length > 40 || w.length > 40) return;
+      const id = `${lang}::${p}=>${w}`;
+      setPersonalBigrams((cur) => {
+        const idx = cur.findIndex((x) => x.id === id);
+        let nextList: PersonalBigramRecord[];
+        if (idx >= 0) {
+          nextList = cur.map((x, i) => (i === idx ? { ...x, freq: x.freq + 1 } : x));
+        } else {
+          nextList = [{ id, lang, prev: p, word: w, freq: 1 }, ...cur].slice(0, 120);
+        }
+        try {
+          localStorage.setItem(PERSONAL_BIGRAMS_STORAGE_KEY, JSON.stringify(nextList));
+        } catch {
+          // ignore
+        }
+        return nextList;
+      });
+    },
+    [prefs.learnPersonalWords, prefs.incognito, isSensitiveInput]
+  );
+
   const maybeLearnWordLocally = useCallback(
-    async (word: string, lang: EthnicKeyboardId) => {
-      if (!prefs.learnPersonalWords || isSensitiveInput) return;
+    async (word: string, lang: EthnicKeyboardId, precedingWord = "") => {
+      if (!prefs.learnPersonalWords || prefs.incognito || isSensitiveInput) return;
       const clean = word.trim();
       if (clean.length < 2 || clean.length > 40) return;
+      if (precedingWord) {
+        recordPersonalBigram(precedingWord, clean, lang);
+      }
       const id = `${lang}::${clean}`;
       try {
         const existing = await studioDb.personalDictionary.get(id);
@@ -1278,7 +1447,7 @@ export function MultilingualKeyboardDock({
         // ignore
       }
     },
-    [prefs.learnPersonalWords, isSensitiveInput, reloadPersonalDict]
+    [prefs.learnPersonalWords, prefs.incognito, isSensitiveInput, recordPersonalBigram, reloadPersonalDict]
   );
 
   // Track last focused text input + detect field hint AND sensitive password/payment fields!
@@ -1287,12 +1456,16 @@ export function MultilingualKeyboardDock({
     if (!isActive) return;
     const onFocusIn = (e: FocusEvent) => {
       const target = e.target as HTMLElement | null;
-      if (!target || target.closest(".nf-kbd-dock")) return;
+      if (!target) return;
+      if (target.closest(".nf-kbd-dock") && target.dataset.writerInput !== "1") return;
       if (target.tagName === "INPUT" || target.tagName === "TEXTAREA") {
         const inp = target as HTMLInputElement | HTMLTextAreaElement;
         const type = ((inp as HTMLInputElement).type || "text").toLowerCase();
         if (!["checkbox", "radio", "range", "file", "color", "button", "submit"].includes(type)) {
           lastFocusedInputRef.current = inp;
+          if (target.dataset.writerInput !== "1") {
+            externalDocInputRef.current = inp;
+          }
           const auto = (inp.getAttribute("autocomplete") || "").toLowerCase();
           const sig = `${type} ${inp.name || ""} ${inp.id || ""} ${inp.placeholder || ""} ${auto}`.toLowerCase();
           const sensitive =
@@ -1336,21 +1509,40 @@ export function MultilingualKeyboardDock({
     };
   }, [isActive]);
 
-  // --- Hydrate & Manage Local IndexedDB Clipboard History + External Clipboard Auto-Detection ---
+  // --- Hydrate & Manage Local IndexedDB Clipboard History (with Auto-Delete TTL & OTP/Secret Protection) ---
   const reloadClipboard = useCallback(async () => {
     try {
       const all = await studioDb.clipboardClips.orderBy("createdAt").reverse().toArray();
-      all.sort((a, b) => Number(b.pinned) - Number(a.pinned) || b.createdAt - a.createdAt);
-      setClipboardItems(all.slice(0, 24));
+      const ttlMs = getClipboardTtlMs(prefs.clipboardTtl);
+      const now = Date.now();
+      const expiredIds: string[] = [];
+      const active = all.filter((c) => {
+        if (!c.pinned && ttlMs > 0 && now - c.createdAt > ttlMs) {
+          expiredIds.push(c.id);
+          return false;
+        }
+        return true;
+      });
+      if (expiredIds.length > 0) {
+        void Promise.all(expiredIds.map((id) => studioDb.clipboardClips.delete(id)));
+      }
+      active.sort((a, b) => Number(b.pinned) - Number(a.pinned) || b.createdAt - a.createdAt);
+      setClipboardItems(active.slice(0, 24));
     } catch {
       // ignore
     }
-  }, []);
+  }, [prefs.clipboardTtl]);
 
   const recordClip = useCallback(
     async (text: string, source: "local" | "external") => {
       const clean = text.trim();
       if (!clean) return;
+      if (prefs.incognito || isSensitiveInput) return;
+      const secretReason = detectSensitiveClipboardSecret(clean);
+      if (secretReason) {
+        emitCuteToast("info", `🛡️ ${secretReason} blocked from Clipboard History`);
+        return;
+      }
       lastSeenClipTextRef.current = text;
       try {
         const existing = await studioDb.clipboardClips.toArray();
@@ -1376,8 +1568,15 @@ export function MultilingualKeyboardDock({
         // ignore
       }
     },
-    [reloadClipboard]
+    [isSensitiveInput, prefs.incognito, reloadClipboard]
   );
+
+  // Periodically enforce Clipboard Auto-Delete TTL while keyboard is open
+  useEffect(() => {
+    if (!open || prefs.clipboardTtl === "never") return;
+    const id = window.setInterval(() => void reloadClipboard(), 30000);
+    return () => window.clearInterval(id);
+  }, [open, prefs.clipboardTtl, reloadClipboard]);
 
   // Detect text copied from OTHER apps/tabs when user returns to NekoFolio or opens keyboard!
   const checkExternalClipboard = useCallback(
@@ -2100,11 +2299,12 @@ export function MultilingualKeyboardDock({
           topPred.replaceLen === committedWord.length &&
           autoFixMyanmarVisualOrder(committedWord) !== committedWord;
 
-        // Auto-Correct on Space: STRICTLY requires fresh worker match for exact current word!
+          // Auto-Correct on Space: STRICTLY requires fresh worker match for exact current word!
         if (
           rawChar === " " &&
           prefs.autoCorrect &&
           !isSensitiveInput &&
+          !prefs.incognito &&
           predFreshForWord &&
           committedWord.length >= 2 &&
           topPred?.kind === "spell" &&
@@ -2115,9 +2315,9 @@ export function MultilingualKeyboardDock({
           const finalEmit = activePreBase ? activePreBase + fix.text + " " : fix.text + " ";
           if (activePreBase) updateCompState({ preBase: "" });
           replaceInTarget(fix.replaceLen, finalEmit);
+          void maybeLearnWordLocally(fix.text, layoutId, prevWord);
           committedWord = fix.text;
           setPrevWord(committedWord);
-          void maybeLearnWordLocally(committedWord, layoutId);
           updateCurrentWord("");
           updateRecentTrail("");
           return;
@@ -2129,8 +2329,8 @@ export function MultilingualKeyboardDock({
         if (activePreBase) updateCompState({ preBase: "" });
         replaceInTarget(flushed.replacePrevChars, flushed.emit);
         if (committedWord) {
+          void maybeLearnWordLocally(committedWord, layoutId, prevWord);
           setPrevWord(committedWord);
-          void maybeLearnWordLocally(committedWord, layoutId);
         }
         updateCurrentWord("");
         updateRecentTrail("");
@@ -2151,8 +2351,18 @@ export function MultilingualKeyboardDock({
         }
       }
 
+      const effectiveChar =
+        activeTray === "content-writer" &&
+        contentWriterApplyDirect &&
+        fancyFont !== "normal" &&
+        !isSensitiveInput &&
+        (layoutId === "english" || layoutId === "roman-pali") &&
+        rawChar.length === 1
+          ? stylizeFancyText(rawChar, fancyFont)
+          : rawChar;
+
       const composed = composeKeystroke(
-        rawChar,
+        effectiveChar,
         layoutId,
         prefs.myanmarMethod,
         compStateRef.current,
@@ -2174,6 +2384,9 @@ export function MultilingualKeyboardDock({
       }
     },
     [
+      activeTray,
+      contentWriterApplyDirect,
+      fancyFont,
       getActualTextBeforeCaret,
       isSensitiveInput,
       layoutId,
@@ -2182,12 +2395,14 @@ export function MultilingualKeyboardDock({
       persistMyanglishLearning,
       predictions,
       prefs.autoCorrect,
+      prefs.incognito,
       prefs.myanglishClauseBuffer,
       prefs.myanglishMode,
       prefs.myanmarMethod,
       prefs.soundProfile,
       prefs.soundVolume,
       prefs.velthuisPali,
+      prevWord,
       reconcilePhoneticWithEditor,
       replaceInTarget,
       sellerProfile,
@@ -2489,12 +2704,12 @@ export function MultilingualKeyboardDock({
       updateCompState({ preBase: "" });
       const addSpace = layoutId === "english" ? " " : "";
       replaceInTarget(cand.replaceLen, cand.text + addSpace);
+      void maybeLearnWordLocally(cand.text, layoutId, prevWord);
       setPrevWord(cand.text);
       updateCurrentWord("");
       updateRecentTrail("");
-      void maybeLearnWordLocally(cand.text, layoutId);
     },
-    [layoutId, maybeLearnWordLocally, prefs.soundProfile, prefs.soundVolume, replaceInTarget, updateCandNavIdx, updateCompState, updateCurrentWord, updateRecentTrail]
+    [layoutId, maybeLearnWordLocally, prefs.soundProfile, prefs.soundVolume, prevWord, replaceInTarget, updateCandNavIdx, updateCompState, updateCurrentWord, updateRecentTrail]
   );
 
   // Live Neko Phonetic Candidates (active composing buffer OR post-commit swap options!)
@@ -2611,6 +2826,7 @@ export function MultilingualKeyboardDock({
 
     const isEditableElement = (el: HTMLElement | null): boolean => {
       if (!el) return false;
+      if (el.dataset.writerInput === "1") return true;
       if (el.closest(".nf-kbd-settings-panel") || el.closest(".nf-kbd-tray-panel") || el.closest(".nf-kbd-dock")) {
         return false;
       }
@@ -3277,8 +3493,39 @@ export function MultilingualKeyboardDock({
       return;
     }
     const ch = shifted || capsLock ? keySpec.shift : keySpec.base;
+    let finalOut = ch;
+    // Adaptive Touch Correction: record subtle normalized tap center delta & rescue extreme edge slips
+    if (prefs.adaptiveTouch && !prefs.incognito && !isSensitiveInput && e.clientX > 0 && e.clientY > 0) {
+      const rect = e.currentTarget.getBoundingClientRect();
+      if (rect.width > 12 && rect.height > 12) {
+        const normDx = (e.clientX - (rect.left + rect.width / 2)) / rect.width;
+        const normDy = (e.clientY - (rect.top + rect.height / 2)) / rect.height;
+        const nextCal = recordKeyTapDelta(touchCalibration, keySpec.code, normDx, normDy);
+        setTouchCalibration(nextCal);
+        if (Math.random() < 0.25) saveTouchCalibration(nextCal);
+        // Find adjacent keys in the current row for edge-slip rescue
+        for (const r of activeLayout.rows) {
+          const idx = r.findIndex((x) => x.code === keySpec.code);
+          if (idx >= 0) {
+            const leftK = idx > 0 ? r[idx - 1] : undefined;
+            const rightK = idx < r.length - 1 ? r[idx + 1] : undefined;
+            const resolved = resolveTouchCorrectedChar(
+              ch,
+              normDx,
+              {
+                leftChar: leftK ? (shifted || capsLock ? leftK.shift : leftK.base) : undefined,
+                rightChar: rightK ? (shifted || capsLock ? rightK.shift : rightK.base) : undefined,
+              },
+              touchCalibration[keySpec.code]
+            );
+            finalOut = resolved.char;
+            break;
+          }
+        }
+      }
+    }
     // skipSound=true because tactile click already played on pointerDown with 0ms latency!
-    emitComposedChar(ch, "char", true);
+    emitComposedChar(finalOut, "char", true);
     if (shifted && !capsLock) setShifted(false);
   };
 
@@ -3422,7 +3669,38 @@ export function MultilingualKeyboardDock({
 
   if (!isActive) return null;
 
-  const showFullGrid = open && !minimized;
+  const showFullGrid = (open && !minimized) || activeTray === "content-writer";
+
+  // Open any Modular Domain Mode cleanly
+  const openKeyboardMode = (modeId: KeyboardModeId) => {
+    setShowSettings(false);
+    if (modeId === "seller") {
+      setActiveTray((t) => (t === "seller" ? "none" : "seller"));
+      return;
+    }
+    if (modeId === "content_writer") {
+      setMinimized(false);
+      setActiveTray((t) => (t === "content-writer" ? "none" : "content-writer"));
+      return;
+    }
+    setDomainCatFilter("all");
+    if (activeTray === "domain" && activeDomainMode === modeId) {
+      setActiveTray("none");
+    } else {
+      setActiveDomainMode(modeId);
+      setActiveTray("domain");
+    }
+  };
+
+  const toggleModeEnabled = (modeId: KeyboardModeId) => {
+    setPrefs((prev) => {
+      const exists = prev.enabledModes.includes(modeId);
+      const next = exists
+        ? prev.enabledModes.filter((id) => id !== modeId)
+        : [...prev.enabledModes, modeId];
+      return { ...prev, enabledModes: next };
+    });
+  };
 
   const nextLangIndex =
     (visibleKeyboards.findIndex((k) => k.id === activeLayout.id) + 1) % visibleKeyboards.length;
@@ -3490,7 +3768,7 @@ export function MultilingualKeyboardDock({
 
   return (
     <section
-      className={`nf-kbd-dock form-${prefs.formFactor} vp-${viewportTier} ${prefs.largeMode ? "is-large-mode" : ""} ${minimized ? "is-minimized" : ""} ${isCompactCompanion ? "is-companion" : ""}`}
+      className={`nf-kbd-dock form-${prefs.formFactor} vp-${viewportTier} theme-${prefs.themeVariant} key-shape-${prefs.keyShape} ${prefs.largeMode ? "is-large-mode" : ""} ${prefs.incognito ? "is-incognito" : ""} ${minimized ? "is-minimized" : ""} ${isCompactCompanion ? "is-companion" : ""}`}
       style={dockStyle}
       aria-label="Neko Multilingual Keyboard Engine"
       onPointerDown={() => {
@@ -3657,114 +3935,88 @@ export function MultilingualKeyboardDock({
                 void checkExternalClipboard(true);
               }
             }}
-            title="Clipboard History & External Clipboard Reader"
+            title="Clipboard History (Auto-Delete & OTP Guard)"
           >
             <ClipboardList size={13} />
           </button>
+
+          {/* Dynamically Pinned Modular Modes Only — keeps main toolbar clean! */}
+          {prefs.enabledModes.slice(0, 3).map((mId) => {
+            const meta = KEYBOARD_MODE_CATALOG.find((x) => x.id === mId);
+            if (!meta) return null;
+            const isModeActive =
+              (mId === "seller" && activeTray === "seller") ||
+              (mId === "content_writer" && activeTray === "content-writer") ||
+              (mId !== "seller" && mId !== "content_writer" && activeTray === "domain" && activeDomainMode === mId);
+            return (
+              <button
+                key={mId}
+                type="button"
+                className={`nf-kbd-mode-pill ${isModeActive ? "active" : ""}`}
+                onPointerDown={(e) => e.preventDefault()}
+                onClick={() => openKeyboardMode(mId)}
+                aria-label={meta.nameEn}
+                title={`${meta.nameEn} · ${meta.nameMy}`}
+              >
+                <span>{meta.icon}</span>
+                <span className="nf-kbd-mode-pill-lbl">{meta.nameEn.split(" ")[0]}</span>
+              </button>
+            );
+          })}
+
           <button
             type="button"
-            className={`nf-kbd-mini-btn ${activeTray === "universal" ? "active" : ""}`}
-            onClick={() => {
-              const next = activeTray === "universal" ? "none" : "universal";
-              setActiveTray(next);
-              if (next === "universal") setShowSettings(false);
-            }}
-            title="Universal Myanmar Script Studio: Pāḷi · ပါဌ်ဆင့် · Symbols · Ethnic · Unicode Explorer"
-          >
-            <Sparkles size={13} />
-          </button>
-          <button
-            type="button"
-            className={`nf-kbd-mini-btn ${activeTray === "seller" ? "active" : ""}`}
+            className={`nf-kbd-mode-pill ${activeTray === "modes" ? "active" : ""}`}
             onPointerDown={(e) => e.preventDefault()}
             onClick={() => {
-              const next = activeTray === "seller" ? "none" : "seller";
-              setActiveTray(next);
-              if (next === "seller") setShowSettings(false);
+              setActiveTray((t) => (t === "modes" ? "none" : "modes"));
+              setShowSettings(false);
             }}
-            aria-label="Seller Mode"
-            title="Online Shop Seller Mode · ဈေးရောင်းသူမုဒ် (;mg shortcuts · Calculator · Templates)"
+            aria-label="Modular Keyboard Modes"
+            title="Modular Keyboard Modes · လုပ်ငန်းနယ်ပယ်အလိုက် Mode များ ဖွင့်/ပိတ်ရန် (Student, Writer, Content Writer, Dev, Monastic…)"
           >
-            <ShoppingBag size={13} />
+            <Blocks size={13} />
+            <span className="nf-kbd-mode-pill-lbl">Modes</span>
           </button>
+
           <button
             type="button"
-            className={`nf-kbd-mini-btn ${activeTray === "english-grammar" ? "active" : ""} ${grammarFindings.length > 0 ? "has-grammar-alert" : ""}`}
+            className={`nf-kbd-mini-btn ${activeTray === "myanmar-assistant" ? "active" : ""}`}
             onPointerDown={(e) => e.preventDefault()}
             onClick={() => {
-              refreshEnglishSentenceContext();
-              const next = activeTray === "english-grammar" ? "none" : "english-grammar";
-              setActiveTray(next);
-              if (next === "english-grammar") setShowSettings(false);
+              setActiveTray((t) => (t === "myanmar-assistant" ? "none" : "myanmar-assistant"));
+              setShowSettings(false);
             }}
-            title="English Grammar Assistant, 481 Sentence Patterns, Connectors & Formal/Academic Writer"
+            aria-label="Myanmar Writing Assistant"
+            title="မြန်မာစာ သတ်ပုံနှင့် စာဟန် အကြံပြုစနစ် (Formal, Spoken/Literary, Honorifics, Punctuation, Redundancy, Inclusive, Academic)"
           >
-            <BookOpen size={13} />
+            <Wand2 size={13} />
           </button>
+
           <button
             type="button"
-            className={`nf-kbd-mini-btn ${activeTray === "vault" ? "active" : ""}`}
+            className={`nf-kbd-mini-btn ${prefs.incognito ? "active is-incognito-btn" : ""}`}
+            onPointerDown={(e) => e.preventDefault()}
             onClick={() => {
-              const next = activeTray === "vault" ? "none" : "vault";
-              setActiveTray(next);
-              if (next === "vault") setShowSettings(false);
+              const next = !prefs.incognito;
+              updatePref("incognito", next);
+              emitCuteToast(
+                "info",
+                next
+                  ? "🕶️ Incognito Mode ON — Learning, bigrams, touch tracking & clipboard history paused"
+                  : "🌐 Incognito Mode OFF"
+              );
             }}
-            title="Saved Autofill Vault (Name · Email · Password · Address)"
+            aria-label="Incognito Privacy Mode"
+            title={
+              prefs.incognito
+                ? "Incognito Mode ON (Click to resume Personal Learning)"
+                : "Enable Incognito Mode (Pause all learning & clipboard tracking)"
+            }
           >
-            <KeyRound size={13} />
+            <EyeOff size={13} />
           </button>
-          {isOneHand && (
-            <button
-              type="button"
-              className="nf-kbd-mini-btn"
-              onClick={() =>
-                updatePref(
-                  "formFactor",
-                  prefs.formFactor === "onehand-left" ? "onehand-right" : "onehand-left"
-                )
-              }
-              title="Swap One-Handed Side (Left ⇄ Right)"
-            >
-              <ArrowLeftRight size={13} />
-            </button>
-          )}
-          <button
-            type="button"
-            className="nf-kbd-mini-btn"
-            onClick={() => {
-              const order: KeyboardFormFactor[] = [
-                "docked",
-                "floating",
-                "split",
-                "onehand-right",
-                "onehand-left",
-              ];
-              const next = order[(order.indexOf(prefs.formFactor) + 1) % order.length];
-              updatePref("formFactor", next);
-              emitCuteToast("info", `Keyboard Mode: ${next.replace("-", " ")}`);
-            }}
-            title={`Form Factor: ${prefs.formFactor} (Click to cycle Docked / Floating / Split / One-Handed)`}
-          >
-            {isFloating ? <Move size={13} /> : isSplit ? <Columns2 size={13} /> : <PanelBottom size={13} />}
-          </button>
-          <button
-            type="button"
-            className={`nf-kbd-mini-btn ${prefs.soundProfile !== "off" ? "active" : ""}`}
-            onClick={() => {
-              const next: KeyboardSoundProfile =
-                prefs.soundProfile === "soft"
-                  ? "mechanical"
-                  : prefs.soundProfile === "mechanical"
-                  ? "off"
-                  : "soft";
-              updatePref("soundProfile", next);
-              if (next !== "off") playKeyboardSound("char", next, prefs.soundVolume);
-              emitCuteToast("info", `Keyboard Sound: ${next.toUpperCase()}`);
-            }}
-            title={`Keyboard Sound: ${prefs.soundProfile} (Click to switch Soft / Mechanical / Off)`}
-          >
-            {prefs.soundProfile === "off" ? <VolumeX size={13} /> : <Volume2 size={13} />}
-          </button>
+
           <button
             type="button"
             className={`nf-kbd-mini-btn ${activeTray === "emoji" ? "active" : ""}`}
@@ -3779,18 +4031,6 @@ export function MultilingualKeyboardDock({
           </button>
           <button
             type="button"
-            className={`nf-kbd-mini-btn ${activeTray === "guide" ? "active" : ""}`}
-            onClick={() => {
-              setActiveTray((t) => (t === "guide" ? "none" : "guide"));
-              setShowSettings(false);
-            }}
-            title="Complete Keyboard Guide · ကီးဘုတ်အသုံးပြုနည်း အပြည့်အစုံ"
-            aria-label="Keyboard Guide"
-          >
-            <HelpCircle size={13} />
-          </button>
-          <button
-            type="button"
             className={`nf-kbd-mini-btn ${showSettings ? "active" : ""}`}
             onClick={() => {
               setShowSettings((v) => {
@@ -3798,7 +4038,8 @@ export function MultilingualKeyboardDock({
                 return !v;
               });
             }}
-            title="Keyboard Settings · Layout Editor · Personal Dictionary · Size"
+            title="Settings · Liquid Glass Themes · Privacy · Adaptive Touch · Personal Dictionary"
+            aria-label="Keyboard Settings"
           >
             <Settings size={13} />
           </button>
@@ -3841,28 +4082,35 @@ export function MultilingualKeyboardDock({
               className={settingsTab === "languages" ? "active" : ""}
               onClick={() => setSettingsTab("languages")}
             >
-              <Globe size={12} /> Languages & Input
+              <Globe size={12} /> Languages
             </button>
             <button
               type="button"
-              className={settingsTab === "layout" ? "active" : ""}
-              onClick={() => setSettingsTab("layout")}
+              className={settingsTab === "privacy" ? "active" : ""}
+              onClick={() => setSettingsTab("privacy")}
             >
-              <Sliders size={12} /> Custom Layout
+              <Lock size={12} /> Privacy &amp; Voice
             </button>
             <button
               type="button"
               className={settingsTab === "dictionary" ? "active" : ""}
               onClick={() => setSettingsTab("dictionary")}
             >
-              <BookA size={12} /> Personal Dictionary
+              <BookA size={12} /> Dictionary
+            </button>
+            <button
+              type="button"
+              className={settingsTab === "layout" ? "active" : ""}
+              onClick={() => setSettingsTab("layout")}
+            >
+              <Sliders size={12} /> Custom Keys
             </button>
             <button
               type="button"
               className={settingsTab === "appearance" ? "active" : ""}
               onClick={() => setSettingsTab("appearance")}
             >
-              <Volume2 size={12} /> Mode, Size & Sound
+              <Palette size={12} /> Liquid Glass &amp; Size
             </button>
             <button
               type="button"
@@ -3873,6 +4121,86 @@ export function MultilingualKeyboardDock({
               <X size={13} />
             </button>
           </div>
+
+          {settingsTab === "privacy" && (
+            <div className="nf-kbd-set-body">
+              <div className="nf-kbd-privacy-bar">
+                <ShieldCheck size={14} />
+                <span>
+                  <strong>Privacy Architecture:</strong> Password &amp; Payment fields automatically pause Personal Learning, Bigrams, and Clipboard tracking.
+                  {isSensitiveInput ? " (🔒 Active Sensitive Field Detected)" : ""}
+                </span>
+              </div>
+
+              <div className="nf-kbd-set-row inline">
+                <label className="nf-kbd-chk">
+                  <input
+                    type="checkbox"
+                    checked={prefs.incognito}
+                    onChange={(e) => updatePref("incognito", e.target.checked)}
+                  />
+                  <strong>🕶️ Incognito Mode (Personal Learning &amp; Clipboard History အားလုံး ခေတ္တရပ်နားရန်)</strong>
+                </label>
+                <label className="nf-kbd-chk">
+                  <input
+                    type="checkbox"
+                    checked={prefs.adaptiveTouch}
+                    onChange={(e) => updatePref("adaptiveTouch", e.target.checked)}
+                  />
+                  <span>🎯 Adaptive Touch Correction (လက်ချောင်းနှိပ်တတ်ပုံအလိုက် အမှားလျှော့ချစနစ်)</span>
+                </label>
+                {Object.keys(touchCalibration).length > 0 && (
+                  <button
+                    type="button"
+                    className="nf-dd-btn"
+                    onClick={() => {
+                      resetTouchCalibration();
+                      setTouchCalibration({});
+                      emitCuteToast("info", "Adaptive Touch Calibration reset ✓");
+                    }}
+                  >
+                    <RotateCcw size={11} /> Reset Calibration ({Object.keys(touchCalibration).length} keys)
+                  </button>
+                )}
+              </div>
+
+              <div className="nf-kbd-set-row">
+                <strong>🗑️ Clipboard Auto-Delete (သိမ်းဆည်းမှု သက်တမ်းသတ်မှတ်ရန် · OTP/Password အလိုအလျောက် ကာကွယ်ပြီး):</strong>
+                <div className="nf-kbd-seg">
+                  {(
+                    [
+                      ["15m", "15 Minutes"],
+                      ["1h", "1 Hour"],
+                      ["24h", "24 Hours"],
+                      ["never", "Manual Only"],
+                    ] as Array<[ClipboardTtlOption, string]>
+                  ).map(([ttl, lbl]) => (
+                    <button
+                      key={ttl}
+                      type="button"
+                      className={prefs.clipboardTtl === ttl ? "active" : ""}
+                      onClick={() => {
+                        updatePref("clipboardTtl", ttl);
+                        void reloadClipboard();
+                      }}
+                    >
+                      {lbl}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="nf-kbd-voice-privacy-card">
+                <Mic size={14} />
+                <div>
+                  <strong>Voice Input Processing Mode (အသံဖြင့်စာရိုက်စနစ်):</strong>
+                  <p>
+                    Desktop App (macOS Tauri Native) တွင် Supported ဘာသာစကားများကို <strong>🔒 Offline On-Device (100% Local)</strong> ဖြင့် အသုံးပြုနိုင်ပြီး၊ Browser / Web Speech API တွင် <strong>🌐 Online Cloud Speech Recognition</strong> ဖြင့် လုပ်ဆောင်ပါသည်။
+                  </p>
+                </div>
+              </div>
+            </div>
+          )}
 
           {settingsTab === "languages" && (
             <div className="nf-kbd-set-body">
@@ -4126,29 +4454,13 @@ export function MultilingualKeyboardDock({
                 </button>
               </div>
 
-              <div className="nf-kbd-dict-list">
-                {personalEntries.length === 0 ? (
-                  <span className="nf-kbd-dict-empty">
-                    No personal words yet — add custom words above or enable Opt-In Learning.
-                  </span>
-                ) : (
-                  personalEntries.slice(0, 28).map((item) => (
-                    <span key={item.id} className="nf-kbd-dict-pill">
-                      <span>{item.word}</span>
-                      <small>×{item.freq}</small>
-                      <button
-                        type="button"
-                        onClick={async () => {
-                          await studioDb.personalDictionary.delete(item.id);
-                          void reloadPersonalDict();
-                        }}
-                        aria-label={`Remove ${item.word}`}
-                      >
-                        <X size={10} />
-                      </button>
-                    </span>
-                  ))
-                )}
+              <div className="nf-kbd-set-row inline">
+                <input
+                  value={dictSearchQuery}
+                  onChange={(e) => setDictSearchQuery(e.target.value)}
+                  placeholder="Search personal words or learned bigrams…"
+                  className="nf-kbd-dict-filter"
+                />
                 {personalEntries.length > 0 && (
                   <button
                     type="button"
@@ -4156,11 +4468,87 @@ export function MultilingualKeyboardDock({
                     onClick={async () => {
                       await studioDb.personalDictionary.clear();
                       void reloadPersonalDict();
-                      emitCuteToast("info", "Cleared local personal dictionary ✓");
+                      emitCuteToast("info", "Cleared local personal words ✓");
                     }}
                   >
-                    <Trash2 size={11} /> Clear All
+                    <Trash2 size={11} /> Clear All Words ({personalEntries.length})
                   </button>
+                )}
+                {personalBigrams.length > 0 && (
+                  <button
+                    type="button"
+                    className="nf-dd-btn"
+                    onClick={() => {
+                      setPersonalBigrams([]);
+                      try {
+                        localStorage.removeItem(PERSONAL_BIGRAMS_STORAGE_KEY);
+                      } catch {
+                        // ignore
+                      }
+                      emitCuteToast("info", "Cleared learned N-gram bigrams ✓");
+                    }}
+                  >
+                    <Trash2 size={11} /> Clear Bigrams ({personalBigrams.length})
+                  </button>
+                )}
+              </div>
+
+              <div className="nf-kbd-dict-list">
+                {personalEntries.length === 0 && personalBigrams.length === 0 ? (
+                  <span className="nf-kbd-dict-empty">
+                    No personal words yet — add custom words above or enable Opt-In Learning.
+                  </span>
+                ) : (
+                  <>
+                    {personalEntries
+                      .filter((item) => !dictSearchQuery.trim() || item.word.includes(dictSearchQuery.trim()))
+                      .slice(0, 36)
+                      .map((item) => (
+                        <span key={item.id} className="nf-kbd-dict-pill">
+                          <span>{item.word}</span>
+                          <small>×{item.freq}</small>
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              await studioDb.personalDictionary.delete(item.id);
+                              void reloadPersonalDict();
+                            }}
+                            aria-label={`Remove ${item.word}`}
+                          >
+                            <X size={10} />
+                          </button>
+                        </span>
+                      ))}
+                    {personalBigrams
+                      .filter(
+                        (b) =>
+                          !dictSearchQuery.trim() ||
+                          b.prev.includes(dictSearchQuery.trim()) ||
+                          b.word.includes(dictSearchQuery.trim())
+                      )
+                      .slice(0, 20)
+                      .map((b) => (
+                        <span key={b.id} className="nf-kbd-dict-pill is-bigram" title="Learned N-gram phrase">
+                          <span>{b.prev} → {b.word}</span>
+                          <small>×{b.freq}</small>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const next = personalBigrams.filter((x) => x.id !== b.id);
+                              setPersonalBigrams(next);
+                              try {
+                                localStorage.setItem(PERSONAL_BIGRAMS_STORAGE_KEY, JSON.stringify(next));
+                              } catch {
+                                // ignore
+                              }
+                            }}
+                            aria-label={`Remove phrase ${b.prev} ${b.word}`}
+                          >
+                            <X size={10} />
+                          </button>
+                        </span>
+                      ))}
+                  </>
                 )}
               </div>
             </div>
@@ -4168,6 +4556,52 @@ export function MultilingualKeyboardDock({
 
           {settingsTab === "appearance" && (
             <div className="nf-kbd-set-body">
+              <div className="nf-kbd-set-row">
+                <strong>Liquid Glass &amp; Surface Theme (မှန်ကြည်ဒီဇိုင်း):</strong>
+                <div className="nf-kbd-seg">
+                  {(
+                    [
+                      ["liquid-glass", "🧊 Frosted Liquid Glass"],
+                      ["sakura-glass", "🌸 Sakura Glass"],
+                      ["midnight-glass", "🌙 Midnight Glass"],
+                      ["jade-glass", "🍃 Jade Glass"],
+                      ["classic", "Minimal Matte"],
+                    ] as Array<[KeyboardThemeVariant, string]>
+                  ).map(([tv, lbl]) => (
+                    <button
+                      key={tv}
+                      type="button"
+                      className={prefs.themeVariant === tv ? "active" : ""}
+                      onClick={() => updatePref("themeVariant", tv)}
+                    >
+                      {lbl}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="nf-kbd-set-row">
+                <strong>Keycap Shape (ခလုတ်ပုံစံ):</strong>
+                <div className="nf-kbd-seg">
+                  {(
+                    [
+                      ["squircle", "Marshmallow"],
+                      ["pill", "Cute Pill"],
+                      ["soft-square", "Crisp Rectangle"],
+                    ] as Array<[KeyboardKeyShape, string]>
+                  ).map(([ks, lbl]) => (
+                    <button
+                      key={ks}
+                      type="button"
+                      className={prefs.keyShape === ks ? "active" : ""}
+                      onClick={() => updatePref("keyShape", ks)}
+                    >
+                      {lbl}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
               <div className="nf-kbd-set-row">
                 <strong>Keyboard Mode (ပုံစံရွေးချယ်ရန်):</strong>
                 <div className="nf-kbd-seg">
@@ -4314,7 +4748,9 @@ export function MultilingualKeyboardDock({
       {activeTray === "clipboard" && !minimized && (
         <div className="nf-kbd-tray-panel" onPointerDown={(e) => e.stopPropagation()}>
           <div className="nf-kbd-tray-head">
-            <strong><ClipboardList size={13} /> Clipboard · ကူးယူမှတ်တမ်း</strong>
+            <strong>
+              <ClipboardList size={13} /> Clipboard · TTL: {prefs.clipboardTtl === "never" ? "Manual" : prefs.clipboardTtl} · OTP Guard ✓
+            </strong>
             <div className="nf-kbd-tray-acts">
               <label className="nf-kbd-chk" style={{ fontSize: 11 }} title="Auto-detect text copied from other apps when returning to NekoFolio (Opt-In)">
                 <input
@@ -6119,6 +6555,484 @@ export function MultilingualKeyboardDock({
         </div>
       )}
 
+      {/* Modular Keyboard Modes Picker + Quick Utility Hub (Keeps Initial View Uncluttered!) */}
+      {activeTray === "modes" && !minimized && (
+        <div className="nf-kbd-tray-panel nf-kbd-modes-panel" onPointerDown={(e) => e.stopPropagation()}>
+          <div className="nf-kbd-tray-head">
+            <strong><Blocks size={13} /> Modular Keyboard Modes · လုပ်ငန်းနယ်ပယ်အလိုက် Mode များ</strong>
+            <div className="nf-kbd-tray-acts">
+              <button type="button" className="nf-dd-btn" onClick={() => setActiveTray("universal")} title="Universal Pāḷi / Ethnic / Unicode">
+                <Sparkles size={11} /> Pāḷi &amp; Unicode
+              </button>
+              <button type="button" className="nf-dd-btn" onClick={() => { refreshEnglishSentenceContext(); setActiveTray("english-grammar"); }} title="English 481 Patterns & Grammar">
+                <BookOpen size={11} /> EN 481 Grammar
+              </button>
+              <button type="button" className="nf-dd-btn" onClick={() => setActiveTray("vault")} title="Autofill Vault">
+                <KeyRound size={11} /> Vault
+              </button>
+              <button type="button" className="nf-dd-btn" onClick={() => setActiveTray("guide")} title="Complete Typing Guide">
+                <HelpCircle size={11} /> Guide
+              </button>
+              <button type="button" className="nf-kbd-mini-btn" onClick={() => setActiveTray("none")} aria-label="Close Modes">
+                <X size={13} />
+              </button>
+            </div>
+          </div>
+
+          <div className="nf-kbd-modes-quickrow">
+            <span className="nf-kbd-modes-hint">
+              လိုအပ်သော Mode ကို ဖွင့်/ပိတ် (Pin) နိုင်ပြီး နှိပ်ရုံဖြင့် တိုက်ရိုက်သုံးနိုင်ပါသည်:
+            </span>
+            <button
+              type="button"
+              className="nf-dd-btn"
+              onClick={() => {
+                const order: KeyboardFormFactor[] = ["docked", "floating", "split", "onehand-right", "onehand-left"];
+                const next = order[(order.indexOf(prefs.formFactor) + 1) % order.length];
+                updatePref("formFactor", next);
+                emitCuteToast("info", `Layout Form: ${next}`);
+              }}
+            >
+              {isFloating ? <Move size={11} /> : isSplit ? <Columns2 size={11} /> : <PanelBottom size={11} />}
+              <span> Form: {prefs.formFactor}</span>
+            </button>
+            {isOneHand && (
+              <button
+                type="button"
+                className="nf-dd-btn"
+                onClick={() => updatePref("formFactor", prefs.formFactor === "onehand-left" ? "onehand-right" : "onehand-left")}
+              >
+                <ArrowLeftRight size={11} /> Flip Hand
+              </button>
+            )}
+            <button
+              type="button"
+              className="nf-dd-btn"
+              onClick={() => {
+                const next: KeyboardSoundProfile =
+                  prefs.soundProfile === "soft" ? "mechanical" : prefs.soundProfile === "mechanical" ? "off" : "soft";
+                updatePref("soundProfile", next);
+                if (next !== "off") playKeyboardSound("char", next, prefs.soundVolume);
+              }}
+            >
+              {prefs.soundProfile === "off" ? <VolumeX size={11} /> : <Volume2 size={11} />}
+              <span> Sound: {prefs.soundProfile}</span>
+            </button>
+          </div>
+
+          <div className="nf-kbd-modes-grid">
+            {KEYBOARD_MODE_CATALOG.map((m) => {
+              const pinned = prefs.enabledModes.includes(m.id);
+              return (
+                <div key={m.id} className={`nf-kbd-mode-card ${pinned ? "is-pinned" : ""}`}>
+                  <div className="nf-kbd-mode-card-top">
+                    <span className="nf-kbd-mode-ico">{m.icon}</span>
+                    <div className="nf-kbd-mode-titles">
+                      <strong>{m.nameEn}</strong>
+                      <span>{m.nameMy}</span>
+                    </div>
+                    <button
+                      type="button"
+                      className={`nf-kbd-pin-btn ${pinned ? "active" : ""}`}
+                      onClick={() => toggleModeEnabled(m.id)}
+                      title={pinned ? "Unpin from top bar" : "Pin to top bar"}
+                    >
+                      <Pin size={11} /> {pinned ? "Pinned" : "Pin"}
+                    </button>
+                  </div>
+                  <p className="nf-kbd-mode-desc">{m.taglineMy}</p>
+                  <div className="nf-kbd-mode-tags">
+                    {m.highlights.map((h) => (
+                      <span key={h}>{h}</span>
+                    ))}
+                  </div>
+                  <button
+                    type="button"
+                    className="nf-dd-btn primary nf-kbd-mode-open-btn"
+                    onClick={() => openKeyboardMode(m.id)}
+                  >
+                    Open {m.nameEn} →
+                  </button>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {/* Specialty Modular Domain Mode Workspace (Student, Writer, Researcher, Dev, Language Learner, Social, Monastic, Office) */}
+      {activeTray === "domain" && !minimized && (() => {
+        const meta = KEYBOARD_MODE_CATALOG.find((x) => x.id === activeDomainMode);
+        const snippets = DOMAIN_MODE_SNIPPETS[activeDomainMode] || [];
+        const categories = ["all", ...Array.from(new Set(snippets.map((s) => s.category)))];
+        const filtered = domainCatFilter === "all" ? snippets : snippets.filter((s) => s.category === domainCatFilter);
+        const card = LANGUAGE_LEARNER_FLASHCARDS[flashcardIdx % LANGUAGE_LEARNER_FLASHCARDS.length];
+
+        return (
+          <div className="nf-kbd-tray-panel nf-kbd-domain-panel" onPointerDown={(e) => e.stopPropagation()}>
+            <div className="nf-kbd-tray-head">
+              <strong>
+                <span>{meta?.icon}</span> {meta?.nameEn} · {meta?.nameMy}
+              </strong>
+              <div className="nf-kbd-tray-acts">
+                <button type="button" className="nf-dd-btn" onClick={() => setActiveTray("modes")}>
+                  <Blocks size={11} /> Switch Mode
+                </button>
+                <button type="button" className="nf-kbd-mini-btn" onClick={() => setActiveTray("none")}>
+                  <X size={13} />
+                </button>
+              </div>
+            </div>
+
+            {activeDomainMode === "language_learner" && (
+              <div className="nf-kbd-flashcard-box">
+                <button
+                  type="button"
+                  className={`nf-kbd-flashcard ${flashcardFlipped ? "is-flipped" : ""}`}
+                  onClick={() => setFlashcardFlipped((f) => !f)}
+                  title="Tap to flip English <-> Myanmar meaning"
+                >
+                  <span className="nf-kbd-fc-lvl">{card.level} · Tap to Flip</span>
+                  {!flashcardFlipped ? (
+                    <>
+                      <strong className="nf-kbd-fc-word">{card.front}</strong>
+                      <span className="nf-kbd-fc-ipa">{card.ipa}</span>
+                    </>
+                  ) : (
+                    <>
+                      <strong className="nf-kbd-fc-word">{card.backMy}</strong>
+                      <span className="nf-kbd-fc-ex">{card.exampleEn}</span>
+                      <span className="nf-kbd-fc-ex">{card.exampleMy}</span>
+                    </>
+                  )}
+                </button>
+                <div className="nf-kbd-fc-acts">
+                  <button
+                    type="button"
+                    className="nf-dd-btn"
+                    onClick={() => speakKeyboardTextWeb(card.front, 0.95)}
+                  >
+                    <Volume2 size={11} /> Pronounce
+                  </button>
+                  <button
+                    type="button"
+                    className="nf-dd-btn primary"
+                    onClick={() => {
+                      replaceInTarget(0, `${card.front} (${card.backMy}) `);
+                      emitCuteToast("success", `Inserted "${card.front}" ✓`);
+                    }}
+                  >
+                    Insert Word →
+                  </button>
+                  <button
+                    type="button"
+                    className="nf-dd-btn"
+                    onClick={() => {
+                      setFlashcardFlipped(false);
+                      setFlashcardIdx((i) => (i + 1) % LANGUAGE_LEARNER_FLASHCARDS.length);
+                    }}
+                  >
+                    Next Card ({(flashcardIdx % LANGUAGE_LEARNER_FLASHCARDS.length) + 1}/{LANGUAGE_LEARNER_FLASHCARDS.length}) →
+                  </button>
+                </div>
+              </div>
+            )}
+
+            <div className="nf-kbd-seller-cats">
+              {categories.map((cat) => (
+                <button
+                  key={cat}
+                  type="button"
+                  className={domainCatFilter === cat ? "active" : ""}
+                  onClick={() => setDomainCatFilter(cat)}
+                >
+                  {cat === "all" ? "All" : cat}
+                </button>
+              ))}
+            </div>
+
+            <div className="nf-kbd-domain-grid">
+              {filtered.map((snip, idx) => (
+                <button
+                  key={`${snip.label}-${idx}`}
+                  type="button"
+                  className="nf-kbd-domain-item"
+                  onPointerDown={(e) => e.preventDefault()}
+                  onClick={() => {
+                    playKeyboardSound("space", prefs.soundProfile, prefs.soundVolume);
+                    replaceInTarget(0, snip.text);
+                    emitCuteToast("success", `Inserted ${snip.label} ✓`);
+                  }}
+                >
+                  <span className="nf-kbd-domain-cat">{snip.category}</span>
+                  <strong>{snip.label}</strong>
+                  {snip.subLabel && <small>{snip.subLabel}</small>}
+                </button>
+              ))}
+            </div>
+          </div>
+        );
+      })()}
+
+      {/* Myanmar Advanced Writing Assistant (Spelling Strictly Separated from Grammar / Style / Register / Honorifics) */}
+      {activeTray === "myanmar-assistant" && !minimized && (() => {
+        const activeSample = contentWriterDraft.trim() || getActualTextBeforeCaret(280) || sentenceContextText;
+        const mySuggestions = analyzeMyanmarWriting(activeSample, {
+          registerTarget: myAssistantRegister,
+          honorificTarget: myAssistantHonorific,
+          customWords: personalEntries.map((p) => p.word),
+        });
+        const spellingItems = mySuggestions.filter((s) => s.category === "spelling");
+        const styleItems = mySuggestions.filter((s) => s.category === "style");
+
+        return (
+          <div className="nf-kbd-tray-panel nf-kbd-myasst-panel" onPointerDown={(e) => e.stopPropagation()}>
+            <div className="nf-kbd-tray-head">
+              <strong><Wand2 size={13} /> မြန်မာစာ သတ်ပုံနှင့် စာဟန် အကြံပြုစနစ် (Non-Destructive Assistant)</strong>
+              <div className="nf-kbd-tray-acts">
+                <select
+                  value={myAssistantRegister}
+                  onChange={(e) => setMyAssistantRegister(e.target.value as RegisterTarget)}
+                  aria-label="Register Style"
+                >
+                  <option value="literary">📜 စာစကား (Literary)</option>
+                  <option value="spoken">💬 စကားပြော (Spoken)</option>
+                  <option value="keep">🔒 Keep Original</option>
+                </select>
+                <select
+                  value={myAssistantHonorific}
+                  onChange={(e) => setMyAssistantHonorific(e.target.value as HonorificTarget)}
+                  aria-label="Honorific Register"
+                >
+                  <option value="neutral">ဂါရဝသုံး: Neutral</option>
+                  <option value="female">👩 ရှင့် (Female)</option>
+                  <option value="male">👨 ခင်ဗျာ (Male)</option>
+                  <option value="monastic">☸️ ဘုရား (Monastic)</option>
+                </select>
+                <button type="button" className="nf-kbd-mini-btn" onClick={() => setActiveTray("none")}>
+                  <X size={13} />
+                </button>
+              </div>
+            </div>
+
+            <div className="nf-kbd-myasst-note">
+              သတ်ပုံအမှားပြင်ဆင်ချက် (Spelling) နှင့် စာဟန်/သဒ္ဒါ အကြံပြုချက် (Grammar &amp; Style) ကို ခွဲခြားပြသထားပြီး စာရေးသူကိုယ်တိုင် ရွေးချယ်မှသာ ပြင်ဆင်ပေးပါသည်။
+            </div>
+
+            <div className="nf-kbd-myasst-cols">
+              <div className="nf-kbd-myasst-col is-spelling">
+                <strong>🔴 သတ်ပုံစစ်ဆေးချက် · Spelling ({spellingItems.length})</strong>
+                {spellingItems.length === 0 ? (
+                  <p className="nf-kbd-myasst-empty">✅ သတ်ပုံအမှား မတွေ့ရှိပါ (စာရိုက်နေသည့် ဝါကျကို စစ်ဆေးပေးနေသည်)</p>
+                ) : (
+                  spellingItems.map((item) => (
+                    <div key={item.id} className="nf-kbd-myasst-card">
+                      <div className="nf-kbd-myasst-diff">
+                        <del>{item.original}</del> → <ins>{item.replacement}</ins>
+                      </div>
+                      <small>{item.reasonMy}</small>
+                      <button
+                        type="button"
+                        className="nf-dd-btn primary"
+                        onClick={() => {
+                          if (contentWriterDraft && contentWriterDraft.includes(item.original)) {
+                            setContentWriterDraft((d) => d.replace(item.original, item.replacement));
+                          } else {
+                            replaceInTarget(0, ` ${item.replacement}`);
+                          }
+                          emitCuteToast("success", `Fixed spelling: ${item.replacement} ✓`);
+                        }}
+                      >
+                        Fix Spelling →
+                      </button>
+                    </div>
+                  ))
+                )}
+              </div>
+
+              <div className="nf-kbd-myasst-col is-style">
+                <strong>✨ စာဟန်နှင့် ဝေါဟာရ အကြံပြုချက် · Optional Style ({styleItems.length})</strong>
+                {styleItems.length === 0 ? (
+                  <p className="nf-kbd-myasst-empty">
+                    Formal, စာစကား/စကားပြော, Honorific, Punctuation (၊/။), Redundancy, Inclusive နှင့် Academic စာကြောင်းများ ရေးသားလိုက်ပါက ဤနေရာတွင် အကြံပြုပေးပါမည်။
+                  </p>
+                ) : (
+                  styleItems.map((item) => (
+                    <div key={item.id} className="nf-kbd-myasst-card">
+                      <span className="nf-kbd-domain-cat">{item.pillarLabelMy}</span>
+                      <div className="nf-kbd-myasst-diff">
+                        <del>{item.original}</del> → <ins>{item.replacement}</ins>
+                      </div>
+                      <small>{item.reasonMy}</small>
+                      <button
+                        type="button"
+                        className="nf-dd-btn"
+                        onClick={() => {
+                          if (contentWriterDraft && contentWriterDraft.includes(item.original)) {
+                            setContentWriterDraft((d) => d.replace(item.original, item.replacement));
+                          } else {
+                            replaceInTarget(0, ` ${item.replacement}`);
+                          }
+                          emitCuteToast("info", `Applied optional suggestion ✓`);
+                        }}
+                      >
+                        Apply Style Option →
+                      </button>
+                    </div>
+                  ))
+                )}
+              </div>
+            </div>
+          </div>
+        );
+      })()}
+
+      {/* Content Writer Mode — Integrated Full-Keyboard Composer + Fancy Fonts + Myanmar Assistant */}
+      {activeTray === "content-writer" && (() => {
+        const styledOutput = stylizeFancyText(contentWriterDraft, fancyFont);
+        const writerSuggestions = analyzeMyanmarWriting(contentWriterDraft, {
+          registerTarget: myAssistantRegister,
+          honorificTarget: myAssistantHonorific,
+        });
+        const hooks = DOMAIN_MODE_SNIPPETS.content_writer || [];
+
+        return (
+          <div className="nf-kbd-tray-panel nf-kbd-cw-panel" onPointerDown={(e) => e.stopPropagation()}>
+            <div className="nf-kbd-tray-head">
+              <strong><Type size={13} /> Content Writer Studio · Fancy Fonts &amp; Full Keyboard</strong>
+              <div className="nf-kbd-tray-acts">
+                <label className="nf-kbd-chk" style={{ fontSize: 11 }} title="Keyboard ဖြင့် ရိုက်သည့်အခါ Fancy Font ဖြင့် တိုက်ရိုက်ထွက်စေရန် (English)">
+                  <input
+                    type="checkbox"
+                    checked={contentWriterApplyDirect}
+                    onChange={(e) => setContentWriterApplyDirect(e.target.checked)}
+                  />
+                  <span>Live Fancy Keys (EN)</span>
+                </label>
+                <button
+                  type="button"
+                  className="nf-dd-btn"
+                  onClick={() => {
+                    if (!contentWriterDraft) return;
+                    setContentWriterDraft(quickFixZawgyiToUnicode(contentWriterDraft));
+                    emitCuteToast("success", "Converted Zawgyi → Standard Unicode ✓");
+                  }}
+                >
+                  Zg → Uni
+                </button>
+                <button
+                  type="button"
+                  className="nf-dd-btn"
+                  onClick={async () => {
+                    const out = styledOutput || contentWriterDraft;
+                    if (!out) return;
+                    await navigator.clipboard?.writeText(out).catch(() => undefined);
+                    void recordClip(out, "local");
+                    emitCuteToast("success", "Copied styled content ✓");
+                  }}
+                >
+                  <Copy size={11} /> Copy
+                </button>
+                <button
+                  type="button"
+                  className="nf-dd-btn primary"
+                  onClick={() => {
+                    const out = styledOutput || contentWriterDraft;
+                    if (!out) return;
+                    const ext = externalDocInputRef.current;
+                    if (ext && document.contains(ext)) {
+                      ext.focus();
+                      lastFocusedInputRef.current = ext;
+                    } else {
+                      lastFocusedInputRef.current = null;
+                    }
+                    window.setTimeout(() => {
+                      replaceInTarget(0, out);
+                      emitCuteToast("success", "Inserted into Document ✓");
+                    }, 10);
+                  }}
+                >
+                  Insert Post →
+                </button>
+                <button type="button" className="nf-kbd-mini-btn" onClick={() => setActiveTray("none")}>
+                  <X size={13} />
+                </button>
+              </div>
+            </div>
+
+            {/* Fancy Font Selector Strip */}
+            <div className="nf-kbd-fancy-strip" role="listbox" aria-label="Fancy Unicode Fonts">
+              {FANCY_FONT_OPTIONS.map((font) => (
+                <button
+                  key={font.id}
+                  type="button"
+                  className={`nf-kbd-fancy-pill ${fancyFont === font.id ? "active" : ""}`}
+                  onPointerDown={(e) => e.preventDefault()}
+                  onClick={() => setFancyFont(font.id)}
+                  title={`${font.label} · ${font.descMy}`}
+                >
+                  <span className="nf-kbd-fancy-prev">{font.preview}</span>
+                  <span>{font.label}</span>
+                </button>
+              ))}
+            </div>
+
+            <div className="nf-kbd-cw-body">
+              <textarea
+                ref={contentWriterInputRef}
+                data-writer-input="1"
+                className="nf-kbd-cw-textarea"
+                rows={3}
+                value={contentWriterDraft}
+                onChange={(e) => setContentWriterDraft(e.target.value)}
+                onFocus={() => {
+                  if (contentWriterInputRef.current) lastFocusedInputRef.current = contentWriterInputRef.current;
+                }}
+                placeholder="အောက်ပါ Full Keyboard (မြန်မာ / Myanglish / English) ဖြင့် Content များကို ရေးသားနိုင်ပါသည်… Fancy Font အလှနှင့် Myanmar Assistant ပါဝင်ပါသည်။"
+              />
+              {fancyFont !== "normal" && contentWriterDraft && (
+                <div className="nf-kbd-cw-styled-preview">
+                  <small>✨ {FANCY_FONT_OPTIONS.find((f) => f.id === fancyFont)?.label} Preview:</small>
+                  <div>{styledOutput}</div>
+                </div>
+              )}
+            </div>
+
+            {/* Quick Social Hooks & Myanmar Assistant Badges inside Content Writer */}
+            <div className="nf-kbd-cw-footer">
+              <div className="nf-kbd-quick-pali-strip">
+                {hooks.map((h) => (
+                  <button
+                    key={h.label}
+                    type="button"
+                    className="nf-kbd-quick-btn"
+                    onPointerDown={(e) => e.preventDefault()}
+                    onClick={() => setContentWriterDraft((d) => `${d}${h.text}`)}
+                  >
+                    {h.label}
+                  </button>
+                ))}
+                {writerSuggestions.slice(0, 2).map((s) => (
+                  <button
+                    key={s.id}
+                    type="button"
+                    className={`nf-kbd-pred-chip ${s.category === "spelling" ? "kind-spell" : "kind-grammar-fix"}`}
+                    onClick={() => {
+                      setContentWriterDraft((d) => d.replace(s.original, s.replacement));
+                      emitCuteToast("success", `${s.pillarLabelMy}: ${s.replacement} ✓`);
+                    }}
+                    title={s.reasonMy}
+                  >
+                    <Sparkles size={11} />
+                    <span>{s.original} → {s.replacement}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+        );
+      })()}
+
           {/* English Smart Writing, Register & Grammar Utility Strip (Active in Full & Companion modes!) */}
           {layoutId === "english" && (
             <div className="nf-kbd-quick-pali-strip">
@@ -6332,6 +7246,14 @@ export function MultilingualKeyboardDock({
                   {topGrammarIssue.title}: “{topGrammarIssue.replacementText}”
                 </span>
               </button>
+            )}
+            {prefs.incognito && (
+              <span
+                className="nf-kbd-vault-priv is-incognito-pill"
+                title="Incognito Mode active: personal learning, bigrams, adaptive touch learning & clipboard capture are paused"
+              >
+                <EyeOff size={11} /> 🕶️ Incognito · Learning Paused
+              </span>
             )}
             {isSensitiveInput && (
               <span

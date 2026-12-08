@@ -13,6 +13,8 @@
  */
 import { decompressGzipToUtf8 } from "../services/gzipDecompress";
 import { PALI_BUILTIN_SUGGESTIONS } from "../services/paliUniversalEngine";
+import { getContextualNextPredictions } from "../services/myanmarContextPredictor";
+import { getAdjacentCharVariants } from "../services/touchCorrectionEngine";
 
 type LangId = "english" | "myanmar3" | "pali" | "roman-pali" | "shan" | "sgaw-karen" | "geba-karen" | "mon";
 
@@ -59,11 +61,15 @@ interface PredictRequest {
   lang: LangId;
   prefix: string;
   prevWord: string;
+  prevPrevWord?: string;
+  modeBoostWords?: string[];
+  includePersonal?: boolean;
 }
 
 interface LoadPersonalRequest {
   type: "load-personal";
   entries: Array<{ lang: LangId; word: string; freq: number }>;
+  bigrams?: Array<{ lang: LangId; prev: string; word: string; freq: number }>;
 }
 
 type WorkerMessage = LoadModelRequest | PredictRequest | LoadPersonalRequest;
@@ -107,6 +113,7 @@ const stores: Record<LangId, LangModelStore> = {
 };
 
 let personalEntriesCache: Array<{ lang: LangId; word: string; freq: number }> = [];
+let personalBigramsCache: Map<string, Array<{ word: string; freq: number }>> = new Map();
 
 function insertTrie(root: TrieNode, lang: LangId, word: string, weight: number, isPersonal = false): void {
   if (!word) return;
@@ -370,7 +377,10 @@ function findRealSpellingCorrections(lang: LangId, word: string): string[] {
     }
   }
 
-  // 2. Adjacent character transpositions (Latin/short single words only — avoid corrupting Burmese syllable clusters)
+  // 2. Adjacent character transpositions & touch-proximity neighbor swaps
+  for (const adj of getAdjacentCharVariants(norm, 20)) {
+    tryCand(adj, 2.4);
+  }
   if (isEn) {
     for (let i = 0; i < norm.length - 1; i++) {
       const swapped = norm.slice(0, i) + norm[i + 1] + norm[i] + norm.slice(i + 2);
@@ -430,6 +440,17 @@ self.onmessage = (ev: MessageEvent<WorkerMessage>) => {
 
   if (msg.type === "load-personal") {
     personalEntriesCache = msg.entries || [];
+    const biMap = new Map<string, Array<{ word: string; freq: number }>>();
+    for (const b of msg.bigrams || []) {
+      const k = `${b.lang}::${b.prev}`;
+      const arr = biMap.get(k) || [];
+      arr.push({ word: b.word, freq: b.freq });
+      biMap.set(k, arr);
+    }
+    for (const arr of biMap.values()) {
+      arr.sort((a, b) => b.freq - a.freq);
+    }
+    personalBigramsCache = biMap;
     (Object.keys(stores) as LangId[]).forEach((lang) => {
       if (stores[lang].loaded) applyPersonalEntriesToStore(lang);
     });
@@ -437,21 +458,23 @@ self.onmessage = (ev: MessageEvent<WorkerMessage>) => {
   }
 
   if (msg.type === "predict") {
-    const { reqId, lang, prefix, prevWord } = msg;
+    const { reqId, lang, prefix, prevWord, prevPrevWord = "", modeBoostWords = [], includePersonal = true } = msg;
     const st = stores[lang];
     const out: PredictionCandidate[] = [];
     const seen = new Set<string>();
     const pushUnique = (cand: PredictionCandidate) => {
       if (!cand.text || seen.has(cand.text)) return;
+      if (!includePersonal && cand.kind === "personal") return;
       seen.add(cand.text);
       out.push(cand);
     };
 
     const cleanPrefix = (prefix || "").trim();
     const cleanPrev = (prevWord || "").trim();
+    const cleanPrevPrev = (prevPrevWord || "").trim();
 
     if (cleanPrefix) {
-      // 1. Real dictionary-backed spelling / visual-order / autocorrect fixes
+      // 1. Real dictionary-backed spelling / visual-order / touch-proximity autocorrect fixes
       const fixes = findRealSpellingCorrections(lang, cleanPrefix);
       for (const fix of fixes) {
         let formatted = fix;
@@ -461,7 +484,14 @@ self.onmessage = (ev: MessageEvent<WorkerMessage>) => {
         pushUnique({ text: formatted, kind: "spell", replaceLen: cleanPrefix.length });
       }
 
-      // 2. Real corpus Trie prefix completions (blended with opt-in personal words)
+      // 2. Real corpus Trie prefix completions (blended with opt-in personal words & active domain mode words)
+      if (modeBoostWords.length > 0) {
+        for (const mw of modeBoostWords) {
+          if (mw.startsWith(cleanPrefix) && mw !== cleanPrefix) {
+            pushUnique({ text: mw, kind: "prefix", replaceLen: cleanPrefix.length });
+          }
+        }
+      }
       const matches = searchPrefix(lang, cleanPrefix, 6);
       for (const m of matches) {
         let wordOut = m.word;
@@ -504,12 +534,30 @@ self.onmessage = (ev: MessageEvent<WorkerMessage>) => {
           }
         }
       }
-    } else if (cleanPrev && st.loaded) {
-      // 3. Real corpus Bigram Next-Word predictions (from ye-kyaw-thu/myWord!)
-      const nexts = st.bigrams[cleanPrev];
-      if (nexts) {
-        for (const w of nexts) {
-          pushUnique({ text: w, kind: "next", replaceLen: 0 });
+    } else {
+      // 3a. Personal N-gram bigram predictions (strictly paused in Incognito)
+      if (includePersonal && cleanPrev) {
+        const pHits = personalBigramsCache.get(`${lang}::${cleanPrev}`);
+        if (pHits) {
+          for (const item of pHits.slice(0, 3)) {
+            pushUnique({ text: item.word, kind: "personal", replaceLen: 0 });
+          }
+        }
+      }
+
+      // 3b. Contextual Burmese Trigrams + Context Bigrams + Active Mode Boost
+      const ctxNexts = getContextualNextPredictions(cleanPrevPrev, cleanPrev, modeBoostWords);
+      for (const cw of ctxNexts) {
+        pushUnique({ text: cw, kind: "next", replaceLen: 0 });
+      }
+
+      // 3c. Real corpus Bigram Next-Word predictions (from ye-kyaw-thu/myWord!)
+      if (cleanPrev && st.loaded) {
+        const nexts = st.bigrams[cleanPrev];
+        if (nexts) {
+          for (const w of nexts) {
+            pushUnique({ text: w, kind: "next", replaceLen: 0 });
+          }
         }
       }
     }
