@@ -903,7 +903,7 @@ class NekoInputMethodService : InputMethodService(), NekoKeyboardView.Listener {
                     playFeedback(isSpecial = true)
                     prefs.primaryUseProfile = p.id
                     prefs.toolbarTier = p.tier
-                    prefs.writeStringList("custom_toolbar_tools", p.tools)
+                    prefs.setCustomToolbarTools(p.tools)
                     p.onActivate()
                 }
             }
@@ -4848,7 +4848,6 @@ class NekoInputMethodService : InputMethodService(), NekoKeyboardView.Listener {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(10f), dp(4f), dp(10f), dp(10f))
         }
-        val activeFancy = FancyFontStyle.fromId(prefs.fancyFontId)
         val liveText = currentInputConnection?.getSelectedText(0)?.toString()?.trim().orEmpty()
             .ifEmpty { prefs.getClipboardHistory().firstOrNull().orEmpty() }
         if (liveText.isNotEmpty()) {

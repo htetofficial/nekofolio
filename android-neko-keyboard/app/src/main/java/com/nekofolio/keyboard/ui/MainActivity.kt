@@ -383,7 +383,7 @@ class MainActivity : AppCompatActivity() {
             prefs.myanmarInputMode = onboardingStepInputMode
             prefs.myanmarLayout = onboardingStepLayout
             prefs.applyToolbarTier(onboardingStepTier)
-            prefs.writeStringList("custom_toolbar_tools", onboardingStepTools)
+            prefs.setCustomToolbarTools(onboardingStepTools)
             prefs.activeLang = "my"
             prefs.onboardingCompleted = true
             showHomeSellerDrawer = onboardingStepProfile == "seller"

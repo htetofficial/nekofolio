@@ -86,6 +86,12 @@ class KeyboardPrefs(context: Context) {
         writeStringList("custom_toolbar_tools", tier.defaultTools)
     }
 
+    fun setCustomToolbarTools(tools: List<String>) {
+        if (tools.isNotEmpty()) {
+            writeStringList("custom_toolbar_tools", tools)
+        }
+    }
+
     fun toggleCustomToolbarTool(toolId: String): Boolean {
         val cur = getCustomToolbarTools().toMutableList()
         val added = if (cur.contains(toolId)) {
