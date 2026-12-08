@@ -2,7 +2,7 @@
 
 **Language / ဘာသာစကား:** [English](#nekofolio-roadmap) · [မြန်မာဘာသာ](#myanmar-roadmap)
 
-> NekoFolio & the **Neko Ecosystem** are actively evolving, open-source bilingual apps for Myanmar and global users. Latest shipped releases: **[Neko Hub `v1.1.0`](https://github.com/htetofficial/nekofolio/releases/tag/v1.1.0-hub)** (Material 3 Android, Windows, macOS, Linux, Web), **[NekoMobile `v1.1.0`](https://github.com/htetofficial/nekofolio/releases/tag/v1.1.0-neko-mobile)** (Android Phone), **[Neko Keyboard `v1.9.0`](https://github.com/htetofficial/nekofolio/releases/tag/v1.9.0-neko-keyboard)** (Android Phone), **[Neko Desktop Lite `v0.3.2-lite`](https://github.com/htetofficial/nekofolio/releases/tag/v0.3.2-lite)**, and **Full macOS / Web `v0.3.1`**. Roadmap targets are provisional.
+> NekoFolio & the **Neko Ecosystem** are actively evolving, open-source bilingual apps for Myanmar and global users. Latest shipped releases: **[Neko Keyboard `v2.3.0`](https://github.com/htetofficial/nekofolio/releases/tag/v2.3.0-neko-keyboard)** (Android Phone), **[Neko Hub `v1.1.0`](https://github.com/htetofficial/nekofolio/releases/tag/v1.1.0-hub)** (Material 3 Android, Windows, macOS, Linux, Web), **[NekoMobile `v1.1.0`](https://github.com/htetofficial/nekofolio/releases/tag/v1.1.0-neko-mobile)** (Android Phone), **[NekoWiki (`/wiki/`)](https://htetofficial.github.io/nekofolio/wiki/)**, **[Neko Desktop Lite `v0.3.2-lite`](https://github.com/htetofficial/nekofolio/releases/tag/v0.3.2-lite)**, and **Full macOS / Web `v0.3.1`**. Roadmap targets are provisional.
 
 ---
 

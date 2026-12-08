@@ -5,6 +5,7 @@ The **Neko Ecosystem** spans **11 coordinated bilingual Myanmar + English apps**
 2. **Native Kotlin Android Smartphone Suite** (`android-neko-mobile/`, `android-neko-keyboard/`, `android-neko-hub/`, `android-neko-note/`): Ground-up mobile-first native Android apps (Kotlin 2.0 + Material Design 3 + Android SDK 35 edge-to-edge WindowInsets) — NOT shrunken web/desktop wrappers!
 3. **Unified Neko Hub & Automated Discovery Pipeline** (`public/hub/`, `src-tauri-hub/`, `android-neko-hub/`, `scripts/sync-hub-catalog.mjs`, `.github/workflows/sync-hub-catalog.yml`): Cross-platform installer, auto-updater, live GitHub Releases new-app auto-discovery engine, and push notification system.
 4. **Neko Connect Cross-Platform Device Ecosystem** (`public/connect/`, `src-tauri-connect/`, `src/services/nekoConnectSdk.ts`, `.github/workflows/build-neko-connect.yml`): Offline-first local Wi-Fi UDP discovery (:47320), HTTP LAN relay (:47321), serverless WebRTC P2P + QR pairing, Rust `arboard` clipboard bridge, AES-256-GCM personal backups, Neko SDK continuity bus (`BroadcastChannel` + Offline Queue), and honest 6-OS capability matrix.
+5. **NekoWiki Knowledge Library & Cloudflare Backend** (`public/wiki/`, `.github/workflows/build-neko-wiki.yml`, `.github/workflows/deploy-nekowiki-worker.yml`): Bilingual Myanmar + English encyclopedia, 520-term glossary, Admin CMS Studio with password/passcode auth, GitHub Live Feed Publisher, and Cloudflare Workers + KV sync.
 
 ---
 

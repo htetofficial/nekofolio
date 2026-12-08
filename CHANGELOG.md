@@ -4,6 +4,43 @@ All notable changes to **NekoFolio** are documented in this file. Format follows
 
 ---
 
+## [NekoFolio Web — Fancy Fonts, Live Typing, DOC/DOCX & Suite Upgrades] — 2026-12-09
+
+### Added & Fixed — Fancy Fonts, Live Auto-Convert & Text Tools
+- **Fancy & Live Convert Studio (`src/components/FancyConvertStudio.tsx`):** Added 3-tab Studio (`✨ Live Typing`, `🔄 Convert Text`, `🧰 Writer Tools & Stamps`) linked directly from Home Ribbon **Font** (`✨ Fancy · Live` & `Convert` pills, plus `Aa Case` dropdown Fancy/Normal/Zawgyi actions in `WordRibbon.tsx`).
+- **Live Typing Auto-Convert (`TiptapEditor.tsx`):** Real-time physical & batch `handleTextInput` conversion inside the main editor supporting `✨ Live Fancy` (11 Unicode styles), `💬 Live Myanglish → မြန်မာ`, `☸️ Live Roman Pāḷi`, and `🌊 Neko Flow Duo EN/MY`, with a centered floating status pill (`Switch` / `✕ Off`) clear of the Desk Cat Companion widget.
+- **Multilingual Keyboard Dock Fix (`MultilingualKeyboardDock.tsx`, `nekoKeyboardModes.ts`):** Fixed Fancy font conversion failing outside the Content Writer tray and on physical keyboard `onKeyDown`; added 1-tap `✨ Fancy ON · Tap→Normal` toggle chip in suggestions and `normalizeFancyToPlain` round-trip styling; fixed price/number false-positives in `detectSensitiveClipboardSecret`.
+
+### Added & Fixed — Legacy `.doc` + `.docx` Support, Double DOCX & Notes Engine
+- **Pure-TypeScript Browser `.doc` / `.rtf` / `.odt` Engine (`src/services/legacyDocParser.ts`, `bridge.ts`):** Removed the desktop-only `.doc` alert block in Web/PWA — now parses Word 97–2003 OLE2/CFBF binaries (`WordDocument` Piece Table with compressed CP1252 & UTF-16LE Myanmar script), `.rtf` / RTF-as-`.doc`, Word HTML/XML, and `.odt`/`.ott` offline in the browser, plus **Word 97–2003 `.doc` Export** (`ExportModal.tsx`, `webExportEngine.ts`).
+- **Upgraded `.docx` Round-Trip (`docxRoundTrip.ts`, `docxEngine.ts`):** Proper `<ol>` decimal numbering (nested depths 0–3), `<pre>` monospace code blocks, `<span style="background-color">` highlights, `<td rowspan>` merges, aspect-ratio image scaling, and real `.docx` binary blob exports.
+- **Double DOCX & OOXML Preview Fixes (`DoubleDocxStudio.tsx`, `DocxOnlyOfficeView.tsx`, `App.tsx`):** Fixed `.docx.docx` double extension and `Export Both` lock bugs, fixed `MD Source` Sync Scroll, added HTML sanitization (`sanitizeDocumentHtml`) + debounced Markdown sync, cleared stale `docxBase64` on document edits, and compiled `richHtml` live inside `DocxOnlyOfficeView`.
+- **Notes & Header/Footer Engine (`notesEngine.ts`):** Fixed attribute-order-sensitive `parseDocumentNotes` + HTML entity decoding, `$`-replacement handling in `resolveHeaderFooterTemplate`, and Roman numerals up to `3999`.
+
+### Upgraded — NekoReader, NekoFrame (.PPTX) & NekoNote
+- **📚 NekoReader (`NekoReaderStudio.tsx`, `incrementalStore.ts`):** Fixed `0%` progress reset by saving/restoring `lastCfi` & `lastChapterIdx`, fixed CBZ/scroll progress, added Bookmark CFI jump + delete, fixed Foliate iframe text selection for `Save Quote`, fixed EPUB relative paths & embedded images in Smooth Chapter mode, and added **In-Book Search (`Find`)**, **Read Aloud (`TTS`)**, and **`.pdf` / `.docx` / `.doc` / `.rtf` / `.odt` reading**.
+- **🎞️ NekoFrame & `.pptx` (`NekoFrameStudio.tsx`, `nekoFramePptx.ts`):** Fixed drag/resize/blur/keyboard (`Cmd/Ctrl+Z`, `Cmd/Ctrl+Shift+Z`) Undo/Redo stack (`StrictMode`-safe), fixed drag-vs-click-edit & textarea auto-focus, enforced `locked` layers across inspector inputs & groups, preserved multi-select group spacing at slide edges, added Text Color (`A`) & Box Fill (`Bg`) pickers, bumped `.nf-presenter-overlay` z-index (`2750`), and added `slideMaster1.xml` / `slideLayout1.xml` / `theme1.xml` + SVG/non-PNG image rasterization to `.pptx` export alongside `sldIdLst` & color/background preservation on `.pptx` import.
+- **📝 NekoNote (`NekoNoteStudio.tsx`, `markdown.ts`):** Added debounced IndexedDB persistence + storage warning banner, `.nekonote.json` / `.md` / `.txt` **Import**, custom **Folders (`+`)**, clickable `#tag` filters, **Preview** toggle, quick Markdown format bar (`H2`/`B`/`Quote`/`Task`), **Insert in Doc** into active NekoFolio doc, 6-second **Undo Delete**, mobile responsive folder drawer, and `[ ]`/`[x]` task-list round-trip in `markdown.ts`.
+
+---
+
+## [Neko Keyboard `v2.0.0` → `v2.3.0-neko-keyboard`] — 2026-12-08 – 2026-12-09
+
+- **[v2.3.0 (`v2.3.0-neko-keyboard`)](https://github.com/htetofficial/nekofolio/releases/tag/v2.3.0-neko-keyboard):** Fixed Clipboard auto-sync & fallback paste, integrated real **ML Kit OCR** + `FileProvider` camera scanning, added **Liquid Water & Forest themes**, and shipped the **Neko Flow Duo** high-speed home-row bilingual layout + desktop physical keymap.
+- **[v2.2.1 (`v2.2.1-neko-keyboard`)](https://github.com/htetofficial/nekofolio/releases/tag/v2.2.1-neko-keyboard):** Fixed Live Translate freeze/crash, improved Content Writer + Fancy Text ON/OFF toggle & fast Fancy+Normal mix, refined inline Seller strip + larger Numpad Calculator, Focus Workspaces, and 3-step onboarding.
+- **[v2.2.0 (`v2.2.0-neko-keyboard`)](https://github.com/htetofficial/nekofolio/releases/tag/v2.2.0-neko-keyboard):** Streamlined minimal 4–5 icon toolbar, Live Translate (`User Selected Language → Others`), 102k context streaming prediction, leading `ေ` reordering fix, Roman Pāḷi typing, Harper grammar engine, and First-Run Onboarding.
+- **[v2.0.0 – v2.1.0 (`v2.1.0-neko-keyboard`)](https://github.com/htetofficial/nekofolio/releases/tag/v2.1.0-neko-keyboard):** Modular Modes (`Student`, `Writer`, `Researcher`, `Developer`, `Language Learner`, `Social`, `Monastic`, `Office`, `Seller`, `Content Writer`), Liquid Glass styling, CLDR cross-syllable guard, tiered toolbar, and Android Autofill support.
+
+---
+
+## [NekoWiki — Offline + Live Knowledge Library & Admin CMS] — 2026-12-08
+
+- **Live Knowledge Portal (`public/wiki/`):** Launched offline-first bilingual Myanmar + English **NekoWiki** library (`24+` curated essays including French Revolution long essay & `520+` contemporary academic glossary terms) with network-first cache refresh and offline knowledge packs.
+- **Admin CMS Studio & Auth:** Apple + Google editorial UI/UX redesign with Password + Passcode authentication, visitor/read analytics, and full Read+Write **GitHub Live Feed Publisher** with conflict retry.
+- **Cloudflare Workers + KV Backend:** Connected live Cloudflare Workers + KV sync API and automated Worker deployment workflow (`.github/workflows/deploy-nekowiki-worker.yml`) plus cross-platform NekoWiki release workflow (`.github/workflows/build-neko-wiki.yml`).
+
+---
+
 ## [Neko Keyboard v1.9.0 & Web Keyboard Studio] — 2026-12-07
 
 ### Added — Online Shop Seller Mode (`🛍️ Seller Mode`, Web & Android `v1.9.0`)
