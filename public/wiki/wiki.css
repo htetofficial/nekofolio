@@ -1233,6 +1233,30 @@ body[data-font-scale="lg"] .nw-prose { font-size: 1.14rem; }
   text-align: center;
 }
 
+.nw-gh-box {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  font-size: 0.82rem;
+}
+
+.nw-gh-file-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 0.72rem;
+  border-radius: 10px;
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  flex-wrap: wrap;
+}
+
+.nw-badge-ok {
+  background: rgba(16, 185, 129, 0.14) !important;
+  color: #059669 !important;
+}
+
 .nw-admin-topbar {
   display: flex;
   justify-content: space-between;

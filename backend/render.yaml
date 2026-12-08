@@ -1,0 +1,18 @@
+services:
+  - type: web
+    name: nekowiki-backend
+    runtime: node
+    plan: free
+    rootDir: backend
+    buildCommand: "node --version"
+    startCommand: "node neko-wiki-server.mjs"
+    healthCheckPath: /api/health
+    envVars:
+      - key: PORT
+        value: 8787
+      - key: NEKO_ADMIN_USER
+        value: admin
+      - key: NEKO_ADMIN_PASSWORD
+        generateValue: true
+      - key: NEKO_ADMIN_PIN
+        value: "202608"

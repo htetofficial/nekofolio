@@ -1,0 +1,58 @@
+name: Deploy NekoWiki Free Backend (Cloudflare Worker)
+
+on:
+  workflow_dispatch:
+    inputs:
+      admin_user:
+        description: "Initial Admin Username"
+        required: false
+        default: "admin"
+
+jobs:
+  deploy-worker:
+    name: Deploy Cloudflare Worker + KV Backend
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Provision NEKOWIKI_KV & Deploy Worker
+        if: ${{ env.CF_TOKEN != '' }}
+        env:
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        working-directory: backend
+        run: |
+          npm install -g wrangler@latest
+          KV_JSON=$(wrangler kv namespace list || echo "[]")
+          KV_ID=$(node -e '
+            const arr = JSON.parse(process.argv[1] || "[]");
+            const found = Array.isArray(arr) ? arr.find(n => n.title && n.title.includes("NEKOWIKI_KV")) : null;
+            if (found) process.stdout.write(found.id);
+          ' "$KV_JSON")
+          if [ -z "$KV_ID" ]; then
+            OUT=$(wrangler kv namespace create NEKOWIKI_KV)
+            KV_ID=$(echo "$OUT" | grep -oE 'id = "[^"]+"' | cut -d'"' -f2)
+          fi
+          cat > wrangler.toml <<EOF
+          name = "nekowiki-backend"
+          main = "cloudflare-worker.js"
+          compatibility_date = "2026-12-01"
+
+          [[kv_namespaces]]
+          binding = "NEKOWIKI_KV"
+          id = "$KV_ID"
+          EOF
+          wrangler deploy
+
+      - name: Explain Free Setup when Secrets Not Set Yet
+        if: ${{ env.CF_TOKEN == '' }}
+        env:
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          echo "Add CLOUDFLARE_API_TOKEN & CLOUDFLARE_ACCOUNT_ID to GitHub Repository Secrets, then re-run this workflow to publish your Free Cloudflare Worker backend!"
+          exit 1

@@ -12,7 +12,7 @@
   />
   <link rel="icon" type="image/svg+xml" href="./neko-wiki.svg" />
   <link rel="manifest" href="./manifest.webmanifest" />
-  <link rel="stylesheet" href="./wiki.css?v=202612084" />
+  <link rel="stylesheet" href="./wiki.css?v=202612085" />
   <script>
     try {
       var saved = localStorage.getItem("nekowiki-color-scheme");
@@ -617,11 +617,15 @@
 
               <hr class="nw-divider" style="margin:1.1rem 0;" />
 
-              <h3 style="font-size:0.95rem;margin:0 0 0.4rem;">GitHub Static Live Feed Publisher (Zero-Server Sync)</h3>
+              <h3 style="font-size:0.98rem;margin:0 0 0.35rem;">GitHub Live Feed Publisher (Read &amp; Write CMS)</h3>
+              <div style="display:flex;gap:0.4rem;flex-wrap:wrap;margin-bottom:0.65rem;">
+                <span class="nw-pill" id="adm-gh-read-badge">📖 Read: Public Ready</span>
+                <span class="nw-pill" id="adm-gh-write-badge">✍️ Write: Token Needed</span>
+              </div>
               <div class="nw-form">
                 <div class="nw-form-row">
                   <div class="nw-field">
-                    <label for="adm-gh-repo">Repository</label>
+                    <label for="adm-gh-repo">Repository (owner/repo)</label>
                     <input type="text" id="adm-gh-repo" value="htetofficial/nekofolio" />
                   </div>
                   <div class="nw-field">
@@ -630,14 +634,20 @@
                   </div>
                 </div>
                 <div class="nw-field">
-                  <label for="adm-gh-token">GitHub PAT (<code>repo</code> scope — stored locally only)</label>
-                  <input type="password" id="adm-gh-token" placeholder="ghp_..." autocomplete="off" />
+                  <div style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem;">
+                    <label for="adm-gh-token">GitHub PAT (<code>repo</code> Contents Read+Write)</label>
+                    <a href="https://github.com/settings/tokens/new?scopes=repo&amp;description=NekoWiki-Publisher" target="_blank" rel="noopener noreferrer" style="font-size:0.78rem;font-weight:600;color:var(--accent-strong);text-decoration:none;">🔑 Create Token ↗</a>
+                  </div>
+                  <input type="password" id="adm-gh-token" placeholder="ghp_... or github_pat_..." autocomplete="off" />
                 </div>
-                <div style="display:flex;gap:0.5rem;">
-                  <button type="button" class="nw-btn nw-btn-outline nw-btn-sm" id="btn-adm-save-gh">Save GitHub Config</button>
-                  <button type="button" class="nw-btn nw-btn-outline nw-btn-sm" id="btn-adm-test-gh">Test Repo</button>
+                <div style="display:flex;gap:0.45rem;flex-wrap:wrap;">
+                  <button type="button" class="nw-btn nw-btn-primary nw-btn-sm" id="btn-adm-save-gh">Save &amp; Verify R/W</button>
+                  <button type="button" class="nw-btn nw-btn-outline nw-btn-sm" id="btn-adm-pull-gh">📥 Pull Live from GitHub</button>
+                  <button type="button" class="nw-btn nw-btn-outline nw-btn-sm" id="btn-adm-push-gh-all">🚀 Write All to GitHub</button>
                 </div>
                 <p id="adm-gh-status" class="nw-muted" style="font-size:0.82rem;margin:0;"></p>
+                <div id="adm-gh-files-box" class="nw-gh-box"></div>
+                <div id="adm-gh-commits-box" class="nw-gh-box"></div>
               </div>
             </div>
 
@@ -757,6 +767,6 @@
     </div>
   </dialog>
 
-  <script src="./wiki.js?v=202612084" defer></script>
+  <script src="./wiki.js?v=202612085" defer></script>
 </body>
 </html>

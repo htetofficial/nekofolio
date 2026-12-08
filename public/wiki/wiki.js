@@ -281,9 +281,14 @@
     admGhRepo: $("adm-gh-repo"),
     admGhBranch: $("adm-gh-branch"),
     admGhToken: $("adm-gh-token"),
+    admGhReadBadge: $("adm-gh-read-badge"),
+    admGhWriteBadge: $("adm-gh-write-badge"),
     admSaveGhBtn: $("btn-adm-save-gh"),
-    admTestGhBtn: $("btn-adm-test-gh"),
+    admPullGhBtn: $("btn-adm-pull-gh"),
+    admPushGhAllBtn: $("btn-adm-push-gh-all"),
     admGhStatus: $("adm-gh-status"),
+    admGhFilesBox: $("adm-gh-files-box"),
+    admGhCommitsBox: $("adm-gh-commits-box"),
     admCurPass: $("adm-cur-pass"),
     admNewPass: $("adm-new-pass"),
     admNewPin: $("adm-new-pin"),
@@ -1456,6 +1461,7 @@
       refreshAnalyticsDashboard();
       renderAdminPostsTable();
       renderAdminGlossaryList();
+      if (state.adminTab === "settings") inspectGithubPublisher({ quiet: true });
     }
   }
 
@@ -1472,6 +1478,7 @@
     if (tabName === "analytics") refreshAnalyticsDashboard();
     if (tabName === "posts") renderAdminPostsTable();
     if (tabName === "glossary") renderAdminGlossaryList();
+    if (tabName === "settings") inspectGithubPublisher({ quiet: true });
   }
 
   async function refreshAnalyticsDashboard() {
@@ -1620,15 +1627,22 @@
           loadArticleIntoAdminEditor(clone, { isNew: true });
         },
       }, "Duplicate"));
-      if (art.isCustom) {
+      if (art.isCustom || art.isLive) {
         btnGroup.appendChild(el("button", {
           type: "button", class: "nw-btn nw-btn-danger nw-btn-sm",
           onClick: async () => {
-            state.customArticles = state.customArticles.filter((c) => c.id !== art.id);
-            await persistCustomArticles();
+            if (art.isCustom) {
+              state.customArticles = state.customArticles.filter((c) => c.id !== art.id);
+              await persistCustomArticles();
+            }
+            if (art.isLive) {
+              state.liveArticles = state.liveArticles.filter((l) => l.id !== art.id);
+              try { localStorage.setItem(STORAGE_LIVE_ARTICLES_KEY, JSON.stringify(state.liveArticles)); } catch (_) {}
+              await broadcastLiveUpdate({ includeGlossary: false });
+            }
             refreshAllViews();
           },
-        }, "Delete"));
+        }, art.isLive && !art.isCustom ? "Unpublish" : "Delete"));
       }
       tdAct.appendChild(btnGroup);
       tr.appendChild(tdAct);
@@ -1814,18 +1828,190 @@
     return `${ymd}.1`;
   }
 
-  async function githubPutFile({ repo, branch, token, path, contentObj, message }) {
-    const apiBase = `https://api.github.com/repos/${repo}/contents/${path}`;
-    const headers = { Authorization: `Bearer ${token}`, Accept: "application/vnd.github+json", "Content-Type": "application/json" };
-    let sha;
-    const getResp = await fetch(`${apiBase}?ref=${encodeURIComponent(branch)}`, { headers });
-    if (getResp.ok) sha = (await getResp.json()).sha;
-    const bytes = new TextEncoder().encode(JSON.stringify(contentObj, null, 2));
+  function decodeBase64Utf8(b64) {
+    const bin = atob(String(b64 || "").replace(/\s+/g, ""));
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return new TextDecoder().decode(bytes);
+  }
+
+  function encodeUtf8Base64(str) {
+    const bytes = new TextEncoder().encode(str);
     let binary = "";
-    for (let i = 0; i < bytes.length; i += 0x8000) binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
-    const putResp = await fetch(apiBase, { method: "PUT", headers, body: JSON.stringify({ message, content: btoa(binary), branch, ...(sha ? { sha } : {}) }) });
-    if (!putResp.ok) throw new Error(`GitHub HTTP ${putResp.status}`);
+    for (let i = 0; i < bytes.length; i += 0x8000) {
+      binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+    }
+    return btoa(binary);
+  }
+
+  function githubHeaders(token = "") {
+    const h = { Accept: "application/vnd.github+json" };
+    if (token) h.Authorization = `Bearer ${token}`;
+    return h;
+  }
+
+  async function githubGetJsonFile({ repo, branch, token, path }) {
+    const apiBase = `https://api.github.com/repos/${repo}/contents/${path}?ref=${encodeURIComponent(branch)}`;
+    const resp = await fetch(apiBase, { headers: githubHeaders(token), cache: "no-store" });
+    if (!resp.ok) throw new Error(`Read ${path} failed: HTTP ${resp.status}`);
+    const meta = await resp.json();
+    let rawText = "";
+    if (meta.content) {
+      rawText = decodeBase64Utf8(meta.content);
+    } else if (meta.download_url) {
+      const rawResp = await fetch(meta.download_url, { cache: "no-store" });
+      if (!rawResp.ok) throw new Error(`Download ${path} failed: HTTP ${rawResp.status}`);
+      rawText = await rawResp.text();
+    }
+    return { sha: meta.sha, size: meta.size, htmlUrl: meta.html_url, json: JSON.parse(rawText) };
+  }
+
+  async function githubPutFile({ repo, branch, token, path, contentObj, message }, retries = 1) {
+    const apiBase = `https://api.github.com/repos/${repo}/contents/${path}`;
+    const headers = { ...githubHeaders(token), "Content-Type": "application/json" };
+    let sha;
+    const getResp = await fetch(`${apiBase}?ref=${encodeURIComponent(branch)}`, { headers, cache: "no-store" });
+    if (getResp.ok) sha = (await getResp.json()).sha;
+    const putResp = await fetch(apiBase, {
+      method: "PUT",
+      headers,
+      body: JSON.stringify({
+        message,
+        content: encodeUtf8Base64(JSON.stringify(contentObj, null, 2)),
+        branch,
+        ...(sha ? { sha } : {}),
+      }),
+    });
+    if ((putResp.status === 409 || putResp.status === 422) && retries > 0) {
+      return await githubPutFile({ repo, branch, token, path, contentObj, message }, retries - 1);
+    }
+    if (!putResp.ok) {
+      const errTxt = await putResp.text().catch(() => "");
+      throw new Error(`Write ${path} HTTP ${putResp.status}: ${errTxt.slice(0, 120)}`);
+    }
     return await putResp.json();
+  }
+
+  async function inspectGithubPublisher({ quiet = false } = {}) {
+    const repo = (els.admGhRepo?.value || getGhConfig().repo || "htetofficial/nekofolio").trim();
+    const branch = (els.admGhBranch?.value || getGhConfig().branch || "main").trim();
+    const token = (els.admGhToken?.value || getGhConfig().token || "").trim();
+    if (!els.admGhStatus) return;
+    if (!quiet) els.admGhStatus.textContent = "Checking GitHub Read & Write capabilities...";
+
+    try {
+      const [repoResp, filesResp, commitsResp] = await Promise.all([
+        fetch(`https://api.github.com/repos/${repo}`, { headers: githubHeaders(token), cache: "no-store" }),
+        fetch(`https://api.github.com/repos/${repo}/contents/public/wiki?ref=${encodeURIComponent(branch)}`, { headers: githubHeaders(token), cache: "no-store" }),
+        fetch(`https://api.github.com/repos/${repo}/commits?path=public/wiki&per_page=5`, { headers: githubHeaders(token), cache: "no-store" }),
+      ]);
+
+      const repoData = repoResp.ok ? await repoResp.json() : null;
+      const canRead = repoResp.ok && filesResp.ok;
+      const canWrite = Boolean(token && repoData?.permissions?.push);
+
+      if (els.admGhReadBadge) {
+        els.admGhReadBadge.textContent = canRead ? "📖 Read: Ready ✓" : "📖 Read: Unavailable";
+        els.admGhReadBadge.className = canRead ? "nw-pill nw-badge-ok" : "nw-pill";
+      }
+      if (els.admGhWriteBadge) {
+        els.admGhWriteBadge.textContent = canWrite ? "✍️ Write: Ready ✓" : token ? "⚠️ Write: Read-Only Token" : "🔒 Write: Add PAT";
+        els.admGhWriteBadge.className = canWrite ? "nw-pill nw-badge-ok" : "nw-pill";
+      }
+
+      if (!quiet) {
+        els.admGhStatus.textContent = canWrite
+          ? `✅ Connected to ${repo} (${branch}) — Full Read & Write enabled!`
+          : canRead
+          ? `📖 Read-only connected to ${repo}. Add a GitHub PAT with repo Write access to publish directly.`
+          : `❌ Unable to read ${repo}: HTTP ${repoResp.status}`;
+      }
+
+      if (filesResp.ok && els.admGhFilesBox) {
+        const files = await filesResp.json();
+        const keyNames = new Set(["live-feed.json", "live-articles.json", "contemporary-glossary.json", "wiki-seed.json"]);
+        const filtered = Array.isArray(files) ? files.filter((f) => keyNames.has(f.name)) : [];
+        els.admGhFilesBox.replaceChildren();
+        for (const f of filtered) {
+          const row = el("div", { class: "nw-gh-file-row" });
+          row.appendChild(el("span", {}, `📄 ${f.name} (${(f.size / 1024).toFixed(1)} KB · ${f.sha.slice(0, 7)})`));
+          const btns = el("div", { style: "display:flex;gap:0.35rem;" });
+          btns.appendChild(el("button", {
+            type: "button", class: "nw-btn nw-btn-outline nw-btn-sm",
+            onClick: async () => {
+              els.admGhStatus.textContent = `Reading ${f.name} from GitHub...`;
+              try {
+                const res = await githubGetJsonFile({ repo, branch, token, path: f.path });
+                if (f.name === "live-articles.json" && Array.isArray(res.json.articles)) {
+                  state.liveArticles = res.json.articles;
+                  localStorage.setItem(STORAGE_LIVE_ARTICLES_KEY, JSON.stringify(state.liveArticles));
+                  refreshAllViews();
+                } else if (f.name === "contemporary-glossary.json" && Array.isArray(res.json.entries)) {
+                  state.glossaryData = res.json;
+                  persistGlossaryData();
+                  refreshAllViews();
+                } else if (f.name === "live-feed.json") {
+                  state.liveMeta = { feedVersion: res.json.feedVersion, updatedAt: res.json.updatedAt, syncedAt: new Date().toISOString() };
+                  localStorage.setItem(STORAGE_LIVE_META_KEY, JSON.stringify(state.liveMeta));
+                  refreshAllViews();
+                }
+                els.admGhStatus.textContent = `📥 Loaded fresh ${f.name} (SHA ${res.sha.slice(0, 7)}) from GitHub!`;
+              } catch (err) {
+                els.admGhStatus.textContent = `❌ ${err.message}`;
+              }
+            },
+          }, "📥 Pull"));
+          btns.appendChild(el("a", { href: f.html_url, target: "_blank", rel: "noopener noreferrer", class: "nw-btn nw-btn-ghost nw-btn-sm" }, "View ↗"));
+          row.appendChild(btns);
+          els.admGhFilesBox.appendChild(row);
+        }
+      }
+
+      if (commitsResp.ok && els.admGhCommitsBox) {
+        const commits = await commitsResp.json();
+        els.admGhCommitsBox.replaceChildren();
+        if (Array.isArray(commits) && commits.length) {
+          els.admGhCommitsBox.appendChild(el("div", { class: "nw-toc-title", style: "margin-top:0.35rem;" }, "Recent Live Feed Commits"));
+          for (const c of commits.slice(0, 3)) {
+            const row = el("div", { class: "nw-gh-file-row" });
+            row.appendChild(el("span", {}, `${c.sha.slice(0, 7)} · ${c.commit?.message?.split("\n")[0]?.slice(0, 58)}`));
+            row.appendChild(el("a", { href: c.html_url, target: "_blank", rel: "noopener noreferrer", class: "nw-btn nw-btn-ghost nw-btn-sm" }, "Commit ↗"));
+            els.admGhCommitsBox.appendChild(row);
+          }
+        }
+      }
+    } catch (err) {
+      if (!quiet) els.admGhStatus.textContent = `❌ GitHub check failed: ${err.message}`;
+    }
+  }
+
+  async function githubPullAllLive() {
+    const repo = (els.admGhRepo?.value || getGhConfig().repo || "htetofficial/nekofolio").trim();
+    const branch = (els.admGhBranch?.value || getGhConfig().branch || "main").trim();
+    const token = (els.admGhToken?.value || getGhConfig().token || "").trim();
+    els.admGhStatus.textContent = "📥 Reading fresh feed, articles & glossary from GitHub API...";
+    try {
+      const [feedRes, artRes, glossRes] = await Promise.all([
+        githubGetJsonFile({ repo, branch, token, path: "public/wiki/live-feed.json" }),
+        githubGetJsonFile({ repo, branch, token, path: "public/wiki/live-articles.json" }),
+        githubGetJsonFile({ repo, branch, token, path: "public/wiki/contemporary-glossary.json" }),
+      ]);
+      if (Array.isArray(artRes.json?.articles)) {
+        state.liveArticles = artRes.json.articles;
+        localStorage.setItem(STORAGE_LIVE_ARTICLES_KEY, JSON.stringify(state.liveArticles));
+      }
+      if (Array.isArray(glossRes.json?.entries)) {
+        state.glossaryData = glossRes.json;
+        persistGlossaryData();
+      }
+      state.liveMeta = { feedVersion: feedRes.json?.feedVersion || "pulled", updatedAt: feedRes.json?.updatedAt || new Date().toISOString(), syncedAt: new Date().toISOString() };
+      localStorage.setItem(STORAGE_LIVE_META_KEY, JSON.stringify(state.liveMeta));
+      refreshAllViews();
+      els.admGhStatus.textContent = `✅ Pulled v${state.liveMeta.feedVersion}: ${state.liveArticles.length} live article(s) & ${state.glossaryData?.entries?.length || 0} glossary terms directly from GitHub!`;
+      inspectGithubPublisher({ quiet: true });
+    } catch (err) {
+      els.admGhStatus.textContent = `❌ Pull failed: ${err.message}`;
+    }
   }
 
   async function broadcastLiveUpdate({ postToPush = null, includeGlossary = true } = {}) {
@@ -1862,7 +2048,8 @@
         await githubPutFile({ repo: cfg.repo, branch: cfg.branch, token: cfg.token, path: "public/wiki/contemporary-glossary.json", contentObj: { ...gloss, feedVersion: newVer, totalEntries: gloss.entries.length }, message: `content(nekowiki): broadcast glossary v${newVer}` });
       }
       const [owner, repoName] = cfg.repo.split("/");
-      await githubPutFile({
+      if (els.admGhStatus) els.admGhStatus.textContent = `⏳ Writing live-articles.json, glossary & live-feed.json (v${newVer})...`;
+      const feedCommit = await githubPutFile({
         repo: cfg.repo, branch: cfg.branch, token: cfg.token, path: "public/wiki/live-feed.json",
         contentObj: {
           schemaVersion: 1,
@@ -1878,9 +2065,13 @@
       state.liveMeta = { feedVersion: newVer, updatedAt: new Date().toISOString(), syncedAt: new Date().toISOString() };
       localStorage.setItem(STORAGE_LIVE_META_KEY, JSON.stringify(state.liveMeta));
       updateLiveBanner();
+      if (els.admGhStatus) {
+        els.admGhStatus.textContent = `✅ Published Live v${newVer} to GitHub (${cfg.repo}@${cfg.branch})!`;
+      }
+      inspectGithubPublisher({ quiet: true });
       els.adminPublishGithubBtn.textContent = "✅ Broadcasted!";
       setTimeout(() => { els.adminPublishGithubBtn.textContent = origLabel; }, 2500);
-      return true;
+      return feedCommit;
     } catch (err) {
       alert("Broadcast failed: " + err.message);
       els.adminPublishGithubBtn.textContent = origLabel;
@@ -2363,15 +2554,10 @@
 
     els.admSaveGhBtn.addEventListener("click", () => {
       try { localStorage.setItem(STORAGE_ADMIN_GH_KEY, JSON.stringify({ repo: els.admGhRepo.value.trim() || "htetofficial/nekofolio", branch: els.admGhBranch.value.trim() || "main", token: els.admGhToken.value.trim() })); } catch (_) {}
-      els.admGhStatus.textContent = "✅ GitHub publisher saved locally.";
+      inspectGithubPublisher({ quiet: false });
     });
-    els.admTestGhBtn.addEventListener("click", async () => {
-      const repo = els.admGhRepo.value.trim() || "htetofficial/nekofolio";
-      const token = els.admGhToken.value.trim();
-      const resp = await fetch(`https://api.github.com/repos/${repo}`, { headers: token ? { Authorization: `Bearer ${token}` } : {} });
-      const data = await resp.json();
-      els.admGhStatus.textContent = resp.ok ? `✅ ${data.full_name} (Push: ${data.permissions?.push ? "Yes" : "Read-only"})` : `❌ HTTP ${resp.status}`;
-    });
+    if (els.admPullGhBtn) els.admPullGhBtn.addEventListener("click", githubPullAllLive);
+    if (els.admPushGhAllBtn) els.admPushGhAllBtn.addEventListener("click", () => broadcastLiveUpdate({ includeGlossary: true }));
 
     els.admUpdatePinBtn.addEventListener("click", async () => {
       const curPass = els.admCurPass.value;
