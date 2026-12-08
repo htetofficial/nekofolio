@@ -254,6 +254,11 @@ class KeyboardPrefs(context: Context) {
         get() = prefs.getString("fancy_font_id", "normal") ?: "normal"
         set(v) = prefs.edit().putString("fancy_font_id", v).apply()
 
+    /** Remembers last non-normal Fancy style for instant 1-tap Normal <-> Fancy toggling */
+    var fancyLastStyleId: String
+        get() = prefs.getString("fancy_last_style_id", "bold_serif") ?: "bold_serif"
+        set(v) = prefs.edit().putString("fancy_last_style_id", v).apply()
+
     var clipboardEnabled: Boolean
         get() = prefs.getBoolean("clipboard_enabled", true)
         set(v) = prefs.edit().putBoolean("clipboard_enabled", v).apply()

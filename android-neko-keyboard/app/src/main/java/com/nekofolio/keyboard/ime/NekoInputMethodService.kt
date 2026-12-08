@@ -162,6 +162,9 @@ class NekoInputMethodService : InputMethodService(), NekoKeyboardView.Listener {
     private var translateTargetCode: String = "en"
     private var liveTranslateResult: String = ""
     private var liveTranslateIsOnline: Boolean = false
+    private var liveTranslatePending: Boolean = false
+    private var liveTranslateLastKey: String = ""
+    private var sellerInlineStripMode: Boolean = false
     private var paliLiveTypeStrip: Boolean = true
     private val mainHandler = Handler(Looper.getMainLooper())
     private var liveTranslateRunnable: Runnable? = null
@@ -209,8 +212,18 @@ class NekoInputMethodService : InputMethodService(), NekoKeyboardView.Listener {
     private val density get() = resources.displayMetrics.density
     private fun dp(v: Float): Int = (v * density).toInt()
 
-    private val prefListener = SharedPreferences.OnSharedPreferenceChangeListener { _, _ ->
-        if (::keyboardView.isInitialized) {
+    private val prefListener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+        val skipRebuild = key == null ||
+            key.startsWith("personal_words_") ||
+            key.startsWith("personal_bigrams_") ||
+            key == "recent_emojis" ||
+            key.startsWith("clipboard_history") ||
+            key == "pinned_clipboard_items" ||
+            key == "seller_favorites" ||
+            key == "fancy_last_style_id" ||
+            key.startsWith("onboarding_") ||
+            key == "primary_use_profile"
+        if (!skipRebuild && ::keyboardView.isInitialized) {
             applyThemeAndLayout()
         }
     }
@@ -661,8 +674,10 @@ class NekoInputMethodService : InputMethodService(), NekoKeyboardView.Listener {
                 }
                 "grammar" -> addMinimalToolbarIcon("📘", SubPanel.GRAMMAR) { toggleSubPanel(SubPanel.GRAMMAR) }
                 "my_assist" -> addMinimalToolbarIcon("🪄", SubPanel.MY_WRITING_ASST) { toggleSubPanel(SubPanel.MY_WRITING_ASST) }
-                "fancy" -> addMinimalToolbarIcon("💎", SubPanel.FANCY_VAULT, active = fancyActive) { toggleSubPanel(SubPanel.FANCY_VAULT) }
-                "modes" -> addMinimalToolbarIcon("🧩", SubPanel.MODULAR_MODES) { toggleSubPanel(SubPanel.MODULAR_MODES) }
+                "fancy" -> addMinimalToolbarIcon("✨", SubPanel.FANCY_FONT, active = fancyActive) { toggleSubPanel(SubPanel.FANCY_FONT) }
+                "content_writer" -> addMinimalToolbarIcon("✍️", SubPanel.CONTENT_WRITER, active = fancyActive) { toggleSubPanel(SubPanel.CONTENT_WRITER) }
+                "seller" -> addMinimalToolbarIcon("🛍️", SubPanel.SELLER) { toggleSubPanel(SubPanel.SELLER) }
+                "modes" -> addMinimalToolbarIcon("🎯", SubPanel.MODULAR_MODES) { toggleSubPanel(SubPanel.MODULAR_MODES) }
                 "dict" -> addMinimalToolbarIcon("📖", SubPanel.DICTIONARY) { toggleSubPanel(SubPanel.DICTIONARY) }
                 "voice" -> addMinimalToolbarIcon("🎙️", SubPanel.VOICE) { toggleSubPanel(SubPanel.VOICE) }
                 "themes" -> addMinimalToolbarIcon("🎨", SubPanel.THEMES) { toggleSubPanel(SubPanel.THEMES) }
@@ -696,6 +711,35 @@ class NekoInputMethodService : InputMethodService(), NekoKeyboardView.Listener {
         showSubPanel(if (activePanel == panel) SubPanel.NONE else panel)
     }
 
+    private fun applyFancyStyleChoice(style: FancyFontStyle) {
+        if (style != FancyFontStyle.NORMAL) {
+            prefs.fancyLastStyleId = style.id
+            activeLang = "en"
+            prefs.activeLang = "en"
+        }
+        prefs.fancyFontId = style.id
+        applyThemeAndLayout()
+    }
+
+    private fun stylizeWordAtCursor(style: FancyFontStyle) {
+        val ic = currentInputConnection ?: return
+        val selected = ic.getSelectedText(0)?.toString().orEmpty()
+        if (selected.isNotEmpty()) {
+            ic.commitText(FancyTextEngine.stylize(selected, style), 1)
+            refreshSuggestions()
+            return
+        }
+        val before = ic.getTextBeforeCursor(48, 0)?.toString().orEmpty()
+        val tok = lexicalEngine.extractCurrentToken(before, isMyanmar = false)
+        if (tok.isNotEmpty()) {
+            ic.beginBatchEdit()
+            ic.deleteSurroundingText(tok.length, 0)
+            ic.commitText(FancyTextEngine.stylize(tok, style), 1)
+            ic.endBatchEdit()
+            refreshSuggestions()
+        }
+    }
+
     private fun showSubPanel(panel: SubPanel) {
         activePanel = panel
         val t = currentTheme()
@@ -713,32 +757,35 @@ class NekoInputMethodService : InputMethodService(), NekoKeyboardView.Listener {
             return
         }
         // Keep Neko's full main keyboard visible below sleek live strip for:
-        // Emoji Keyboard Search · Clipboard Inline Edit · Live Translate · Live Roman→Myanmar Pāḷi Converter!
+        // Emoji Search · Clipboard Inline Edit · Live Translate · Live Roman→Pāḷi · Fancy Text · Content Writer · Seller Strip!
         if ((panel == SubPanel.EMOJI && emojiKeyboardSearchMode) ||
             (panel == SubPanel.CLIPBOARD && editingClipSource != null) ||
             panel == SubPanel.TRANSLATE ||
+            panel == SubPanel.FANCY_FONT ||
+            panel == SubPanel.CONTENT_WRITER ||
+            (panel == SubPanel.SELLER && sellerInlineStripMode) ||
             (panel == SubPanel.UNIVERSAL && activeUniversalTab == 0 && paliLiveTypeStrip)
         ) {
             contentWriterStripHost.visibility = View.VISIBLE
             contentWriterStripHost.setBackgroundColor(t.toolbarBg)
             subPanelContainer.visibility = View.GONE
             keyboardView.visibility = View.VISIBLE
-            applyThemeAndLayout()
+            if (panel == SubPanel.UNIVERSAL) {
+                applyThemeAndLayout()
+            }
             when (panel) {
                 SubPanel.EMOJI -> buildMainKeyboardEmojiSearchStrip(t)
                 SubPanel.CLIPBOARD -> buildClipboardInlineEditStrip(t)
-                SubPanel.TRANSLATE -> buildLiveTranslateStrip(t)
+                SubPanel.TRANSLATE -> {
+                    liveTranslateLastKey = ""
+                    triggerLiveTranslateAndRebuild(t)
+                }
                 SubPanel.UNIVERSAL -> buildLivePaliConverterStrip(t)
+                SubPanel.FANCY_FONT -> buildFancyTextStrip(t)
+                SubPanel.CONTENT_WRITER -> buildContentWriterStrip(t)
+                SubPanel.SELLER -> buildSellerInlineStrip(t)
                 else -> Unit
             }
-            return
-        }
-        if (panel == SubPanel.CONTENT_WRITER && ::contentWriterStripHost.isInitialized) {
-            subPanelContainer.visibility = View.GONE
-            keyboardView.visibility = View.VISIBLE
-            contentWriterStripHost.visibility = View.VISIBLE
-            contentWriterStripHost.setBackgroundColor(t.toolbarBg)
-            buildContentWriterStrip(t)
             return
         }
         // Generous Screen Space Management for Tools Panels on both Phones & Tablets!
@@ -784,40 +831,119 @@ class NekoInputMethodService : InputMethodService(), NekoKeyboardView.Listener {
 
     // ==================== SUB-PANEL 12: 📘 COMPLETE KEYBOARD GUIDE ====================
 
-    // ==================== MODULAR MODES PICKER, SPECIALTY DOMAINS, CONTENT WRITER & MY ASSISTANT ====================
+    // ==================== FOCUS WORKSPACES (REPLACES MODULAR MODES) ====================
 
     private fun buildModularModesPanel(t: KeyboardTheme) {
-        val header = makePanelHeader("🧩 Modular Modes · လိုအပ်သည့် Mode များ ဖွင့်/ပိတ်ရန်", t)
+        val header = makePanelHeader("🎯 Focus Workspaces · လုပ်ငန်းမုဒ်ရွေးရန်", t)
         subPanelContainer.addView(header)
 
         val body = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(10f), dp(4f), dp(10f), dp(10f))
+            setPadding(dp(10f), dp(4f), dp(10f), dp(12f))
         }
 
-        // Clean Quick Utility Hub row so extra tools stay organized instead of cluttering top bar
+        data class WorkspacePreset(
+            val id: String,
+            val icon: String,
+            val title: String,
+            val desc: String,
+            val tier: ToolbarTierPreset,
+            val tools: List<String>,
+            val onActivate: () -> Unit,
+        )
+
+        val presets = listOf(
+            WorkspacePreset(
+                "everyday", "💬", "Everyday Chat", "Emoji · Clipboard · Translate",
+                ToolbarTierPreset.SIMPLE, listOf("emoji", "clipboard", "translate"),
+            ) { showSubPanel(SubPanel.NONE) },
+            WorkspacePreset(
+                "writer", "✍️", "Content Writer", "Fancy Bold · Hooks · Grammar",
+                ToolbarTierPreset.STUDENT, listOf("content_writer", "fancy", "translate"),
+            ) { showSubPanel(SubPanel.CONTENT_WRITER) },
+            WorkspacePreset(
+                "seller", "🛍️", "Online Seller", "Replies · Invoice Calc · Clipboard",
+                ToolbarTierPreset.SELLER, listOf("seller", "clipboard", "calc"),
+            ) { sellerInlineStripMode = true; showSubPanel(SubPanel.SELLER) },
+            WorkspacePreset(
+                "student", "🎓", "Student & Study", "Translate · Harper Grammar · Dict",
+                ToolbarTierPreset.STUDENT, listOf("translate", "grammar", "dict"),
+            ) { openKeyboardMode(KeyboardModeId.STUDENT) },
+            WorkspacePreset(
+                "monastic", "☸️", "Pāḷi & Monastic", "Roman Pāḷi · Dictionary · Conjuncts",
+                ToolbarTierPreset.STUDENT, listOf("pali", "dict", "translate"),
+            ) { activeUniversalTab = 0; paliLiveTypeStrip = true; showSubPanel(SubPanel.UNIVERSAL) },
+            WorkspacePreset(
+                "developer", "💻", "Dev & Office", "Code Snippets · Work Email · Calc",
+                ToolbarTierPreset.ADVANCED, listOf("modes", "calc", "clipboard"),
+            ) { openKeyboardMode(KeyboardModeId.DEVELOPER) },
+        )
+
+        val grid = GridLayout(this).apply {
+            columnCount = if (isTabletScreen()) 3 else 2
+        }
+        val activeProfile = prefs.primaryUseProfile
+        for (p in presets) {
+            val active = activeProfile == p.id
+            val card = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                setPadding(dp(10f), dp(9f), dp(10f), dp(9f))
+                background = pillDrawable(
+                    if (active) t.specialKeyBg else t.keyBg,
+                    dp(12f).toFloat(),
+                    if (active) t.accentBg else t.keyBorder,
+                )
+                layoutParams = GridLayout.LayoutParams().apply {
+                    width = 0
+                    height = ViewGroup.LayoutParams.WRAP_CONTENT
+                    columnSpec = GridLayout.spec(GridLayout.UNDEFINED, 1f)
+                    setMargins(dp(4f), dp(4f), dp(4f), dp(4f))
+                }
+                setOnClickListener {
+                    playFeedback(isSpecial = true)
+                    prefs.primaryUseProfile = p.id
+                    prefs.toolbarTier = p.tier
+                    prefs.writeStringList("custom_toolbar_tools", p.tools)
+                    p.onActivate()
+                }
+            }
+            card.addView(TextView(this).apply {
+                text = "${p.icon} ${p.title}${if (active) " ✓" else ""}"
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f)
+                setTextColor(if (active) t.accentBg else t.keyText)
+                typeface = myanmarTypeface
+                paint.isFakeBoldText = true
+            })
+            card.addView(TextView(this).apply {
+                text = p.desc
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 10.5f)
+                setTextColor(t.hintText)
+                typeface = myanmarTypeface
+                maxLines = 2
+                setPadding(0, dp(2f), 0, 0)
+            })
+            grid.addView(card)
+        }
+        body.addView(grid)
+
+        // Clean Utility Strip (Ergonomics, Privacy & Extra Snippet Packs)
+        body.addView(makeSectionLabel("⚡ Quick Toggles & Snippet Packs", t))
         val utilRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        utilRow.addView(makeChipButton("☸ Pāḷi", t.keyBg, t.keyText) { toggleSubPanel(SubPanel.UNIVERSAL) })
-        utilRow.addView(makeChipButton("📘 EN Grammar", t.keyBg, t.keyText) { toggleSubPanel(SubPanel.GRAMMAR) })
-        utilRow.addView(makeChipButton("🚀 App Strip", t.keyBg, t.keyText) { toggleSubPanel(SubPanel.APP_TOOLS) })
-        utilRow.addView(makeChipButton("🧮 Calc", t.keyBg, t.keyText) { toggleSubPanel(SubPanel.CALCULATOR) })
-        utilRow.addView(makeChipButton("📏 Size", t.keyBg, t.keyText) { toggleSubPanel(SubPanel.RESIZE) })
-        utilRow.addView(makeChipButton("✥ Cursor", t.keyBg, t.keyText) { toggleSubPanel(SubPanel.CURSOR) })
-        utilRow.addView(makeChipButton("✋ 1-Hand", if (prefs.oneHandedMode != OneHandedMode.OFF) t.accentBg else t.keyBg, if (prefs.oneHandedMode != OneHandedMode.OFF) t.accentText else t.keyText) {
+        utilRow.addView(makeChipButton(
+            if (prefs.oneHandedMode != OneHandedMode.OFF) "✋ 1-Hand: ON" else "✋ 1-Hand",
+            if (prefs.oneHandedMode != OneHandedMode.OFF) t.accentBg else t.keyBg,
+            if (prefs.oneHandedMode != OneHandedMode.OFF) t.accentText else t.keyText,
+        ) {
             prefs.oneHandedMode = when (prefs.oneHandedMode) {
                 OneHandedMode.OFF -> OneHandedMode.RIGHT
                 OneHandedMode.RIGHT -> OneHandedMode.LEFT
                 OneHandedMode.LEFT -> OneHandedMode.OFF
             }
             applyThemeAndLayout()
+            showSubPanel(SubPanel.MODULAR_MODES)
         })
-        utilRow.addView(makeChipButton("📖 Guide", t.keyBg, t.keyText) { toggleSubPanel(SubPanel.GUIDE) })
-        body.addView(HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false; addView(utilRow) })
-
-        // Privacy / Adaptive Touch Toggles row
-        val privRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; setPadding(0, dp(6f), 0, dp(6f)) }
-        privRow.addView(makeChipButton(
-            if (prefs.incognitoMode) "🕶️ Incognito: ON" else "🕶️ Incognito: OFF",
+        utilRow.addView(makeChipButton(
+            if (prefs.incognitoMode) "🕶️ Incognito: ON" else "🕶️ Incognito",
             if (prefs.incognitoMode) t.accentBg else t.keyBg,
             if (prefs.incognitoMode) t.accentText else t.keyText,
         ) {
@@ -826,62 +952,13 @@ class NekoInputMethodService : InputMethodService(), NekoKeyboardView.Listener {
             refreshSuggestions()
             showSubPanel(SubPanel.MODULAR_MODES)
         })
-        privRow.addView(makeChipButton(
-            if (prefs.adaptiveTouchEnabled) "🎯 Touch Correct: ON" else "🎯 Touch Correct: OFF",
-            if (prefs.adaptiveTouchEnabled) t.specialKeyBg else t.keyBg,
-            if (prefs.adaptiveTouchEnabled) t.specialKeyText else t.keyText,
-        ) {
-            prefs.adaptiveTouchEnabled = !prefs.adaptiveTouchEnabled
-            showSubPanel(SubPanel.MODULAR_MODES)
-        })
-        if (adaptiveTouchCorrector.calibratedKeyCount() > 0) {
-            privRow.addView(makeChipButton("↺ Reset Touch (${adaptiveTouchCorrector.calibratedKeyCount()})", t.keyBg, t.keyText) {
-                adaptiveTouchCorrector.resetAll()
-                showSubPanel(SubPanel.MODULAR_MODES)
-            })
-        }
-        body.addView(HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false; addView(privRow) })
-
-        val pinnedSet = prefs.getEnabledModeIds().toSet()
-        for (mode in KeyboardModeId.entries) {
-            val pinned = mode.id in pinnedSet
-            val row = LinearLayout(this).apply {
-                orientation = LinearLayout.HORIZONTAL
-                gravity = Gravity.CENTER_VERTICAL
-                setPadding(dp(10f), dp(8f), dp(10f), dp(8f))
-                background = pillDrawable(if (pinned) t.specialKeyBg else t.keyBg, dp(10f).toFloat(), if (pinned) t.accentBg else t.keyBorder)
-                layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(6f) }
-            }
-            val infoCol = LinearLayout(this).apply {
-                orientation = LinearLayout.VERTICAL
-                layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
-            }
-            infoCol.addView(TextView(this).apply {
-                text = "${mode.icon} ${mode.nameEn} · ${mode.nameMy}"
-                setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.2f)
-                setTextColor(t.keyText)
-                typeface = myanmarTypeface
-                paint.isFakeBoldText = true
-            })
-            infoCol.addView(TextView(this).apply {
-                text = mode.taglineMy
-                setTextSize(TypedValue.COMPLEX_UNIT_SP, 10.5f)
-                setTextColor(t.hintText)
-                typeface = myanmarTypeface
-                maxLines = 1
-                ellipsize = TextUtils.TruncateAt.END
-            })
-            row.addView(infoCol)
-            row.addView(makeChipButton(if (pinned) "📌 Pinned" else "Pin", if (pinned) t.accentBg else t.keyBg, if (pinned) t.accentText else t.keyText) {
-                prefs.toggleEnabledMode(mode.id)
-                rebuildToolbar(currentTheme())
-                showSubPanel(SubPanel.MODULAR_MODES)
-            })
-            row.addView(makeChipButton("Open →", t.accentBg, t.accentText) {
-                openKeyboardMode(mode)
-            })
-            body.addView(row)
-        }
+        utilRow.addView(makeChipButton("📏 Resize", t.keyBg, t.keyText) { showSubPanel(SubPanel.RESIZE) })
+        utilRow.addView(makeChipButton("✥ Cursor", t.keyBg, t.keyText) { showSubPanel(SubPanel.CURSOR) })
+        utilRow.addView(makeChipButton("🔬 Research", t.keyBg, t.keyText) { openKeyboardMode(KeyboardModeId.RESEARCHER) })
+        utilRow.addView(makeChipButton("💼 Office", t.keyBg, t.keyText) { openKeyboardMode(KeyboardModeId.OFFICE) })
+        utilRow.addView(makeChipButton("🌏 Flashcards", t.keyBg, t.keyText) { openKeyboardMode(KeyboardModeId.LANGUAGE_LEARNER) })
+        utilRow.addView(makeChipButton("📘 Guide", t.keyBg, t.keyText) { showSubPanel(SubPanel.GUIDE) })
+        body.addView(HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false; addView(utilRow) })
 
         subPanelContainer.addView(
             ScrollView(this).apply {
@@ -893,7 +970,7 @@ class NekoInputMethodService : InputMethodService(), NekoKeyboardView.Listener {
 
     private fun buildDomainModePanel(t: KeyboardTheme) {
         val header = makePanelHeader("${activeDomainMode.icon} ${activeDomainMode.nameEn} · ${activeDomainMode.nameMy}", t)
-        header.addView(makeChipButton("🧩 Modes", t.specialKeyBg, t.specialKeyText) {
+        header.addView(makeChipButton("🎯 Workspaces", t.specialKeyBg, t.specialKeyText) {
             showSubPanel(SubPanel.MODULAR_MODES)
         })
         subPanelContainer.addView(header)
@@ -971,36 +1048,169 @@ class NekoInputMethodService : InputMethodService(), NekoKeyboardView.Listener {
     }
 
     /**
-     * Content Writer Mode Bar (sits flush ABOVE Full Keyboard so user gets full keyboard + Fancy Fonts + Hooks!)
+     * Inline Fancy Text Bar sitting flush ABOVE the Full Keyboard:
+     * - Master ON/OFF switch + 1-Tap Normal <-> Fancy toggle for mixed fast typing
+     * - Large easy-to-tap font style pills + Word->Bold inline converter + Vault access
      */
-    private fun buildContentWriterStrip(t: KeyboardTheme) {
-        val bar = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(dp(8f), dp(4f), dp(8f), dp(4f))
+    private fun makeBigFancyPill(label: String, active: Boolean, t: KeyboardTheme, onClick: () -> Unit): TextView =
+        TextView(this).apply {
+            text = label
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f)
+            setTextColor(if (active) t.accentText else t.keyText)
+            typeface = myanmarTypeface
+            paint.isFakeBoldText = active
+            gravity = Gravity.CENTER
+            minHeight = dp(38f)
+            setPadding(dp(14f), dp(7f), dp(14f), dp(7f))
+            background = pillDrawable(if (active) t.accentBg else t.keyBg, dp(12f).toFloat(), if (active) t.accentBg else t.keyBorder)
+            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(38f)).apply { marginEnd = dp(6f) }
+            setOnClickListener {
+                playFeedback(isSpecial = true)
+                onClick()
+            }
         }
 
-        // Row 1: Fancy Fonts live selector (affects English typing on the Full Keyboard right below!)
-        val fontRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+    private fun buildFancyTextStrip(t: KeyboardTheme) {
+        val bar = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(8f), dp(5f), dp(8f), dp(6f))
+        }
         val activeFancy = FancyFontStyle.fromId(prefs.fancyFontId)
-        fontRow.addView(makeChipButton("✕ Close", t.specialKeyBg, t.specialKeyText) {
+        val isFancyOn = activeFancy != FancyFontStyle.NORMAL
+        val lastFancy = FancyFontStyle.fromId(prefs.fancyLastStyleId).let {
+            if (it == FancyFontStyle.NORMAL) FancyFontStyle.BOLD_SERIF else it
+        }
+
+        // Row 1: Master Turn Off & Close | 1-Tap Quick Normal<->Fancy Switch | Word->Bold | Hide Bar | Vault
+        val ctrlRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+        ctrlRow.addView(makeChipButton("✕ Off & Close", t.specialKeyBg, t.specialKeyText) {
+            playFeedback(isSpecial = true)
+            applyFancyStyleChoice(FancyFontStyle.NORMAL)
             showSubPanel(SubPanel.NONE)
         })
-        for (fs in FancyFontStyle.entries) {
+        ctrlRow.addView(makeChipButton(
+            if (isFancyOn) "✨ ${activeFancy.preview} ON ⇄ Normal" else "🅰️ Normal ⇄ ${lastFancy.preview}",
+            if (isFancyOn) t.accentBg else t.keyBg,
+            if (isFancyOn) t.accentText else t.keyText,
+        ) {
+            playFeedback(isSpecial = true)
+            if (isFancyOn) applyFancyStyleChoice(FancyFontStyle.NORMAL) else applyFancyStyleChoice(lastFancy)
+            buildFancyTextStrip(t)
+        })
+        ctrlRow.addView(makeChipButton("✨ Word→${lastFancy.preview}", t.specialKeyBg, t.specialKeyText) {
+            playFeedback(isSpecial = true)
+            stylizeWordAtCursor(if (isFancyOn) activeFancy else lastFancy)
+        })
+        ctrlRow.addView(makeChipButton("💎 Vault", t.keyBg, t.keyText) {
+            showSubPanel(SubPanel.FANCY_VAULT)
+        })
+        ctrlRow.addView(makeChipButton("▼", t.keyBg, t.hintText) {
+            showSubPanel(SubPanel.NONE)
+        })
+        bar.addView(HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false; addView(ctrlRow) })
+
+        // Row 2: Large Touch-Friendly Font Pills (Normal + Bold options right upfront!)
+        val orderedFonts = listOf(
+            FancyFontStyle.NORMAL,
+            FancyFontStyle.BOLD_SERIF,
+            FancyFontStyle.BOLD_SANS,
+            FancyFontStyle.ITALIC_SERIF,
+            FancyFontStyle.BOLD_SCRIPT,
+            FancyFontStyle.SCRIPT,
+            FancyFontStyle.FRAKTUR,
+            FancyFontStyle.BUBBLE,
+            FancyFontStyle.MONOSPACE,
+            FancyFontStyle.SMALL_CAPS,
+            FancyFontStyle.FULLWIDTH,
+        )
+        val fontRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(0, dp(5f), 0, 0)
+        }
+        for (fs in orderedFonts) {
             val sel = fs == activeFancy
-            fontRow.addView(makeChipButton("${fs.preview} ${fs.label}", if (sel) t.accentBg else t.keyBg, if (sel) t.accentText else t.keyText) {
-                prefs.fancyFontId = fs.id
-                if (fs != FancyFontStyle.NORMAL) {
-                    activeLang = "en"
-                    prefs.activeLang = "en"
-                }
-                applyThemeAndLayout()
-                buildContentWriterStripUpdate(t)
+            fontRow.addView(makeBigFancyPill("${fs.preview} ${fs.label}", sel, t) {
+                applyFancyStyleChoice(fs)
+                buildFancyTextStrip(t)
             })
         }
         bar.addView(HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false; addView(fontRow) })
 
-        // Row 2: Quick Social Hooks, CTAs, Zawgyi->Unicode & Myanmar Assistant shortcut
-        val hookRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; setPadding(0, dp(3f), 0, 0) }
+        contentWriterStripHost.removeAllViews()
+        contentWriterStripHost.addView(bar)
+    }
+
+    /**
+     * Content Writer Mode Bar (Full Keyboard visible below + Fancy Text + Language Mix + Content Hooks!)
+     */
+    private fun buildContentWriterStrip(t: KeyboardTheme) {
+        val bar = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(8f), dp(5f), dp(8f), dp(6f))
+        }
+        val activeFancy = FancyFontStyle.fromId(prefs.fancyFontId)
+        val isFancyOn = activeFancy != FancyFontStyle.NORMAL
+        val lastFancy = FancyFontStyle.fromId(prefs.fancyLastStyleId).let {
+            if (it == FancyFontStyle.NORMAL) FancyFontStyle.BOLD_SERIF else it
+        }
+
+        // Row 1: Off & Close | EN/MY Fast Mix | 1-Tap Fancy Toggle | Easy Fancy Styles | Word->Bold | Vault
+        val fontRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+        fontRow.addView(makeChipButton("✕ Off & Exit", t.specialKeyBg, t.specialKeyText) {
+            playFeedback(isSpecial = true)
+            applyFancyStyleChoice(FancyFontStyle.NORMAL)
+            showSubPanel(SubPanel.NONE)
+        })
+        fontRow.addView(makeChipButton(
+            if (activeLang == "en") "🌐 EN→မြန်" else "🌐 မြန်→EN",
+            t.keyBg,
+            t.accentBg,
+        ) {
+            playFeedback(isSpecial = true)
+            toggleLanguage()
+            buildContentWriterStrip(t)
+        })
+        fontRow.addView(makeBigFancyPill(
+            if (isFancyOn) "✨ ${activeFancy.preview} ON ⇄ Normal" else "🅰️ Normal ⇄ ${lastFancy.preview}",
+            isFancyOn,
+            t,
+        ) {
+            if (isFancyOn) applyFancyStyleChoice(FancyFontStyle.NORMAL) else applyFancyStyleChoice(lastFancy)
+            buildContentWriterStrip(t)
+        })
+        fontRow.addView(makeChipButton("✨ Word→Bold", t.specialKeyBg, t.specialKeyText) {
+            playFeedback(isSpecial = true)
+            stylizeWordAtCursor(if (isFancyOn) activeFancy else lastFancy)
+        })
+        val orderedFonts = listOf(
+            FancyFontStyle.NORMAL,
+            FancyFontStyle.BOLD_SERIF,
+            FancyFontStyle.BOLD_SANS,
+            FancyFontStyle.ITALIC_SERIF,
+            FancyFontStyle.BOLD_SCRIPT,
+            FancyFontStyle.SCRIPT,
+            FancyFontStyle.MONOSPACE,
+            FancyFontStyle.BUBBLE,
+        )
+        for (fs in orderedFonts) {
+            val sel = fs == activeFancy
+            fontRow.addView(makeBigFancyPill("${fs.preview} ${fs.label}", sel, t) {
+                applyFancyStyleChoice(fs)
+                buildContentWriterStrip(t)
+            })
+        }
+        fontRow.addView(makeChipButton("💎 Vault", t.keyBg, t.keyText) {
+            showSubPanel(SubPanel.FANCY_VAULT)
+        })
+        bar.addView(HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false; addView(fontRow) })
+
+        // Row 2: Formatting Builders, Content Hooks, CTAs, MY Assist & ZG->Uni
+        val hookRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(0, dp(4f), 0, 0)
+        }
         hookRow.addView(makeChipButton("✍️ MY Assist", t.specialKeyBg, t.specialKeyText) {
             showSubPanel(SubPanel.MY_WRITING_ASST)
         })
@@ -1022,6 +1232,8 @@ class NekoInputMethodService : InputMethodService(), NekoKeyboardView.Listener {
     private fun buildContentWriterStripUpdate(t: KeyboardTheme) {
         if (activePanel == SubPanel.CONTENT_WRITER && ::contentWriterStripHost.isInitialized) {
             buildContentWriterStrip(t)
+        } else if (activePanel == SubPanel.FANCY_FONT && ::contentWriterStripHost.isInitialized) {
+            buildFancyTextStrip(t)
         }
     }
 
@@ -1233,10 +1445,70 @@ class NekoInputMethodService : InputMethodService(), NekoKeyboardView.Listener {
 
     // ==================== SUB-PANEL 13: 🛍️ ONLINE SHOP SELLER MODE ====================
 
+    private fun buildSellerInlineStrip(t: KeyboardTheme) {
+        SellerAssistantEngine.ensureLoaded(this)
+        val wrap = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(8f), dp(5f), dp(8f), dp(5f))
+        }
+        val row1 = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+        row1.addView(makeChipButton("⊞ Full Seller", t.accentBg, t.accentText) {
+            sellerInlineStripMode = false
+            showSubPanel(SubPanel.SELLER)
+        })
+        row1.addView(makeChipButton("🧮 Calc", t.specialKeyBg, t.specialKeyText) {
+            sellerInlineStripMode = false
+            sellerTab = 1
+            showSubPanel(SubPanel.SELLER)
+        })
+        val toneLabel = when (prefs.sellerTone) { "male" -> "👨 ခင်ဗျာ"; "neutral" -> "⚪ Neutral"; else -> "👩 ရှင့်" }
+        row1.addView(makeChipButton(toneLabel, t.keyBg, t.keyText) {
+            prefs.sellerTone = when (prefs.sellerTone) { "female" -> "male"; "male" -> "neutral"; else -> "female" }
+            buildSellerInlineStrip(t)
+        })
+        row1.addView(makeChipButton("📋 Form", t.keyBg, t.keyText) {
+            val formTxt = SellerAssistantEngine.renderText(SellerAssistantEngine.orderForm, prefs.sellerTone, prefs)
+            currentInputConnection?.commitText(formTxt + "\n", 1)
+        })
+        row1.addView(makeChipButton("✕", t.keyBg, t.hintText) {
+            sellerInlineStripMode = false
+            showSubPanel(SubPanel.NONE)
+        })
+        wrap.addView(HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false; addView(row1) })
+
+        val row2 = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(0, dp(4f), 0, 0)
+        }
+        val favSet = prefs.getSellerFavorites().toSet()
+        val quickItems = (SellerAssistantEngine.templates.filter { it.id in favSet } + SellerAssistantEngine.templates).distinctBy { it.id }.take(12)
+        for (tpl in quickItems) {
+            val rendered = SellerAssistantEngine.renderText(tpl.text, prefs.sellerTone, prefs)
+            val shortLbl = (tpl.shortcut?.let { "$it · " } ?: "") + rendered.take(18) + if (rendered.length > 18) "…" else ""
+            row2.addView(makeChipButton(shortLbl, t.keyBg, t.keyText) {
+                playFeedback(isSpecial = false)
+                currentInputConnection?.commitText(rendered + " ", 1)
+                refreshSuggestions()
+            })
+        }
+        wrap.addView(HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false; addView(row2) })
+
+        contentWriterStripHost.removeAllViews()
+        contentWriterStripHost.addView(wrap)
+    }
+
     private fun buildSellerPanel(t: KeyboardTheme) {
         SellerAssistantEngine.ensureLoaded(this)
         val header = makePanelHeader("🛍️ Seller Mode · Online Shop", t)
-        val tones = listOf("female" to "👩 ရှင့်", "male" to "👨 ခင်ဗျာ", "neutral" to "⚪ Neutral")
+        header.addView(
+            makeChipButton("⌨️ w/ Keyboard", t.accentBg, t.accentText) {
+                playFeedback(isSpecial = true)
+                sellerInlineStripMode = true
+                showSubPanel(SubPanel.SELLER)
+            }
+        )
+        val tones = listOf("female" to "👩 ရှင့်", "male" to "👨 ခင်ဗျာ", "neutral" to "⚪")
         for ((toneId, label) in tones) {
             val active = prefs.sellerTone == toneId
             header.addView(
@@ -1372,24 +1644,104 @@ class NekoInputMethodService : InputMethodService(), NekoKeyboardView.Listener {
             }
 
             1 -> {
-                // Interactive Invoice Calculator
+                // Fast, Easy-to-Tap Seller Invoice Calculator (4-Col Big Numpad + In-Place Updates!)
+                val fieldChips = ArrayList<TextView>(5)
                 val fieldsRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-                val fieldSpecs = listOf(
-                    0 to "Price: $sellerCalcUnit",
-                    1 to "Qty: $sellerCalcQty",
-                    2 to "Disc: $sellerCalcDisc%",
-                    3 to "Deli: $sellerCalcDeli",
-                    4 to "Paid: $sellerCalcPaid",
-                )
-                for ((fIdx, fLabel) in fieldSpecs) {
-                    val active = sellerCalcField == fIdx
-                    fieldsRow.addView(
-                        makeChipButton(fLabel, if (active) t.accentBg else t.keyBg, if (active) t.accentText else t.keyText) {
-                            playFeedback(isSpecial = true)
-                            sellerCalcField = fIdx
-                            showSubPanel(SubPanel.SELLER)
-                        }
+                val invoiceTv = TextView(this).apply {
+                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
+                    setTextColor(t.keyText)
+                    typeface = myanmarTypeface
+                    setPadding(dp(10f), dp(8f), dp(10f), dp(8f))
+                    background = pillDrawable(t.keyBg, dp(10f).toFloat(), t.keyBorder)
+                    layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(6f) }
+                }
+                val presetBar = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+                val insertBtn = makeChipButton("➕ Insert Invoice", t.accentBg, t.accentText) { }
+
+                fun updateInvoiceCalcInPlace() {
+                    val fieldSpecs = listOf(
+                        "Price: $sellerCalcUnit",
+                        "Qty: $sellerCalcQty",
+                        "Disc: $sellerCalcDisc%",
+                        "Deli: $sellerCalcDeli",
+                        "Paid: $sellerCalcPaid",
                     )
+                    fieldChips.forEachIndexed { idx, chip ->
+                        val act = idx == sellerCalcField
+                        chip.text = fieldSpecs[idx]
+                        chip.setTextColor(if (act) t.accentText else t.keyText)
+                        chip.background = pillDrawable(if (act) t.accentBg else t.keyBg, dp(99f).toFloat())
+                    }
+                    val inv = SellerAssistantEngine.calculateInvoice(
+                        unitPrice = sellerCalcUnit,
+                        qty = sellerCalcQty,
+                        discountPct = sellerCalcDisc,
+                        deliveryFee = sellerCalcDeli,
+                        paidAmount = sellerCalcPaid,
+                        tone = prefs.sellerTone,
+                        shopName = prefs.sellerShopName,
+                        paymentAccounts = prefs.sellerPaymentAccounts,
+                    )
+                    invoiceTv.text = inv.formattedText
+                    insertBtn.text = "➕ Insert (${inv.total} Ks)"
+                    insertBtn.setOnClickListener { commitSellerText(inv.formattedText) }
+
+                    presetBar.removeAllViews()
+                    val presets: List<Pair<String, () -> Unit>> = when (sellerCalcField) {
+                        0 -> listOf(
+                            "+1k" to { sellerCalcUnit += 1000L },
+                            "+5k" to { sellerCalcUnit += 5000L },
+                            "+10k" to { sellerCalcUnit += 10000L },
+                            "15k" to { sellerCalcUnit = 15000L },
+                            "25k" to { sellerCalcUnit = 25000L },
+                            "50k" to { sellerCalcUnit = 50000L },
+                        )
+                        1 -> listOf(
+                            "+1" to { sellerCalcQty += 1 },
+                            "1" to { sellerCalcQty = 1 },
+                            "2" to { sellerCalcQty = 2 },
+                            "3" to { sellerCalcQty = 3 },
+                            "5" to { sellerCalcQty = 5 },
+                            "10" to { sellerCalcQty = 10 },
+                        )
+                        2 -> listOf(
+                            "0%" to { sellerCalcDisc = 0 },
+                            "5%" to { sellerCalcDisc = 5 },
+                            "10%" to { sellerCalcDisc = 10 },
+                            "15%" to { sellerCalcDisc = 15 },
+                            "20%" to { sellerCalcDisc = 20 },
+                            "30%" to { sellerCalcDisc = 30 },
+                        )
+                        3 -> listOf(
+                            "Free" to { sellerCalcDeli = 0L },
+                            "2500" to { sellerCalcDeli = 2500L },
+                            "3000" to { sellerCalcDeli = 3000L },
+                            "3500" to { sellerCalcDeli = 3500L },
+                            "5000" to { sellerCalcDeli = 5000L },
+                        )
+                        else -> listOf(
+                            "0" to { sellerCalcPaid = 0L },
+                            "Half 50%" to { sellerCalcPaid = inv.total / 2 },
+                            "Full Paid" to { sellerCalcPaid = inv.total },
+                        )
+                    }
+                    for ((lbl, fn) in presets) {
+                        presetBar.addView(makeChipButton(lbl, t.specialKeyBg, t.specialKeyText) {
+                            playFeedback(isSpecial = true)
+                            fn()
+                            updateInvoiceCalcInPlace()
+                        })
+                    }
+                }
+
+                for (fIdx in 0..4) {
+                    val chip = makeChipButton("", t.keyBg, t.keyText) {
+                        playFeedback(isSpecial = true)
+                        sellerCalcField = fIdx
+                        updateInvoiceCalcInPlace()
+                    }
+                    fieldChips.add(chip)
+                    fieldsRow.addView(chip)
                 }
                 body.addView(
                     HorizontalScrollView(this).apply {
@@ -1398,76 +1750,82 @@ class NekoInputMethodService : InputMethodService(), NekoKeyboardView.Listener {
                         addView(fieldsRow)
                     }
                 )
-
-                val inv = SellerAssistantEngine.calculateInvoice(
-                    unitPrice = sellerCalcUnit,
-                    qty = sellerCalcQty,
-                    discountPct = sellerCalcDisc,
-                    deliveryFee = sellerCalcDeli,
-                    paidAmount = sellerCalcPaid,
-                    tone = prefs.sellerTone,
-                    shopName = prefs.sellerShopName,
-                    paymentAccounts = prefs.sellerPaymentAccounts,
-                )
-
-                body.addView(
-                    TextView(this).apply {
-                        text = inv.formattedText
-                        setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.8f)
-                        setTextColor(t.keyText)
-                        typeface = myanmarTypeface
-                        setPadding(dp(10f), dp(8f), dp(10f), dp(8f))
-                        background = pillDrawable(t.keyBg, dp(10f).toFloat(), t.keyBorder)
-                        layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(6f) }
-                    }
-                )
-
-                val padRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-                val padButtons = listOf("1", "2", "3", "4", "5", "6", "7", "8", "9", "0", "00", "⌫", "C")
-                for (lbl in padButtons) {
-                    padRow.addView(
-                        makeChipButton(lbl, t.specialKeyBg, t.specialKeyText) {
-                            playFeedback(isSpecial = true)
-                            fun applyEdit(cur: Long): Long {
-                                val s = if (cur == 0L) "" else cur.toString()
-                                val ns = when (lbl) {
-                                    "C" -> "0"
-                                    "⌫" -> s.dropLast(1).ifEmpty { "0" }
-                                    else -> (s + lbl).take(9)
-                                }
-                                return ns.toLongOrNull() ?: 0L
-                            }
-                            when (sellerCalcField) {
-                                0 -> sellerCalcUnit = applyEdit(sellerCalcUnit)
-                                1 -> sellerCalcQty = maxOf(1, applyEdit(sellerCalcQty.toLong()).toInt())
-                                2 -> sellerCalcDisc = applyEdit(sellerCalcDisc.toLong()).toInt().coerceIn(0, 100)
-                                3 -> sellerCalcDeli = applyEdit(sellerCalcDeli)
-                                4 -> sellerCalcPaid = applyEdit(sellerCalcPaid)
-                            }
-                            showSubPanel(SubPanel.SELLER)
-                        }
-                    )
-                }
+                body.addView(invoiceTv)
                 body.addView(
                     HorizontalScrollView(this).apply {
                         isHorizontalScrollBarEnabled = false
                         layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(6f) }
-                        addView(padRow)
+                        addView(presetBar)
                     }
                 )
 
+                val numGrid = GridLayout(this).apply {
+                    columnCount = 4
+                    layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(6f) }
+                }
+                val padButtons = listOf(
+                    "7", "8", "9", "⌫",
+                    "4", "5", "6", "C",
+                    "1", "2", "3", "00",
+                    "0", "000", "+1k", "Next→",
+                )
+                for (lbl in padButtons) {
+                    val isCtrl = lbl in setOf("⌫", "C", "+1k", "Next→")
+                    val btn = TextView(this).apply {
+                        text = lbl
+                        setTextSize(TypedValue.COMPLEX_UNIT_SP, if (lbl.length >= 3) 13f else 16f)
+                        setTextColor(if (lbl == "Next→") t.accentText else if (isCtrl) t.specialKeyText else t.keyText)
+                        paint.isFakeBoldText = true
+                        gravity = Gravity.CENTER
+                        background = pillDrawable(
+                            if (lbl == "Next→") t.accentBg else if (isCtrl) t.specialKeyBg else t.keyBg,
+                            dp(10f).toFloat(),
+                            t.keyBorder,
+                        )
+                        layoutParams = GridLayout.LayoutParams().apply {
+                            width = 0
+                            height = dp(38f)
+                            columnSpec = GridLayout.spec(GridLayout.UNDEFINED, 1f)
+                            setMargins(dp(3f), dp(3f), dp(3f), dp(3f))
+                        }
+                        setOnClickListener {
+                            playFeedback(isSpecial = isCtrl)
+                            when (lbl) {
+                                "Next→" -> sellerCalcField = (sellerCalcField + 1) % 5
+                                "+1k" -> when (sellerCalcField) {
+                                    0 -> sellerCalcUnit += 1000L
+                                    3 -> sellerCalcDeli += 1000L
+                                    4 -> sellerCalcPaid += 1000L
+                                    else -> sellerCalcUnit += 1000L
+                                }
+                                else -> {
+                                    fun applyEdit(cur: Long): Long {
+                                        val s = if (cur == 0L) "" else cur.toString()
+                                        val ns = when (lbl) {
+                                            "C" -> "0"
+                                            "⌫" -> s.dropLast(1).ifEmpty { "0" }
+                                            else -> (s + lbl).take(9)
+                                        }
+                                        return ns.toLongOrNull() ?: 0L
+                                    }
+                                    when (sellerCalcField) {
+                                        0 -> sellerCalcUnit = applyEdit(sellerCalcUnit)
+                                        1 -> sellerCalcQty = maxOf(1, applyEdit(sellerCalcQty.toLong()).toInt())
+                                        2 -> sellerCalcDisc = applyEdit(sellerCalcDisc.toLong()).toInt().coerceIn(0, 100)
+                                        3 -> sellerCalcDeli = applyEdit(sellerCalcDeli)
+                                        4 -> sellerCalcPaid = applyEdit(sellerCalcPaid)
+                                    }
+                                }
+                            }
+                            updateInvoiceCalcInPlace()
+                        }
+                    }
+                    numGrid.addView(btn)
+                }
+                body.addView(numGrid)
+
                 val actRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-                actRow.addView(
-                    makeChipButton("➕ Insert Invoice (${inv.total} Ks)", t.accentBg, t.accentText) {
-                        commitSellerText(inv.formattedText)
-                    }
-                )
-                actRow.addView(
-                    makeChipButton("+1 Qty", t.keyBg, t.keyText) {
-                        sellerCalcQty += 1
-                        showSubPanel(SubPanel.SELLER)
-                    }
-                )
+                actRow.addView(insertBtn)
                 actRow.addView(
                     makeChipButton("Reset", t.keyBg, t.keyText) {
                         sellerCalcUnit = 15000L
@@ -1475,10 +1833,11 @@ class NekoInputMethodService : InputMethodService(), NekoKeyboardView.Listener {
                         sellerCalcDisc = 0
                         sellerCalcDeli = prefs.sellerDefaultDeliFee
                         sellerCalcPaid = 0L
-                        showSubPanel(SubPanel.SELLER)
+                        updateInvoiceCalcInPlace()
                     }
                 )
                 body.addView(actRow)
+                updateInvoiceCalcInPlace()
             }
 
             2 -> {
@@ -3542,36 +3901,59 @@ class NekoInputMethodService : InputMethodService(), NekoKeyboardView.Listener {
 
     private fun buildCalculatorPanel(t: KeyboardTheme) {
         val header = makePanelHeader("🧮 Calculator", t)
-        header.addView(
-            makeChipButton("✨ Insert: $calcPreview", t.accentBg, t.accentText) {
-                playFeedback(isSpecial = false)
-                mascotView?.pulseHappy()
-                val out = if (calcPreview != "Error") calcPreview else calcExpression
-                if (out.isNotEmpty()) currentInputConnection?.commitText(out, 1)
+        val insertResBtn = makeChipButton("✨ Insert: $calcPreview", t.accentBg, t.accentText) {
+            playFeedback(isSpecial = false)
+            mascotView?.pulseHappy()
+            val out = if (calcPreview != "Error") calcPreview else calcExpression
+            if (out.isNotEmpty()) currentInputConnection?.commitText(out, 1)
+            showSubPanel(SubPanel.NONE)
+        }
+        val insertEqBtn = makeChipButton("📄 Eq", t.specialKeyBg, t.specialKeyText) {
+            playFeedback(isSpecial = false)
+            val res = if (calcPreview != "Error") calcPreview else ""
+            if (calcExpression.isNotEmpty() && res.isNotEmpty()) {
+                currentInputConnection?.commitText("$calcExpression = $res", 1)
                 showSubPanel(SubPanel.NONE)
             }
-        )
+        }
+        val toSellerBtn = makeChipButton("🛍️ → Inv", t.keyBg, t.keyText) {
+            val num = calcPreview.replace(",", "").toDoubleOrNull()?.toLong()
+            if (num != null && num > 0L) {
+                sellerCalcUnit = num
+                sellerTab = 1
+                sellerInlineStripMode = false
+                showSubPanel(SubPanel.SELLER)
+            }
+        }
+        header.addView(insertEqBtn)
+        header.addView(toSellerBtn)
+        header.addView(insertResBtn)
         subPanelContainer.addView(header)
 
-        // Display bar
+        // Display bar (updates in-place with zero lag!)
         val display = TextView(this).apply {
             text = if (calcExpression.isEmpty()) "0" else "$calcExpression  =  $calcPreview"
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 15.5f)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 17f)
             setTextColor(t.keyText)
             paint.isFakeBoldText = true
             gravity = Gravity.END or Gravity.CENTER_VERTICAL
             maxLines = 1
             ellipsize = TextUtils.TruncateAt.START
-            setPadding(dp(12f), dp(6f), dp(12f), dp(6f))
+            setPadding(dp(12f), dp(8f), dp(12f), dp(8f))
             background = pillDrawable(t.keyBg, dp(10f).toFloat(), t.keyBorder)
             layoutParams = LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
-                dp(36f),
+                dp(44f),
             ).apply {
                 setMargins(dp(10f), dp(2f), dp(10f), dp(6f))
             }
         }
         subPanelContainer.addView(display)
+
+        fun refreshCalcDisplayInPlace() {
+            display.text = if (calcExpression.isEmpty()) "0" else "$calcExpression  =  $calcPreview"
+            insertResBtn.text = "✨ Insert: $calcPreview"
+        }
 
         val grid = GridLayout(this).apply {
             columnCount = 4
@@ -3584,14 +3966,15 @@ class NekoInputMethodService : InputMethodService(), NekoKeyboardView.Listener {
             "7", "8", "9", "×",
             "4", "5", "6", "-",
             "1", "2", "3", "+",
-            "(", "0", ".", "=",
+            "00", "0", "000", "=",
+            "%", "(", ")", ".",
         )
         for (k in keys) {
-            val isOp = k in setOf("÷", "×", "-", "+", "C", "CE", "⌫", "(", "=")
+            val isOp = k in setOf("÷", "×", "-", "+", "C", "CE", "⌫", "%", "(", ")", "=")
             val isDel = k == "⌫"
             val btn = TextView(this).apply {
                 text = if (isDel) "⌫ Del" else k
-                setTextSize(TypedValue.COMPLEX_UNIT_SP, if (isDel) 13f else 15f)
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, if (isDel || k == "000") 13.5f else 16f)
                 setTextColor(
                     when {
                         k == "=" -> t.accentText
@@ -3643,7 +4026,7 @@ class NekoInputMethodService : InputMethodService(), NekoKeyboardView.Listener {
                             calcPreview = NekoKeyboardExtras.evaluateCalcSafe(calcExpression)
                         }
                     }
-                    showSubPanel(SubPanel.CALCULATOR)
+                    refreshCalcDisplayInPlace()
                 }
             }
             grid.addView(btn)
@@ -4014,9 +4397,8 @@ class NekoInputMethodService : InputMethodService(), NekoKeyboardView.Listener {
         contentWriterStripHost.addView(row)
     }
 
-    // Real-Time Live Translate Strip (User Selected Source -> Target + Main Keyboard Visible Below)
+    // Real-Time Live Translate Strip (Crash/Recursion-Safe + Main Keyboard Visible Below)
     private fun triggerLiveTranslateAndRebuild(t: KeyboardTheme) {
-        buildLiveTranslateStrip(t)
         liveTranslateRunnable?.let { mainHandler.removeCallbacks(it) }
         val querySnapshot = translateCustomQuery.ifBlank {
             currentInputConnection?.getSelectedText(0)?.toString()?.trim().orEmpty().ifEmpty {
@@ -4024,14 +4406,26 @@ class NekoInputMethodService : InputMethodService(), NekoKeyboardView.Listener {
             }
         }
         if (querySnapshot.isBlank()) {
+            liveTranslatePending = false
             liveTranslateResult = ""
             liveTranslateIsOnline = false
+            liveTranslateLastKey = ""
             buildLiveTranslateStrip(t)
             return
         }
+        val reqKey = "$translateSourceCode|$translateTargetCode|$querySnapshot"
+        if (reqKey == liveTranslateLastKey && liveTranslateResult.isNotBlank()) {
+            liveTranslatePending = false
+            buildLiveTranslateStrip(t)
+            return
+        }
+        liveTranslatePending = true
+        buildLiveTranslateStrip(t)
+
         val runnable = Runnable {
             val reqSrc = translateSourceCode
             val reqTgt = translateTargetCode
+            liveTranslateLastKey = reqKey
             NekoKeyboardExtras.translateLiveAsync(
                 querySnapshot,
                 reqSrc,
@@ -4040,6 +4434,7 @@ class NekoInputMethodService : InputMethodService(), NekoKeyboardView.Listener {
             ) { translated, isOnline ->
                 mainHandler.post {
                     if (activePanel == SubPanel.TRANSLATE && translateSourceCode == reqSrc && translateTargetCode == reqTgt) {
+                        liveTranslatePending = false
                         liveTranslateResult = translated
                         liveTranslateIsOnline = isOnline
                         buildLiveTranslateStrip(currentTheme())
@@ -4048,7 +4443,7 @@ class NekoInputMethodService : InputMethodService(), NekoKeyboardView.Listener {
             }
         }
         liveTranslateRunnable = runnable
-        mainHandler.postDelayed(runnable, 250L)
+        mainHandler.postDelayed(runnable, 260L)
     }
 
     private fun buildLiveTranslateStrip(t: KeyboardTheme) {
@@ -4069,6 +4464,7 @@ class NekoInputMethodService : InputMethodService(), NekoKeyboardView.Listener {
                 val list = NekoKeyboardExtras.TRANSLATE_LANGS
                 val cur = list.indexOfFirst { it.first == translateSourceCode }.coerceAtLeast(0)
                 translateSourceCode = list[(cur + 1) % list.size].first
+                liveTranslateLastKey = ""
                 triggerLiveTranslateAndRebuild(t)
             }
         )
@@ -4077,6 +4473,7 @@ class NekoInputMethodService : InputMethodService(), NekoKeyboardView.Listener {
                 val oldSrc = if (translateSourceCode == "auto") "en" else translateSourceCode
                 translateSourceCode = translateTargetCode
                 translateTargetCode = oldSrc
+                liveTranslateLastKey = ""
                 triggerLiveTranslateAndRebuild(t)
             }
         )
@@ -4085,24 +4482,24 @@ class NekoInputMethodService : InputMethodService(), NekoKeyboardView.Listener {
                 val list = NekoKeyboardExtras.TRANSLATE_LANGS.filter { it.first != "auto" }
                 val cur = list.indexOfFirst { it.first == translateTargetCode }.coerceAtLeast(0)
                 translateTargetCode = list[(cur + 1) % list.size].first
+                liveTranslateLastKey = ""
                 triggerLiveTranslateAndRebuild(t)
             }
         )
         langRow.addView(
             makeChipButton("✕", t.keyBg, t.hintText) {
+                liveTranslateRunnable?.let { mainHandler.removeCallbacks(it) }
+                liveTranslatePending = false
                 showSubPanel(SubPanel.NONE)
             }
         )
         wrap.addView(HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false; addView(langRow) })
 
-        // Row 2: Live Query & Result Preview + Instant Insert
+        // Row 2: Live Query & Result Preview + Instant Insert (NO recursive calls here!)
         val activeSrc = translateCustomQuery.ifBlank {
             currentInputConnection?.getSelectedText(0)?.toString()?.trim().orEmpty().ifEmpty {
                 currentInputConnection?.getTextBeforeCursor(80, 0)?.toString()?.trim()?.substringAfterLast('\n').orEmpty()
             }
-        }
-        if (activeSrc.isNotBlank() && liveTranslateResult.isEmpty()) {
-            triggerLiveTranslateAndRebuild(t)
         }
         val resRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -4112,14 +4509,15 @@ class NekoInputMethodService : InputMethodService(), NekoKeyboardView.Listener {
         val statusTag = if (liveTranslateIsOnline) "🌐 Live" else "📦 Offline"
         val previewMsg = when {
             activeSrc.isBlank() -> "🌍 Type below to translate ($srcLabel → $tgtLabel)…"
+            liveTranslatePending -> "⏳ Translating: \"$activeSrc\"…"
             liveTranslateResult.isNotBlank() -> "$statusTag: $activeSrc → $liveTranslateResult"
-            else -> "⏳ Translating: \"$activeSrc\"…"
+            else -> "⏳ Ready: \"$activeSrc\""
         }
         resRow.addView(
             TextView(this).apply {
                 text = previewMsg
                 setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.2f)
-                setTextColor(if (liveTranslateResult.isNotBlank()) t.keyText else t.hintText)
+                setTextColor(if (!liveTranslatePending && liveTranslateResult.isNotBlank()) t.keyText else t.hintText)
                 typeface = myanmarTypeface
                 maxLines = 2
                 layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { marginEnd = dp(6f) }
@@ -4130,17 +4528,20 @@ class NekoInputMethodService : InputMethodService(), NekoKeyboardView.Listener {
                 makeChipButton("Clear", t.keyBg, t.keyText) {
                     translateCustomQuery = ""
                     liveTranslateResult = ""
-                    buildLiveTranslateStrip(t)
+                    liveTranslateLastKey = ""
+                    liveTranslatePending = false
+                    triggerLiveTranslateAndRebuild(t)
                 }
             )
         }
-        if (liveTranslateResult.isNotBlank()) {
+        if (liveTranslateResult.isNotBlank() && !liveTranslatePending) {
             resRow.addView(
                 makeChipButton("✨ Insert", t.accentBg, t.accentText) {
                     playFeedback(isSpecial = false)
                     currentInputConnection?.commitText(liveTranslateResult + " ", 1)
                     translateCustomQuery = ""
                     liveTranslateResult = ""
+                    liveTranslateLastKey = ""
                     showSubPanel(SubPanel.NONE)
                     refreshSuggestions()
                 }
@@ -4289,7 +4690,9 @@ class NekoInputMethodService : InputMethodService(), NekoKeyboardView.Listener {
                             "pali" -> { activeUniversalTab = 0; paliLiveTypeStrip = true; showSubPanel(SubPanel.UNIVERSAL) }
                             "grammar" -> showSubPanel(SubPanel.GRAMMAR)
                             "my_assist" -> showSubPanel(SubPanel.MY_WRITING_ASST)
-                            "fancy" -> showSubPanel(SubPanel.FANCY_VAULT)
+                            "fancy" -> showSubPanel(SubPanel.FANCY_FONT)
+                            "content_writer" -> showSubPanel(SubPanel.CONTENT_WRITER)
+                            "seller" -> showSubPanel(SubPanel.SELLER)
                             "modes" -> showSubPanel(SubPanel.MODULAR_MODES)
                             "dict" -> showSubPanel(SubPanel.DICTIONARY)
                             "voice" -> showSubPanel(SubPanel.VOICE)
@@ -4425,8 +4828,17 @@ class NekoInputMethodService : InputMethodService(), NekoKeyboardView.Listener {
     // Saved Fancy Text Vault inside Keyboard (Save & Reuse stylized texts anytime!)
     private fun buildFancyVaultPanel(t: KeyboardTheme) {
         val header = makePanelHeader("💎 Fancy Text Vault", t)
+        val activeFancy = FancyFontStyle.fromId(prefs.fancyFontId)
+        if (activeFancy != FancyFontStyle.NORMAL) {
+            header.addView(
+                makeChipButton("✕ Off Fancy", t.accentBg, t.accentText) {
+                    applyFancyStyleChoice(FancyFontStyle.NORMAL)
+                    showSubPanel(SubPanel.FANCY_VAULT)
+                }
+            )
+        }
         header.addView(
-            makeChipButton("🎨 Font Style", t.specialKeyBg, t.specialKeyText) {
+            makeChipButton("✨ Font Bar", t.specialKeyBg, t.specialKeyText) {
                 showSubPanel(SubPanel.FANCY_FONT)
             }
         )
@@ -4596,6 +5008,18 @@ class NekoInputMethodService : InputMethodService(), NekoKeyboardView.Listener {
                     currentInputConnection?.commitText(preBaseBuffer, 1)
                     preBaseBuffer = ""
                     refreshSuggestions()
+                }
+            )
+        }
+
+        // Always-Visible 1-Tap Fancy Exit Pill whenever Fancy Text is ON (zero accidental stuck Fancy!)
+        val activeFancyBanner = FancyFontStyle.fromId(prefs.fancyFontId)
+        if (activeFancyBanner != FancyFontStyle.NORMAL && !isPasswordField) {
+            suggestionContainer.addView(
+                makeChipButton("✨ ${activeFancyBanner.preview} ON · Tap→Normal", t.accentBg, t.accentText) {
+                    playFeedback(isSpecial = true)
+                    applyFancyStyleChoice(FancyFontStyle.NORMAL)
+                    buildContentWriterStripUpdate(currentTheme())
                 }
             )
         }

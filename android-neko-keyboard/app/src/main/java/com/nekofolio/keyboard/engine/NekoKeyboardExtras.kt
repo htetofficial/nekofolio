@@ -7,17 +7,18 @@ import java.net.URLEncoder
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.Executors
 
 enum class ToolbarTierPreset(val id: String, val labelEn: String, val labelMy: String, val defaultTools: List<String>) {
     SIMPLE("simple", "Simple (Minimal)", "ရိုးရှင်း", listOf("emoji", "clipboard", "translate")),
     STUDENT("student", "Student", "ကျောင်းသား", listOf("translate", "grammar", "emoji")),
-    SELLER("seller", "Seller", "ဆိုင်ရှင်", listOf("clipboard", "calc", "emoji")),
+    SELLER("seller", "Seller", "ဆိုင်ရှင်", listOf("seller", "clipboard", "calc")),
     ADVANCED(
         "advanced",
         "Advanced",
         "အဆင့်မြင့်",
-        listOf("emoji", "translate", "clipboard", "ocr", "calc", "grammar", "pali", "my_assist", "fancy", "modes", "dict", "voice", "incognito", "themes", "settings"),
+        listOf("content_writer", "fancy", "translate", "emoji", "clipboard", "seller", "ocr", "calc", "grammar", "pali", "my_assist", "modes", "dict", "voice", "incognito", "themes", "settings"),
     );
 
     companion object {
@@ -58,13 +59,15 @@ object NekoKeyboardExtras {
         NekoToolMeta("emoji", "😊", "Emoji", "အီမိုဂျီ"),
         NekoToolMeta("clipboard", "📋", "Clipboard", "ကလစ်ဘုတ်"),
         NekoToolMeta("translate", "🌍", "Translate", "ဘာသာပြန်"),
-        NekoToolMeta("ocr", "📷", "Scan OCR", "စာဖတ်"),
+        NekoToolMeta("fancy", "✨", "Fancy Text", "စာလုံးအလှ"),
+        NekoToolMeta("content_writer", "✍️", "Writer Mode", "စာရေးမုဒ်"),
+        NekoToolMeta("seller", "🛍️", "Seller Mode", "ဆိုင်ရှင်"),
         NekoToolMeta("calc", "🧮", "Calculator", "တွက်စက်"),
+        NekoToolMeta("ocr", "📷", "Scan OCR", "စာဖတ်"),
         NekoToolMeta("pali", "☸️", "Pāḷi", "ပါဠိပြောင်း"),
         NekoToolMeta("grammar", "📘", "Grammar", "သဒ္ဒါ"),
         NekoToolMeta("my_assist", "🪄", "MY Assist", "စာဟန်"),
-        NekoToolMeta("fancy", "💎", "Fancy Vault", "အလှစာသား"),
-        NekoToolMeta("modes", "🧩", "Modes", "မုဒ်များ"),
+        NekoToolMeta("modes", "🎯", "Workspaces", "လုပ်ငန်းမုဒ်"),
         NekoToolMeta("dict", "📖", "Dictionary", "အဘိဓာန်"),
         NekoToolMeta("voice", "🎙️", "Voice", "အသံရိုက်"),
         NekoToolMeta("copy", "📄", "Copy", "ကူးယူ"),
@@ -132,7 +135,7 @@ object NekoKeyboardExtras {
         lateinit var termFn: () -> Double
         fun evalFactor(): Double {
             if (pos >= cleaned.length) return Double.NaN
-            return when (cleaned[pos]) {
+            var v = when (cleaned[pos]) {
                 '+' -> { pos++; evalFactor() }
                 '-' -> { pos++; -evalFactor() }
                 '(' -> {
@@ -147,16 +150,20 @@ object NekoKeyboardExtras {
                     if (start == pos) Double.NaN else cleaned.substring(start, pos).toDoubleOrNull() ?: Double.NaN
                 }
             }
+            while (pos < cleaned.length && cleaned[pos] == '%') {
+                pos++
+                v /= 100.0
+            }
+            return v
         }
         termFn = {
             var res = evalFactor()
-            while (pos < cleaned.length && (cleaned[pos] == '*' || cleaned[pos] == '/' || cleaned[pos] == '%')) {
+            while (pos < cleaned.length && (cleaned[pos] == '*' || cleaned[pos] == '/')) {
                 val op = cleaned[pos++]
                 val rhs = evalFactor()
                 res = when (op) {
                     '*' -> res * rhs
-                    '/' -> if (rhs == 0.0) Double.NaN else res / rhs
-                    else -> res * (rhs / 100.0)
+                    else -> if (rhs == 0.0) Double.NaN else res / rhs
                 }
             }
             res
@@ -165,8 +172,14 @@ object NekoKeyboardExtras {
             var res = termFn()
             while (pos < cleaned.length && (cleaned[pos] == '+' || cleaned[pos] == '-')) {
                 val op = cleaned[pos++]
+                val rhsStart = pos
                 val rhs = termFn()
-                res = if (op == '+') res + rhs else res - rhs
+                val isPostfixPct = rhsStart < cleaned.length && cleaned.substring(rhsStart, pos).endsWith("%")
+                res = if (isPostfixPct) {
+                    if (op == '+') res + (res * rhs) else res - (res * rhs)
+                } else {
+                    if (op == '+') res + rhs else res - rhs
+                }
             }
             res
         }
@@ -208,6 +221,7 @@ object NekoKeyboardExtras {
     )
 
     private val translateExec = Executors.newSingleThreadExecutor()
+    private val translateCache = ConcurrentHashMap<String, String>()
 
     fun translateQuick(input: String, toMyanmar: Boolean, offlineDict: OfflineDictionaryEngine?): String {
         val clean = input.trim()
@@ -236,19 +250,24 @@ object NekoKeyboardExtras {
             onResult("", false)
             return
         }
+        val cacheKey = "$sourceCode|$targetCode|$clean"
+        translateCache[cacheKey]?.let { cached ->
+            onResult(cached, true)
+            return
+        }
         translateExec.execute {
+            var conn: HttpURLConnection? = null
             try {
                 val urlStr = "https://translate.googleapis.com/translate_a/single?client=gtx" +
                     "&sl=${URLEncoder.encode(sourceCode, "UTF-8")}" +
                     "&tl=${URLEncoder.encode(targetCode, "UTF-8")}" +
                     "&dt=t&q=${URLEncoder.encode(clean, "UTF-8")}"
-                val conn = (URL(urlStr).openConnection() as HttpURLConnection).apply {
-                    connectTimeout = 4500
-                    readTimeout = 4500
+                conn = (URL(urlStr).openConnection() as HttpURLConnection).apply {
+                    connectTimeout = 3500
+                    readTimeout = 3500
                     setRequestProperty("User-Agent", "NekoKeyboard/2.2")
                 }
-                val code = conn.responseCode
-                if (code == 200) {
+                if (conn.responseCode == 200) {
                     val body = conn.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
                     val rootArr = JSONArray(body)
                     val segs = rootArr.optJSONArray(0)
@@ -262,12 +281,16 @@ object NekoKeyboardExtras {
                     }
                     val out = sb.toString().trim()
                     if (out.isNotEmpty()) {
+                        if (translateCache.size > 120) translateCache.clear()
+                        translateCache[cacheKey] = out
                         onResult(out, true)
                         return@execute
                     }
                 }
             } catch (_: Exception) {
                 // Offline fallback below
+            } finally {
+                try { conn?.disconnect() } catch (_: Exception) { }
             }
             val fallback = translateQuick(clean, targetCode == "my", offlineDict)
             onResult(fallback.ifBlank { clean }, false)

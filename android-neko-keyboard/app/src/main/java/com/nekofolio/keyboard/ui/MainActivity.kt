@@ -91,10 +91,12 @@ class MainActivity : AppCompatActivity() {
     private var activeTab: Int = 0
     private var showHomeGuideDrawer: Boolean = false
     private var showHomeSellerDrawer: Boolean = false
+    private var onboardingPage: Int = 0
     private var onboardingStepProfile: String = "everyday"
     private var onboardingStepLayout: MyanmarLayoutType = MyanmarLayoutType.GBOARD_STANDARD
     private var onboardingStepInputMode: MyanmarInputMode = MyanmarInputMode.HYBRID
     private var onboardingStepTier: ToolbarTierPreset = ToolbarTierPreset.SIMPLE
+    private var onboardingStepTools: List<String> = ToolbarTierPreset.SIMPLE.defaultTools
     private var dictQuery: String = "happy"
     private var dictSearchInputRef: EditText? = null
     private var dictResults: List<OfflineDictEntry> = emptyList()
@@ -288,7 +290,7 @@ class MainActivity : AppCompatActivity() {
 
         if (!prefs.onboardingCompleted) {
             bottomDockWrapper.visibility = View.GONE
-            renderMinimalOnboardingFlow(t)
+            renderMinimalOnboardingFlow(t, enabled, selected)
             return
         }
         bottomDockWrapper.visibility = View.VISIBLE
@@ -302,7 +304,7 @@ class MainActivity : AppCompatActivity() {
 
         rootContainer.addView(
             TextView(this).apply {
-                text = "🎀 Neko Keyboard v2.2.0 · Apple/Google Minimal Design\nLive Translate 🌐 · 102k Context MY ✨ · Pāḷi ☸ · Offline Dictionary 📖"
+                text = "🎀 Neko Keyboard v2.2.1 · Apple/Google Minimal Design\nLive Translate 🌐 · Fancy Text ✨ · Content Writer ✍️ · Seller Mode 🛍️"
                 setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f)
                 setTextColor(t.hintText)
                 typeface = myanmarTypeface
@@ -314,17 +316,17 @@ class MainActivity : AppCompatActivity() {
         renderBottomGlassNavBar(t)
     }
 
-    // ==================== FIRST-RUN MINIMAL ONBOARDING & MODE PICKER ====================
+    // ==================== FIRST-RUN 3-STEP GUIDED ONBOARDING & MODE PICKER ====================
 
-    private fun renderMinimalOnboardingFlow(t: KeyboardTheme) {
+    private fun renderMinimalOnboardingFlow(t: KeyboardTheme, enabled: Boolean, selected: Boolean) {
         val topRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(4f), dp(4f), dp(4f), dp(10f))
+            setPadding(dp(4f), dp(4f), dp(4f), dp(6f))
         }
         topRow.addView(
             TextView(this).apply {
-                text = "🎀 Welcome to Neko Keyboard"
+                text = "🎀 Neko Keyboard"
                 setTextSize(TypedValue.COMPLEX_UNIT_SP, 20f)
                 setTextColor(t.keyText)
                 paint.isFakeBoldText = true
@@ -333,8 +335,17 @@ class MainActivity : AppCompatActivity() {
         )
         topRow.addView(
             TextView(this).apply {
+                text = "Step ${onboardingPage + 1} / 3"
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
+                setTextColor(t.hintText)
+                paint.isFakeBoldText = true
+                setPadding(0, 0, dp(10f), 0)
+            }
+        )
+        topRow.addView(
+            TextView(this).apply {
                 text = "Skip"
-                setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f)
                 setTextColor(t.accentBg)
                 paint.isFakeBoldText = true
                 setPadding(dp(12f), dp(6f), dp(12f), dp(6f))
@@ -348,169 +359,315 @@ class MainActivity : AppCompatActivity() {
         )
         rootContainer.addView(topRow)
 
-        val q1Card = makeGlassCard(t)
-        q1Card.addView(makeAppleSectionHeader("🎯", "၁။ ဘာအဓိကသုံးမှာလဲ? (Main Purpose)", t))
-        q1Card.addView(
-            TextView(this).apply {
-                text = "သင်အဓိကအသုံးပြုမည့် ပုံစံကိုရွေးပါ — Toolbar နှင့် Default Mode များကို အလိုအလျောက် ရှင်းလင်းစွာ စီစဉ်ပေးပါမည်။"
-                setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.8f)
-                setTextColor(t.hintText)
-                typeface = myanmarTypeface
-                setPadding(0, 0, 0, dp(10f))
-            }
-        )
-
-        data class UseOpt(val id: String, val title: String, val desc: String, val tier: ToolbarTierPreset, val layout: MyanmarLayoutType)
-        val useOpts = listOf(
-            UseOpt("everyday", "💬 Everyday Chat (သာမန်စာရိုက်)", "ရိုးရှင်း ၄-၅ ခလုတ် Bar · Emoji, Clipboard, Translate", ToolbarTierPreset.SIMPLE, MyanmarLayoutType.GBOARD_STANDARD),
-            UseOpt("student", "🎓 Student & Study (ကျောင်းသား)", "Live Translate, Grammar Check & Offline Dictionary", ToolbarTierPreset.STUDENT, MyanmarLayoutType.GBOARD_STANDARD),
-            UseOpt("seller", "🛍️ Online Shop (ဆိုင်ရှင်)", "Clipboard, Invoice Calculator, Quick Replies ;mg", ToolbarTierPreset.SELLER, MyanmarLayoutType.GBOARD_STANDARD),
-            UseOpt("writer", "✍️ Writer & Content (စာရေးသူ)", "Grammar Proofreader, Synonyms & Myanglish Support", ToolbarTierPreset.STUDENT, MyanmarLayoutType.GBOARD_STANDARD),
-            UseOpt("monastic", "☸️ Pāḷi & Monastic (ပါဠိ & ကျမ်းစာ)", "ပါဌ်ဆင့် · ကင်းစီး · Roman Pāḷi Direct Typing", ToolbarTierPreset.STUDENT, MyanmarLayoutType.PALI_MONASTIC),
-            UseOpt("developer", "💻 Developer & Power (အဆင့်မြင့်)", "All Tools, Code Symbols & Terminal Snippets", ToolbarTierPreset.ADVANCED, MyanmarLayoutType.GBOARD_STANDARD),
-        )
-
-        val grid = GridLayout(this).apply { columnCount = 2 }
-        for (opt in useOpts) {
-            val active = onboardingStepProfile == opt.id
-            val tile = LinearLayout(this).apply {
-                orientation = LinearLayout.VERTICAL
-                setPadding(dp(11f), dp(10f), dp(11f), dp(10f))
-                background = roundedBg(
-                    if (active) t.accentBg else innerFillColor(t),
-                    16f,
-                    if (active) t.accentBg else ColorUtils.setAlphaComponent(t.keyBorder, 190),
-                )
-                layoutParams = GridLayout.LayoutParams().apply {
-                    width = 0
-                    height = ViewGroup.LayoutParams.WRAP_CONTENT
-                    columnSpec = GridLayout.spec(GridLayout.UNDEFINED, 1f)
-                    setMargins(dp(4f), dp(4f), dp(4f), dp(4f))
-                }
-                setOnClickListener {
-                    soundEngine.play(prefs.soundStyle, isSpecialKey = false)
-                    onboardingStepProfile = opt.id
-                    onboardingStepTier = opt.tier
-                    onboardingStepLayout = opt.layout
-                    renderAll()
-                }
-            }
-            tile.addView(
-                TextView(this).apply {
-                    text = opt.title
-                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.2f)
-                    setTextColor(if (active) t.accentText else t.keyText)
-                    typeface = myanmarTypeface
-                    paint.isFakeBoldText = true
-                }
-            )
-            tile.addView(
-                TextView(this).apply {
-                    text = opt.desc
-                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 10.4f)
-                    setTextColor(if (active) t.accentText else t.hintText)
-                    typeface = myanmarTypeface
-                    setPadding(0, dp(3f), 0, 0)
-                }
-            )
-            grid.addView(tile)
+        // Clean Apple Step Indicator Bar
+        val stepBar = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            setPadding(dp(4f), 0, dp(4f), dp(12f))
         }
-        q1Card.addView(grid)
-        rootContainer.addView(q1Card)
-
-        val q2Card = makeGlassCard(t)
-        q2Card.addView(makeAppleSectionHeader("🎛️", "၂။ Default Mode & Layout ရွေးချယ်ရန်", t))
-
-        fun addChipSection(caption: String, items: List<Triple<String, Boolean, () -> Unit>>) {
-            q2Card.addView(
-                TextView(this).apply {
-                    text = caption
-                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.8f)
-                    setTextColor(t.keyText)
-                    typeface = myanmarTypeface
-                    paint.isFakeBoldText = true
-                    setPadding(0, dp(6f), 0, dp(5f))
+        for (i in 0..2) {
+            val doneOrActive = i <= onboardingPage
+            stepBar.addView(
+                View(this).apply {
+                    background = roundedBg(if (doneOrActive) t.accentBg else ColorUtils.setAlphaComponent(t.keyBorder, 180), 99f)
+                    layoutParams = LinearLayout.LayoutParams(0, dp(5f), 1f).apply {
+                        if (i < 2) marginEnd = dp(6f)
+                    }
                 }
             )
-            val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-            for ((lbl, sel, act) in items) {
-                row.addView(
+        }
+        rootContainer.addView(stepBar)
+
+        fun finishOnboardingAndSave() {
+            soundEngine.play(prefs.soundStyle, isSpecialKey = true)
+            prefs.primaryUseProfile = onboardingStepProfile
+            prefs.myanmarInputMode = onboardingStepInputMode
+            prefs.myanmarLayout = onboardingStepLayout
+            prefs.applyToolbarTier(onboardingStepTier)
+            prefs.writeStringList("custom_toolbar_tools", onboardingStepTools)
+            prefs.activeLang = "my"
+            prefs.onboardingCompleted = true
+            showHomeSellerDrawer = onboardingStepProfile == "seller"
+            renderAll()
+            Toast.makeText(this, "Setup Completed · Neko Keyboard Ready ✨", Toast.LENGTH_SHORT).show()
+        }
+
+        when (onboardingPage) {
+            0 -> {
+                val q1Card = makeGlassCard(t)
+                q1Card.addView(makeAppleSectionHeader("🎯", "၁။ ဘာအဓိကသုံးမှာလဲ? (Main Purpose)", t))
+                q1Card.addView(
                     TextView(this).apply {
-                        text = lbl
-                        setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f)
-                        setTextColor(if (sel) t.accentText else t.keyText)
+                        text = "အသုံးများမည့် ပုံစံကိုရွေးပါ — Toolbar ခလုတ် ၄–၅ ခုနှင့် စာရိုက်အကူအညီများကို အလိုအလျောက် ရှင်းလင်းစွာ ပြင်ဆင်ပေးပါမည်။"
+                        setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.8f)
+                        setTextColor(t.hintText)
                         typeface = myanmarTypeface
-                        paint.isFakeBoldText = sel
-                        setPadding(dp(12f), dp(7f), dp(12f), dp(7f))
-                        background = roundedBg(if (sel) t.accentBg else t.specialKeyBg, 99f)
-                        layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
-                            marginEnd = dp(6f)
+                        setPadding(0, 0, 0, dp(10f))
+                    }
+                )
+
+                data class UseOpt(
+                    val id: String,
+                    val title: String,
+                    val desc: String,
+                    val tier: ToolbarTierPreset,
+                    val layout: MyanmarLayoutType,
+                    val tools: List<String>,
+                    val iconsPreview: String,
+                )
+                val useOpts = listOf(
+                    UseOpt("everyday", "💬 Everyday Chat", "သာမန်စာရိုက် · Emoji · Clipboard · Translate", ToolbarTierPreset.SIMPLE, MyanmarLayoutType.GBOARD_STANDARD, listOf("emoji", "clipboard", "translate"), "😊  📋  🌍"),
+                    UseOpt("writer", "✍️ Content Writer", "Fancy Bold · Post Format · Hooks · Translate", ToolbarTierPreset.STUDENT, MyanmarLayoutType.GBOARD_STANDARD, listOf("content_writer", "fancy", "translate"), "✍️  ✨  🌍"),
+                    UseOpt("seller", "🛍️ Online Seller", "Quick Replies · ;codes · Invoice Calculator", ToolbarTierPreset.SELLER, MyanmarLayoutType.GBOARD_STANDARD, listOf("seller", "clipboard", "calc"), "🛍️  📋  🧮"),
+                    UseOpt("student", "🎓 Student & Study", "Live Translate · Harper Grammar · Dictionary", ToolbarTierPreset.STUDENT, MyanmarLayoutType.GBOARD_STANDARD, listOf("translate", "grammar", "dict"), "🌍  📘  📖"),
+                    UseOpt("monastic", "☸️ Pāḷi & Monastic", "ပါဌ်ဆင့် · ကင်းစီး · Roman Pāḷi Typing", ToolbarTierPreset.STUDENT, MyanmarLayoutType.PALI_MONASTIC, listOf("pali", "dict", "translate"), "☸️  📖  🌍"),
+                    UseOpt("developer", "💻 Developer & Pro", "Code Snippets · Calculator · Workspaces", ToolbarTierPreset.ADVANCED, MyanmarLayoutType.GBOARD_STANDARD, listOf("modes", "calc", "clipboard"), "🎯  🧮  📋"),
+                )
+
+                val grid = GridLayout(this).apply { columnCount = 2 }
+                var selectedPreviewIcons = "😊  📋  🌍"
+                for (opt in useOpts) {
+                    val active = onboardingStepProfile == opt.id
+                    if (active) selectedPreviewIcons = opt.iconsPreview
+                    val tile = LinearLayout(this).apply {
+                        orientation = LinearLayout.VERTICAL
+                        setPadding(dp(11f), dp(11f), dp(11f), dp(11f))
+                        background = roundedBg(
+                            if (active) t.accentBg else innerFillColor(t),
+                            16f,
+                            if (active) t.accentBg else ColorUtils.setAlphaComponent(t.keyBorder, 190),
+                        )
+                        layoutParams = GridLayout.LayoutParams().apply {
+                            width = 0
+                            height = ViewGroup.LayoutParams.WRAP_CONTENT
+                            columnSpec = GridLayout.spec(GridLayout.UNDEFINED, 1f)
+                            setMargins(dp(4f), dp(4f), dp(4f), dp(4f))
                         }
                         setOnClickListener {
                             soundEngine.play(prefs.soundStyle, isSpecialKey = false)
-                            act()
+                            onboardingStepProfile = opt.id
+                            onboardingStepTier = opt.tier
+                            onboardingStepLayout = opt.layout
+                            onboardingStepTools = opt.tools
+                            renderAll()
+                        }
+                    }
+                    tile.addView(
+                        TextView(this).apply {
+                            text = opt.title
+                            setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.6f)
+                            setTextColor(if (active) t.accentText else t.keyText)
+                            typeface = myanmarTypeface
+                            paint.isFakeBoldText = true
+                        }
+                    )
+                    tile.addView(
+                        TextView(this).apply {
+                            text = opt.desc
+                            setTextSize(TypedValue.COMPLEX_UNIT_SP, 10.6f)
+                            setTextColor(if (active) t.accentText else t.hintText)
+                            typeface = myanmarTypeface
+                            setPadding(0, dp(3f), 0, 0)
+                        }
+                    )
+                    grid.addView(tile)
+                }
+                q1Card.addView(grid)
+
+                // Visual 5-control minimal toolbar preview
+                q1Card.addView(
+                    TextView(this).apply {
+                        text = "✨ Toolbar Preview:   [မြန်မာ]   ⊞   $selectedPreviewIcons"
+                        setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
+                        setTextColor(t.keyText)
+                        typeface = myanmarTypeface
+                        gravity = Gravity.CENTER
+                        setPadding(dp(12f), dp(9f), dp(12f), dp(9f))
+                        background = innerGlassWellBg(t)
+                        layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+                            topMargin = dp(10f)
                         }
                     }
                 )
+
+                q1Card.addView(
+                    makeActionButton("Next: Choose Default Mode & Layout →", t.accentBg, t.accentText) {
+                        soundEngine.play(prefs.soundStyle, isSpecialKey = true)
+                        onboardingPage = 1
+                        scrollView.scrollTo(0, 0)
+                        renderAll()
+                    }.apply {
+                        layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(48f)).apply {
+                            topMargin = dp(12f)
+                        }
+                    }
+                )
+                rootContainer.addView(q1Card)
             }
-            q2Card.addView(HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false; addView(row) })
+
+            1 -> {
+                val q2Card = makeGlassCard(t)
+                q2Card.addView(makeAppleSectionHeader("🎛️", "၂။ Default Mode, Layout & အရွယ်အစား", t))
+
+                fun addChipSection(caption: String, subtitle: String, items: List<Triple<String, Boolean, () -> Unit>>) {
+                    q2Card.addView(
+                        TextView(this).apply {
+                            text = caption
+                            setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
+                            setTextColor(t.keyText)
+                            typeface = myanmarTypeface
+                            paint.isFakeBoldText = true
+                            setPadding(0, dp(8f), 0, dp(2f))
+                        }
+                    )
+                    if (subtitle.isNotEmpty()) {
+                        q2Card.addView(
+                            TextView(this).apply {
+                                text = subtitle
+                                setTextSize(TypedValue.COMPLEX_UNIT_SP, 10.6f)
+                                setTextColor(t.hintText)
+                                typeface = myanmarTypeface
+                                setPadding(0, 0, 0, dp(5f))
+                            }
+                        )
+                    }
+                    val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+                    for ((lbl, sel, act) in items) {
+                        row.addView(
+                            TextView(this).apply {
+                                text = lbl
+                                setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.8f)
+                                setTextColor(if (sel) t.accentText else t.keyText)
+                                typeface = myanmarTypeface
+                                paint.isFakeBoldText = sel
+                                setPadding(dp(13f), dp(8f), dp(13f), dp(8f))
+                                background = roundedBg(if (sel) t.accentBg else t.specialKeyBg, 99f)
+                                layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+                                    marginEnd = dp(6f)
+                                }
+                                setOnClickListener {
+                                    soundEngine.play(prefs.soundStyle, isSpecialKey = false)
+                                    act()
+                                }
+                            }
+                        )
+                    }
+                    q2Card.addView(HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false; addView(row) })
+                }
+
+                addChipSection(
+                    "Default Myanmar Typing Engine",
+                    "မြန်မာစာ ◌ေ/◌ြ စာလုံးစီနည်း (Visual CLDR သို့ Hybrid အကြံပြုပါသည်)",
+                    MyanmarInputMode.entries.map { m ->
+                        Triple(m.labelMy, onboardingStepInputMode == m) {
+                            onboardingStepInputMode = m
+                            renderAll()
+                        }
+                    },
+                )
+
+                addChipSection(
+                    "Default Myanmar / Pāḷi Layout",
+                    "Gboard (အများသုံး) သို့ Myanglish (အင်္ဂလိပ်လိုရိုက် မြန်မာထွက်)",
+                    listOf(
+                        MyanmarLayoutType.GBOARD_STANDARD,
+                        MyanmarLayoutType.BAGAN_SMART,
+                        MyanmarLayoutType.PHONETIC_MYANGLISH,
+                        MyanmarLayoutType.PALI_MONASTIC,
+                        MyanmarLayoutType.ROMAN_PALI,
+                    ).map { lay ->
+                        Triple("${lay.emoji} ${lay.nameEn}", onboardingStepLayout == lay) {
+                            onboardingStepLayout = lay
+                            renderAll()
+                        }
+                    },
+                )
+
+                addChipSection(
+                    "Toolbar Preset Mode (4–5 Clean Icons)",
+                    "ပေါ်နေမည့် အဓိက Tool ခလုတ် အစုအဝေး",
+                    ToolbarTierPreset.entries.map { tier ->
+                        Triple("${tier.labelEn} (${tier.labelMy})", onboardingStepTier == tier) {
+                            onboardingStepTier = tier
+                            onboardingStepTools = tier.defaultTools
+                            renderAll()
+                        }
+                    },
+                )
+
+                q2Card.addView(makeAppleDivider(t))
+                q2Card.addView(
+                    makeAppleSwitchRow("👵", "#F59E0B", "Large Keys · ခလုတ်ကြီးစနစ်", "ခလုတ်နှင့် စာလုံးများကို ပိုမိုကြီးမားရှင်းလင်းစွာ ပြပေးမည်", prefs.largeMode, t) {
+                        prefs.largeMode = it
+                    }
+                )
+                q2Card.addView(
+                    makeAppleSwitchRow("🔊", "#10B981", "Typing Sound · နှိပ်သံဖွင့်မည်", "ခလုတ်နှိပ်တိုင်း ချိုသာသော Pop အသံလေး ထွက်မည်", prefs.soundStyle != SoundStyle.SILENT, t) { on ->
+                        prefs.soundStyle = if (on) SoundStyle.SOFT_POP else SoundStyle.SILENT
+                    }
+                )
+
+                val navRow = LinearLayout(this).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(12f) }
+                }
+                navRow.addView(
+                    makeActionButton("← Back", t.specialKeyBg, t.specialKeyText) {
+                        onboardingPage = 0
+                        scrollView.scrollTo(0, 0)
+                        renderAll()
+                    }.apply {
+                        layoutParams = LinearLayout.LayoutParams(0, dp(46f), 0.9f).apply { marginEnd = dp(8f) }
+                    }
+                )
+                navRow.addView(
+                    makeActionButton("Next: Enable Keyboard →", t.accentBg, t.accentText) {
+                        onboardingPage = 2
+                        scrollView.scrollTo(0, 0)
+                        renderAll()
+                    }.apply {
+                        layoutParams = LinearLayout.LayoutParams(0, dp(46f), 1.6f)
+                    }
+                )
+                q2Card.addView(navRow)
+                rootContainer.addView(q2Card)
+            }
+
+            else -> {
+                rootContainer.addView(buildSetupCard(t, enabled, selected))
+                rootContainer.addView(buildTestBoxCard(t))
+
+                val readyCard = makeGlassCard(t)
+                readyCard.addView(makeAppleSectionHeader("✨", "၃။ အသင့်ဖြစ်ပါပြီ (Quick Beginner Guide)", t))
+                readyCard.addView(
+                    TextView(this).apply {
+                        text = "• 🌐 Language: [မြန်မာ] / [EN] ခလုတ်ကိုနှိပ်ပြီး ဘာသာပြောင်းပါ\n• ✨ Fancy Text: ⊞ → ✨ Fancy Text မှ 𝐁𝐨𝐥𝐝 ⇄ Normal ၁ ချက်နှိပ်ရုံဖြင့် ရောရိုက်နိုင်ပါသည်\n• 🌍 Live Translate: ⊞ → 🌍 Translate ဖြင့် တိုက်ရိုက်ဘာသာပြန်နိုင်ပါသည်"
+                        setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.8f)
+                        setTextColor(t.keyText)
+                        typeface = myanmarTypeface
+                        setPadding(0, 0, 0, dp(10f))
+                    }
+                )
+                val navRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+                navRow.addView(
+                    makeActionButton("← Back", t.specialKeyBg, t.specialKeyText) {
+                        onboardingPage = 1
+                        scrollView.scrollTo(0, 0)
+                        renderAll()
+                    }.apply {
+                        layoutParams = LinearLayout.LayoutParams(0, dp(46f), 0.9f).apply { marginEnd = dp(8f) }
+                    }
+                )
+                navRow.addView(
+                    makeActionButton("✨ Start Using Neko", t.accentBg, t.accentText) {
+                        finishOnboardingAndSave()
+                    }.apply {
+                        layoutParams = LinearLayout.LayoutParams(0, dp(46f), 1.6f)
+                    }
+                )
+                readyCard.addView(navRow)
+                rootContainer.addView(readyCard)
+            }
         }
-
-        addChipSection(
-            "Default Toolbar Mode (4–5 ခလုတ် ရှင်းလင်းစနစ်):",
-            ToolbarTierPreset.entries.map { tier ->
-                Triple("${tier.labelEn} (${tier.labelMy})", onboardingStepTier == tier) {
-                    onboardingStepTier = tier
-                    renderAll()
-                }
-            },
-        )
-
-        addChipSection(
-            "Default Myanmar Typing Engine:",
-            MyanmarInputMode.entries.map { m ->
-                Triple(m.labelMy, onboardingStepInputMode == m) {
-                    onboardingStepInputMode = m
-                    renderAll()
-                }
-            },
-        )
-
-        addChipSection(
-            "Default Myanmar / Pāḷi Layout:",
-            listOf(
-                MyanmarLayoutType.GBOARD_STANDARD,
-                MyanmarLayoutType.BAGAN_SMART,
-                MyanmarLayoutType.PHONETIC_MYANGLISH,
-                MyanmarLayoutType.PALI_MONASTIC,
-                MyanmarLayoutType.ROMAN_PALI,
-            ).map { lay ->
-                Triple("${lay.emoji} ${lay.nameEn}", onboardingStepLayout == lay) {
-                    onboardingStepLayout = lay
-                    renderAll()
-                }
-            },
-        )
-
-        q2Card.addView(
-            makeActionButton("✨ Save Defaults & Open Dashboard", t.accentBg, t.accentText) {
-                soundEngine.play(prefs.soundStyle, isSpecialKey = true)
-                prefs.primaryUseProfile = onboardingStepProfile
-                prefs.myanmarInputMode = onboardingStepInputMode
-                prefs.myanmarLayout = onboardingStepLayout
-                prefs.applyToolbarTier(onboardingStepTier)
-                prefs.activeLang = "my"
-                prefs.onboardingCompleted = true
-                showHomeSellerDrawer = onboardingStepProfile == "seller"
-                renderAll()
-                Toast.makeText(this, "Default Mode & Setup Saved ✨", Toast.LENGTH_SHORT).show()
-            }.apply {
-                layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(48f)).apply {
-                    topMargin = dp(14f)
-                }
-            }
-        )
-        rootContainer.addView(q2Card)
     }
 
     // ==================== TAB 0: MINIMALIST HOME (APPLE / GOOGLE CLARITY) ====================
@@ -586,10 +743,12 @@ class MainActivity : AppCompatActivity() {
         )
         btnRow.addView(
             makeActionButton("🪄 Re-run Setup", t.accentBg, t.accentText) {
+                onboardingPage = 0
                 onboardingStepProfile = prefs.primaryUseProfile
                 onboardingStepLayout = prefs.myanmarLayout
                 onboardingStepInputMode = prefs.myanmarInputMode
                 onboardingStepTier = prefs.toolbarTier
+                onboardingStepTools = prefs.getCustomToolbarTools()
                 prefs.onboardingCompleted = false
                 scrollView.scrollTo(0, 0)
                 renderAll()
@@ -690,7 +849,7 @@ class MainActivity : AppCompatActivity() {
         )
         col.addView(
             TextView(this).apply {
-                text = "v2.2.0 · Minimalist UI · Live Translate 🌍 · 102k Context ✨ · Pāḷi ☸"
+                text = "v2.2.1 · Minimalist UI · Live Translate 🌍 · Fancy & Writer ✨ · Seller 🛍️"
                 setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.8f)
                 setTextColor(t.hintText)
                 typeface = myanmarTypeface

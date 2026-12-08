@@ -91,9 +91,14 @@ object ModularModesEngine {
 
     fun snippetsFor(mode: KeyboardModeId): List<DomainSnippet> = when (mode) {
         KeyboardModeId.CONTENT_WRITER -> listOf(
+            DomainSnippet("【 Title 】", "Bracket title", "Format", "【  】"),
+            DomainSnippet("• Bullet", "List bullet", "Format", "• "),
+            DomainSnippet("✅ Check", "Check item", "Format", "✅ "),
+            DomainSnippet("★ Star", "Highlight", "Format", "★ "),
+            DomainSnippet("❝ Quote ❞", "Quote block", "Format", "❝  ❞"),
+            DomainSnippet("━━✦━━", "Luxury divider", "Format", "\n━━━━━━━━ ✦ ━━━━━━━━\n"),
             DomainSnippet("💡 Hook Opener", "မေးခွန်းဖွင့်နည်း", "Hooks", "💡 ဒီအချက်လေးကို သတိထားမိဖူးကြလား? နေ့စဉ်အလုပ်လုပ်တဲ့အခါ အသုံးဝင်မယ့် နည်းလမ်းကောင်း (၃) ခု 👇\n\n"),
             DomainSnippet("📌 CTA Save/Share", "Call to action", "CTA", "\n\n📌 နောက်မှပြန်ကြည့်ဖို့ Save လုပ်ပြီး သူငယ်ချင်းတွေကို Share မျှဝေပေးပါနော် ✨"),
-            DomainSnippet("━ Divider ✦", "Luxury divider", "Format", "\n━━━━━━━━ ✦ ━━━━━━━━\n"),
             DomainSnippet("✅ 3 Checkpoints", "List template", "Format", "✅ အချက် ၁ — \n✅ အချက် ၂ — \n✅ အချက် ၃ — \n"),
             DomainSnippet("# Hashtags", "MM Content tags", "Tags", "\n#MyanmarContent #KnowledgeSharing #DigitalMyanmar #NekoKeyboard"),
         )
