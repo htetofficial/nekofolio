@@ -1,38 +1,57 @@
 package com.nekofolio.wiki.vault
 
 import android.content.Context
+import com.nekofolio.wiki.model.GlossaryEntry
 import com.nekofolio.wiki.model.OfflinePackInfo
 import com.nekofolio.wiki.model.WikiArticle
 import com.nekofolio.wiki.model.WikiCategory
 import com.nekofolio.wiki.model.WikiFlashcard
+import com.nekofolio.wiki.model.WikiInfoboxRow
 import com.nekofolio.wiki.model.WikiSection
 import com.nekofolio.wiki.model.WikiWiktionary
 import com.nekofolio.wiki.model.WikiWordPart
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
+import java.net.HttpURLConnection
+import java.net.URL
 import java.text.Normalizer
 
 class WikiVault(private val context: Context) {
 
     private val customFile = File(context.filesDir, "neko_wiki_custom.json")
     private val bookmarksFile = File(context.filesDir, "neko_wiki_bookmarks.json")
+    private val liveArticlesFile = File(context.filesDir, "neko_wiki_live_articles.json")
+    private val liveGlossaryFile = File(context.filesDir, "neko_wiki_live_glossary.json")
 
     var categories: List<WikiCategory> = emptyList()
         private set
     var packs: List<OfflinePackInfo> = emptyList()
         private set
+    var glossaryCategories: Map<String, String> = linkedMapOf()
+        private set
+    var glossaryEntries: List<GlossaryEntry> = emptyList()
+        private set
+    var liveFeedVersion: String = ""
+        private set
+
     private var seedArticles: List<WikiArticle> = emptyList()
+    private val liveArticles = mutableListOf<WikiArticle>()
     private val customArticles = mutableListOf<WikiArticle>()
     val bookmarks = mutableSetOf<String>()
 
     init {
         loadSeed()
+        loadLiveCache()
         loadCustomArticles()
         loadBookmarks()
     }
 
     companion object {
+        private val LIVE_FEED_URLS = listOf(
+            "https://raw.githubusercontent.com/htetofficial/nekofolio/main/public/wiki/live-feed.json",
+            "https://htetofficial.github.io/nekofolio/wiki/live-feed.json",
+        )
         private val WIKILINK_REGEX = Regex("\\[\\[([a-z0-9-]+)(?:\\|[^\\]]+)?\\]\\]", RegexOption.IGNORE_CASE)
 
         /** Neko Myanmar Standard (NMS-1.0) Canonical Syllable Normalizer */
@@ -61,16 +80,94 @@ class WikiVault(private val context: Context) {
         }
     }
 
+    @Synchronized
     fun getAllArticles(): List<WikiArticle> {
         val merged = LinkedHashMap<String, WikiArticle>()
         for (a in seedArticles) merged[a.id] = a
-        for (c in customArticles) merged[c.id] = c.copy(isCustom = true)
+        for (l in liveArticles) merged[l.id] = l.copy(isLive = true, isCustom = false)
+        for (c in customArticles) merged[c.id] = c.copy(isCustom = true, isLive = false)
         return merged.values.sortedByDescending { it.isCustom }
     }
 
+    @Synchronized
     fun getArticleById(id: String): WikiArticle? {
-        return customArticles.firstOrNull { it.id == id }?.copy(isCustom = true)
+        return customArticles.firstOrNull { it.id == id }?.copy(isCustom = true, isLive = false)
+            ?: liveArticles.firstOrNull { it.id == id }?.copy(isLive = true, isCustom = false)
             ?: seedArticles.firstOrNull { it.id == id }
+    }
+
+    fun searchGlossary(query: String, categoryKey: String = "all"): List<GlossaryEntry> {
+        val q = normalizeMyanmarNms(query).trim().lowercase()
+        return glossaryEntries.filter { e ->
+            (categoryKey == "all" || e.category == categoryKey) &&
+                (q.isEmpty() ||
+                    e.en.lowercase().contains(q) ||
+                    normalizeMyanmarNms(e.my).lowercase().contains(q) ||
+                    normalizeMyanmarNms(e.definition).lowercase().contains(q) ||
+                    normalizeMyanmarNms(e.example).lowercase().contains(q))
+        }
+    }
+
+    fun syncLiveFeedBlocking(): Pair<Boolean, String> {
+        return try {
+            val feedJson = fetchFirstJson(LIVE_FEED_URLS) ?: return Pair(false, "Offline (using local vault)")
+            val version = feedJson.optString("feedVersion", "live")
+
+            val artUrls = jsonArrayToList(feedJson.optJSONArray("articlesUrls")).filter { it.startsWith("http") }
+            val glossUrls = jsonArrayToList(feedJson.optJSONArray("glossaryUrls")).filter { it.startsWith("http") }
+
+            val artRoot = if (artUrls.isNotEmpty()) fetchFirstJson(artUrls) else null
+            val glossRoot = if (glossUrls.isNotEmpty()) fetchFirstJson(glossUrls) else null
+
+            synchronized(this) {
+                if (artRoot != null) {
+                    val arr = artRoot.optJSONArray("articles") ?: JSONArray()
+                    val parsed = (0 until arr.length()).mapNotNull { idx ->
+                        arr.optJSONObject(idx)?.let { parseArticle(it, isCustom = false, isLive = true) }
+                    }.filter { it.id.isNotBlank() }
+                    if (parsed.isNotEmpty()) {
+                        liveArticles.clear()
+                        liveArticles.addAll(parsed)
+                        try {
+                            liveArticlesFile.writeText(artRoot.toString(), Charsets.UTF_8)
+                        } catch (_: Exception) {}
+                    }
+                }
+                if (glossRoot != null && glossRoot.has("entries")) {
+                    parseGlossaryRoot(glossRoot)
+                    try {
+                        liveGlossaryFile.writeText(glossRoot.toString(), Charsets.UTF_8)
+                    } catch (_: Exception) {}
+                }
+                liveFeedVersion = version
+            }
+            Pair(true, "Synced v$version (${getAllArticles().size} articles · ${glossaryEntries.size} glossary)")
+        } catch (_: Exception) {
+            Pair(false, "Offline (using cached vault)")
+        }
+    }
+
+    private fun fetchFirstJson(urls: List<String>): JSONObject? {
+        for (rawUrl in urls) {
+            var conn: HttpURLConnection? = null
+            try {
+                conn = (URL(rawUrl).openConnection() as HttpURLConnection).apply {
+                    connectTimeout = 6000
+                    readTimeout = 8000
+                    useCaches = false
+                    requestMethod = "GET"
+                    setRequestProperty("Accept", "application/json")
+                }
+                if (conn.responseCode in 200..299) {
+                    val text = conn.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
+                    return JSONObject(text)
+                }
+            } catch (_: Exception) {
+            } finally {
+                conn?.disconnect()
+            }
+        }
+        return null
     }
 
     fun getCategory(id: String): WikiCategory? = categories.firstOrNull { it.id == id }
@@ -277,9 +374,65 @@ class WikiVault(private val context: Context) {
         val artArr = root.optJSONArray("articles") ?: JSONArray()
         val arts = mutableListOf<WikiArticle>()
         for (i in 0 until artArr.length()) {
-            arts.add(parseArticle(artArr.getJSONObject(i), isCustom = false))
+            arts.add(parseArticle(artArr.getJSONObject(i), isCustom = false, isLive = false))
         }
         seedArticles = arts
+
+        root.optJSONObject("contemporaryGlossary")?.let { parseGlossaryRoot(it) }
+    }
+
+    private fun parseGlossaryRoot(root: JSONObject) {
+        val catObj = root.optJSONObject("categories")
+        if (catObj != null) {
+            val map = linkedMapOf<String, String>()
+            val keys = catObj.keys()
+            while (keys.hasNext()) {
+                val k = keys.next()
+                map[k] = catObj.optString(k, k)
+            }
+            glossaryCategories = map
+        }
+        val entArr = root.optJSONArray("entries") ?: return
+        val list = mutableListOf<GlossaryEntry>()
+        for (i in 0 until entArr.length()) {
+            val o = entArr.optJSONObject(i) ?: continue
+            list.add(
+                GlossaryEntry(
+                    category = o.optString("category"),
+                    en = o.optString("en"),
+                    my = o.optString("my"),
+                    definition = o.optString("definition"),
+                    example = o.optString("example"),
+                    linkedArticleId = o.optString("linkedArticleId"),
+                )
+            )
+        }
+        if (list.isNotEmpty()) {
+            glossaryEntries = list
+        }
+    }
+
+    private fun loadLiveCache() {
+        if (liveArticlesFile.exists()) {
+            try {
+                val root = JSONObject(liveArticlesFile.readText(Charsets.UTF_8))
+                val arr = root.optJSONArray("articles") ?: JSONArray()
+                val parsed = (0 until arr.length()).mapNotNull { idx ->
+                    arr.optJSONObject(idx)?.let { parseArticle(it, isCustom = false, isLive = true) }
+                }.filter { it.id.isNotBlank() }
+                if (parsed.isNotEmpty()) {
+                    liveArticles.clear()
+                    liveArticles.addAll(parsed)
+                }
+                liveFeedVersion = root.optString("feedVersion", liveFeedVersion)
+            } catch (_: Exception) {}
+        }
+        if (liveGlossaryFile.exists()) {
+            try {
+                val root = JSONObject(liveGlossaryFile.readText(Charsets.UTF_8))
+                parseGlossaryRoot(root)
+            } catch (_: Exception) {}
+        }
     }
 
     private fun loadCustomArticles() {
@@ -315,7 +468,7 @@ class WikiVault(private val context: Context) {
         return (0 until arr.length()).mapNotNull { arr.optString(it).takeIf { s -> s.isNotEmpty() } }
     }
 
-    private fun parseArticle(o: JSONObject, isCustom: Boolean): WikiArticle {
+    private fun parseArticle(o: JSONObject, isCustom: Boolean, isLive: Boolean = false): WikiArticle {
         val wObj = o.optJSONObject("wiktionary")
         val wikt = wObj?.let {
             val wpArr = it.optJSONArray("wordParts") ?: JSONArray()
@@ -351,6 +504,13 @@ class WikiVault(private val context: Context) {
             }
         }
 
+        val ibArr = o.optJSONArray("infobox") ?: JSONArray()
+        val infobox = (0 until ibArr.length()).mapNotNull { idx ->
+            ibArr.optJSONObject(idx)?.let { row ->
+                WikiInfoboxRow(row.optString("labelMy"), row.optString("labelEn"), row.optString("value"))
+            }
+        }
+
         return WikiArticle(
             id = o.optString("id"),
             titleMy = o.optString("titleMy"),
@@ -371,6 +531,8 @@ class WikiVault(private val context: Context) {
             citations = jsonArrayToList(o.optJSONArray("citations")),
             flashcards = fcs,
             isCustom = isCustom || o.optBoolean("isCustom", false),
+            infobox = infobox,
+            isLive = isLive,
         )
     }
 

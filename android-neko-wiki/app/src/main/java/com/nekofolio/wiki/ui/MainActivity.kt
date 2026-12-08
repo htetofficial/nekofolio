@@ -42,11 +42,13 @@ import com.google.android.material.chip.ChipGroup
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.tabs.TabLayout
 import com.nekofolio.wiki.BuildConfig
+import com.nekofolio.wiki.model.GlossaryEntry
 import com.nekofolio.wiki.model.WikiArticle
 import com.nekofolio.wiki.model.WikiSection
 import com.nekofolio.wiki.model.WikiWiktionary
 import com.nekofolio.wiki.vault.WikiVault
 import java.util.Locale
+import java.util.concurrent.Executors
 
 class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
 
@@ -73,6 +75,8 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
     private lateinit var inspectorContainer: LinearLayout
     private lateinit var tabLayout: TabLayout
     private lateinit var countBadge: TextView
+    private var liveSyncBtn: Button? = null
+    private val syncExecutor = Executors.newSingleThreadExecutor()
 
     private val isTabletLayout: Boolean
         get() = BuildConfig.IS_TABLET_EDITION ||
@@ -145,6 +149,14 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         }
         handleIncomingIntent(intent)
         refreshListAndReader()
+        triggerLiveSync(silent = true)
+    }
+
+    override fun onDestroy() {
+        syncExecutor.shutdownNow()
+        tts?.stop()
+        tts?.shutdown()
+        super.onDestroy()
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -266,6 +278,19 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
 
         val space = View(this).apply { layoutParams = LinearLayout.LayoutParams(dp(6), dp(1)) }
         topBar.addView(space)
+
+        liveSyncBtn = actionButton("🔄 Sync") { triggerLiveSync(silent = false) }.apply {
+            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+                marginEnd = dp(6)
+            }
+        }
+        topBar.addView(liveSyncBtn)
+
+        topBar.addView(actionButton("📖") { openGlossaryDialog() }.apply {
+            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+                marginEnd = dp(6)
+            }
+        })
 
         topBar.addView(actionButton("✍️ Author", filled = true) { openComposer(null) })
 
@@ -454,9 +479,33 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
     private fun refreshListOnly() {
         listContainer.removeAllViews()
         val matches = vault.search(searchQuery, selectedCategory, selectedScope)
-        if (matches.isEmpty()) {
+        val glossMatches = if (searchQuery.trim().isNotEmpty()) {
+            vault.searchGlossary(searchQuery).take(5)
+        } else {
+            emptyList()
+        }
+        if (matches.isEmpty() && glossMatches.isEmpty()) {
             listContainer.addView(styledText("ဆောင်းပါး မတွေ့သေးပါ။ '✍️ Author' ကိုနှိပ်၍ ကိုယ်ပိုင်ဆောင်းပါး အသစ်ထည့်နိုင်ပါသည်။", 14f, color = colorMuted()))
             return
+        }
+        if (glossMatches.isNotEmpty()) {
+            listContainer.addView(styledText("📖 Contemporary Glossary Matches", 12.5f, bold = true, color = colorAccent()).apply {
+                setPadding(0, dp(2), 0, dp(6))
+            })
+            glossMatches.forEach { g ->
+                val gCard = LinearLayout(this).apply {
+                    orientation = LinearLayout.VERTICAL
+                    background = cardBg(colorSurfaceAlt(), 12, colorBorder())
+                    setPadding(dp(12), dp(8), dp(12), dp(8))
+                    layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+                        bottomMargin = dp(8)
+                    }
+                    setOnClickListener { openGlossaryDialog(initialQuery = g.en) }
+                }
+                gCard.addView(styledText("${g.en} — ${g.my}", 14f, bold = true))
+                gCard.addView(styledText(g.definition, 12.5f, color = colorMuted()))
+                listContainer.addView(gCard)
+            }
         }
         matches.forEach { art ->
             val cat = vault.getCategory(art.category)
@@ -598,6 +647,25 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
     }
 
     private fun renderEncyclopediaTab(art: WikiArticle) {
+        if (art.infobox.isNotEmpty()) {
+            val box = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                background = cardBg(colorSurface(), 12, colorBorder())
+                setPadding(dp(12), dp(10), dp(12), dp(10))
+                layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+                    bottomMargin = dp(12)
+                }
+            }
+            box.addView(styledText("📋 ${art.titleMy} (${art.titleEn}) — Quick Facts", 13.5f, bold = true, color = colorAccent()).apply {
+                setPadding(0, 0, 0, dp(6))
+            })
+            art.infobox.forEach { row ->
+                val line = styledText("${row.labelMy} (${row.labelEn}): ${row.value}", 13f)
+                line.setPadding(0, dp(2), 0, dp(2))
+                box.addView(line)
+            }
+            readerContainer.addView(box)
+        }
         if (readingMode != "en" && art.leadMy.isNotBlank()) {
             val box = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
@@ -888,8 +956,106 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
             .show()
     }
 
+    private fun triggerLiveSync(silent: Boolean) {
+        liveSyncBtn?.isEnabled = false
+        liveSyncBtn?.text = "⏳..."
+        syncExecutor.execute {
+            val (ok, msg) = vault.syncLiveFeedBlocking()
+            runOnUiThread {
+                liveSyncBtn?.isEnabled = true
+                liveSyncBtn?.text = if (ok) "🔄 ✓" else "🔄 Sync"
+                refreshListAndReader()
+                if (!silent || ok) {
+                    toast(msg)
+                }
+            }
+        }
+    }
+
+    private fun openGlossaryDialog(initialQuery: String = "") {
+        val wrap = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(16), dp(10), dp(16), dp(10))
+        }
+        val queryInput = EditText(this).apply {
+            hint = "Search 520 Terms (EN / မြန်မာ / YPAR / Federalism)..."
+            typeface = pyidaungsuTypeface
+            setText(initialQuery)
+            setTextColor(colorText())
+            setHintTextColor(colorMuted())
+        }
+        wrap.addView(queryInput)
+
+        val catKeys = listOf("all") + vault.glossaryCategories.keys.toList()
+        val catLabels = listOf("All Categories (${vault.glossaryEntries.size})") +
+            vault.glossaryCategories.values.toList()
+        val catSpinner = Spinner(this).apply {
+            adapter = ArrayAdapter(this@MainActivity, android.R.layout.simple_spinner_dropdown_item, catLabels)
+        }
+        wrap.addView(catSpinner)
+
+        val scroll = ScrollView(this).apply {
+            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(420))
+        }
+        val resultsBox = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        scroll.addView(resultsBox)
+        wrap.addView(scroll)
+
+        lateinit var dlg: androidx.appcompat.app.AlertDialog
+        fun rebuild() {
+            resultsBox.removeAllViews()
+            val catKey = catKeys.getOrElse(catSpinner.selectedItemPosition) { "all" }
+            val hits = vault.searchGlossary(queryInput.text.toString(), catKey)
+            resultsBox.addView(styledText("${hits.size} entries", 12f, bold = true, color = colorAccent()).apply {
+                setPadding(0, dp(4), 0, dp(6))
+            })
+            hits.take(60).forEach { g ->
+                val item = LinearLayout(this).apply {
+                    orientation = LinearLayout.VERTICAL
+                    background = cardBg(colorSurfaceAlt(), 10, colorBorder())
+                    setPadding(dp(10), dp(8), dp(10), dp(8))
+                    layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+                        bottomMargin = dp(8)
+                    }
+                }
+                item.addView(styledText("${g.en} — ${g.my}", 14f, bold = true))
+                item.addView(styledText(g.definition, 13f))
+                if (g.example.isNotBlank()) {
+                    item.addView(styledText("💬 ${g.example}", 12f, color = colorMuted()))
+                }
+                if (g.linkedArticleId.isNotBlank() && vault.getArticleById(g.linkedArticleId) != null) {
+                    item.addView(actionButton("📖 Open Article →") {
+                        dlg.dismiss()
+                        openArticle(g.linkedArticleId)
+                    })
+                }
+                resultsBox.addView(item)
+            }
+        }
+
+        queryInput.addTextChangedListener(object : TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) { rebuild() }
+            override fun afterTextChanged(s: Editable?) {}
+        })
+        catSpinner.onItemSelectedListener = object : android.widget.AdapterView.OnItemSelectedListener {
+            override fun onItemSelected(parent: android.widget.AdapterView<*>?, view: View?, pos: Int, id: Long) { rebuild() }
+            override fun onNothingSelected(parent: android.widget.AdapterView<*>?) {}
+        }
+
+        dlg = MaterialAlertDialogBuilder(this)
+            .setTitle("📖 ခေတ်ပြိုင်ဝေါဟာရ အဘိဓာန် (${vault.glossaryEntries.size})")
+            .setView(wrap)
+            .setNegativeButton("Close", null)
+            .create()
+        rebuild()
+        dlg.show()
+    }
+
     private fun showToolsMenu() {
         val options = arrayOf(
+            "🔄 Sync Live Articles & Glossary Online",
+            "📖 Browse Contemporary 520-Term Glossary",
             "🌐 Language: Bilingual (MY + EN)",
             "🇲🇲 Language: မြန်မာ (NMS-1.0)",
             "💡 Language: Simple Myanmar",
@@ -901,12 +1067,14 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
             .setTitle("NekoWiki Settings & Packs")
             .setItems(options) { _, which ->
                 when (which) {
-                    0 -> { readingMode = "bilingual"; renderActiveArticle() }
-                    1 -> { readingMode = "my"; renderActiveArticle() }
-                    2 -> { readingMode = "simple"; renderActiveArticle() }
-                    3 -> { readingMode = "en"; renderActiveArticle() }
-                    4 -> exportPackLauncher.launch("neko-wiki-vault.nekowiki.json")
-                    5 -> importPackLauncher.launch(arrayOf("application/json", "text/markdown", "text/plain", "*/*"))
+                    0 -> triggerLiveSync(silent = false)
+                    1 -> openGlossaryDialog()
+                    2 -> { readingMode = "bilingual"; renderActiveArticle() }
+                    3 -> { readingMode = "my"; renderActiveArticle() }
+                    4 -> { readingMode = "simple"; renderActiveArticle() }
+                    5 -> { readingMode = "en"; renderActiveArticle() }
+                    6 -> exportPackLauncher.launch("neko-wiki-vault.nekowiki.json")
+                    7 -> importPackLauncher.launch(arrayOf("application/json", "text/markdown", "text/plain", "*/*"))
                 }
             }
             .show()

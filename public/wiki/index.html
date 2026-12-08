@@ -44,6 +44,14 @@
       </nav>
 
       <div class="nw-actions">
+        <button type="button" class="nw-btn nw-btn-outline nw-btn-sm" id="btn-live-sync" title="Check & Sync latest NekoWiki articles & glossary online">
+          🔄 <span id="live-sync-label">Live Sync</span>
+        </button>
+
+        <button type="button" class="nw-btn nw-btn-outline nw-btn-sm" id="btn-open-glossary">
+          📖 <span class="hide-xs">ခေတ်ပြိုင် အဘိဓာန်</span>
+        </button>
+
         <div class="nw-select-wrap">
           <label for="lang-mode" class="visually-hidden">Reading language mode</label>
           <select id="lang-mode" class="nw-select" title="Choose Reading Language / Simple Myanmar">
@@ -68,9 +76,9 @@
   <main id="main-content" class="nw-shell" tabindex="-1">
     <!-- Hero & Unified Search -->
     <section class="nw-hero" aria-labelledby="hero-title">
-      <div class="nw-hero-badge">
+      <div class="nw-hero-badge" id="live-feed-banner">
         <span class="nw-badge-dot" aria-hidden="true"></span>
-        <span>Wikipedia + Wiktionary + Academic Dictionary + Offline Packs · 100% Free</span>
+        <span id="live-feed-text">Online Auto-Update + Offline Vault · Wikipedia + Wiktionary + 520-Term Academic Glossary</span>
       </div>
       <h1 id="hero-title" class="nw-hero-title">NekoWiki</h1>
       <p class="nw-hero-sub">
@@ -99,12 +107,13 @@
 
       <div class="nw-quick-pills" aria-label="Suggested Topics">
         <span class="nw-quick-label">အကြံပြုခေါင်းစဉ်:</span>
+        <button type="button" class="nw-chip" data-open-article="french-revolution">🗽 ပြင်သစ် တော်လှန်ရေး</button>
+        <button type="button" class="nw-chip" id="btn-chip-glossary">📖 ခေတ်ပြိုင် အဘိဓာန် (520)</button>
         <button type="button" class="nw-chip" data-open-article="feminism">🕊️ Feminism (ဖက်မနစ်ဝါဒ)</button>
         <button type="button" class="nw-chip" data-open-article="federalism">🏛️ Federalism (ဖက်ဒရယ်စနစ်)</button>
         <button type="button" class="nw-chip" data-open-article="lgbtq-glossary">🌈 LGBTQ+ &amp; Gender</button>
         <button type="button" class="nw-chip" data-open-article="myanmar-unicode-nms">🔤 Unicode NMS-1.0</button>
         <button type="button" class="nw-chip" data-open-article="pali-etymology">📜 Pāḷi &amp; Tipiṭaka</button>
-        <button type="button" class="nw-chip" data-open-article="offline-resilience">📡 Offline-First</button>
       </div>
     </section>
 
@@ -260,6 +269,42 @@
             </div>
           </div>
         </article>
+
+        <!-- CONTEMPORARY ACADEMIC GLOSSARY EXPLORER VIEW -->
+        <section id="glossary-view" class="nw-card" hidden aria-labelledby="glossary-view-title">
+          <div class="nw-reader-top">
+            <button type="button" class="nw-btn nw-btn-outline nw-btn-sm" id="btn-glossary-back">← Portal</button>
+            <div class="nw-breadcrumb">📖 ခေတ်ပြိုင်ဝေါဟာရ အင်္ဂလိပ်–မြန်မာ အဘိဓာန် (NMS-1.0)</div>
+            <div class="nw-reader-badges">
+              <span class="nw-pill nw-pill-custom" id="glossary-count-badge">520 Terms</span>
+            </div>
+          </div>
+
+          <h1 id="glossary-view-title" class="nw-article-title" style="margin-bottom:0.3rem;">
+            ခေတ်ပြိုင်ဝေါဟာရ အင်္ဂလိပ်–မြန်မာ အဘိဓာန်
+          </h1>
+          <p class="nw-muted" style="margin-top:0;">
+            LGBTQIA+, Gender, Feminism, Youth, Research, Contemporary Language, Federalism/Governance, Social Science &amp; Political Science — မြန်မာခေါင်းစဉ်၊ အနက်ဖွင့်ဆိုချက်၊ နမူနာဝါကျများနှင့် NekoWiki ဆောင်းပါးချိတ်ဆက်မှု။
+          </p>
+
+          <div class="nw-glossary-controls">
+            <div class="nw-field" style="flex:1 1 260px;">
+              <label for="glossary-search-input">ဝေါဟာရ ရှာဖွေရန် (Search EN / မြန်မာ / အတိုကောက်)</label>
+              <input type="search" id="glossary-search-input" placeholder="e.g., YPAR, Federalism, ဖဲမီနစ်, SOGIESC, အာဏာ..." autocomplete="off" />
+            </div>
+            <div class="nw-field" style="flex:0 1 300px;">
+              <label for="glossary-cat-select">ဘာသာရပ်ကဏ္ဍ (9 Categories)</label>
+              <select id="glossary-cat-select"></select>
+            </div>
+          </div>
+
+          <div id="glossary-entries-grid" class="nw-glossary-grid"></div>
+
+          <details class="nw-flashcard" style="margin-top:1.25rem;">
+            <summary>📚 Further Reading &amp; Scholarly References (31 Sources)</summary>
+            <ul id="glossary-further-reading" class="nw-ref-list"></ul>
+          </details>
+        </section>
       </div>
     </div>
   </main>

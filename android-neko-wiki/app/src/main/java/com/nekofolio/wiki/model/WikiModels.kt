@@ -35,6 +35,21 @@ data class WikiSection(
     val bodyEn: String,
 )
 
+data class WikiInfoboxRow(
+    val labelMy: String,
+    val labelEn: String,
+    val value: String,
+)
+
+data class GlossaryEntry(
+    val category: String,
+    val en: String,
+    val my: String,
+    val definition: String,
+    val example: String,
+    val linkedArticleId: String,
+)
+
 data class WikiFlashcard(
     val qMy: String,
     val qEn: String,
@@ -62,6 +77,8 @@ data class WikiArticle(
     val citations: List<String>,
     val flashcards: List<WikiFlashcard>,
     val isCustom: Boolean = false,
+    val infobox: List<WikiInfoboxRow> = emptyList(),
+    val isLive: Boolean = false,
 )
 
 data class OfflinePackInfo(

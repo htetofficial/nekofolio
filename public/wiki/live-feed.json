@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "feedVersion": "2026.12.08.1",
+  "updatedAt": "2026-12-08T18:15:00+06:30",
+  "announcementMy": "🌐 NekoWiki Online Sync Active: 'ပြင်သစ် တော်လှန်ရေး' ဆောင်းပါးအရှည်နှင့် ခေတ်ပြိုင်ဝေါဟာရ 520 ခု အဘိဓာန် အသစ်ဝင်ပြီးပါပြီ။",
+  "announcementEn": "🌐 NekoWiki Live Feed: Added full-length 'French Revolution (1789–1799)' & 520-entry Contemporary EN-MY Academic Glossary.",
+  "articlesUrls": [
+    "https://raw.githubusercontent.com/htetofficial/nekofolio/main/public/wiki/live-articles.json",
+    "https://htetofficial.github.io/nekofolio/wiki/live-articles.json",
+    "./live-articles.json"
+  ],
+  "glossaryUrls": [
+    "https://raw.githubusercontent.com/htetofficial/nekofolio/main/public/wiki/contemporary-glossary.json",
+    "https://htetofficial.github.io/nekofolio/wiki/contemporary-glossary.json",
+    "./contemporary-glossary.json"
+  ]
+}

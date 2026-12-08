@@ -5,8 +5,25 @@
   const STORAGE_BOOKMARKS_KEY = "nekowiki-bookmarks-v1";
   const STORAGE_LANG_KEY = "nekowiki-lang-mode-v1";
   const STORAGE_THEME_KEY = "nekowiki-color-scheme";
+  const STORAGE_LIVE_ARTICLES_KEY = "nekowiki-live-articles-v1";
+  const STORAGE_LIVE_GLOSSARY_KEY = "nekowiki-live-glossary-v1";
+  const STORAGE_LIVE_META_KEY = "nekowiki-live-feed-meta-v1";
   const IDB_NAME = "NekoWikiVaultDB";
   const IDB_STORE = "custom_articles";
+  const IS_LOCAL_HOST =
+    typeof window !== "undefined" &&
+    (window.location.hostname === "127.0.0.1" || window.location.hostname === "localhost");
+  const LIVE_FEED_URLS = IS_LOCAL_HOST
+    ? [
+        "./live-feed.json",
+        "https://raw.githubusercontent.com/htetofficial/nekofolio/main/public/wiki/live-feed.json",
+        "https://htetofficial.github.io/nekofolio/wiki/live-feed.json",
+      ]
+    : [
+        "https://raw.githubusercontent.com/htetofficial/nekofolio/main/public/wiki/live-feed.json",
+        "https://htetofficial.github.io/nekofolio/wiki/live-feed.json",
+        "./live-feed.json",
+      ];
 
   /** Neko Myanmar Standard (NMS-1.0) Canonical Syllable Normalizer */
   function normalizeMyanmarNMS(input) {
@@ -46,6 +63,9 @@
 
   const state = {
     seed: null,
+    liveArticles: [],
+    liveMeta: null,
+    glossaryData: null,
     customArticles: [],
     bookmarks: new Set(),
     langMode: "bilingual",
@@ -56,10 +76,23 @@
     dictsLoaded: false,
     dictEntries: [], // { word, def, source }
     paliEntries: [],
+    syncInProgress: false,
   };
 
   const els = {
     live: document.getElementById("wiki-live"),
+    liveSyncBtn: document.getElementById("btn-live-sync"),
+    liveSyncLabel: document.getElementById("live-sync-label"),
+    liveFeedText: document.getElementById("live-feed-text"),
+    openGlossaryBtn: document.getElementById("btn-open-glossary"),
+    chipGlossaryBtn: document.getElementById("btn-chip-glossary"),
+    glossaryView: document.getElementById("glossary-view"),
+    glossaryBackBtn: document.getElementById("btn-glossary-back"),
+    glossaryCountBadge: document.getElementById("glossary-count-badge"),
+    glossarySearchInput: document.getElementById("glossary-search-input"),
+    glossaryCatSelect: document.getElementById("glossary-cat-select"),
+    glossaryEntriesGrid: document.getElementById("glossary-entries-grid"),
+    glossaryFurtherReading: document.getElementById("glossary-further-reading"),
     searchForm: document.getElementById("search-form"),
     searchInput: document.getElementById("wiki-search-input"),
     clearSearchBtn: document.getElementById("btn-clear-search"),
@@ -201,12 +234,129 @@
   function getAllArticles() {
     const map = new Map();
     for (const a of state.seed?.articles || []) {
-      map.set(a.id, { ...a, isCustom: false });
+      map.set(a.id, { ...a, isCustom: false, isLive: false });
+    }
+    for (const l of state.liveArticles || []) {
+      if (l && l.id) map.set(l.id, { ...l, isCustom: false, isLive: true });
     }
     for (const c of state.customArticles) {
-      map.set(c.id, { ...c, isCustom: true });
+      map.set(c.id, { ...c, isCustom: true, isLive: false });
     }
     return [...map.values()];
+  }
+
+  function getGlossaryData() {
+    return state.glossaryData || state.seed?.contemporaryGlossary || null;
+  }
+
+  function loadPersistedLiveCache() {
+    try {
+      const rawArt = localStorage.getItem(STORAGE_LIVE_ARTICLES_KEY);
+      if (rawArt) {
+        const parsed = JSON.parse(rawArt);
+        if (Array.isArray(parsed)) state.liveArticles = parsed;
+      }
+      const rawGloss = localStorage.getItem(STORAGE_LIVE_GLOSSARY_KEY);
+      if (rawGloss) {
+        const parsed = JSON.parse(rawGloss);
+        if (parsed && Array.isArray(parsed.entries)) state.glossaryData = parsed;
+      }
+      const rawMeta = localStorage.getItem(STORAGE_LIVE_META_KEY);
+      if (rawMeta) {
+        state.liveMeta = JSON.parse(rawMeta);
+      }
+    } catch (_) {}
+  }
+
+  async function fetchJsonWithFallback(urls) {
+    const candidates = IS_LOCAL_HOST
+      ? [...urls].sort((a, b) => (a.startsWith("./") ? -1 : b.startsWith("./") ? 1 : 0))
+      : urls;
+    for (const url of candidates) {
+      try {
+        const ctrl = new AbortController();
+        const timer = setTimeout(() => ctrl.abort(), 6500);
+        const resp = await fetch(url, { cache: "no-store", signal: ctrl.signal });
+        clearTimeout(timer);
+        if (resp.ok) return await resp.json();
+      } catch (_) {}
+    }
+    return null;
+  }
+
+  function updateLiveBanner() {
+    if (!els.liveFeedText) return;
+    const totalArticles = getAllArticles().length;
+    const glossCount = getGlossaryData()?.entries?.length || 0;
+    if (state.liveMeta?.feedVersion) {
+      els.liveFeedText.textContent = `Live Feed v${state.liveMeta.feedVersion} · ${totalArticles} Articles · ${glossCount} Glossary Terms (Online + Offline)`;
+    } else {
+      els.liveFeedText.textContent = `Online Auto-Update + Offline Vault · ${totalArticles} Articles · ${glossCount} Glossary Terms`;
+    }
+  }
+
+  async function syncLiveFeed({ silent = false } = {}) {
+    if (state.syncInProgress) return false;
+    state.syncInProgress = true;
+    if (els.liveSyncLabel) els.liveSyncLabel.textContent = "Syncing...";
+    if (els.liveSyncBtn) els.liveSyncBtn.disabled = true;
+
+    try {
+      const feed = await fetchJsonWithFallback(LIVE_FEED_URLS);
+      if (!feed) {
+        if (els.liveSyncLabel) els.liveSyncLabel.textContent = "Offline";
+        if (!silent) announce("Unable to reach live feed; using cached offline vault.");
+        return false;
+      }
+
+      const [articlesResp, glossaryResp] = await Promise.all([
+        Array.isArray(feed.articlesUrls) ? fetchJsonWithFallback(feed.articlesUrls) : null,
+        Array.isArray(feed.glossaryUrls) ? fetchJsonWithFallback(feed.glossaryUrls) : null,
+      ]);
+
+      if (articlesResp && Array.isArray(articlesResp.articles)) {
+        state.liveArticles = articlesResp.articles;
+        try {
+          localStorage.setItem(STORAGE_LIVE_ARTICLES_KEY, JSON.stringify(state.liveArticles));
+        } catch (_) {}
+      }
+      if (glossaryResp && Array.isArray(glossaryResp.entries)) {
+        state.glossaryData = glossaryResp;
+        try {
+          localStorage.setItem(STORAGE_LIVE_GLOSSARY_KEY, JSON.stringify(glossaryResp));
+        } catch (_) {}
+      }
+
+      state.liveMeta = {
+        feedVersion: feed.feedVersion || "live",
+        updatedAt: feed.updatedAt || new Date().toISOString(),
+        syncedAt: new Date().toISOString(),
+      };
+      try {
+        localStorage.setItem(STORAGE_LIVE_META_KEY, JSON.stringify(state.liveMeta));
+      } catch (_) {}
+
+      renderCategories();
+      renderSidebarIndex();
+      renderFeaturedAndPacks();
+      hydrateGlossaryControls();
+      if (els.glossaryView && !els.glossaryView.hidden) {
+        renderGlossaryGrid();
+      }
+      if (state.activeArticleId && els.readerView && !els.readerView.hidden) {
+        openArticle(state.activeArticleId);
+      }
+      updateLiveBanner();
+      if (els.liveSyncLabel) els.liveSyncLabel.textContent = `Synced ✓`;
+      announce(feed.announcementEn || `NekoWiki synced live feed ${state.liveMeta.feedVersion}`);
+      return true;
+    } catch (_) {
+      if (els.liveSyncLabel) els.liveSyncLabel.textContent = "Offline";
+      return false;
+    } finally {
+      state.syncInProgress = false;
+      if (els.liveSyncBtn) els.liveSyncBtn.disabled = false;
+    }
   }
 
   function getArticleById(id) {
@@ -291,7 +441,9 @@
     const node = document.createElement(tag);
     for (const [k, v] of Object.entries(attrs)) {
       if (k === "class") node.className = v;
-      else if (v !== undefined && v !== null) node.setAttribute(k, v);
+      else if (k.startsWith("on") && typeof v === "function") {
+        node.addEventListener(k.slice(2).toLowerCase(), v);
+      } else if (v !== undefined && v !== null) node.setAttribute(k, v);
     }
     if (text) node.textContent = text;
     return node;
@@ -491,32 +643,65 @@
       }
     }
 
-    // Dictionary matches if loaded
+    // Unified Dictionary + Contemporary 520-Term Academic Glossary matches
+    const dictMatches = [];
+    const gloss = getGlossaryData();
+    if (gloss && Array.isArray(gloss.entries)) {
+      for (const g of gloss.entries) {
+        const myNorm = normalizeMyanmarNMS(g.my || "").toLowerCase();
+        const defNorm = normalizeMyanmarNMS(g.definition || "").toLowerCase();
+        if (
+          (g.en || "").toLowerCase().includes(qLower) ||
+          myNorm.includes(qLower) ||
+          defNorm.includes(qLower)
+        ) {
+          dictMatches.push({
+            word: `${g.en} — ${g.my}`,
+            def: `${g.definition}${g.example ? ` (ဥပမာ: ${g.example})` : ""}`,
+            source: `Neko Glossary (${gloss.categories?.[g.category] || g.category})`,
+            linkedArticleId: g.linkedArticleId || null,
+          });
+          if (dictMatches.length >= 6) break;
+        }
+      }
+    }
     if (state.dictsLoaded) {
-      const dictMatches = [];
       for (const entry of state.dictEntries) {
         if (entry.word.toLowerCase().includes(qLower) || entry.def.toLowerCase().includes(qLower)) {
           dictMatches.push(entry);
-          if (dictMatches.length >= 6) break;
+          if (dictMatches.length >= 12) break;
         }
       }
       for (const p of state.paliEntries) {
         if (p.word.toLowerCase().includes(qLower) || p.def.toLowerCase().includes(qLower)) {
           dictMatches.push(p);
-          if (dictMatches.length >= 10) break;
+          if (dictMatches.length >= 16) break;
         }
       }
-      els.dictResultsBox.hidden = dictMatches.length === 0;
-      els.dictResultsList.replaceChildren();
-      for (const d of dictMatches) {
-        const div = el("div", { class: "nw-dict-item" });
-        div.appendChild(el("strong", {}, `${d.word} `));
-        div.appendChild(el("span", { class: "nw-pill" }, d.source));
-        div.appendChild(el("div", {}, d.def));
-        els.dictResultsList.appendChild(div);
-      }
     }
-    announce(`Found ${matches.length} articles matching ${q}`);
+    els.dictResultsBox.hidden = dictMatches.length === 0;
+    els.dictResultsList.replaceChildren();
+    for (const d of dictMatches) {
+      const div = el("div", { class: "nw-dict-item" });
+      div.appendChild(el("strong", {}, `${d.word} `));
+      div.appendChild(el("span", { class: "nw-pill" }, d.source));
+      if (d.linkedArticleId) {
+        const linkBtn = el(
+          "button",
+          {
+            type: "button",
+            class: "nw-btn nw-btn-outline nw-btn-sm",
+            style: "margin-left:0.45rem;",
+            onClick: () => openArticle(d.linkedArticleId),
+          },
+          "📖 Open Article"
+        );
+        div.appendChild(linkBtn);
+      }
+      div.appendChild(el("div", {}, d.def));
+      els.dictResultsList.appendChild(div);
+    }
+    announce(`Found ${matches.length} articles and ${dictMatches.length} glossary/dictionary entries matching ${q}`);
   }
 
   async function fetchGunzipText(url) {
@@ -577,10 +762,11 @@
     }
   }
 
-  /* Open & Render Article */
+  /* Open & Render Portal / Article / Glossary Explorer */
   function openPortal() {
     state.activeArticleId = null;
     els.readerView.hidden = true;
+    if (els.glossaryView) els.glossaryView.hidden = true;
     els.portalView.hidden = false;
     if (window.location.hash) {
       history.replaceState(null, "", window.location.pathname + window.location.search);
@@ -588,11 +774,164 @@
     renderSidebarIndex();
   }
 
+  function hydrateGlossaryControls() {
+    const gloss = getGlossaryData();
+    if (!gloss || !els.glossaryCatSelect) return;
+    const prev = els.glossaryCatSelect.value || "all";
+    els.glossaryCatSelect.replaceChildren(
+      el("option", { value: "all" }, `All Categories (${gloss.entries?.length || 0} Terms)`)
+    );
+    const counts = {};
+    for (const e of gloss.entries || []) {
+      counts[e.category] = (counts[e.category] || 0) + 1;
+    }
+    for (const [key, label] of Object.entries(gloss.categories || {})) {
+      els.glossaryCatSelect.appendChild(
+        el("option", { value: key }, `${label} (${counts[key] || 0})`)
+      );
+    }
+    if ([...els.glossaryCatSelect.options].some((o) => o.value === prev)) {
+      els.glossaryCatSelect.value = prev;
+    }
+    if (els.glossaryFurtherReading && Array.isArray(gloss.furtherReading)) {
+      els.glossaryFurtherReading.replaceChildren();
+      for (const url of gloss.furtherReading) {
+        const li = el("li");
+        li.appendChild(
+          el("a", { href: url, target: "_blank", rel: "noopener noreferrer" }, url)
+        );
+        els.glossaryFurtherReading.appendChild(li);
+      }
+    }
+  }
+
+  function renderGlossaryGrid() {
+    const gloss = getGlossaryData();
+    if (!gloss || !els.glossaryEntriesGrid) return;
+    const q = normalizeMyanmarNMS(els.glossarySearchInput?.value || "").trim().toLowerCase();
+    const cat = els.glossaryCatSelect?.value || "all";
+    const filtered = (gloss.entries || []).filter((e) => {
+      if (cat !== "all" && e.category !== cat) return false;
+      if (!q) return true;
+      return (
+        (e.en || "").toLowerCase().includes(q) ||
+        normalizeMyanmarNMS(e.my || "").toLowerCase().includes(q) ||
+        normalizeMyanmarNMS(e.definition || "").toLowerCase().includes(q) ||
+        normalizeMyanmarNMS(e.example || "").toLowerCase().includes(q)
+      );
+    });
+    if (els.glossaryCountBadge) {
+      els.glossaryCountBadge.textContent = `${filtered.length} / ${gloss.entries?.length || 0} Terms`;
+    }
+    els.glossaryEntriesGrid.replaceChildren();
+    if (!filtered.length) {
+      els.glossaryEntriesGrid.appendChild(
+        el("p", { class: "nw-muted" }, "ကိုက်ညီသော ဝေါဟာရ မတွေ့ရှိပါ။ အခြားစာလုံးဖြင့် ရှာကြည့်ပါ။")
+      );
+      return;
+    }
+    const maxRender = q || cat !== "all" ? filtered.length : 120;
+    const subset = filtered.slice(0, maxRender);
+    for (const entry of subset) {
+      const card = el("article", { class: "nw-glossary-card" });
+      const head = el("div", { style: "display:flex;justify-content:space-between;gap:0.5rem;align-items:flex-start;flex-wrap:wrap;" });
+      head.appendChild(el("strong", {}, entry.en));
+      head.appendChild(el("span", { class: "nw-pill" }, gloss.categories?.[entry.category] || entry.category));
+      card.appendChild(head);
+      card.appendChild(el("div", { class: "nw-glossary-my" }, entry.my));
+      card.appendChild(el("p", { style: "margin:0.15rem 0 0;font-size:0.9rem;line-height:1.55;" }, entry.definition));
+      if (entry.example) {
+        card.appendChild(el("div", { class: "nw-glossary-example" }, `💬 ဥပမာ: ${entry.example}`));
+      }
+      const actions = el("div", { style: "display:flex;gap:0.4rem;flex-wrap:wrap;margin-top:0.35rem;" });
+      actions.appendChild(
+        el(
+          "button",
+          {
+            type: "button",
+            class: "nw-btn nw-btn-outline nw-btn-sm",
+            onClick: () => {
+              if ("speechSynthesis" in window) {
+                speechSynthesis.cancel();
+                const u = new SpeechSynthesisUtterance(entry.en);
+                u.lang = "en-US";
+                speechSynthesis.speak(u);
+              }
+            },
+          },
+          "🔊 EN"
+        )
+      );
+      if (entry.linkedArticleId && getArticleById(entry.linkedArticleId)) {
+        actions.appendChild(
+          el(
+            "button",
+            {
+              type: "button",
+              class: "nw-btn nw-btn-outline nw-btn-sm",
+              onClick: () => openArticle(entry.linkedArticleId),
+            },
+            "📖 ဆောင်းပါးဖတ်ရန် →"
+          )
+        );
+      }
+      card.appendChild(actions);
+      els.glossaryEntriesGrid.appendChild(card);
+    }
+    if (filtered.length > maxRender) {
+      const moreBtn = el(
+        "button",
+        {
+          type: "button",
+          class: "nw-btn nw-btn-primary",
+          onClick: () => {
+            els.glossaryEntriesGrid.replaceChildren();
+            for (const entry of filtered) {
+              const card = el("article", { class: "nw-glossary-card" });
+              const head = el("div", { style: "display:flex;justify-content:space-between;gap:0.5rem;align-items:flex-start;flex-wrap:wrap;" });
+              head.appendChild(el("strong", {}, entry.en));
+              head.appendChild(el("span", { class: "nw-pill" }, gloss.categories?.[entry.category] || entry.category));
+              card.appendChild(head);
+              card.appendChild(el("div", { class: "nw-glossary-my" }, entry.my));
+              card.appendChild(el("p", { style: "margin:0.15rem 0 0;font-size:0.9rem;line-height:1.55;" }, entry.definition));
+              if (entry.example) card.appendChild(el("div", { class: "nw-glossary-example" }, `💬 ဥပမာ: ${entry.example}`));
+              if (entry.linkedArticleId && getArticleById(entry.linkedArticleId)) {
+                card.appendChild(
+                  el("button", { type: "button", class: "nw-btn nw-btn-outline nw-btn-sm", onClick: () => openArticle(entry.linkedArticleId) }, "📖 ဆောင်းပါးဖတ်ရန် →")
+                );
+              }
+              els.glossaryEntriesGrid.appendChild(card);
+            }
+          },
+        },
+        `Show all ${filtered.length} terms`
+      );
+      els.glossaryEntriesGrid.appendChild(moreBtn);
+    }
+  }
+
+  function openGlossary() {
+    state.activeArticleId = null;
+    els.portalView.hidden = true;
+    els.readerView.hidden = true;
+    if (els.glossaryView) {
+      els.glossaryView.hidden = false;
+      hydrateGlossaryControls();
+      renderGlossaryGrid();
+      els.glossaryView.scrollIntoView({ behavior: "smooth", block: "start" });
+      if (window.location.hash !== "#glossary") {
+        history.replaceState(null, "", "#glossary");
+      }
+      announce("Opened Contemporary English-Myanmar Academic Glossary");
+    }
+  }
+
   function openArticle(id) {
     const art = getArticleById(id);
     if (!art) return;
     state.activeArticleId = id;
     els.portalView.hidden = true;
+    if (els.glossaryView) els.glossaryView.hidden = true;
     els.readerView.hidden = false;
 
     const cat = getCategoryMeta(art.category);
@@ -604,7 +943,11 @@
       el(
         "span",
         { class: art.isCustom ? "nw-pill nw-pill-custom" : "nw-pill" },
-        art.isCustom ? "✍️ User / Community Authored" : "📚 Curated Core"
+        art.isCustom
+          ? "✍️ User / Community Authored"
+          : art.isLive
+          ? "🌐 Live Synced Article"
+          : "📚 Curated Core"
       )
     );
 
@@ -635,6 +978,27 @@
 
     // 1. Encyclopedia Tab
     els.wikiBodyContent.replaceChildren();
+    if (Array.isArray(art.infobox) && art.infobox.length > 0) {
+      const tbl = el("table", { class: "nw-infobox", "aria-label": "Article Quick Facts" });
+      const thead = el("thead");
+      const thr = el("tr");
+      thr.appendChild(el("th", { colspan: "2" }, `${art.titleMy} (${art.titleEn}) — Quick Facts`));
+      thead.appendChild(thr);
+      tbl.appendChild(thead);
+      const tbody = el("tbody");
+      for (const row of art.infobox) {
+        const tr = el("tr");
+        const label =
+          mode === "en"
+            ? row.labelEn || row.labelMy
+            : `${row.labelMy || ""}${row.labelEn && mode === "bilingual" ? ` (${row.labelEn})` : ""}`;
+        tr.appendChild(el("th", { scope: "row" }, label));
+        tr.appendChild(el("td", {}, row.value || ""));
+        tbody.appendChild(tr);
+      }
+      tbl.appendChild(tbody);
+      els.wikiBodyContent.appendChild(tbl);
+    }
     if (mode === "simple" && art.simpleMy) {
       const box = el("div", { class: "nw-callout nw-callout-simple" });
       box.appendChild(el("strong", {}, "💡 Simple Myanmar Mode (အလွယ်ကူဆုံး ရှင်းလင်းချက်)"));
@@ -1023,6 +1387,25 @@
 
     els.loadDictsBtn.addEventListener("click", loadOfflineDictionaries);
 
+    if (els.liveSyncBtn) {
+      els.liveSyncBtn.addEventListener("click", () => syncLiveFeed({ silent: false }));
+    }
+    if (els.openGlossaryBtn) {
+      els.openGlossaryBtn.addEventListener("click", openGlossary);
+    }
+    if (els.chipGlossaryBtn) {
+      els.chipGlossaryBtn.addEventListener("click", openGlossary);
+    }
+    if (els.glossaryBackBtn) {
+      els.glossaryBackBtn.addEventListener("click", openPortal);
+    }
+    if (els.glossarySearchInput) {
+      els.glossarySearchInput.addEventListener("input", renderGlossaryGrid);
+    }
+    if (els.glossaryCatSelect) {
+      els.glossaryCatSelect.addEventListener("change", renderGlossaryGrid);
+    }
+
     els.langMode.addEventListener("change", () => {
       state.langMode = els.langMode.value;
       try { localStorage.setItem(STORAGE_LANG_KEY, state.langMode); } catch (_) {}
@@ -1313,18 +1696,28 @@
     } catch (_) {}
 
     await loadPersistedCustomArticles();
+    loadPersistedLiveCache();
     const resp = await fetch("./wiki-seed.json");
     state.seed = await resp.json();
 
     renderCategories();
     renderSidebarIndex();
     renderFeaturedAndPacks();
+    hydrateGlossaryControls();
+    updateLiveBanner();
     bindEvents();
 
     const hashId = window.location.hash.replace(/^#/, "").trim();
-    if (hashId && getArticleById(hashId)) {
+    if (hashId === "glossary") {
+      openGlossary();
+    } else if (hashId && getArticleById(hashId)) {
       openArticle(hashId);
     }
+
+    // Background online auto-sync (non-blocking) + reconnect listener + 15-min interval
+    syncLiveFeed({ silent: true });
+    window.addEventListener("online", () => syncLiveFeed({ silent: true }));
+    setInterval(() => syncLiveFeed({ silent: true }), 15 * 60 * 1000);
   }
 
   init().catch((err) => {
