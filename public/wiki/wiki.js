@@ -12,6 +12,7 @@
   const STORAGE_CRED_HASH_KEY = "nekowiki-admin-cred-hashes-v1";
   const STORAGE_ADMIN_GH_KEY = "nekowiki-admin-gh-config-v1";
   const STORAGE_BACKEND_URL_KEY = "nekowiki-backend-url-v1";
+  const DEFAULT_BACKEND_URL = "https://nekowiki-backend.htetofficial.workers.dev";
   const STORAGE_VISITOR_ID_KEY = "nekowiki-visitor-id-v1";
   const STORAGE_LOCAL_TELEMETRY_KEY = "nekowiki-local-telemetry-v1";
   const SESSION_ADMIN_KEY = "nekowiki-admin-session-v1";
@@ -329,9 +330,12 @@
   /* Backend URL & Telemetry Helpers */
   function getBackendUrl() {
     try {
-      return (localStorage.getItem(STORAGE_BACKEND_URL_KEY) || "").trim().replace(/\/+$/, "");
+      const saved = (localStorage.getItem(STORAGE_BACKEND_URL_KEY) || "").trim().replace(/\/+$/, "");
+      if (saved === "offline" || saved === "none") return "";
+      if (saved) return saved;
+      return DEFAULT_BACKEND_URL;
     } catch (_) {
-      return "";
+      return DEFAULT_BACKEND_URL;
     }
   }
 
@@ -524,7 +528,7 @@
       state.sseSource = null;
     }
     const base = getBackendUrl();
-    if (!base || !("EventSource" in window)) return;
+    if (!base || /workers\.dev/i.test(base) || !("EventSource" in window)) return;
     try {
       const es = new EventSource(`${base}/api/events`);
       es.addEventListener("feed_update", (ev) => {
@@ -1638,6 +1642,16 @@
             if (art.isLive) {
               state.liveArticles = state.liveArticles.filter((l) => l.id !== art.id);
               try { localStorage.setItem(STORAGE_LIVE_ARTICLES_KEY, JSON.stringify(state.liveArticles)); } catch (_) {}
+              const base = getBackendUrl();
+              const jwt = sessionStorage.getItem(SESSION_JWT_KEY) || "";
+              if (base && jwt) {
+                try {
+                  await fetch(`${base}/api/admin/articles/${encodeURIComponent(art.id)}`, {
+                    method: "DELETE",
+                    headers: { Authorization: `Bearer ${jwt}` },
+                  });
+                } catch (_) {}
+              }
               await broadcastLiveUpdate({ includeGlossary: false });
             }
             refreshAllViews();
@@ -2017,23 +2031,37 @@
   async function broadcastLiveUpdate({ postToPush = null, includeGlossary = true } = {}) {
     const base = getBackendUrl();
     const jwt = sessionStorage.getItem(SESSION_JWT_KEY) || "";
-    if (base && jwt && postToPush) {
+    const gloss = getGlossaryData();
+    let backendSynced = false;
+    if (base && jwt) {
       try {
-        const clean = { ...postToPush };
-        delete clean.isCustom;
-        delete clean.isLive;
-        await fetch(`${base}/api/admin/articles`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json", Authorization: `Bearer ${jwt}` },
-          body: JSON.stringify(clean),
-        });
+        if (postToPush) {
+          const clean = { ...postToPush };
+          delete clean.isCustom;
+          delete clean.isLive;
+          const r = await fetch(`${base}/api/admin/articles`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json", Authorization: `Bearer ${jwt}` },
+            body: JSON.stringify(clean),
+          });
+          if (r.ok) backendSynced = true;
+        }
+        if (includeGlossary && gloss && Array.isArray(gloss.entries)) {
+          const rg = await fetch(`${base}/api/admin/glossary`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json", Authorization: `Bearer ${jwt}` },
+            body: JSON.stringify({ entries: gloss.entries }),
+          });
+          if (rg.ok) backendSynced = true;
+        }
       } catch (_) {}
     }
 
     const cfg = getGhConfig();
     if (!cfg.token) {
-      if (!base) showLiveToast("Saved locally. Add Backend URL or GitHub Token inside Security Settings to push globally.");
-      return false;
+      if (backendSynced) showLiveToast("✅ Synced live to NekoWiki Backend!");
+      else if (!base) showLiveToast("Saved locally. Add Backend URL or GitHub Token inside Security Settings to push globally.");
+      return backendSynced;
     }
 
     const origLabel = els.adminPublishGithubBtn.textContent;
@@ -2043,7 +2071,6 @@
       const liveArtBundle = buildLiveArticlesBundle();
       const newVer = liveArtBundle.feedVersion;
       await githubPutFile({ repo: cfg.repo, branch: cfg.branch, token: cfg.token, path: "public/wiki/live-articles.json", contentObj: liveArtBundle, message: `content(nekowiki): broadcast v${newVer}` });
-      const gloss = getGlossaryData();
       if (includeGlossary && gloss) {
         await githubPutFile({ repo: cfg.repo, branch: cfg.branch, token: cfg.token, path: "public/wiki/contemporary-glossary.json", contentObj: { ...gloss, feedVersion: newVer, totalEntries: gloss.entries.length }, message: `content(nekowiki): broadcast glossary v${newVer}` });
       }
@@ -2533,11 +2560,11 @@
     // Backend & Security Settings
     els.admSaveBackendBtn.addEventListener("click", () => {
       const url = els.admBackendUrl.value.trim().replace(/\/+$/, "");
-      try { localStorage.setItem(STORAGE_BACKEND_URL_KEY, url); } catch (_) {}
+      try { localStorage.setItem(STORAGE_BACKEND_URL_KEY, url || "none"); } catch (_) {}
       connectLiveEventStream();
       updateLiveBanner();
       updateAdminAuthUi();
-      els.admBackendStatus.textContent = url ? `Saved Backend URL: ${url}` : "Cleared Backend URL (using Standalone Mode).";
+      els.admBackendStatus.textContent = url ? `Saved Backend URL: ${url}` : "Disconnected Backend URL (using Standalone Mode).";
     });
     els.admTestBackendBtn.addEventListener("click", async () => {
       const url = els.admBackendUrl.value.trim().replace(/\/+$/, "");
@@ -2640,7 +2667,7 @@
     connectLiveEventStream();
     syncLiveFeed({ silent: true });
     window.addEventListener("online", () => syncLiveFeed({ silent: true }));
-    setInterval(() => syncLiveFeed({ silent: true }), 45000);
+    setInterval(() => syncLiveFeed({ silent: true }), 20000);
     setInterval(() => recordAnalyticsHit(state.activeArticleId ? `article:${state.activeArticleId}` : "portal", true), 120000);
   }
 
