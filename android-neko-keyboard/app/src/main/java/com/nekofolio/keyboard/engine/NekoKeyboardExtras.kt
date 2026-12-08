@@ -1,18 +1,23 @@
 package com.nekofolio.keyboard.engine
 
+import org.json.JSONArray
+import java.net.HttpURLConnection
+import java.net.URL
+import java.net.URLEncoder
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import java.util.concurrent.Executors
 
 enum class ToolbarTierPreset(val id: String, val labelEn: String, val labelMy: String, val defaultTools: List<String>) {
-    SIMPLE("simple", "Simple", "ရိုးရှင်း", listOf("copy", "paste", "clipboard", "emoji")),
-    STUDENT("student", "Student", "ကျောင်းသား", listOf("clipboard", "emoji", "translate", "ocr", "calc", "grammar", "pali")),
-    SELLER("seller", "Seller", "ဆိုင်ရှင်", listOf("paste", "clipboard", "calc", "emoji", "translate", "ocr")),
+    SIMPLE("simple", "Simple (Minimal)", "ရိုးရှင်း", listOf("emoji", "clipboard", "translate")),
+    STUDENT("student", "Student", "ကျောင်းသား", listOf("translate", "grammar", "emoji")),
+    SELLER("seller", "Seller", "ဆိုင်ရှင်", listOf("clipboard", "calc", "emoji")),
     ADVANCED(
         "advanced",
         "Advanced",
         "အဆင့်မြင့်",
-        listOf("emoji", "modes", "translate", "ocr", "clipboard", "calc", "grammar", "my_assist", "pali", "fancy", "dict", "voice", "incognito", "themes", "settings"),
+        listOf("emoji", "translate", "clipboard", "ocr", "calc", "grammar", "pali", "my_assist", "fancy", "modes", "dict", "voice", "incognito", "themes", "settings"),
     );
 
     companion object {
@@ -189,6 +194,21 @@ object NekoKeyboardExtras {
         "sorry" to "တောင်းပန်ပါတယ်",
     )
 
+    val TRANSLATE_LANGS: List<Pair<String, String>> = listOf(
+        "auto" to "Auto",
+        "my" to "မြန်မာ",
+        "en" to "English",
+        "th" to "ไทย",
+        "ja" to "日本語",
+        "ko" to "한국어",
+        "zh-CN" to "中文",
+        "hi" to "हिन्दी",
+        "fr" to "Français",
+        "de" to "Deutsch",
+    )
+
+    private val translateExec = Executors.newSingleThreadExecutor()
+
     fun translateQuick(input: String, toMyanmar: Boolean, offlineDict: OfflineDictionaryEngine?): String {
         val clean = input.trim()
         if (clean.isEmpty()) return ""
@@ -202,5 +222,55 @@ object NekoKeyboardExtras {
             return hits.first().definition
         }
         return ""
+    }
+
+    fun translateLiveAsync(
+        input: String,
+        sourceCode: String,
+        targetCode: String,
+        offlineDict: OfflineDictionaryEngine?,
+        onResult: (translated: String, isLiveOnline: Boolean) -> Unit,
+    ) {
+        val clean = input.trim()
+        if (clean.isEmpty()) {
+            onResult("", false)
+            return
+        }
+        translateExec.execute {
+            try {
+                val urlStr = "https://translate.googleapis.com/translate_a/single?client=gtx" +
+                    "&sl=${URLEncoder.encode(sourceCode, "UTF-8")}" +
+                    "&tl=${URLEncoder.encode(targetCode, "UTF-8")}" +
+                    "&dt=t&q=${URLEncoder.encode(clean, "UTF-8")}"
+                val conn = (URL(urlStr).openConnection() as HttpURLConnection).apply {
+                    connectTimeout = 4500
+                    readTimeout = 4500
+                    setRequestProperty("User-Agent", "NekoKeyboard/2.2")
+                }
+                val code = conn.responseCode
+                if (code == 200) {
+                    val body = conn.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
+                    val rootArr = JSONArray(body)
+                    val segs = rootArr.optJSONArray(0)
+                    val sb = StringBuilder()
+                    if (segs != null) {
+                        for (i in 0 until segs.length()) {
+                            val seg = segs.optJSONArray(i)
+                            val chunk = seg?.optString(0).orEmpty()
+                            if (chunk.isNotEmpty()) sb.append(chunk)
+                        }
+                    }
+                    val out = sb.toString().trim()
+                    if (out.isNotEmpty()) {
+                        onResult(out, true)
+                        return@execute
+                    }
+                }
+            } catch (_: Exception) {
+                // Offline fallback below
+            }
+            val fallback = translateQuick(clean, targetCode == "my", offlineDict)
+            onResult(fallback.ifBlank { clean }, false)
+        }
     }
 }

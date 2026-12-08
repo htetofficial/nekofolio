@@ -67,6 +67,15 @@ object MyanmarReorderEngine {
         "([\\u1000-\\u1021][\\u103B-\\u103E]*)([\\u1000\\u1004\\u1005\\u100A\\u1010\\u1014\\u1015\\u1019\\u101A])([\\u102D\\u102F])$"
     )
 
+    private val PROTECTED_PRE_E_HEADS = setOf(
+        'န', 'ရ', 'မ', 'င', 'လ', 'အ', 'ပ', 'သ', 'ခ', 'စ', 'တ', 'ဖ', 'ဝ', 'ဟ', 'ထ', 'ဒ', 'ည',
+    )
+    private val COMMON_TRAILING_E_PARTICLE_CONSONANTS = setOf(
+        'လ', 'န', 'တ', 'ပ', 'မ', 'ရ', 'ခ', 'ဖ',
+    )
+
+    private fun isProtectedPreESyllableHead(c: Char): Boolean = c in PROTECTED_PRE_E_HEADS
+
     fun isConsonant(ch: Char): Boolean {
         val cp = ch.code
         return (cp in 0x1000..0x1021) || (cp in 0x1023..0x102A) || cp == 0x103F || cp == 0x104E || (cp in 0x1050..0x1055)
@@ -200,6 +209,13 @@ object MyanmarReorderEngine {
                     }
                     if (last1 == E_VOWEL && last1StartsCluster) {
                         return CommitEdit(1, "$ch$E_VOWEL")
+                    }
+                    // Cross-syllable visual E-vowel rescue when typist types C1 + ေ + C2 in Hybrid mode
+                    // e.g. `မြန်မာက` + `ေ` + `လ` -> `မြန်မာကလေ`, NEVER corrupting protected words like နေ/ရေ/အမေ/ငွေ/လေ!
+                    if (last1 == E_VOWEL && !last1StartsCluster && !isProtectedPreESyllableHead(prevBeforeLast1) && ch in COMMON_TRAILING_E_PARTICLE_CONSONANTS) {
+                        if (!MyanmarBoundaryGuard.isProtectedValidWord("$prevBeforeLast1$E_VOWEL$ch")) {
+                            return CommitEdit(1, "$ch$E_VOWEL")
+                        }
                     }
                     if (last1 == MEDIAL_RA && last1StartsCluster) {
                         return CommitEdit(1, "$ch$MEDIAL_RA")

@@ -54,6 +54,14 @@ class KeyboardPrefs(context: Context) {
         get() = OneHandedMode.fromId(prefs.getString("one_handed_mode", OneHandedMode.OFF.id))
         set(v) = prefs.edit().putString("one_handed_mode", v.id).apply()
 
+    var onboardingCompleted: Boolean
+        get() = prefs.getBoolean("onboarding_completed_v22", false)
+        set(v) = prefs.edit().putBoolean("onboarding_completed_v22", v).apply()
+
+    var primaryUseProfile: String
+        get() = prefs.getString("primary_use_profile", "everyday") ?: "everyday"
+        set(v) = prefs.edit().putString("primary_use_profile", v).apply()
+
     var myanmarInputMode: com.nekofolio.keyboard.engine.MyanmarInputMode
         get() = com.nekofolio.keyboard.engine.MyanmarInputMode.fromId(
             prefs.getString("myanmar_input_mode", com.nekofolio.keyboard.engine.MyanmarInputMode.HYBRID.id)

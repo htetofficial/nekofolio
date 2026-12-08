@@ -48,11 +48,13 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import com.nekofolio.keyboard.R
 import com.nekofolio.keyboard.engine.CuteSoundEngine
+import com.nekofolio.keyboard.engine.MyanmarInputMode
 import com.nekofolio.keyboard.engine.OfflineDictEntry
 import com.nekofolio.keyboard.engine.OfflineDictionaryEngine
 import com.nekofolio.keyboard.engine.PaliUniversalEngine
 import com.nekofolio.keyboard.engine.SellerAssistantEngine
 import com.nekofolio.keyboard.engine.SpeechAndVoiceEngine
+import com.nekofolio.keyboard.engine.ToolbarTierPreset
 import com.nekofolio.keyboard.model.KeyShape
 import com.nekofolio.keyboard.model.KeyboardPrefs
 import com.nekofolio.keyboard.model.KeyboardTheme
@@ -87,6 +89,12 @@ class MainActivity : AppCompatActivity() {
     private lateinit var bottomDockWrapper: FrameLayout
 
     private var activeTab: Int = 0
+    private var showHomeGuideDrawer: Boolean = false
+    private var showHomeSellerDrawer: Boolean = false
+    private var onboardingStepProfile: String = "everyday"
+    private var onboardingStepLayout: MyanmarLayoutType = MyanmarLayoutType.GBOARD_STANDARD
+    private var onboardingStepInputMode: MyanmarInputMode = MyanmarInputMode.HYBRID
+    private var onboardingStepTier: ToolbarTierPreset = ToolbarTierPreset.SIMPLE
     private var dictQuery: String = "happy"
     private var dictSearchInputRef: EditText? = null
     private var dictResults: List<OfflineDictEntry> = emptyList()
@@ -278,6 +286,13 @@ class MainActivity : AppCompatActivity() {
         rootContainer.removeAllViews()
         dictResultsContainer = null
 
+        if (!prefs.onboardingCompleted) {
+            bottomDockWrapper.visibility = View.GONE
+            renderMinimalOnboardingFlow(t)
+            return
+        }
+        bottomDockWrapper.visibility = View.VISIBLE
+
         when (activeTab) {
             0 -> renderHomeTab(t, enabled, selected)
             1 -> renderDictionaryTab(t)
@@ -287,7 +302,7 @@ class MainActivity : AppCompatActivity() {
 
         rootContainer.addView(
             TextView(this).apply {
-                text = "🎀 Neko Keyboard v1.9.0 · Apple Liquid Glass + Material 3\nOnline Shop Seller Mode 🛍️ · 335,000+ Offline Dictionary · Myanglish Phonetic ✨"
+                text = "🎀 Neko Keyboard v2.2.0 · Apple/Google Minimal Design\nLive Translate 🌐 · 102k Context MY ✨ · Pāḷi ☸ · Offline Dictionary 📖"
                 setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f)
                 setTextColor(t.hintText)
                 typeface = myanmarTypeface
@@ -299,17 +314,343 @@ class MainActivity : AppCompatActivity() {
         renderBottomGlassNavBar(t)
     }
 
-    // ==================== TAB 0: HOME (STATUS, QUICK SETUP, TEST BOX & SMART TOGGLES) ====================
+    // ==================== FIRST-RUN MINIMAL ONBOARDING & MODE PICKER ====================
+
+    private fun renderMinimalOnboardingFlow(t: KeyboardTheme) {
+        val topRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(4f), dp(4f), dp(4f), dp(10f))
+        }
+        topRow.addView(
+            TextView(this).apply {
+                text = "🎀 Welcome to Neko Keyboard"
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 20f)
+                setTextColor(t.keyText)
+                paint.isFakeBoldText = true
+                layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+            }
+        )
+        topRow.addView(
+            TextView(this).apply {
+                text = "Skip"
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
+                setTextColor(t.accentBg)
+                paint.isFakeBoldText = true
+                setPadding(dp(12f), dp(6f), dp(12f), dp(6f))
+                background = roundedBg(t.specialKeyBg, 99f)
+                setOnClickListener {
+                    soundEngine.play(prefs.soundStyle, isSpecialKey = false)
+                    prefs.onboardingCompleted = true
+                    renderAll()
+                }
+            }
+        )
+        rootContainer.addView(topRow)
+
+        val q1Card = makeGlassCard(t)
+        q1Card.addView(makeAppleSectionHeader("🎯", "၁။ ဘာအဓိကသုံးမှာလဲ? (Main Purpose)", t))
+        q1Card.addView(
+            TextView(this).apply {
+                text = "သင်အဓိကအသုံးပြုမည့် ပုံစံကိုရွေးပါ — Toolbar နှင့် Default Mode များကို အလိုအလျောက် ရှင်းလင်းစွာ စီစဉ်ပေးပါမည်။"
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.8f)
+                setTextColor(t.hintText)
+                typeface = myanmarTypeface
+                setPadding(0, 0, 0, dp(10f))
+            }
+        )
+
+        data class UseOpt(val id: String, val title: String, val desc: String, val tier: ToolbarTierPreset, val layout: MyanmarLayoutType)
+        val useOpts = listOf(
+            UseOpt("everyday", "💬 Everyday Chat (သာမန်စာရိုက်)", "ရိုးရှင်း ၄-၅ ခလုတ် Bar · Emoji, Clipboard, Translate", ToolbarTierPreset.SIMPLE, MyanmarLayoutType.GBOARD_STANDARD),
+            UseOpt("student", "🎓 Student & Study (ကျောင်းသား)", "Live Translate, Grammar Check & Offline Dictionary", ToolbarTierPreset.STUDENT, MyanmarLayoutType.GBOARD_STANDARD),
+            UseOpt("seller", "🛍️ Online Shop (ဆိုင်ရှင်)", "Clipboard, Invoice Calculator, Quick Replies ;mg", ToolbarTierPreset.SELLER, MyanmarLayoutType.GBOARD_STANDARD),
+            UseOpt("writer", "✍️ Writer & Content (စာရေးသူ)", "Grammar Proofreader, Synonyms & Myanglish Support", ToolbarTierPreset.STUDENT, MyanmarLayoutType.GBOARD_STANDARD),
+            UseOpt("monastic", "☸️ Pāḷi & Monastic (ပါဠိ & ကျမ်းစာ)", "ပါဌ်ဆင့် · ကင်းစီး · Roman Pāḷi Direct Typing", ToolbarTierPreset.STUDENT, MyanmarLayoutType.PALI_MONASTIC),
+            UseOpt("developer", "💻 Developer & Power (အဆင့်မြင့်)", "All Tools, Code Symbols & Terminal Snippets", ToolbarTierPreset.ADVANCED, MyanmarLayoutType.GBOARD_STANDARD),
+        )
+
+        val grid = GridLayout(this).apply { columnCount = 2 }
+        for (opt in useOpts) {
+            val active = onboardingStepProfile == opt.id
+            val tile = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                setPadding(dp(11f), dp(10f), dp(11f), dp(10f))
+                background = roundedBg(
+                    if (active) t.accentBg else innerFillColor(t),
+                    16f,
+                    if (active) t.accentBg else ColorUtils.setAlphaComponent(t.keyBorder, 190),
+                )
+                layoutParams = GridLayout.LayoutParams().apply {
+                    width = 0
+                    height = ViewGroup.LayoutParams.WRAP_CONTENT
+                    columnSpec = GridLayout.spec(GridLayout.UNDEFINED, 1f)
+                    setMargins(dp(4f), dp(4f), dp(4f), dp(4f))
+                }
+                setOnClickListener {
+                    soundEngine.play(prefs.soundStyle, isSpecialKey = false)
+                    onboardingStepProfile = opt.id
+                    onboardingStepTier = opt.tier
+                    onboardingStepLayout = opt.layout
+                    renderAll()
+                }
+            }
+            tile.addView(
+                TextView(this).apply {
+                    text = opt.title
+                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.2f)
+                    setTextColor(if (active) t.accentText else t.keyText)
+                    typeface = myanmarTypeface
+                    paint.isFakeBoldText = true
+                }
+            )
+            tile.addView(
+                TextView(this).apply {
+                    text = opt.desc
+                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 10.4f)
+                    setTextColor(if (active) t.accentText else t.hintText)
+                    typeface = myanmarTypeface
+                    setPadding(0, dp(3f), 0, 0)
+                }
+            )
+            grid.addView(tile)
+        }
+        q1Card.addView(grid)
+        rootContainer.addView(q1Card)
+
+        val q2Card = makeGlassCard(t)
+        q2Card.addView(makeAppleSectionHeader("🎛️", "၂။ Default Mode & Layout ရွေးချယ်ရန်", t))
+
+        fun addChipSection(caption: String, items: List<Triple<String, Boolean, () -> Unit>>) {
+            q2Card.addView(
+                TextView(this).apply {
+                    text = caption
+                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.8f)
+                    setTextColor(t.keyText)
+                    typeface = myanmarTypeface
+                    paint.isFakeBoldText = true
+                    setPadding(0, dp(6f), 0, dp(5f))
+                }
+            )
+            val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+            for ((lbl, sel, act) in items) {
+                row.addView(
+                    TextView(this).apply {
+                        text = lbl
+                        setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f)
+                        setTextColor(if (sel) t.accentText else t.keyText)
+                        typeface = myanmarTypeface
+                        paint.isFakeBoldText = sel
+                        setPadding(dp(12f), dp(7f), dp(12f), dp(7f))
+                        background = roundedBg(if (sel) t.accentBg else t.specialKeyBg, 99f)
+                        layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+                            marginEnd = dp(6f)
+                        }
+                        setOnClickListener {
+                            soundEngine.play(prefs.soundStyle, isSpecialKey = false)
+                            act()
+                        }
+                    }
+                )
+            }
+            q2Card.addView(HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false; addView(row) })
+        }
+
+        addChipSection(
+            "Default Toolbar Mode (4–5 ခလုတ် ရှင်းလင်းစနစ်):",
+            ToolbarTierPreset.entries.map { tier ->
+                Triple("${tier.labelEn} (${tier.labelMy})", onboardingStepTier == tier) {
+                    onboardingStepTier = tier
+                    renderAll()
+                }
+            },
+        )
+
+        addChipSection(
+            "Default Myanmar Typing Engine:",
+            MyanmarInputMode.entries.map { m ->
+                Triple(m.labelMy, onboardingStepInputMode == m) {
+                    onboardingStepInputMode = m
+                    renderAll()
+                }
+            },
+        )
+
+        addChipSection(
+            "Default Myanmar / Pāḷi Layout:",
+            listOf(
+                MyanmarLayoutType.GBOARD_STANDARD,
+                MyanmarLayoutType.BAGAN_SMART,
+                MyanmarLayoutType.PHONETIC_MYANGLISH,
+                MyanmarLayoutType.PALI_MONASTIC,
+                MyanmarLayoutType.ROMAN_PALI,
+            ).map { lay ->
+                Triple("${lay.emoji} ${lay.nameEn}", onboardingStepLayout == lay) {
+                    onboardingStepLayout = lay
+                    renderAll()
+                }
+            },
+        )
+
+        q2Card.addView(
+            makeActionButton("✨ Save Defaults & Open Dashboard", t.accentBg, t.accentText) {
+                soundEngine.play(prefs.soundStyle, isSpecialKey = true)
+                prefs.primaryUseProfile = onboardingStepProfile
+                prefs.myanmarInputMode = onboardingStepInputMode
+                prefs.myanmarLayout = onboardingStepLayout
+                prefs.applyToolbarTier(onboardingStepTier)
+                prefs.activeLang = "my"
+                prefs.onboardingCompleted = true
+                showHomeSellerDrawer = onboardingStepProfile == "seller"
+                renderAll()
+                Toast.makeText(this, "Default Mode & Setup Saved ✨", Toast.LENGTH_SHORT).show()
+            }.apply {
+                layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(48f)).apply {
+                    topMargin = dp(14f)
+                }
+            }
+        )
+        rootContainer.addView(q2Card)
+    }
+
+    // ==================== TAB 0: MINIMALIST HOME (APPLE / GOOGLE CLARITY) ====================
 
     private fun renderHomeTab(t: KeyboardTheme, enabled: Boolean, selected: Boolean) {
         rootContainer.addView(buildHeroCard(t, enabled, selected))
         rootContainer.addView(buildSetupCard(t, enabled, selected))
         rootContainer.addView(buildTestBoxCard(t))
-        rootContainer.addView(buildSellerProfileCard(t))
-        rootContainer.addView(buildPhoneticGuideCard(t))
+        rootContainer.addView(buildActiveProfileModeCard(t))
         rootContainer.addView(buildQuickSettingsGroupedCard(t))
-        rootContainer.addView(buildKeyboardGuideCard(t))
-        rootContainer.addView(buildDeveloperNoticeCard(t))
+        rootContainer.addView(buildCollapsibleExtrasCard(t))
+    }
+
+    private fun buildActiveProfileModeCard(t: KeyboardTheme): View {
+        val card = makeGlassCard(t)
+        card.addView(makeAppleSectionHeader("🎛️", "Active Mode & Quick Switcher", t))
+
+        val profLabel = when (prefs.primaryUseProfile) {
+            "student" -> "🎓 Student"
+            "seller" -> "🛍️ Online Shop"
+            "writer" -> "✍️ Writer"
+            "monastic" -> "☸️ Pāḷi Monastic"
+            "developer" -> "💻 Developer"
+            else -> "💬 Everyday Chat"
+        }
+        card.addView(
+            TextView(this).apply {
+                text = "Focus: $profLabel · Layout: ${prefs.myanmarLayout.nameEn} · Mode: ${prefs.myanmarInputMode.labelMy}"
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.8f)
+                setTextColor(t.keyText)
+                typeface = myanmarTypeface
+                setPadding(0, 0, 0, dp(8f))
+            }
+        )
+
+        val tierRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        for (tier in ToolbarTierPreset.entries) {
+            val active = prefs.toolbarTier == tier
+            tierRow.addView(
+                TextView(this).apply {
+                    text = "${tier.labelEn}"
+                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.4f)
+                    setTextColor(if (active) t.accentText else t.keyText)
+                    paint.isFakeBoldText = active
+                    setPadding(dp(11f), dp(6f), dp(11f), dp(6f))
+                    background = roundedBg(if (active) t.accentBg else t.specialKeyBg, 99f)
+                    layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+                        marginEnd = dp(6f)
+                    }
+                    setOnClickListener {
+                        soundEngine.play(prefs.soundStyle, isSpecialKey = false)
+                        prefs.applyToolbarTier(tier)
+                        renderAll()
+                    }
+                }
+            )
+        }
+        card.addView(HorizontalScrollView(this).apply {
+            isHorizontalScrollBarEnabled = false
+            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(10f) }
+            addView(tierRow)
+        })
+
+        val btnRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        btnRow.addView(
+            makeActionButton("⌨️ Change Layout / Engine", t.specialKeyBg, t.specialKeyText) {
+                activeTab = 2
+                scrollView.scrollTo(0, 0)
+                renderAll()
+            }.apply {
+                layoutParams = LinearLayout.LayoutParams(0, dp(40f), 1.2f).apply { marginEnd = dp(8f) }
+            }
+        )
+        btnRow.addView(
+            makeActionButton("🪄 Re-run Setup", t.accentBg, t.accentText) {
+                onboardingStepProfile = prefs.primaryUseProfile
+                onboardingStepLayout = prefs.myanmarLayout
+                onboardingStepInputMode = prefs.myanmarInputMode
+                onboardingStepTier = prefs.toolbarTier
+                prefs.onboardingCompleted = false
+                scrollView.scrollTo(0, 0)
+                renderAll()
+            }.apply {
+                layoutParams = LinearLayout.LayoutParams(0, dp(40f), 1f)
+            }
+        )
+        card.addView(btnRow)
+        return card
+    }
+
+    private fun buildCollapsibleExtrasCard(t: KeyboardTheme): View {
+        val wrap = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        val card = makeGlassCard(t)
+        card.addView(makeAppleSectionHeader("📘", "Quick Guides & Shop Profile (Expandable)", t))
+        card.addView(
+            TextView(this).apply {
+                text = "Beginner များအတွက် စာရိုက်နည်းအကျဉ်းနှင့် Online Shop ဆိုင်ပိုင်ရှင် Settings များကို လိုအပ်မှ ဖွင့်ကြည့်နိုင်ပါသည်။"
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.4f)
+                setTextColor(t.hintText)
+                typeface = myanmarTypeface
+                setPadding(0, 0, 0, dp(8f))
+            }
+        )
+        val toggleRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        toggleRow.addView(
+            makeActionButton(
+                if (showHomeGuideDrawer) "▲ Hide Guide" else "📘 Typing Guide",
+                if (showHomeGuideDrawer) t.accentBg else t.specialKeyBg,
+                if (showHomeGuideDrawer) t.accentText else t.specialKeyText,
+            ) {
+                showHomeGuideDrawer = !showHomeGuideDrawer
+                renderAll()
+            }.apply {
+                layoutParams = LinearLayout.LayoutParams(0, dp(40f), 1f).apply { marginEnd = dp(8f) }
+            }
+        )
+        toggleRow.addView(
+            makeActionButton(
+                if (showHomeSellerDrawer) "▲ Hide Shop" else "🛍️ Seller Shop",
+                if (showHomeSellerDrawer) t.accentBg else t.specialKeyBg,
+                if (showHomeSellerDrawer) t.accentText else t.specialKeyText,
+            ) {
+                showHomeSellerDrawer = !showHomeSellerDrawer
+                renderAll()
+            }.apply {
+                layoutParams = LinearLayout.LayoutParams(0, dp(40f), 1f)
+            }
+        )
+        card.addView(toggleRow)
+        wrap.addView(card)
+
+        if (showHomeSellerDrawer) {
+            wrap.addView(buildSellerProfileCard(t))
+        }
+        if (showHomeGuideDrawer) {
+            wrap.addView(buildKeyboardGuideCard(t))
+            wrap.addView(buildPhoneticGuideCard(t))
+            wrap.addView(buildDeveloperNoticeCard(t))
+        }
+        return wrap
     }
 
     private fun buildHeroCard(t: KeyboardTheme, enabled: Boolean, selected: Boolean): View {
@@ -349,7 +690,7 @@ class MainActivity : AppCompatActivity() {
         )
         col.addView(
             TextView(this).apply {
-                text = "v1.9.0 · Seller Mode 🛍️ · 335k Dict 📖 · Myanglish 💬 · 650+ Emojis 🎀"
+                text = "v2.2.0 · Minimalist UI · Live Translate 🌍 · 102k Context ✨ · Pāḷi ☸"
                 setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.8f)
                 setTextColor(t.hintText)
                 typeface = myanmarTypeface
@@ -380,8 +721,8 @@ class MainActivity : AppCompatActivity() {
         val statTint = ColorUtils.setAlphaComponent(t.specialKeyBg, if (t.isDark) 170 else 210)
         card.addView(
             TextView(this).apply {
-                val dictLabel = if (dictLoadedCount > 0) "${dictLoadedCount}+ Dictionary Entries" else "Ornagai EN↔MY + WordNet Offline"
-                text = "🧠 Smart Predict & Grammar: 65,000+ မြန်မာ · $dictLabel · 9 Layouts (Phonetic Myanglish 💬 & Pāḷi ☸)\n💡 Space ကို ကြာကြာဖိ၍ Neko Keyboard များပြောင်းနိုင်ပြီး 🌐 ကို ကြာကြာဖိ၍ Android အခြား Keyboard (Gboard စသဖြင့်) သို့ ပြန်ပြောင်းနိုင်ပါသည်"
+                val dictLabel = if (dictLoadedCount > 0) "${dictLoadedCount}+ Dictionary" else "335k+ Offline Dict"
+                text = "✨ Simple 4–5 Icon Toolbar · 102k Myanmar Context · $dictLabel"
                 setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.3f)
                 setTextColor(t.specialKeyText)
                 typeface = myanmarTypeface
@@ -707,7 +1048,7 @@ class MainActivity : AppCompatActivity() {
                 try {
                     val intent = Intent(Intent.ACTION_SENDTO).apply {
                         data = Uri.parse("mailto:htethtet2025ideahub@gmail.com")
-                        putExtra(Intent.EXTRA_SUBJECT, "Neko Keyboard Android v1.9.0 Feedback / Bug Report")
+                        putExtra(Intent.EXTRA_SUBJECT, "Neko Keyboard Android v2.2.0 Feedback / Bug Report")
                     }
                     startActivity(intent)
                 } catch (_: Exception) {
@@ -737,7 +1078,7 @@ class MainActivity : AppCompatActivity() {
         card.addView(makeAppleSectionHeader("🪄", "Quick Setup · Keyboard ဖွင့်နည်း", t))
         card.addView(
             TextView(this).apply {
-                text = "Messenger, Telegram, Viber, Docs နှင့် App အားလုံးတွင် Neko Keyboard သုံးနိုင်ရန် ခလုတ် ၂ ခုကို အစဉ်လိုက်နှိပ်ပါ။"
+                text = "၂ မိနစ်အတွင်း စတင်နိုင်ရန် အောက်ပါ ခလုတ် ၂ ခုကို အစဉ်လိုက် နှိပ်ပါ။"
                 setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.8f)
                 setTextColor(t.hintText)
                 typeface = myanmarTypeface

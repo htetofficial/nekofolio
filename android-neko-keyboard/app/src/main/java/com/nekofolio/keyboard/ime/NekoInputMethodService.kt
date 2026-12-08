@@ -9,6 +9,8 @@ import android.graphics.drawable.GradientDrawable
 import android.inputmethodservice.InputMethodService
 import android.os.Build
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.provider.Settings
@@ -156,7 +158,16 @@ class NekoInputMethodService : InputMethodService(), NekoKeyboardView.Listener {
     private var editingClipDraft: String = ""
     private var translateToMyanmar: Boolean = true
     private var translateCustomQuery: String = ""
+    private var translateSourceCode: String = "auto"
+    private var translateTargetCode: String = "en"
+    private var liveTranslateResult: String = ""
+    private var liveTranslateIsOnline: Boolean = false
+    private var paliLiveTypeStrip: Boolean = true
+    private val mainHandler = Handler(Looper.getMainLooper())
+    private var liveTranslateRunnable: Runnable? = null
     private var inlineAutofillViews: List<View> = emptyList()
+
+    private fun isTabletScreen(): Boolean = resources.configuration.smallestScreenWidthDp >= 600
     private var sellerTab: Int = 0
     private var sellerCatId: String = "all"
     private var sellerCalcUnit: Long = 15000L
@@ -349,19 +360,20 @@ class NekoInputMethodService : InputMethodService(), NekoKeyboardView.Listener {
             )
         }
 
-        // 1. Cute Peeking Mini Neko Mascot + Quick Tools Bar
+        // 1. Minimalist Apple/Google Quick Tools Bar (Strictly 4-5 clear controls!)
+        val barH = if (isTabletScreen()) dp(50f) else dp(44f)
         toolbarRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(6f), dp(4f), dp(6f), dp(2f))
+            setPadding(dp(8f), dp(4f), dp(8f), dp(4f))
             layoutParams = LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
-                dp(38f),
+                barH,
             )
         }
         rootLayout.addView(toolbarRow)
 
-        // 2. High-Speed 83,000+ Word Predictive Text & Next-Word Strip
+        // 2. High-Speed 102k Context Predictive Text & Next-Word Strip
         suggestionContainer = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
@@ -371,7 +383,7 @@ class NekoInputMethodService : InputMethodService(), NekoKeyboardView.Listener {
             isHorizontalScrollBarEnabled = false
             layoutParams = LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
-                dp(36f),
+                if (isTabletScreen()) dp(44f) else dp(40f),
             )
             addView(suggestionContainer)
         }
@@ -539,8 +551,11 @@ class NekoInputMethodService : InputMethodService(), NekoKeyboardView.Listener {
             "English 🎀"
         }
 
+        val isForceRomanRows = (activePanel == SubPanel.UNIVERSAL && activeUniversalTab == 0 && paliLiveTypeStrip)
         val rows = when (layer) {
-            KeyboardLayer.LETTERS -> if (isMy) {
+            KeyboardLayer.LETTERS -> if (isForceRomanRows) {
+                KeyboardLayouts.myanmarRows(MyanmarLayoutType.ROMAN_PALI, prefs.showNumberRow, customOverrides)
+            } else if (isMy) {
                 KeyboardLayouts.myanmarRows(prefs.myanmarLayout, prefs.showNumberRow, customOverrides)
             } else {
                 KeyboardLayouts.applyOverrides(
@@ -558,40 +573,30 @@ class NekoInputMethodService : InputMethodService(), NekoKeyboardView.Listener {
 
     private fun rebuildToolbar(t: KeyboardTheme) {
         toolbarRow.removeAllViews()
+        val isTab = isTabletScreen()
 
-        // 1. Live Peeking Mini Neko Kitten Mascot (winks & blushes when you type!)
-        val neko = MiniNekoMascotView(this).apply {
-            setTheme(t)
-            layoutParams = LinearLayout.LayoutParams(dp(34f), dp(32f)).apply {
-                marginEnd = dp(4f)
-            }
-            setOnClickListener {
-                playFeedback(isSpecial = true)
-                pulseHappy()
-                toggleLanguage()
-            }
-        }
-        mascotView = neko
-        toolbarRow.addView(neko)
-
-        // 2. Cute Language Pill
+        // 1. Clean Language Pill (Tap to switch MY/EN, Long-press for all 9 layouts)
         val langPill = TextView(this).apply {
             text = if (activeLang == "my") {
-                if (prefs.myanmarLayout == MyanmarLayoutType.PHONETIC_MYANGLISH) "MY·Ph" else "မြန်မာ"
+                when (prefs.myanmarLayout) {
+                    MyanmarLayoutType.PHONETIC_MYANGLISH -> "မြန်·Ph"
+                    MyanmarLayoutType.ROMAN_PALI -> "Pāḷi"
+                    else -> "မြန်မာ"
+                }
             } else {
                 "EN"
             }
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, if (isTab) 14f else 12.8f)
             setTextColor(t.accentText)
             typeface = myanmarTypeface
             paint.isFakeBoldText = true
             gravity = Gravity.CENTER
-            setPadding(dp(9f), dp(3f), dp(9f), dp(3f))
+            setPadding(dp(14f), dp(5f), dp(14f), dp(5f))
             background = pillDrawable(t.accentBg, dp(99f).toFloat())
             layoutParams = LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT,
-                dp(26f),
-            ).apply { marginEnd = dp(4f) }
+                if (isTab) dp(36f) else dp(32f),
+            ).apply { marginEnd = dp(6f) }
             setOnClickListener {
                 playFeedback(isSpecial = true)
                 toggleLanguage()
@@ -604,141 +609,71 @@ class NekoInputMethodService : InputMethodService(), NekoKeyboardView.Listener {
         }
         toolbarRow.addView(langPill)
 
-        // 2B. 1-Tap Myanglish Phonetic Quick Switcher Pill (instant jump to MY·Phonetic!)
-        val isPhActive = activeLang == "my" && prefs.myanmarLayout == MyanmarLayoutType.PHONETIC_MYANGLISH
-        val phQuickPill = TextView(this).apply {
-            text = "💬 Ph"
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 10.5f)
-            setTextColor(if (isPhActive) t.accentText else t.keyText)
-            paint.isFakeBoldText = true
-            gravity = Gravity.CENTER
-            setPadding(dp(8f), dp(3f), dp(8f), dp(3f))
-            background = pillDrawable(if (isPhActive) t.accentBg else t.keyBg, dp(99f).toFloat(), if (isPhActive) null else t.keyBorder)
-            layoutParams = LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT,
-                dp(26f),
-            ).apply { marginEnd = dp(4f) }
-            setOnClickListener {
-                playFeedback(isSpecial = true)
-                mascotView?.pulseHappy()
-                if (isPhActive) {
-                    prefs.myanmarLayout = MyanmarLayoutType.GBOARD_STANDARD
-                } else {
-                    prefs.myanmarLayout = MyanmarLayoutType.PHONETIC_MYANGLISH
-                    activeLang = "my"
-                    prefs.activeLang = "my"
-                }
-                phoneticRawBuffer = ""
-                phoneticEditorLen = 0
-                layer = KeyboardLayer.LETTERS
-                applyThemeAndLayout()
-            }
-        }
-        toolbarRow.addView(phQuickPill)
-
-        // 3. Scrollable Cute Tool Icons
-        val toolsRow = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-        }
-
-        fun addToolBtn(
+        // Spacer + Strictly 4 Clean Large Action Icons (Total = 5 minimal toolbar controls!)
+        fun addMinimalToolbarIcon(
             icon: String,
             panel: SubPanel? = null,
             active: Boolean = false,
-            textSizeSp: Float = 15f,
             onClick: () -> Unit,
         ) {
             val isSelected = active || (panel != null && activePanel == panel)
             val btn = TextView(this).apply {
                 text = icon
-                setTextSize(TypedValue.COMPLEX_UNIT_SP, textSizeSp)
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, if (isTab) 21f else 19.5f)
                 setTextColor(if (isSelected) t.accentBg else t.keyText)
                 gravity = Gravity.CENTER
-                setPadding(dp(8f), dp(2f), dp(8f), dp(2f))
-                background = if (isSelected) pillDrawable(t.specialKeyBg, dp(10f).toFloat()) else null
+                background = if (isSelected) pillDrawable(t.specialKeyBg, dp(12f).toFloat(), t.accentBg) else null
                 layoutParams = LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.WRAP_CONTENT,
-                    dp(30f),
-                ).apply { marginStart = dp(2f) }
+                    0,
+                    if (isTab) dp(40f) else dp(36f),
+                    1f,
+                ).apply { setMargins(dp(2f), 0, dp(2f), 0) }
                 setOnClickListener {
                     playFeedback(isSpecial = true)
                     onClick()
                 }
             }
-            toolsRow.addView(btn)
+            toolbarRow.addView(btn)
         }
 
-        val fancyActive = FancyFontStyle.fromId(prefs.fancyFontId) != FancyFontStyle.NORMAL
-
-        // Gboard-style All Tools Grid Trigger
-        addToolBtn("⊞ Tools", SubPanel.ALL_TOOLS, textSizeSp = 12.5f) {
+        // Control #2: Gboard-Style All Features Menu (⊞)
+        addMinimalToolbarIcon("⊞", SubPanel.ALL_TOOLS) {
             toggleSubPanel(SubPanel.ALL_TOOLS)
         }
 
-        // Clean Tiered / Customizable Quick Tools
-        for (toolId in prefs.getCustomToolbarTools().take(7)) {
+        // Controls #3, #4, #5: Strictly 3 Primary Tier Quick Icons (zero crowding, large crisp tap targets)
+        val shownTools = prefs.getCustomToolbarTools()
+            .filter { it != "settings" }
+            .distinct()
+            .take(3)
+        val fancyActive = FancyFontStyle.fromId(prefs.fancyFontId) != FancyFontStyle.NORMAL
+
+        for (toolId in shownTools) {
             when (toolId) {
-                "emoji" -> addToolBtn("😊", SubPanel.EMOJI) { toggleSubPanel(SubPanel.EMOJI) }
-                "clipboard" -> addToolBtn("📋", SubPanel.CLIPBOARD) { toggleSubPanel(SubPanel.CLIPBOARD) }
-                "translate" -> addToolBtn("🌍", SubPanel.TRANSLATE) { toggleSubPanel(SubPanel.TRANSLATE) }
-                "ocr" -> addToolBtn("📷", SubPanel.OCR) { toggleSubPanel(SubPanel.OCR) }
-                "calc" -> addToolBtn("🧮", SubPanel.CALCULATOR) { toggleSubPanel(SubPanel.CALCULATOR) }
-                "pali" -> addToolBtn("☸️", SubPanel.UNIVERSAL) {
+                "emoji" -> addMinimalToolbarIcon("😊", SubPanel.EMOJI) { toggleSubPanel(SubPanel.EMOJI) }
+                "clipboard" -> addMinimalToolbarIcon("📋", SubPanel.CLIPBOARD) { toggleSubPanel(SubPanel.CLIPBOARD) }
+                "translate" -> addMinimalToolbarIcon("🌍", SubPanel.TRANSLATE) { toggleSubPanel(SubPanel.TRANSLATE) }
+                "ocr" -> addMinimalToolbarIcon("📷", SubPanel.OCR) { toggleSubPanel(SubPanel.OCR) }
+                "calc" -> addMinimalToolbarIcon("🧮", SubPanel.CALCULATOR) { toggleSubPanel(SubPanel.CALCULATOR) }
+                "pali" -> addMinimalToolbarIcon("☸️", SubPanel.UNIVERSAL) {
                     activeUniversalTab = 0
                     toggleSubPanel(SubPanel.UNIVERSAL)
                 }
-                "grammar" -> addToolBtn("📘", SubPanel.GRAMMAR) { toggleSubPanel(SubPanel.GRAMMAR) }
-                "my_assist" -> addToolBtn("🪄", SubPanel.MY_WRITING_ASST) { toggleSubPanel(SubPanel.MY_WRITING_ASST) }
-                "fancy" -> addToolBtn("💎", SubPanel.FANCY_VAULT, active = fancyActive) { toggleSubPanel(SubPanel.FANCY_VAULT) }
-                "modes" -> addToolBtn("🧩", SubPanel.MODULAR_MODES) { toggleSubPanel(SubPanel.MODULAR_MODES) }
-                "dict" -> addToolBtn("📖", SubPanel.DICTIONARY) { toggleSubPanel(SubPanel.DICTIONARY) }
-                "voice" -> addToolBtn("🎙️", SubPanel.VOICE) { toggleSubPanel(SubPanel.VOICE) }
-                "themes" -> addToolBtn("🎨", SubPanel.THEMES) { toggleSubPanel(SubPanel.THEMES) }
-                "copy" -> addToolBtn("📄") {
-                    val ic = currentInputConnection
-                    val sel = ic?.getSelectedText(0)?.toString().orEmpty()
-                    val copyTxt = sel.ifEmpty { ic?.getTextBeforeCursor(200, 0)?.toString().orEmpty() }
-                    if (copyTxt.isNotBlank()) {
-                        clipboardManager?.setPrimaryClip(android.content.ClipData.newPlainText("Neko", copyTxt))
-                        prefs.pushClipboardItem(copyTxt)
-                    }
-                }
-                "paste" -> addToolBtn("📥") { pasteCurrentClipboard(convertZawgyi = false) }
-                "incognito" -> addToolBtn("🕶️", active = prefs.incognitoMode) {
+                "grammar" -> addMinimalToolbarIcon("📘", SubPanel.GRAMMAR) { toggleSubPanel(SubPanel.GRAMMAR) }
+                "my_assist" -> addMinimalToolbarIcon("🪄", SubPanel.MY_WRITING_ASST) { toggleSubPanel(SubPanel.MY_WRITING_ASST) }
+                "fancy" -> addMinimalToolbarIcon("💎", SubPanel.FANCY_VAULT, active = fancyActive) { toggleSubPanel(SubPanel.FANCY_VAULT) }
+                "modes" -> addMinimalToolbarIcon("🧩", SubPanel.MODULAR_MODES) { toggleSubPanel(SubPanel.MODULAR_MODES) }
+                "dict" -> addMinimalToolbarIcon("📖", SubPanel.DICTIONARY) { toggleSubPanel(SubPanel.DICTIONARY) }
+                "voice" -> addMinimalToolbarIcon("🎙️", SubPanel.VOICE) { toggleSubPanel(SubPanel.VOICE) }
+                "themes" -> addMinimalToolbarIcon("🎨", SubPanel.THEMES) { toggleSubPanel(SubPanel.THEMES) }
+                "incognito" -> addMinimalToolbarIcon("🕶️", active = prefs.incognitoMode) {
                     prefs.incognitoMode = !prefs.incognitoMode
                     applyThemeAndLayout()
                     refreshSuggestions()
                 }
-                "settings" -> addToolBtn("⚙️") {
-                    val intent = Intent(this, MainActivity::class.java).apply { addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) }
-                    startActivity(intent)
-                }
+                else -> addMinimalToolbarIcon("😊", SubPanel.EMOJI) { toggleSubPanel(SubPanel.EMOJI) }
             }
         }
-
-        // Up to 2 Pinned Modular Modes on Toolbar
-        for (mId in prefs.getEnabledModeIds().take(2)) {
-            val mode = KeyboardModeId.fromId(mId) ?: continue
-            val modePanel = when (mode) {
-                KeyboardModeId.SELLER -> SubPanel.SELLER
-                KeyboardModeId.CONTENT_WRITER -> SubPanel.CONTENT_WRITER
-                else -> null
-            }
-            val isAct = (modePanel != null && activePanel == modePanel) ||
-                (modePanel == null && activePanel == SubPanel.DOMAIN_MODE && activeDomainMode == mode) ||
-                (mode == KeyboardModeId.CONTENT_WRITER && fancyActive)
-            addToolBtn(mode.icon, active = isAct) {
-                openKeyboardMode(mode)
-            }
-        }
-
-        val toolScroll = HorizontalScrollView(this).apply {
-            isHorizontalScrollBarEnabled = false
-            layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f)
-            addView(toolsRow)
-        }
-        toolbarRow.addView(toolScroll)
     }
 
     private fun openKeyboardMode(mode: KeyboardModeId) {
@@ -774,16 +709,28 @@ class NekoInputMethodService : InputMethodService(), NekoKeyboardView.Listener {
             editingClipSource = null
             subPanelContainer.visibility = View.GONE
             keyboardView.visibility = View.VISIBLE
+            applyThemeAndLayout()
             return
         }
-        // Keep Neko's full main keyboard visible below sleek strip when Emoji Search or Clipboard Inline Edit is active!
-        if ((panel == SubPanel.EMOJI && emojiKeyboardSearchMode) || (panel == SubPanel.CLIPBOARD && editingClipSource != null)) {
+        // Keep Neko's full main keyboard visible below sleek live strip for:
+        // Emoji Keyboard Search · Clipboard Inline Edit · Live Translate · Live Roman→Myanmar Pāḷi Converter!
+        if ((panel == SubPanel.EMOJI && emojiKeyboardSearchMode) ||
+            (panel == SubPanel.CLIPBOARD && editingClipSource != null) ||
+            panel == SubPanel.TRANSLATE ||
+            (panel == SubPanel.UNIVERSAL && activeUniversalTab == 0 && paliLiveTypeStrip)
+        ) {
             contentWriterStripHost.visibility = View.VISIBLE
             contentWriterStripHost.setBackgroundColor(t.toolbarBg)
             subPanelContainer.visibility = View.GONE
             keyboardView.visibility = View.VISIBLE
-            if (panel == SubPanel.EMOJI) buildMainKeyboardEmojiSearchStrip(t)
-            else buildClipboardInlineEditStrip(t)
+            applyThemeAndLayout()
+            when (panel) {
+                SubPanel.EMOJI -> buildMainKeyboardEmojiSearchStrip(t)
+                SubPanel.CLIPBOARD -> buildClipboardInlineEditStrip(t)
+                SubPanel.TRANSLATE -> buildLiveTranslateStrip(t)
+                SubPanel.UNIVERSAL -> buildLivePaliConverterStrip(t)
+                else -> Unit
+            }
             return
         }
         if (panel == SubPanel.CONTENT_WRITER && ::contentWriterStripHost.isInitialized) {
@@ -794,7 +741,10 @@ class NekoInputMethodService : InputMethodService(), NekoKeyboardView.Listener {
             buildContentWriterStrip(t)
             return
         }
-        val targetH = maxOf(dp(256f), keyboardView.height)
+        // Generous Screen Space Management for Tools Panels on both Phones & Tablets!
+        val minToolH = dp(if (isTabletScreen()) 375f else 320f)
+        val maxSafeH = (resources.displayMetrics.heightPixels * 0.54f).toInt().coerceAtLeast(minToolH)
+        val targetH = maxOf(minToolH, keyboardView.height + dp(56f)).coerceAtMost(maxSafeH)
         subPanelContainer.layoutParams = FrameLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT,
             targetH,
@@ -1808,8 +1758,13 @@ class NekoInputMethodService : InputMethodService(), NekoKeyboardView.Listener {
             activeEmojiTab == -1 -> prefs.getRecentEmojis()
             else -> tabs[activeEmojiTab.coerceIn(tabs.indices)].items
         }.map { KeyboardLayouts.applyEmojiVariation(it, prefs.emojiSkinTone, prefs.emojiGender) }
+        val tablet = isTabletScreen()
         val isWideItem = displayItems.any { it.length > 3 }
-        val cols = if (isWideItem && emojiSearchQuery.isBlank()) 2 else if (isWideItem) 4 else 8
+        val cols = when {
+            isWideItem && emojiSearchQuery.isBlank() -> if (tablet) 3 else 2
+            isWideItem -> if (tablet) 5 else 4
+            else -> if (tablet) 10 else 8
+        }
 
         val grid = GridLayout(this).apply {
             columnCount = cols
@@ -1946,7 +1901,12 @@ class NekoInputMethodService : InputMethodService(), NekoKeyboardView.Listener {
                     gravity = Gravity.CENTER_VERTICAL
                     setPadding(0, dp(2f), 0, dp(4f))
                 }
-                actionRow.addView(makeChipButton("◌္ ဆင့်", t.accentBg, t.accentText) {
+                actionRow.addView(makeChipButton("⌨️ Live Roman Type", t.accentBg, t.accentText) {
+                    playFeedback(isSpecial = true)
+                    paliLiveTypeStrip = true
+                    showSubPanel(SubPanel.UNIVERSAL)
+                })
+                actionRow.addView(makeChipButton("◌္ ဆင့်", t.specialKeyBg, t.specialKeyText) {
                     playFeedback(isSpecial = false)
                     currentInputConnection?.commitText(PaliUniversalEngine.VIRAMA_MARK, 1)
                 })
@@ -3087,6 +3047,57 @@ class NekoInputMethodService : InputMethodService(), NekoKeyboardView.Listener {
             )
         }
 
+        // Harper-Parity Live Lint Cards (Category Badges · Multi-Suggestions · Ignore Rule)
+        val harperIssues = EnglishGrammarEngine.inspectHarperClause(beforeClause)
+        for (issue in harperIssues) {
+            val card = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                setPadding(dp(10f), dp(8f), dp(10f), dp(8f))
+                background = pillDrawable(t.specialKeyBg, dp(10f).toFloat(), t.keyBorder)
+                layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+                    bottomMargin = dp(6f)
+                }
+            }
+            card.addView(
+                TextView(this).apply {
+                    text = "[${issue.category}] ${issue.title} · \"${issue.wrongText}\""
+                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.8f)
+                    setTextColor(t.accentBg)
+                    paint.isFakeBoldText = true
+                }
+            )
+            card.addView(
+                TextView(this).apply {
+                    text = issue.message
+                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f)
+                    setTextColor(t.keyText)
+                    setPadding(0, dp(2f), 0, dp(4f))
+                }
+            )
+            val actRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+            for (alt in issue.suggestions) {
+                actRow.addView(
+                    makeChipButton("✓ $alt", t.accentBg, t.accentText) {
+                        playFeedback(isSpecial = false)
+                        ic?.beginBatchEdit()
+                        if (issue.replaceLen > 0) ic?.deleteSurroundingText(issue.replaceLen, 0)
+                        ic?.commitText("$alt ", 1)
+                        ic?.endBatchEdit()
+                        refreshSuggestions()
+                        showSubPanel(SubPanel.GRAMMAR)
+                    }
+                )
+            }
+            actRow.addView(
+                makeChipButton("Ignore", t.keyBg, t.hintText) {
+                    EnglishGrammarEngine.ignoredHarperRules.add(issue.id)
+                    showSubPanel(SubPanel.GRAMMAR)
+                }
+            )
+            card.addView(HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false; addView(actRow) })
+            body.addView(card)
+        }
+
         // UD Token inspector + Casual / Formal / Academic quick rewrite for current sentence
         val lastSentence = beforeClause.substringAfterLast('\n').trim()
         if (lastSentence.length >= 4) {
@@ -4003,9 +4014,222 @@ class NekoInputMethodService : InputMethodService(), NekoKeyboardView.Listener {
         contentWriterStripHost.addView(row)
     }
 
+    // Real-Time Live Translate Strip (User Selected Source -> Target + Main Keyboard Visible Below)
+    private fun triggerLiveTranslateAndRebuild(t: KeyboardTheme) {
+        buildLiveTranslateStrip(t)
+        liveTranslateRunnable?.let { mainHandler.removeCallbacks(it) }
+        val querySnapshot = translateCustomQuery.ifBlank {
+            currentInputConnection?.getSelectedText(0)?.toString()?.trim().orEmpty().ifEmpty {
+                currentInputConnection?.getTextBeforeCursor(80, 0)?.toString()?.trim()?.substringAfterLast('\n').orEmpty()
+            }
+        }
+        if (querySnapshot.isBlank()) {
+            liveTranslateResult = ""
+            liveTranslateIsOnline = false
+            buildLiveTranslateStrip(t)
+            return
+        }
+        val runnable = Runnable {
+            val reqSrc = translateSourceCode
+            val reqTgt = translateTargetCode
+            NekoKeyboardExtras.translateLiveAsync(
+                querySnapshot,
+                reqSrc,
+                reqTgt,
+                lexicalEngine.offlineDict,
+            ) { translated, isOnline ->
+                mainHandler.post {
+                    if (activePanel == SubPanel.TRANSLATE && translateSourceCode == reqSrc && translateTargetCode == reqTgt) {
+                        liveTranslateResult = translated
+                        liveTranslateIsOnline = isOnline
+                        buildLiveTranslateStrip(currentTheme())
+                    }
+                }
+            }
+        }
+        liveTranslateRunnable = runnable
+        mainHandler.postDelayed(runnable, 250L)
+    }
+
+    private fun buildLiveTranslateStrip(t: KeyboardTheme) {
+        contentWriterStripHost.removeAllViews()
+        val wrap = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(8f), dp(5f), dp(8f), dp(5f))
+        }
+        // Row 1: Source Language -> Swap -> Target Language + Close
+        val langRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        val srcLabel = NekoKeyboardExtras.TRANSLATE_LANGS.firstOrNull { it.first == translateSourceCode }?.second ?: translateSourceCode
+        val tgtLabel = NekoKeyboardExtras.TRANSLATE_LANGS.firstOrNull { it.first == translateTargetCode }?.second ?: translateTargetCode
+        langRow.addView(
+            makeChipButton("From: $srcLabel", t.specialKeyBg, t.specialKeyText) {
+                val list = NekoKeyboardExtras.TRANSLATE_LANGS
+                val cur = list.indexOfFirst { it.first == translateSourceCode }.coerceAtLeast(0)
+                translateSourceCode = list[(cur + 1) % list.size].first
+                triggerLiveTranslateAndRebuild(t)
+            }
+        )
+        langRow.addView(
+            makeChipButton("⇄", t.keyBg, t.keyText) {
+                val oldSrc = if (translateSourceCode == "auto") "en" else translateSourceCode
+                translateSourceCode = translateTargetCode
+                translateTargetCode = oldSrc
+                triggerLiveTranslateAndRebuild(t)
+            }
+        )
+        langRow.addView(
+            makeChipButton("To: $tgtLabel", t.accentBg, t.accentText) {
+                val list = NekoKeyboardExtras.TRANSLATE_LANGS.filter { it.first != "auto" }
+                val cur = list.indexOfFirst { it.first == translateTargetCode }.coerceAtLeast(0)
+                translateTargetCode = list[(cur + 1) % list.size].first
+                triggerLiveTranslateAndRebuild(t)
+            }
+        )
+        langRow.addView(
+            makeChipButton("✕", t.keyBg, t.hintText) {
+                showSubPanel(SubPanel.NONE)
+            }
+        )
+        wrap.addView(HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false; addView(langRow) })
+
+        // Row 2: Live Query & Result Preview + Instant Insert
+        val activeSrc = translateCustomQuery.ifBlank {
+            currentInputConnection?.getSelectedText(0)?.toString()?.trim().orEmpty().ifEmpty {
+                currentInputConnection?.getTextBeforeCursor(80, 0)?.toString()?.trim()?.substringAfterLast('\n').orEmpty()
+            }
+        }
+        if (activeSrc.isNotBlank() && liveTranslateResult.isEmpty()) {
+            triggerLiveTranslateAndRebuild(t)
+        }
+        val resRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(0, dp(4f), 0, 0)
+        }
+        val statusTag = if (liveTranslateIsOnline) "🌐 Live" else "📦 Offline"
+        val previewMsg = when {
+            activeSrc.isBlank() -> "🌍 Type below to translate ($srcLabel → $tgtLabel)…"
+            liveTranslateResult.isNotBlank() -> "$statusTag: $activeSrc → $liveTranslateResult"
+            else -> "⏳ Translating: \"$activeSrc\"…"
+        }
+        resRow.addView(
+            TextView(this).apply {
+                text = previewMsg
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.2f)
+                setTextColor(if (liveTranslateResult.isNotBlank()) t.keyText else t.hintText)
+                typeface = myanmarTypeface
+                maxLines = 2
+                layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { marginEnd = dp(6f) }
+            }
+        )
+        if (translateCustomQuery.isNotEmpty()) {
+            resRow.addView(
+                makeChipButton("Clear", t.keyBg, t.keyText) {
+                    translateCustomQuery = ""
+                    liveTranslateResult = ""
+                    buildLiveTranslateStrip(t)
+                }
+            )
+        }
+        if (liveTranslateResult.isNotBlank()) {
+            resRow.addView(
+                makeChipButton("✨ Insert", t.accentBg, t.accentText) {
+                    playFeedback(isSpecial = false)
+                    currentInputConnection?.commitText(liveTranslateResult + " ", 1)
+                    translateCustomQuery = ""
+                    liveTranslateResult = ""
+                    showSubPanel(SubPanel.NONE)
+                    refreshSuggestions()
+                }
+            )
+        }
+        wrap.addView(resRow)
+        contentWriterStripHost.addView(wrap)
+    }
+
+    // Live Roman Pāḷi Converter Strip above Roman Pāḷi Keyboard
+    private fun buildLivePaliConverterStrip(t: KeyboardTheme) {
+        contentWriterStripHost.removeAllViews()
+        val wrap = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(8f), dp(5f), dp(8f), dp(5f))
+        }
+        val targetEnum = PaliUniversalEngine.PaliTargetScript.entries.getOrElse(activePaliTargetIdx) {
+            PaliUniversalEngine.PaliTargetScript.MYANMAR
+        }
+        val scriptRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+        PaliUniversalEngine.PaliTargetScript.entries.forEachIndexed { idx, opt ->
+            val act = idx == activePaliTargetIdx
+            scriptRow.addView(
+                makeChipButton(opt.label, if (act) t.accentBg else t.keyBg, if (act) t.accentText else t.keyText) {
+                    activePaliTargetIdx = idx
+                    buildLivePaliConverterStrip(t)
+                }
+            )
+        }
+        scriptRow.addView(
+            makeChipButton("⊞ Conjuncts", t.specialKeyBg, t.specialKeyText) {
+                paliLiveTypeStrip = false
+                showSubPanel(SubPanel.UNIVERSAL)
+            }
+        )
+        scriptRow.addView(
+            makeChipButton("✕", t.keyBg, t.hintText) {
+                showSubPanel(SubPanel.NONE)
+            }
+        )
+        wrap.addView(HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false; addView(scriptRow) })
+
+        val converted = if (universalConverterInput.isNotEmpty()) {
+            PaliUniversalEngine.convertPaliScript(universalConverterInput, targetEnum)
+        } else ""
+
+        val outRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(0, dp(4f), 0, 0)
+        }
+        outRow.addView(
+            TextView(this).apply {
+                text = if (converted.isNotEmpty()) {
+                    "☸️ $universalConverterInput → $converted"
+                } else {
+                    "☸️ Type Roman Pāḷi below (e.g. buddho, dhamma, nibbaana) → ${targetEnum.label}"
+                }
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.2f)
+                setTextColor(if (converted.isNotEmpty()) t.keyText else t.hintText)
+                typeface = myanmarTypeface
+                maxLines = 2
+                layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { marginEnd = dp(6f) }
+            }
+        )
+        if (universalConverterInput.isNotEmpty()) {
+            outRow.addView(
+                makeChipButton("Clear", t.keyBg, t.keyText) {
+                    universalConverterInput = ""
+                    buildLivePaliConverterStrip(t)
+                }
+            )
+            outRow.addView(
+                makeChipButton("✨ Insert", t.accentBg, t.accentText) {
+                    playFeedback(isSpecial = false)
+                    currentInputConnection?.commitText(converted + " ", 1)
+                    universalConverterInput = ""
+                    buildLivePaliConverterStrip(t)
+                    refreshSuggestions()
+                }
+            )
+        }
+        wrap.addView(outRow)
+        contentWriterStripHost.addView(wrap)
+    }
+
     // Gboard-Style All Features Screen + 4 Toolbar Tier Presets + Customize Pins
     private fun buildAllToolsPanel(t: KeyboardTheme) {
-        val header = makePanelHeader("⊞ All Features · Tools & Modes", t)
+        val header = makePanelHeader("⊞ All Tools (First 3 Pinned → Minimal Bar)", t)
         header.addView(
             makeChipButton(if (toolbarCustomizeMode) "✓ Done" else "🎛️ Customize", if (toolbarCustomizeMode) t.accentBg else t.specialKeyBg, if (toolbarCustomizeMode) t.accentText else t.specialKeyText) {
                 toolbarCustomizeMode = !toolbarCustomizeMode
@@ -4033,7 +4257,7 @@ class NekoInputMethodService : InputMethodService(), NekoKeyboardView.Listener {
 
         val pinnedTools = prefs.getCustomToolbarTools().toSet()
         val grid = GridLayout(this).apply {
-            columnCount = 4
+            columnCount = if (isTabletScreen()) 5 else 4
             setPadding(dp(8f), dp(4f), dp(8f), dp(10f))
         }
         for (tool in NekoKeyboardExtras.ALL_TOOLS) {
@@ -4062,7 +4286,7 @@ class NekoInputMethodService : InputMethodService(), NekoKeyboardView.Listener {
                             "translate" -> showSubPanel(SubPanel.TRANSLATE)
                             "ocr" -> showSubPanel(SubPanel.OCR)
                             "calc" -> showSubPanel(SubPanel.CALCULATOR)
-                            "pali" -> { activeUniversalTab = 0; showSubPanel(SubPanel.UNIVERSAL) }
+                            "pali" -> { activeUniversalTab = 0; paliLiveTypeStrip = true; showSubPanel(SubPanel.UNIVERSAL) }
                             "grammar" -> showSubPanel(SubPanel.GRAMMAR)
                             "my_assist" -> showSubPanel(SubPanel.MY_WRITING_ASST)
                             "fancy" -> showSubPanel(SubPanel.FANCY_VAULT)
@@ -4388,7 +4612,7 @@ class NekoInputMethodService : InputMethodService(), NekoKeyboardView.Listener {
             if (isPasswordField) return
         }
 
-        val before = currentInputConnection?.getTextBeforeCursor(56, 0)?.toString().orEmpty()
+        val before = currentInputConnection?.getTextBeforeCursor(120, 0)?.toString().orEmpty()
 
         // Live Online Shop ;shortcut preview chips (e.g. ;mg -> မင်္ဂလာပါရှင့်။) + {date}/{time}
         if (!isPasswordField) {
@@ -4814,6 +5038,23 @@ class NekoInputMethodService : InputMethodService(), NekoKeyboardView.Listener {
             buildClipboardInlineEditStrip(currentTheme())
             return
         }
+        // Live Translate Capture
+        if (activePanel == SubPanel.TRANSLATE) {
+            translateCustomQuery = (translateCustomQuery + text).take(200)
+            triggerLiveTranslateAndRebuild(currentTheme())
+            return
+        }
+        // Live Roman Pāḷi Converter Capture
+        if (activePanel == SubPanel.UNIVERSAL && activeUniversalTab == 0 && paliLiveTypeStrip) {
+            val nextRaw = universalConverterInput + text
+            universalConverterInput = if (prefs.velthuisPali) {
+                PaliUniversalEngine.applyVelthuisConversion(nextRaw)
+            } else {
+                nextRaw
+            }
+            buildLivePaliConverterStrip(currentTheme())
+            return
+        }
         if (ic == null) return
 
         if (activeLang == "my" && layer == KeyboardLayer.LETTERS) {
@@ -4929,6 +5170,16 @@ class NekoInputMethodService : InputMethodService(), NekoKeyboardView.Listener {
                 if (activePanel == SubPanel.CLIPBOARD && editingClipSource != null) {
                     editingClipDraft += " "
                     buildClipboardInlineEditStrip(currentTheme())
+                    return
+                }
+                if (activePanel == SubPanel.TRANSLATE) {
+                    translateCustomQuery += " "
+                    triggerLiveTranslateAndRebuild(currentTheme())
+                    return
+                }
+                if (activePanel == SubPanel.UNIVERSAL && activeUniversalTab == 0 && paliLiveTypeStrip) {
+                    universalConverterInput += " "
+                    buildLivePaliConverterStrip(currentTheme())
                     return
                 }
                 if (preBaseBuffer.isNotEmpty() && ic != null) {
@@ -5055,6 +5306,32 @@ class NekoInputMethodService : InputMethodService(), NekoKeyboardView.Listener {
                     showSubPanel(SubPanel.CLIPBOARD)
                     return
                 }
+                if (activePanel == SubPanel.TRANSLATE) {
+                    val commitOut = liveTranslateResult.ifBlank { translateCustomQuery }
+                    if (commitOut.isNotBlank()) {
+                        ic?.commitText(commitOut + " ", 1)
+                    }
+                    translateCustomQuery = ""
+                    liveTranslateResult = ""
+                    showSubPanel(SubPanel.NONE)
+                    refreshSuggestions()
+                    return
+                }
+                if (activePanel == SubPanel.UNIVERSAL && activeUniversalTab == 0 && paliLiveTypeStrip) {
+                    if (universalConverterInput.isNotBlank()) {
+                        val targetEnum = PaliUniversalEngine.PaliTargetScript.entries.getOrElse(activePaliTargetIdx) {
+                            PaliUniversalEngine.PaliTargetScript.MYANMAR
+                        }
+                        val out = PaliUniversalEngine.convertPaliScript(universalConverterInput, targetEnum)
+                        ic?.commitText(out + " ", 1)
+                        universalConverterInput = ""
+                        buildLivePaliConverterStrip(currentTheme())
+                        refreshSuggestions()
+                    } else {
+                        showSubPanel(SubPanel.NONE)
+                    }
+                    return
+                }
                 mascotView?.pulseHappy()
                 if (preBaseBuffer.isNotEmpty() && ic != null) {
                     ic.commitText(preBaseBuffer, 1)
@@ -5134,6 +5411,20 @@ class NekoInputMethodService : InputMethodService(), NekoKeyboardView.Listener {
             if (editingClipDraft.isNotEmpty()) {
                 editingClipDraft = editingClipDraft.dropLast(1)
                 buildClipboardInlineEditStrip(currentTheme())
+            }
+            return
+        }
+        if (activePanel == SubPanel.TRANSLATE) {
+            if (translateCustomQuery.isNotEmpty()) {
+                translateCustomQuery = translateCustomQuery.dropLast(1)
+                triggerLiveTranslateAndRebuild(currentTheme())
+            }
+            return
+        }
+        if (activePanel == SubPanel.UNIVERSAL && activeUniversalTab == 0 && paliLiveTypeStrip) {
+            if (universalConverterInput.isNotEmpty()) {
+                universalConverterInput = universalConverterInput.dropLast(1)
+                buildLivePaliConverterStrip(currentTheme())
             }
             return
         }

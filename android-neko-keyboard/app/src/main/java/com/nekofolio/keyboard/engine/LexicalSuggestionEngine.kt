@@ -2,6 +2,8 @@ package com.nekofolio.keyboard.engine
 
 import android.content.Context
 import android.icu.text.BreakIterator
+import android.util.JsonReader
+import android.util.JsonToken
 import com.nekofolio.keyboard.model.KeyboardPrefs
 import com.nekofolio.keyboard.model.MyanmarLayoutType
 import org.json.JSONObject
@@ -108,30 +110,48 @@ class LexicalSuggestionEngine(
 
     private fun loadContext102kModel(assetPath: String) {
         try {
-            val raw = AssetDataOpener.readText(context, assetPath)
-            val root = JSONObject(raw)
-            val dArr = root.optJSONArray("domains")
-            val domains = ArrayList<String>(dArr?.length() ?: 0)
-            if (dArr != null) {
-                for (i in 0 until dArr.length()) domains.add(dArr.optString(i))
-            }
-            val mObj = root.optJSONObject("records") ?: return
-            val map = HashMap<String, List<Context102kEntry>>(mObj.length())
-            val keys = mObj.keys()
-            while (keys.hasNext()) {
-                val ctxKey = keys.next()
-                val arr = mObj.optJSONArray(ctxKey) ?: continue
-                val list = ArrayList<Context102kEntry>(arr.length().coerceAtMost(8))
-                for (j in 0 until arr.length()) {
-                    val row = arr.optJSONArray(j) ?: continue
-                    val p = row.optString(0)
-                    if (p.isEmpty()) continue
-                    val w = row.optInt(1, 50)
-                    val d = row.optInt(2, 0)
-                    val jCode = row.optInt(3, 1)
-                    list.add(Context102kEntry(p, w, d, joinSpace = (jCode == 1)))
+            val domains = ArrayList<String>(32)
+            val map = HashMap<String, List<Context102kEntry>>(22000)
+            AssetDataOpener.openReader(context, assetPath).use { br ->
+                JsonReader(br).use { jr ->
+                    jr.beginObject()
+                    while (jr.hasNext()) {
+                        when (jr.nextName()) {
+                            "domains" -> {
+                                jr.beginArray()
+                                while (jr.hasNext()) domains.add(jr.nextString())
+                                jr.endArray()
+                            }
+                            "records" -> {
+                                jr.beginObject()
+                                while (jr.hasNext()) {
+                                    val ctxKey = jr.nextName()
+                                    val list = ArrayList<Context102kEntry>(6)
+                                    jr.beginArray()
+                                    while (jr.hasNext()) {
+                                        jr.beginArray()
+                                        var pred = ""
+                                        var w = 50
+                                        var d = 0
+                                        var jCode = 1
+                                        if (jr.hasNext() && jr.peek() == JsonToken.STRING) pred = jr.nextString() else jr.skipValue()
+                                        if (jr.hasNext() && jr.peek() == JsonToken.NUMBER) w = jr.nextInt() else if (jr.hasNext()) jr.skipValue()
+                                        if (jr.hasNext() && jr.peek() == JsonToken.NUMBER) d = jr.nextInt() else if (jr.hasNext()) jr.skipValue()
+                                        if (jr.hasNext() && jr.peek() == JsonToken.NUMBER) jCode = jr.nextInt() else if (jr.hasNext()) jr.skipValue()
+                                        while (jr.hasNext()) jr.skipValue()
+                                        jr.endArray()
+                                        if (pred.isNotEmpty()) list.add(Context102kEntry(pred, w, d, joinSpace = (jCode == 1)))
+                                    }
+                                    jr.endArray()
+                                    if (list.isNotEmpty()) map[ctxKey] = list
+                                }
+                                jr.endObject()
+                            }
+                            else -> jr.skipValue()
+                        }
+                    }
+                    jr.endObject()
                 }
-                if (list.isNotEmpty()) map[ctxKey] = list
             }
             context102kDomains = domains
             context102kMap = map
@@ -147,11 +167,11 @@ class LexicalSuggestionEngine(
         maxOut: Int = 5,
     ): List<SuggestionItem> {
         if (context102kMap.isEmpty()) return emptyList()
-        val trailingSpace = beforeCursor.isEmpty() || beforeCursor.last().isWhitespace() || beforeCursor.last() == '။'
+        val trailingSpace = beforeCursor.isEmpty() || beforeCursor.last().isWhitespace() || beforeCursor.last() == '။' || beforeCursor.last() == '၊'
         val scored = ArrayList<Pair<Int, SuggestionItem>>(maxOut * 2)
         val seen = HashSet<String>()
 
-        // Split multi-word tail to check longest 6-word down to 1-word exact contexts
+        // 1. Word-window scan (space-delimited + ICU tokenized words)
         val trimmedClause = beforeCursor.split('။', '\n').lastOrNull()?.trimEnd().orEmpty()
         val words = trimmedClause.split(Regex("\\s+")).filter { it.isNotEmpty() }
         val maxN = minOf(6, words.size)
@@ -162,10 +182,10 @@ class LexicalSuggestionEngine(
                 if (!seen.add(ent.pred)) continue
                 val domName = context102kDomains.getOrNull(ent.domIdx) ?: ""
                 val domBoost = if (domName.isNotEmpty() && domName in activeModes) 35 else 0
-                val rank = ent.weight + (n * 18) + domBoost
+                val rank = ent.weight + (n * 22) + domBoost
                 scored.add(
                     rank to SuggestionItem(
-                        display = "⚡ ${ent.pred}",
+                        display = ent.pred,
                         commitText = ent.pred,
                         replaceLength = 0,
                         joinWithSpace = ent.joinSpace && !trailingSpace && beforeCursor.isNotEmpty(),
@@ -174,25 +194,35 @@ class LexicalSuggestionEngine(
             }
         }
 
-        // Also check unspaced Burmese suffix windows when mid-word (e.g. "...လာပြီ" or "မနက်ဖြန်")
-        if (!trailingSpace && currentRun.isNotEmpty()) {
-            val starts = findMyanmarSyllableStarts(currentRun)
-            for (idx in starts) {
-                val tailCtx = currentRun.substring(idx)
-                val list = context102kMap[tailCtx] ?: continue
-                for (ent in list) {
-                    if (!seen.add(ent.pred)) continue
-                    val domName = context102kDomains.getOrNull(ent.domIdx) ?: ""
-                    val domBoost = if (domName.isNotEmpty() && domName in activeModes) 35 else 0
-                    val rank = ent.weight + (tailCtx.length * 4) + domBoost
-                    scored.add(
-                        rank to SuggestionItem(
-                            display = "⚡ ${ent.pred}",
-                            commitText = ent.pred,
-                            replaceLength = 0,
-                            joinWithSpace = ent.joinSpace && beforeCursor.isNotEmpty(),
-                        ),
-                    )
+        // 2. Unspaced continuous Burmese context scan (handles BOTH exact end & partial prefix typing!)
+        if (currentRun.isNotEmpty()) {
+            val maxSplit = currentRun.length
+            val minSplit = (currentRun.length - 18).coerceAtLeast(1)
+            for (splitPos in maxSplit downTo minSplit) {
+                val leftPart = currentRun.substring(0, splitPos)
+                val typingPrefix = currentRun.substring(splitPos)
+                // Check suffixes of leftPart as context keys (`မင်္ဂလာပါ`, `အော်ဒါ`, `ဒီနေ့`, ...)
+                val subMin = (leftPart.length - 16).coerceAtLeast(0)
+                for (ctxStart in subMin until leftPart.length) {
+                    val ctxKey = leftPart.substring(ctxStart)
+                    if (ctxKey.length < 2) continue
+                    val list = context102kMap[ctxKey] ?: continue
+                    for (ent in list) {
+                        if (typingPrefix.isNotEmpty() && !ent.pred.startsWith(typingPrefix)) continue
+                        if (!seen.add(ent.pred)) continue
+                        val domName = context102kDomains.getOrNull(ent.domIdx) ?: ""
+                        val domBoost = if (domName.isNotEmpty() && domName in activeModes) 35 else 0
+                        val prefixBonus = if (typingPrefix.isNotEmpty()) 45 else 0
+                        val rank = ent.weight + (ctxKey.length * 5) + domBoost + prefixBonus
+                        scored.add(
+                            rank to SuggestionItem(
+                                display = ent.pred,
+                                commitText = ent.pred,
+                                replaceLength = typingPrefix.length,
+                                joinWithSpace = typingPrefix.isEmpty() && ent.joinSpace && beforeCursor.isNotEmpty(),
+                            ),
+                        )
+                    }
                 }
             }
         }
@@ -414,11 +444,11 @@ class LexicalSuggestionEngine(
             items.add(SuggestionItem(display = display, commitText = word, replaceLength = replaceLen, isAutoCorrect = autoCorrect, joinWithSpace = joinSpace))
         }
 
-        // Cross-Syllable Boundary Repair chip (when NOT strict logical)
+        // Cross-Syllable Boundary Repair chip (auto-fixes Myanmarကေလ -> မြန်မာကလေ cleanly!)
         if (prefs.myanmarInputMode != MyanmarInputMode.STRICT_LOGICAL && beforeCursor.isNotEmpty()) {
             val boundaryFix = MyanmarBoundaryGuard.detectRepair(beforeCursor, myVocabSet)
             if (boundaryFix != null) {
-                add(boundaryFix.fixed, boundaryFix.wrong.length, display = "✨ ${boundaryFix.fixed}", autoCorrect = false)
+                add(boundaryFix.fixed, boundaryFix.wrong.length, display = "✨ ${boundaryFix.fixed}", autoCorrect = true)
             }
         }
 
@@ -634,6 +664,10 @@ class LexicalSuggestionEngine(
         val endedWithSpace = beforeCursor.isEmpty() || beforeCursor.last().isWhitespace()
 
         if (endedWithSpace) {
+            for (hp in EnglishGrammarEngine.inspectHarperClause(beforeCursor).take(2)) {
+                val rep = hp.suggestions.firstOrNull() ?: continue
+                add(rep, hp.replaceLen, display = "📘 $rep", grammarFix = true, autoCorrect = (hp.category == "Spelling"))
+            }
             val clauseFix = EnglishGrammarEngine.checkClauseFix(beforeCursor)
             if (clauseFix != null) {
                 add(clauseFix.commitText, clauseFix.replaceLength, display = clauseFix.display, grammarFix = true, autoCorrect = true)
@@ -680,7 +714,11 @@ class LexicalSuggestionEngine(
             return if (capitalize && w.first().isLowerCase()) w.replaceFirstChar { it.uppercase() } else w
         }
 
-        // 1. REAL-TIME GRAMMAR FIX & TYPO AUTOCORRECT (#1 priority!)
+        // 1. REAL-TIME HARPER GRAMMAR FIX & TYPO AUTOCORRECT (#1 priority!)
+        for (hp in EnglishGrammarEngine.inspectHarperClause(beforeCursor).take(2)) {
+            val rep = hp.suggestions.firstOrNull() ?: continue
+            add(rep, hp.replaceLen, display = "📘 $rep", grammarFix = true, autoCorrect = false)
+        }
         val clauseFix = EnglishGrammarEngine.checkClauseFix(beforeCursor)
         if (clauseFix != null) {
             add(clauseFix.commitText, clauseFix.replaceLength, display = clauseFix.display, grammarFix = true, autoCorrect = true)

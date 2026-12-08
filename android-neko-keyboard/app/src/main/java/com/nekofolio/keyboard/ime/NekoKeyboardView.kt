@@ -59,6 +59,8 @@ class NekoKeyboardView(context: Context) : View(context) {
 
     private val density = resources.displayMetrics.density
     private fun dp(v: Float): Float = v * density
+    private val isTabletDevice: Boolean
+        get() = resources.configuration.smallestScreenWidthDp >= 600
 
     private val myanmarTypeface: Typeface = try {
         Typeface.createFromAsset(context.assets, "fonts/Pyidaungsu-Regular.ttf")
@@ -217,7 +219,11 @@ class NekoKeyboardView(context: Context) : View(context) {
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
         val w = MeasureSpec.getSize(widthMeasureSpec)
         val rowCount = maxOf(rows.size, 4)
-        val baseRowDp = if (rowCount >= 5) 46.5f else 53.5f
+        val baseRowDp = if (isTabletDevice) {
+            if (rowCount >= 5) 56f else 64f
+        } else {
+            if (rowCount >= 5) 50f else 57f
+        }
         val scaledRowDp = baseRowDp * (heightPercent / 100f)
         val totalH = (dp(scaledRowDp) * rowCount + dp(10f + bottomPaddingDp)).toInt()
         setMeasuredDimension(w, totalH)
@@ -244,11 +250,11 @@ class NekoKeyboardView(context: Context) : View(context) {
         expandRailRect.setEmpty()
         if (w <= 0 || h <= 0 || rows.isEmpty()) return
 
-        val padH = dp(4f)
+        val padH = if (isTabletDevice) dp(14f) else dp(4.5f)
         val padTop = dp(5f)
         val padBottom = dp(5f + bottomPaddingDp)
-        val hGap = dp(4.2f)
-        val vGap = dp(5.8f)
+        val hGap = if (isTabletDevice) dp(6.5f) else dp(4.5f)
+        val vGap = if (isTabletDevice) dp(7f) else dp(6f)
 
         var areaLeft = padH
         var areaRight = w - padH
@@ -442,10 +448,10 @@ class NekoKeyboardView(context: Context) : View(context) {
                 else -> theme.keyText
             }
             val baseSizeDp = when {
-                spec.action == KeyAction.SPACE -> 11.8f
-                displayLabel.length >= 3 -> 11.5f
-                spec.isSpecial -> 15.0f
-                else -> 18.2f
+                spec.action == KeyAction.SPACE -> if (isTabletDevice) 13.5f else 12.2f
+                displayLabel.length >= 3 -> if (isTabletDevice) 13.5f else 12.2f
+                spec.isSpecial -> if (isTabletDevice) 17.5f else 16.0f
+                else -> if (isTabletDevice) 21.0f else 19.6f
             }
             labelPaint.textSize = dp(baseSizeDp * fontMul)
             labelPaint.isFakeBoldText = spec.isAccent || spec.action == KeyAction.SPACE || (isPressed && swipeUpShiftTriggered)

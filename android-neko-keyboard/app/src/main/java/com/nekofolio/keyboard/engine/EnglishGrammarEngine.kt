@@ -28,6 +28,18 @@ object EnglishGrammarEngine {
         val reason: String = "",
     )
 
+    data class HarperLintIssue(
+        val id: String,
+        val category: String, // Spelling | Grammar | Redundancy | Style | Punctuation
+        val title: String,
+        val message: String,
+        val wrongText: String,
+        val suggestions: List<String>,
+        val replaceLen: Int,
+    )
+
+    val ignoredHarperRules = HashSet<String>()
+
     data class GrammarPatternEntry(
         val id: String,
         val category: String,
@@ -812,6 +824,119 @@ object EnglishGrammarEngine {
      * Checks trailing text at the end of a word/clause (right before Space or typing) for multi-word
      * LanguageTool-style grammar improvements.
      */
+    // ==================== HARPER-PARITY OFFLINE GRAMMAR ENGINE ====================
+
+    private val HARPER_APOSTROPHES: Map<String, String> = mapOf(
+        "dont" to "don't", "cant" to "can't", "wont" to "won't", "im" to "I'm", "ive" to "I've",
+        "ill" to "I'll", "id" to "I'd", "didnt" to "didn't", "doesnt" to "doesn't", "isnt" to "isn't",
+        "arent" to "aren't", "wasnt" to "wasn't", "werent" to "weren't", "havent" to "haven't",
+        "hasnt" to "hasn't", "hadnt" to "hadn't", "wouldnt" to "wouldn't", "couldnt" to "couldn't",
+        "shouldnt" to "shouldn't", "youre" to "you're", "theyre" to "they're", "hes" to "he's",
+        "shes" to "she's", "thats" to "that's", "whats" to "what's", "theres" to "there's",
+    )
+
+    private val HARPER_REDUNDANCIES: List<Triple<Regex, List<String>, String>> = listOf(
+        Triple(Regex("\\bin order to\\b", RegexOption.IGNORE_CASE), listOf("to"), "Concise phrasing: use 'to'"),
+        Triple(Regex("\\bat this point in time\\b", RegexOption.IGNORE_CASE), listOf("now", "currently"), "Wordy phrase → 'now' or 'currently'"),
+        Triple(Regex("\\bdue to the fact that\\b", RegexOption.IGNORE_CASE), listOf("because", "since"), "Redundant phrase → 'because' or 'since'"),
+        Triple(Regex("\\bvery unique\\b", RegexOption.IGNORE_CASE), listOf("unique", "distinctive"), "'unique' is absolute"),
+        Triple(Regex("\\brevert back\\b", RegexOption.IGNORE_CASE), listOf("revert", "return"), "'revert' already means back"),
+        Triple(Regex("\\beach and every\\b", RegexOption.IGNORE_CASE), listOf("every", "each"), "Redundant emphasis"),
+    )
+
+    fun inspectHarperClause(beforeCursor: String): List<HarperLintIssue> {
+        if (beforeCursor.isBlank()) return emptyList()
+        val tail = beforeCursor.takeLast(120)
+        val trimmedEnd = tail.trimEnd()
+        val trailingWs = tail.length - trimmedEnd.length
+        val out = ArrayList<HarperLintIssue>(6)
+
+        // 1. Check trailing word for missing apostrophe
+        val lastWordMatch = Regex("\\b([a-zA-Z]+)$").find(trimmedEnd)
+        if (lastWordMatch != null) {
+            val w = lastWordMatch.groupValues[1]
+            val apos = HARPER_APOSTROPHES[w.lowercase()]
+            if (apos != null) {
+                val id = "hp-apos-${w.lowercase()}"
+                if (id !in ignoredHarperRules) {
+                    out.add(
+                        HarperLintIssue(
+                            id = id,
+                            category = "Spelling",
+                            title = "Missing Apostrophe",
+                            message = "Harper: Add missing apostrophe in contraction",
+                            wrongText = w,
+                            suggestions = listOf(apos),
+                            replaceLen = w.length + trailingWs,
+                        ),
+                    )
+                }
+            }
+        }
+
+        // 2. Repeated consecutive words ("the the")
+        val repMatch = Regex("\\b([A-Za-z]+)\\s+\\1$", RegexOption.IGNORE_CASE).find(trimmedEnd)
+        if (repMatch != null) {
+            val id = "hp-repeat-${repMatch.groupValues[1].lowercase()}"
+            if (id !in ignoredHarperRules) {
+                out.add(
+                    HarperLintIssue(
+                        id = id,
+                        category = "Redundancy",
+                        title = "Repeated Word",
+                        message = "Harper: Remove duplicate word '${repMatch.groupValues[1]}'",
+                        wrongText = repMatch.value,
+                        suggestions = listOf(repMatch.groupValues[1]),
+                        replaceLen = repMatch.value.length + trailingWs,
+                    ),
+                )
+            }
+        }
+
+        // 3. Redundant / Style phrases with multiple alternatives
+        for ((re, suggs, msg) in HARPER_REDUNDANCIES) {
+            val m = re.find(trimmedEnd) ?: continue
+            val replaceLenFromEnd = tail.length - m.range.first
+            if (replaceLenFromEnd <= 72) {
+                val id = "hp-red-${m.value.lowercase()}"
+                if (id !in ignoredHarperRules) {
+                    out.add(
+                        HarperLintIssue(
+                            id = id,
+                            category = "Style",
+                            title = "Style & Conciseness",
+                            message = "Harper: $msg",
+                            wrongText = m.value,
+                            suggestions = suggs,
+                            replaceLen = replaceLenFromEnd,
+                        ),
+                    )
+                }
+            }
+        }
+
+        // 4. Grammar CLAUSE_RULES
+        val clauseFix = checkClauseFix(beforeCursor)
+        if (clauseFix != null) {
+            val id = "hp-clause-${clauseFix.commitText.lowercase()}"
+            if (id !in ignoredHarperRules) {
+                out.add(
+                    HarperLintIssue(
+                        id = id,
+                        category = "Grammar",
+                        title = clauseFix.commitText,
+                        message = "Harper: ${clauseFix.reason}",
+                        wrongText = "",
+                        suggestions = listOf(clauseFix.commitText),
+                        replaceLen = clauseFix.replaceLength,
+                    ),
+                )
+            }
+        }
+
+        return out
+    }
+
     fun checkClauseFix(beforeCursor: String): GrammarFix? {
         val trimmed = beforeCursor.trimEnd()
         if (trimmed.isEmpty()) return null
