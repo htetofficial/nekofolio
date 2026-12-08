@@ -138,6 +138,32 @@ import {
   sortActiveTableByColumn,
 } from "../services/bookAndTableUtils";
 import { WordRibbon, type WordRibbonTab } from "./WordRibbon";
+import { FancyConvertStudio, LIVE_TYPING_MODE_META, type EditorLiveTypingMode } from "./FancyConvertStudio";
+import {
+  FANCY_FONT_OPTIONS,
+  normalizeFancyToPlain,
+  quickFixZawgyiToUnicode,
+  stylizeFancyText,
+  type FancyFontId,
+} from "../services/nekoKeyboardModes";
+import { applyVelthuisConversion } from "../services/paliUniversalEngine";
+import { getSharedMyanglishEngine } from "../services/myanglishPhoneticEngine";
+import { composeKeystroke, type CompositionState } from "../services/unicodeCompositionEngine";
+
+const FLOW_EN_PHYSICAL_MAP: Record<string, string> = {
+  q: "l", w: "d", e: "c", r: "u", t: "m", y: "f", u: "p", i: "g", o: "w", p: "y",
+  a: "e", s: "a", d: "i", f: "s", g: "h", h: "r", j: "n", k: "o", l: "t",
+  z: "b", x: "v", c: "k", v: "x", b: "j", n: "q", m: "z",
+};
+const FLOW_MY_PHYSICAL_MAP: Record<string, string> = {
+  q: "အ", Q: "ဧ", w: "လ", W: "ဠ", e: "ည", E: "ဉ", r: "ခ", R: "ဃ", t: "ယ", T: "ျ",
+  y: "ဖ", Y: "ဗ", u: "ထ", U: "ဌ", i: "ဆ", I: "ဈ", o: "ဘ", O: "ဨ", p: "ဝ", P: "ွ",
+  a: "က", A: "္က", s: "င", S: "င်္", d: "သ", D: "ဿ", f: "ပ", F: "္ပ", g: "စ", G: "္စ",
+  h: "ရ", H: "ြ", j: "န", J: "ဏ", k: "မ", K: "ှ", l: "တ", L: "ဋ",
+  z: "ဒ", Z: "ဓ", x: "ဟ", X: "ှ", c: "ဂ", C: "ဃ", v: "ဗ", V: "ဘ", b: "ဇ", B: "ဈ", n: "ဉ", N: "ဋ", m: "ဏ", M: "ဿ",
+  ";": "ေ", ":": "ဲ", "'": "ာ", "\"": "ါ", "[": "ိ", "{": "ီ", "]": "ု", "}": "ူ",
+  "\\": "်", "|": "္", "/": "း", "?": "ံ", ",": "ျ", "<": "၊", ".": "ြ", ">": "။", "-": "ွ", "_": "့", "=": "ှ", "+": "၌",
+};
 import { CoverGalleryModal } from "./CoverGalleryModal";
 import { OptionalPanelBoundary } from "./OptionalPanelBoundary";
 const EquationModal = lazy(() =>
@@ -323,6 +349,14 @@ export function TiptapEditor({
   const [showFootnoteBook, setShowFootnoteBook] = useState(false);
   const [showPaperSetup, setShowPaperSetup] = useState(false);
   const [showBatchConvert, setShowBatchConvert] = useState(false);
+  const [fancyStudioTab, setFancyStudioTab] = useState<"live" | "convert" | "extras" | null>(null);
+  const [liveTypingMode, setLiveTypingMode] = useState<EditorLiveTypingMode>("off");
+  const [liveFancyStyle, setLiveFancyStyle] = useState<FancyFontId>("bold_serif");
+  const liveTypingModeRef = useRef<EditorLiveTypingMode>("off");
+  liveTypingModeRef.current = liveTypingMode;
+  const liveFancyStyleRef = useRef<FancyFontId>("bold_serif");
+  liveFancyStyleRef.current = liveFancyStyle;
+  const flowCompStateRef = useRef<CompositionState>({ preBase: "" });
   const [richObjectTab, setRichObjectTab] = useState<RichObjectTab | null>(null);
   const [symbolStudioTab, setSymbolStudioTab] = useState<SymbolStudioTab | null>(null);
   const [showReadingComfort, setShowReadingComfort] = useState(false);
@@ -614,6 +648,66 @@ export function TiptapEditor({
     editorProps: {
       attributes: {
         spellcheck: "false",
+      },
+      handleTextInput: (view, from, to, text) => {
+        const mode = liveTypingModeRef.current;
+        if (mode === "off" || !text) return false;
+        if (mode === "fancy" && liveFancyStyleRef.current !== "normal" && /[A-Za-z0-9]/.test(text)) {
+          const styled = stylizeFancyText(text, liveFancyStyleRef.current);
+          if (styled !== text) {
+            view.dispatch(view.state.tr.insertText(styled, from, to));
+            return true;
+          }
+          return false;
+        }
+        if (mode === "roman-pali" && text.length === 1) {
+          const prevChar = from > 1 ? view.state.doc.textBetween(Math.max(1, from - 1), from, "") : "";
+          const converted = applyVelthuisConversion(prevChar + text);
+          if (converted !== prevChar + text) {
+            view.dispatch(view.state.tr.insertText(converted, Math.max(0, from - prevChar.length), to));
+            return true;
+          }
+          return false;
+        }
+        if (mode === "flow-en" && /^[A-Za-z]+$/.test(text)) {
+          let out = "";
+          for (const ch of text) {
+            const mapped = FLOW_EN_PHYSICAL_MAP[ch.toLowerCase()];
+            out += mapped ? (ch === ch.toUpperCase() ? mapped.toUpperCase() : mapped) : ch;
+          }
+          if (out !== text) {
+            view.dispatch(view.state.tr.insertText(out, from, to));
+            return true;
+          }
+          return false;
+        }
+        if (mode === "flow-my" && text.length === 1) {
+          const mapped = FLOW_MY_PHYSICAL_MAP[text];
+          if (mapped) {
+            const liveBefore = from > 1 ? view.state.doc.textBetween(Math.max(1, from - 18), from, "\n") : "";
+            const res = composeKeystroke(mapped, "myanmar3", "hybrid", flowCompStateRef.current, liveBefore);
+            flowCompStateRef.current = res.nextState;
+            const repFrom = Math.max(0, from - res.replacePrevChars);
+            view.dispatch(view.state.tr.insertText(res.emit, repFrom, to));
+            return true;
+          }
+          return false;
+        }
+        if (mode === "myanglish" && /^[\s.,!?;:\n]$/.test(text)) {
+          const slice = from > 1 ? view.state.doc.textBetween(Math.max(1, from - 36), from, "\n") : "";
+          const m = /([A-Za-z'-]{2,})$/.exec(slice);
+          if (m) {
+            const tok = m[1];
+            const comp = getSharedMyanglishEngine().compose(tok, { mode: "myanglish", limit: 1 });
+            const best = comp.candidates[0]?.text;
+            if (best && best !== tok) {
+              const delStart = Math.max(0, from - tok.length);
+              view.dispatch(view.state.tr.insertText(`${best}${text}`, delStart, to));
+              return true;
+            }
+          }
+        }
+        return false;
       },
       handleKeyDown: (view, event) => {
         if ((event.metaKey || event.ctrlKey) && event.key === "Enter" && !event.shiftKey) {
@@ -4194,11 +4288,40 @@ export function TiptapEditor({
                   next = raw.toLowerCase().replace(/(^\s*\w|[.!?]\s+\w)/g, (c) => c.toUpperCase());
                 } else if (mode === "toggle") {
                   next = Array.from(raw).map((c) => (c === c.toUpperCase() ? c.toLowerCase() : c.toUpperCase())).join("");
+                } else if (mode === "fancyBold") {
+                  next = stylizeFancyText(raw, "bold_serif");
+                } else if (mode === "fancySans") {
+                  next = stylizeFancyText(raw, "bold_sans");
+                } else if (mode === "fancyScript") {
+                  next = stylizeFancyText(raw, "bold_script");
+                } else if (mode === "fancyNormal") {
+                  next = normalizeFancyToPlain(raw);
+                } else if (mode === "zg2uni") {
+                  next = quickFixZawgyiToUnicode(raw);
                 }
                 editor.chain().focus().insertContent(next).run();
+              } else if (mode === "fancyBold" || mode === "fancySans" || mode === "fancyScript") {
+                const st: FancyFontId = mode === "fancyBold" ? "bold_serif" : mode === "fancySans" ? "bold_sans" : "bold_script";
+                setLiveFancyStyle(st);
+                setLiveTypingMode("fancy");
+                emitCuteToast("success", `Live Typing: ${FANCY_FONT_OPTIONS.find((x) => x.id === st)?.label} ON ✓`);
+              } else if (mode === "fancyNormal") {
+                setLiveFancyStyle("normal");
+                if (liveTypingMode === "fancy") setLiveTypingMode("off");
+                emitCuteToast("info", "Live Fancy OFF → Normal ✓");
+              } else {
+                setFancyStudioTab("convert");
               }
             }
           }}
+          liveTypingBadge={
+            liveTypingMode === "off"
+              ? undefined
+              : liveTypingMode === "fancy"
+                ? `✨ ${FANCY_FONT_OPTIONS.find((f) => f.id === liveFancyStyle)?.preview || "𝐁"} Live`
+                : `${LIVE_TYPING_MODE_META.find((m) => m.id === liveTypingMode)?.badge || "✨"} ${LIVE_TYPING_MODE_META.find((m) => m.id === liveTypingMode)?.label || "Live"}`
+          }
+          onOpenFancyStudio={(tab = "live") => setFancyStudioTab(tab)}
           onSetCharSpacing={(px) =>
             editor.chain().focus().setMark("textStyle", { letterSpacing: px === 0 ? null : `${px}px` }).run()
           }
@@ -7280,6 +7403,82 @@ export function TiptapEditor({
           <span>✨ Tab to complete:</span>
           <strong>…{textPrediction}</strong>
         </button>
+      )}
+
+      {fancyStudioTab && (
+        <FancyConvertStudio
+          open={Boolean(fancyStudioTab)}
+          initialTab={fancyStudioTab}
+          onClose={() => setFancyStudioTab(null)}
+          editor={editor}
+          liveTypingMode={liveTypingMode}
+          onChangeLiveTypingMode={setLiveTypingMode}
+          liveFancyStyle={liveFancyStyle}
+          onChangeLiveFancyStyle={setLiveFancyStyle}
+          onOpenKeyboardDock={() => window.dispatchEvent(new CustomEvent("nekofolio:open-keyboard-dock"))}
+        />
+      )}
+
+      {liveTypingMode !== "off" && (
+        <div
+          style={{
+            position: "fixed",
+            bottom: 42,
+            left: "50%",
+            transform: "translateX(-50%)",
+            zIndex: 85,
+            display: "flex",
+            alignItems: "center",
+            gap: 8,
+            padding: "6px 14px",
+            borderRadius: 99,
+            background: "rgba(15, 23, 42, 0.92)",
+            color: "#fff",
+            fontSize: 12,
+            boxShadow: "0 8px 24px rgba(0,0,0,0.26)",
+            backdropFilter: "blur(10px)",
+          }}
+        >
+          <span>
+            {liveTypingMode === "fancy"
+              ? `✨ Live Fancy: ${FANCY_FONT_OPTIONS.find((f) => f.id === liveFancyStyle)?.preview || "𝐁"}`
+              : `${LIVE_TYPING_MODE_META.find((m) => m.id === liveTypingMode)?.badge} ${LIVE_TYPING_MODE_META.find((m) => m.id === liveTypingMode)?.label} ON`}
+          </span>
+          <button
+            type="button"
+            style={{
+              background: "rgba(255,255,255,0.18)",
+              border: "none",
+              color: "#fff",
+              borderRadius: 99,
+              padding: "2px 8px",
+              cursor: "pointer",
+              fontSize: 11,
+            }}
+            onClick={() => setFancyStudioTab("live")}
+          >
+            Switch
+          </button>
+          <button
+            type="button"
+            style={{
+              background: "#ef4444",
+              border: "none",
+              color: "#fff",
+              borderRadius: 99,
+              padding: "2px 8px",
+              cursor: "pointer",
+              fontSize: 11,
+              fontWeight: 700,
+            }}
+            onClick={() => {
+              setLiveTypingMode("off");
+              if (liveTypingMode === "fancy") setLiveFancyStyle("normal");
+            }}
+          >
+            ✕ Off
+          </button>
+        </div>
       )}
 
       {showClipboardHistory && (

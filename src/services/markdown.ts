@@ -145,7 +145,13 @@ export function htmlToMarkdown(html: string): string {
       case "ul":
         return (
           Array.from(el.children)
-            .map((li) => `- ${walk(li).trim()}`)
+            .map((li) => {
+              if (li.getAttribute("data-type") === "taskItem") {
+                const chk = li.getAttribute("data-checked") === "true" ? "x" : " ";
+                return `- [${chk}] ${walk(li).trim()}`;
+              }
+              return `- ${walk(li).trim()}`;
+            })
             .join("\n") + "\n\n"
         );
       case "ol":
@@ -228,11 +234,14 @@ export function markdownToHtml(md: string): string {
   const htmlParts: string[] = [];
   let inCodeBlock = false;
   let codeLines: string[] = [];
-  let listType: "ul" | "ol" | null = null;
+  let listType: "ul" | "ol" | "task" | null = null;
   let listItems: string[] = [];
 
   const flushList = () => {
-    if (listType && listItems.length > 0) {
+    if (!listType || listItems.length === 0) return;
+    if (listType === "task") {
+      htmlParts.push(`<ul data-type="taskList">${listItems.join("")}</ul>`);
+    } else {
       htmlParts.push(`<${listType}>${listItems.join("")}</${listType}>`);
     }
     listType = null;
@@ -352,6 +361,19 @@ export function markdownToHtml(md: string): string {
     if (trimmed.startsWith("> ")) {
       flushList();
       htmlParts.push(`<blockquote><p>${formatInline(trimmed.slice(2))}</p></blockquote>`);
+      continue;
+    }
+
+    const taskMatch = /^[-*]\s+\[([ xX])\]\s*(.*)$/.exec(trimmed);
+    if (taskMatch) {
+      if (listType !== "task") {
+        flushList();
+        listType = "task";
+      }
+      const isDone = taskMatch[1].toLowerCase() === "x";
+      listItems.push(
+        `<li data-type="taskItem" data-checked="${isDone ? "true" : "false"}"><p>${formatInline(taskMatch[2])}</p></li>`
+      );
       continue;
     }
 

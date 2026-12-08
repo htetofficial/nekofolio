@@ -22,8 +22,12 @@ export function toBurmeseDigits(n: number): string {
 }
 
 export function toLowerRoman(num: number): string {
-  const n = Math.max(1, Math.min(399, Math.floor(num)));
+  const n = Math.max(1, Math.min(3999, Math.floor(num)));
   const pairs: [number, string][] = [
+    [1000, "m"],
+    [900, "cm"],
+    [500, "d"],
+    [400, "cd"],
     [100, "c"],
     [90, "xc"],
     [50, "l"],
@@ -67,6 +71,17 @@ export function formatNoteMarker(index: number, style: NoteNumberStyle = "arabic
   }
 }
 
+function decodeBasicHtmlEntities(str: string): string {
+  return str
+    .replace(/&nbsp;/gi, " ")
+    .replace(/&amp;/gi, "&")
+    .replace(/&lt;/gi, "<")
+    .replace(/&gt;/gi, ">")
+    .replace(/&quot;/gi, '"')
+    .replace(/&#39;/gi, "'")
+    .replace(/&#(\d+);/g, (_, d) => String.fromCharCode(Number(d)));
+}
+
 /**
  * Extracts all footnotes & endnotes from document HTML or Markdown cleanly.
  * Supports upgraded structured note items (`data-note-item`), legacy `[1]`/`[e1]` entries, and `[^1]: ...`.
@@ -75,25 +90,28 @@ export function parseDocumentNotes(html: string, markdown: string): ParsedDocNot
   const found: ParsedDocNote[] = [];
   const seenKey = new Set<string>();
 
-  // 1. Structured note paragraphs: <p data-note-item="footnote" data-note-id="fn-1" data-note-idx="1">...</p>
-  const structRe =
-    /<p[^>]*data-note-item="(footnote|endnote)"[^>]*data-note-id="([^"]+)"[^>]*>([\s\S]*?)<\/p>/gi;
+  // 1. Structured note paragraphs regardless of attribute ordering:
+  const structRe = /<p\b([^>]*)>([\s\S]*?)<\/p>/gi;
   let m: RegExpExecArray | null;
   let fnIdx = 0;
   let enIdx = 0;
   while ((m = structRe.exec(html || "")) !== null) {
-    const kind = m[1].toLowerCase() as NoteKind;
-    const id = m[2];
-    const plain = m[3]
+    const attrs = m[1];
+    const kindMatch = /\bdata-note-item="(footnote|endnote)"/i.exec(attrs);
+    if (!kindMatch) continue;
+    const idMatch = /\bdata-note-id="([^"]+)"/i.exec(attrs);
+    const kind = kindMatch[1].toLowerCase() as NoteKind;
+    const idx = kind === "footnote" ? ++fnIdx : ++enIdx;
+    const id = idMatch?.[1] || `${kind}-${idx}`;
+    const rawPlain = m[2]
       .replace(/<span[^>]*class="note-def-badge"[^>]*>[\s\S]*?<\/span>/gi, "")
       .replace(/<strong[^>]*>\[[^\]]+\]<\/strong>/gi, "")
-      .replace(/<[^>]+>/g, " ")
-      .replace(/\s+/g, " ")
-      .trim();
-    const idx = kind === "footnote" ? ++fnIdx : ++enIdx;
-    const markerMatch = />\[([^\]]+)\]</.exec(m[3]);
+      .replace(/<[^>]+>/g, " ");
+    const plain = decodeBasicHtmlEntities(rawPlain).replace(/\s+/g, " ").trim();
+    const markerMatch = />\[([^\]]+)\]</.exec(m[2]);
     const marker = markerMatch?.[1] || (kind === "endnote" ? `e${idx}` : String(idx));
     seenKey.add(`${kind}:${marker}`);
+    seenKey.add(`${kind}:${idx}`);
     found.push({ id, kind, index: idx, marker, text: plain });
   }
 
@@ -174,14 +192,14 @@ export function resolveHeaderFooterTemplate(
     });
   const burmesePg = `စာမျက်နှာ ${toBurmeseDigits(ctx.page)} / ${toBurmeseDigits(ctx.totalPages)}`;
   return template
-    .replace(/\{title\}/gi, ctx.title || "Untitled Document")
-    .replace(/\{author\}/gi, ctx.author || "Author")
-    .replace(/\{chapter\}/gi, ctx.chapter || ctx.title || "")
-    .replace(/\{page\}/gi, String(ctx.page))
-    .replace(/\{pages\}/gi, String(ctx.totalPages))
-    .replace(/\{burmesePage\}/gi, burmesePg)
-    .replace(/\{date\}/gi, dateStr)
-    .replace(/\{words\}/gi, `${(ctx.words ?? 0).toLocaleString()} words`);
+    .replace(/\{title\}/gi, () => ctx.title || "Untitled Document")
+    .replace(/\{author\}/gi, () => ctx.author || "Author")
+    .replace(/\{chapter\}/gi, () => ctx.chapter || ctx.title || "")
+    .replace(/\{page\}/gi, () => String(ctx.page))
+    .replace(/\{pages\}/gi, () => String(ctx.totalPages))
+    .replace(/\{burmesePage\}/gi, () => burmesePg)
+    .replace(/\{date\}/gi, () => dateStr)
+    .replace(/\{words\}/gi, () => `${(ctx.words ?? 0).toLocaleString()} words`);
 }
 
 export interface HeaderFooterPresetDef {

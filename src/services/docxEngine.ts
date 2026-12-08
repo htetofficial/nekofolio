@@ -6,11 +6,13 @@ import {
   Footer,
   Header,
   HeadingLevel,
+  LevelFormat,
   Packer,
   PageBreak,
   PageNumber,
   PageOrientation,
   Paragraph,
+  ShadingType,
   Table,
   TableCell,
   TableRow,
@@ -63,7 +65,7 @@ function parseInlineRuns(line: string, fontFamily: string): TextRun[] {
   });
 }
 
-function paperDimensionsTwip(layout: PageLayoutConfig): {
+function paperDimensionsTwip(layout: Partial<PageLayoutConfig>): {
   width: number;
   height: number;
 } {
@@ -96,7 +98,7 @@ export async function buildDocxBytesFromMarkdown(
   markdown: string,
   title: string,
   author: string,
-  layout: PageLayoutConfig,
+  layout: Partial<PageLayoutConfig>,
   fontFamily = "Padauk"
 ): Promise<Uint8Array> {
   const lines = markdown.replace(/\r\n/g, "\n").split("\n");
@@ -208,6 +210,45 @@ export async function buildDocxBytesFromMarkdown(
       continue;
     }
 
+    if (trimmed.startsWith("```")) {
+      const codeLines: string[] = [];
+      i++;
+      while (i < lines.length && !lines[i].trim().startsWith("```")) {
+        codeLines.push(lines[i]);
+        i++;
+      }
+      for (const cl of codeLines) {
+        children.push(
+          new Paragraph({
+            spacing: { before: 40, after: 40 },
+            shading: { type: ShadingType.CLEAR, fill: "F1F5F9" },
+            children: [new TextRun({ text: cl || " ", font: "Menlo", size: 20 })],
+          })
+        );
+      }
+      continue;
+    }
+
+    if (trimmed.startsWith("#### ")) {
+      children.push(
+        new Paragraph({
+          heading: HeadingLevel.HEADING_4,
+          children: parseInlineRuns(trimmed.slice(5), fontFamily),
+        })
+      );
+      continue;
+    }
+
+    if (/^\d+\.\s+/.test(trimmed)) {
+      children.push(
+        new Paragraph({
+          numbering: { reference: "neko-md-ordered", level: 0 },
+          children: parseInlineRuns(trimmed.replace(/^\d+\.\s+/, ""), fontFamily),
+        })
+      );
+      continue;
+    }
+
     if (trimmed.startsWith("- ") || trimmed.startsWith("* ")) {
       children.push(
         new Paragraph({
@@ -233,6 +274,22 @@ export async function buildDocxBytesFromMarkdown(
   const doc = new Document({
     title,
     creator: author,
+    numbering: {
+      config: [
+        {
+          reference: "neko-md-ordered",
+          levels: [
+            {
+              level: 0,
+              format: LevelFormat.DECIMAL,
+              text: "%1.",
+              alignment: AlignmentType.START,
+              style: { paragraph: { indent: { left: convertInchesToTwip(0.35), hanging: convertInchesToTwip(0.22) } } },
+            },
+          ],
+        },
+      ],
+    },
     sections: [
       {
         properties: {
@@ -254,8 +311,8 @@ export async function buildDocxBytesFromMarkdown(
             },
           },
           column:
-            layout.columns > 1
-              ? { count: layout.columns, space: convertInchesToTwip(0.3) }
+            (layout.columns ?? 1) > 1
+              ? { count: layout.columns ?? 1, space: convertInchesToTwip(0.3) }
               : undefined,
         },
         headers: layout.showHeader

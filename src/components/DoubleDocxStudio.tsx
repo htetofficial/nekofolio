@@ -23,6 +23,7 @@ import type { ManuscriptDoc, PageLayoutConfig, StudioSettings } from "../types/s
 import { resolveDocHtml, resolveDocMarkdown } from "../editor-core/documentModel";
 import { exportWysiwygDocx, pickAndImportDocument } from "../services/bridge";
 import { htmlToMarkdown, markdownToHtml } from "../services/markdown";
+import { sanitizeDocumentHtml } from "../services/securityGuard";
 import { emitCuteToast } from "./CuteFeedback";
 
 interface DoubleDocxStudioProps {
@@ -60,6 +61,13 @@ function RichDocxEditablePane({
   const ref = useRef<HTMLDivElement | null>(null);
   const lastDocIdRef = useRef<string>("");
   const lastExternalHtmlRef = useRef<string>("");
+  const syncTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (syncTimerRef.current !== null) window.clearTimeout(syncTimerRef.current);
+    };
+  }, []);
 
   useEffect(() => {
     const el = ref.current;
@@ -68,20 +76,30 @@ function RichDocxEditablePane({
     const switchedDoc = lastDocIdRef.current !== docId;
     const isFocused = document.activeElement === el;
     if (switchedDoc || (!isFocused && lastExternalHtmlRef.current !== initialHtml)) {
-      el.innerHTML = initialHtml || "<p></p>";
+      const safeHtml = sanitizeDocumentHtml(initialHtml || "<p></p>");
+      el.innerHTML = safeHtml;
       lastDocIdRef.current = docId;
-      lastExternalHtmlRef.current = initialHtml;
+      lastExternalHtmlRef.current = safeHtml;
     }
   }, [docId, initialHtml]);
 
-  const emitSync = () => {
+  const flushSync = () => {
+    if (syncTimerRef.current !== null) {
+      window.clearTimeout(syncTimerRef.current);
+      syncTimerRef.current = null;
+    }
     const el = ref.current;
     if (!el) return;
-    const html = el.innerHTML;
+    const html = sanitizeDocumentHtml(el.innerHTML);
     lastExternalHtmlRef.current = html;
     const plain = (el.innerText || "").trim();
     const wc = plain ? plain.split(/\s+/).filter(Boolean).length : 0;
     onRichChange(html, htmlToMarkdown(html), wc);
+  };
+
+  const scheduleSync = () => {
+    if (syncTimerRef.current !== null) window.clearTimeout(syncTimerRef.current);
+    syncTimerRef.current = window.setTimeout(flushSync, 220);
   };
 
   const execFmt = (cmd: string, val?: string) => {
@@ -91,7 +109,7 @@ function RichDocxEditablePane({
     } catch {
       // ignore unsupported command
     }
-    emitSync();
+    flushSync();
   };
 
   return (
@@ -121,8 +139,21 @@ function RichDocxEditablePane({
         suppressContentEditableWarning
         spellCheck={false}
         style={fontStyle}
-        onInput={emitSync}
-        onBlur={emitSync}
+        onInput={scheduleSync}
+        onBlur={flushSync}
+        onPaste={(e) => {
+          const htmlClip = e.clipboardData?.getData("text/html");
+          if (htmlClip) {
+            e.preventDefault();
+            const clean = sanitizeDocumentHtml(htmlClip);
+            try {
+              document.execCommand("insertHTML", false, clean);
+            } catch {
+              // ignore
+            }
+            scheduleSync();
+          }
+        }}
       />
     </div>
   );
@@ -160,6 +191,14 @@ export function DoubleDocxStudio({
   const leftDoc = liveDocs.find((d) => d.id === leftId) || liveDocs[0];
   const rightDoc = liveDocs.find((d) => d.id === rightId) || liveDocs[1] || liveDocs[0];
 
+  const leftMdScrollRef = useRef<HTMLTextAreaElement | null>(null);
+  const rightMdScrollRef = useRef<HTMLTextAreaElement | null>(null);
+
+  useEffect(() => {
+    if (leftDoc && leftDoc.id !== leftId) setLeftId(leftDoc.id);
+    if (rightDoc && rightDoc.id !== rightId) setRightId(rightDoc.id);
+  }, [leftDoc, leftId, rightDoc, rightId]);
+
   const leftMd = leftDoc ? resolveDocMarkdown(leftDoc) : "";
   const rightMd = rightDoc ? resolveDocMarkdown(rightDoc) : "";
   const leftHtml = leftDoc ? resolveDocHtml(leftDoc) : "";
@@ -173,10 +212,22 @@ export function DoubleDocxStudio({
     return d;
   }, [showDiffOverlay, leftMd, rightMd]);
 
-  const handleSyncScroll = (source: "left" | "right") => {
+  const handleSyncScroll = (source: "left" | "right", useTextareas = false) => {
     if (!syncScroll || syncingRef.current) return;
-    const fromEl = source === "left" ? leftScrollRef.current : rightScrollRef.current;
-    const toEl = source === "left" ? rightScrollRef.current : leftScrollRef.current;
+    const fromEl: HTMLElement | null = useTextareas
+      ? source === "left"
+        ? leftMdScrollRef.current
+        : rightMdScrollRef.current
+      : source === "left"
+      ? leftScrollRef.current
+      : rightScrollRef.current;
+    const toEl: HTMLElement | null = useTextareas
+      ? source === "left"
+        ? rightMdScrollRef.current
+        : leftMdScrollRef.current
+      : source === "left"
+      ? rightScrollRef.current
+      : leftScrollRef.current;
     if (!fromEl || !toEl) return;
     syncingRef.current = true;
     const maxFrom = Math.max(1, fromEl.scrollHeight - fromEl.clientHeight);
@@ -205,21 +256,23 @@ export function DoubleDocxStudio({
     }
   };
 
+  const exportSingleDoc = async (doc: ManuscriptDoc): Promise<boolean> => {
+    const cleanBase = (doc.title || "Untitled").replace(/\.docx$/i, "").replace(/\s+/g, "-");
+    const saved = await exportWysiwygDocx(resolveDocHtml(doc), cleanBase, {
+      title: doc.title || "Untitled",
+      author: authorName || "Author",
+      layout,
+      fontFamily: settings.fontFamily || "Pyidaungsu",
+      myanmarFontFamily: settings.myanmarFontFamily || "Pyidaungsu",
+    });
+    return Boolean(saved);
+  };
+
   const handleExportOne = async (doc: ManuscriptDoc, side: "left" | "right") => {
     setExporting(side);
     try {
-      await exportWysiwygDocx(
-        resolveDocHtml(doc),
-        `${(doc.title || "Untitled").replace(/\s+/g, "-")}.docx`,
-        {
-          title: doc.title || "Untitled",
-          author: authorName || "Author",
-          layout,
-          fontFamily: settings.fontFamily || "Pyidaungsu",
-          myanmarFontFamily: settings.myanmarFontFamily || "Pyidaungsu",
-        }
-      );
-      emitCuteToast("success", `Exported "${doc.title}.docx" ✓`);
+      const ok = await exportSingleDoc(doc);
+      if (ok) emitCuteToast("success", `Exported "${(doc.title || "Untitled").replace(/\.docx$/i, "")}.docx" ✓`);
     } catch (err) {
       emitCuteToast("error", err instanceof Error ? err.message : "Export failed");
     } finally {
@@ -231,10 +284,16 @@ export function DoubleDocxStudio({
     if (!leftDoc || !rightDoc) return;
     setExporting("both");
     try {
-      await handleExportOne(leftDoc, "left");
+      const okLeft = await exportSingleDoc(leftDoc);
+      let okRight = false;
       if (rightDoc.id !== leftDoc.id) {
-        await handleExportOne(rightDoc, "right");
+        okRight = await exportSingleDoc(rightDoc);
       }
+      if (okLeft || okRight) {
+        emitCuteToast("success", "Exported DOCX document(s) ✓");
+      }
+    } catch (err) {
+      emitCuteToast("error", err instanceof Error ? err.message : "Export failed");
     } finally {
       setExporting(null);
     }
@@ -398,6 +457,7 @@ export function DoubleDocxStudio({
                 type="button"
                 className="nf-dd-icon-btn"
                 title="Export Left .docx"
+                disabled={exporting !== null || !leftDoc}
                 onClick={() => leftDoc && void handleExportOne(leftDoc, "left")}
               >
                 <Download size={13} />
@@ -426,9 +486,11 @@ export function DoubleDocxStudio({
                 />
               ) : paneView === "markdown" && leftDoc ? (
                 <textarea
+                  ref={leftMdScrollRef}
                   className="nf-dd-editor"
                   value={leftMd}
                   style={sharedFontStyle}
+                  onScroll={() => handleSyncScroll("left", true)}
                   onChange={(e) =>
                     onUpdateDoc(leftDoc.id, {
                       markdown: e.target.value,
@@ -444,7 +506,7 @@ export function DoubleDocxStudio({
                 <article
                   className="nf-dd-paper-preview tiptap-prose"
                   style={sharedFontStyle}
-                  dangerouslySetInnerHTML={{ __html: leftHtml || markdownToHtml(leftMd) }}
+                  dangerouslySetInnerHTML={{ __html: sanitizeDocumentHtml(leftHtml || markdownToHtml(leftMd)) }}
                 />
               )}
             </div>
@@ -503,6 +565,7 @@ export function DoubleDocxStudio({
                 type="button"
                 className="nf-dd-icon-btn"
                 title="Export Right .docx"
+                disabled={exporting !== null || !rightDoc}
                 onClick={() => rightDoc && void handleExportOne(rightDoc, "right")}
               >
                 <Download size={13} />
@@ -531,9 +594,11 @@ export function DoubleDocxStudio({
                 />
               ) : paneView === "markdown" && rightDoc ? (
                 <textarea
+                  ref={rightMdScrollRef}
                   className="nf-dd-editor"
                   value={rightMd}
                   style={sharedFontStyle}
+                  onScroll={() => handleSyncScroll("right", true)}
                   onChange={(e) =>
                     onUpdateDoc(rightDoc.id, {
                       markdown: e.target.value,
@@ -549,7 +614,7 @@ export function DoubleDocxStudio({
                 <article
                   className="nf-dd-paper-preview tiptap-prose"
                   style={sharedFontStyle}
-                  dangerouslySetInnerHTML={{ __html: rightHtml || markdownToHtml(rightMd) }}
+                  dangerouslySetInnerHTML={{ __html: sanitizeDocumentHtml(rightHtml || markdownToHtml(rightMd)) }}
                 />
               )}
             </div>

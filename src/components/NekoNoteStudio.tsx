@@ -1,23 +1,32 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   CheckSquare,
   Download,
+  Eye,
+  FilePlus2,
   FileText,
   Folder,
+  FolderPlus,
   NotebookPen,
   Pin,
   Plus,
+  RotateCcw,
   Search,
   Send,
   Square,
   Tag,
   Trash2,
+  Upload,
+  X,
 } from "lucide-react";
 import { studioDb, type NekoNoteRecord } from "../persistence/incrementalStore";
+import { markdownToHtml } from "../services/markdown";
+import { sanitizeDocumentHtml } from "../services/securityGuard";
 import { emitCuteToast } from "./CuteFeedback";
 
 interface NekoNoteStudioProps {
   onPromoteToFolio: (title: string, contentText: string) => void;
+  onInsertIntoCurrentDoc?: (title: string, contentText: string) => void;
   onExitToFolio: () => void;
 }
 
@@ -37,7 +46,7 @@ function makeStarterNote(): NekoNoteRecord {
   return {
     id: `note-welcome-${now.toString(36)}`,
     title: "Welcome to NekoNote · မှတ်စုစာအုပ်",
-    content: `- [x] Offline Bilingual Notes (Myanmar + English)\n- [x] Syncs locally with Neko Ecosystem (IndexedDB)\n- [ ] Capture quick ideas, outlines & checklists\n- [ ] Save reading quotes directly from NekoReader\n- [ ] Click "Send to NekoFolio" anytime to expand into a full book or .docx document!`,
+    content: `- [x] Offline Bilingual Notes (Myanmar + English)\n- [x] Syncs locally with Neko Ecosystem (IndexedDB)\n- [ ] Capture quick ideas, outlines & checklists\n- [ ] Save reading quotes directly from NekoReader\n- [ ] Click "Send to NekoFolio" or "Insert into Doc" anytime!`,
     folder: "General",
     tags: ["welcome", "ecosystem"],
     color: "sakura",
@@ -48,28 +57,75 @@ function makeStarterNote(): NekoNoteRecord {
   };
 }
 
-export function NekoNoteStudio({ onPromoteToFolio, onExitToFolio }: NekoNoteStudioProps) {
+export function NekoNoteStudio({
+  onPromoteToFolio,
+  onInsertIntoCurrentDoc,
+  onExitToFolio,
+}: NekoNoteStudioProps) {
   const [notes, setNotes] = useState<NekoNoteRecord[]>([]);
+  const [customFolders, setCustomFolders] = useState<string[]>([]);
   const [activeNoteId, setActiveNoteId] = useState<string | null>(null);
   const [filterMode, setFilterMode] = useState<string>("all"); // "all" | "pinned" | "checklists" | folder name
+  const [activeTagFilter, setActiveTagFilter] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState<string>("");
   const [tagDraft, setTagDraft] = useState<string>("");
   const [newTaskDraft, setNewTaskDraft] = useState<string>("");
+  const [newFolderDraft, setNewFolderDraft] = useState<string>("");
+  const [showFolderAdd, setShowFolderAdd] = useState<boolean>(false);
+  const [showMobileFolders, setShowMobileFolders] = useState<boolean>(false);
+  const [previewMode, setPreviewMode] = useState<boolean>(false);
+  const [syncWarning, setSyncWarning] = useState<string | null>(null);
+  const [deletedUndo, setDeletedUndo] = useState<NekoNoteRecord | null>(null);
+
+  const pendingPutRef = useRef<Map<string, NekoNoteRecord>>(new Map());
+  const flushTimerRef = useRef<number | null>(null);
+  const undoTimerRef = useRef<number | null>(null);
+  const textareaRef = useRef<HTMLTextAreaElement | null>(null);
+
+  const flushPendingSaves = useCallback(async () => {
+    if (flushTimerRef.current !== null) {
+      window.clearTimeout(flushTimerRef.current);
+      flushTimerRef.current = null;
+    }
+    const items = Array.from(pendingPutRef.current.values());
+    if (items.length === 0) return;
+    pendingPutRef.current.clear();
+    try {
+      await studioDb.nekoNotes.bulkPut(items);
+      setSyncWarning(null);
+    } catch (err) {
+      setSyncWarning(err instanceof Error ? err.message : "IndexedDB save warning");
+    }
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      void flushPendingSaves();
+      if (undoTimerRef.current !== null) window.clearTimeout(undoTimerRef.current);
+    };
+  }, [flushPendingSaves]);
 
   const loadNotes = useCallback(async () => {
     try {
       let list = await studioDb.nekoNotes.orderBy("updatedAt").reverse().toArray();
-      if (list.length === 0) {
+      const alreadyInit = localStorage.getItem("nekonote_initialized") === "1";
+      if (list.length === 0 && !alreadyInit) {
         const starter = makeStarterNote();
         await studioDb.nekoNotes.put(starter);
+        localStorage.setItem("nekonote_initialized", "1");
         list = [starter];
+      } else if (list.length > 0 && !alreadyInit) {
+        localStorage.setItem("nekonote_initialized", "1");
       }
-      setNotes(list);
-      setActiveNoteId((cur) => (cur && list.some((n) => n.id === cur) ? cur : list[0]?.id || null));
-    } catch {
+      const sorted = [...list].sort((a, b) => Number(b.pinned) - Number(a.pinned) || b.updatedAt - a.updatedAt);
+      setNotes(sorted);
+      setActiveNoteId((cur) => (cur && sorted.some((n) => n.id === cur) ? cur : sorted[0]?.id || null));
+      setSyncWarning(null);
+    } catch (err) {
       const starter = makeStarterNote();
       setNotes([starter]);
       setActiveNoteId(starter.id);
+      setSyncWarning(err instanceof Error ? err.message : "Local storage offline — export Backup JSON to keep notes safe.");
     }
   }, []);
 
@@ -82,25 +138,33 @@ export function NekoNoteStudio({ onPromoteToFolio, onExitToFolio }: NekoNoteStud
     [notes, activeNoteId]
   );
 
-  const persistNote = useCallback((updated: NekoNoteRecord) => {
-    setNotes((prev) =>
-      prev
-        .map((n) => (n.id === updated.id ? updated : n))
-        .sort((a, b) => Number(b.pinned) - Number(a.pinned) || b.updatedAt - a.updatedAt)
-    );
-    void studioDb.nekoNotes.put(updated).catch(() => undefined);
-  }, []);
+  const schedulePut = useCallback(
+    (rec: NekoNoteRecord) => {
+      pendingPutRef.current.set(rec.id, rec);
+      if (flushTimerRef.current !== null) window.clearTimeout(flushTimerRef.current);
+      flushTimerRef.current = window.setTimeout(() => {
+        void flushPendingSaves();
+      }, 280);
+    },
+    [flushPendingSaves]
+  );
 
   const updateActiveNote = useCallback(
-    (patch: Partial<NekoNoteRecord>) => {
-      if (!activeNote) return;
-      persistNote({
-        ...activeNote,
-        ...patch,
-        updatedAt: Date.now(),
+    (patchOrUpdater: Partial<NekoNoteRecord> | ((cur: NekoNoteRecord) => Partial<NekoNoteRecord>)) => {
+      if (!activeNoteId) return;
+      const now = Date.now();
+      setNotes((prev) => {
+        const next = prev.map((n) => {
+          if (n.id !== activeNoteId) return n;
+          const patch = typeof patchOrUpdater === "function" ? patchOrUpdater(n) : patchOrUpdater;
+          const updated: NekoNoteRecord = { ...n, ...patch, updatedAt: now };
+          schedulePut(updated);
+          return updated;
+        });
+        return next.sort((a, b) => Number(b.pinned) - Number(a.pinned) || b.updatedAt - a.updatedAt);
       });
     },
-    [activeNote, persistNote]
+    [activeNoteId, schedulePut]
   );
 
   const handleCreateNote = useCallback(
@@ -115,7 +179,7 @@ export function NekoNoteStudio({ onPromoteToFolio, onExitToFolio }: NekoNoteStud
         title: checklistMode ? "New Checklist · လုပ်ဆောင်ရန်စာရင်း" : "Untitled Note · မှတ်စုအသစ်",
         content: checklistMode ? "- [ ] First task\n- [ ] Second task" : "",
         folder,
-        tags: checklistMode ? ["todo"] : [],
+        tags: checklistMode ? ["todo"] : activeTagFilter ? [activeTagFilter] : [],
         color: "default",
         pinned: false,
         checklistMode,
@@ -124,13 +188,23 @@ export function NekoNoteStudio({ onPromoteToFolio, onExitToFolio }: NekoNoteStud
       };
       setNotes((prev) => [created, ...prev]);
       setActiveNoteId(created.id);
-      void studioDb.nekoNotes.put(created).catch(() => undefined);
+      setPreviewMode(false);
+      localStorage.setItem("nekonote_initialized", "1");
+      void studioDb.nekoNotes.put(created).catch((err) => {
+        setSyncWarning(err instanceof Error ? err.message : "Could not save note to IndexedDB");
+      });
     },
-    [filterMode]
+    [activeTagFilter, filterMode]
   );
 
   const handleDeleteNote = async (id: string) => {
-    await studioDb.nekoNotes.delete(id).catch(() => undefined);
+    const victim = notes.find((n) => n.id === id) || null;
+    pendingPutRef.current.delete(id);
+    try {
+      await studioDb.nekoNotes.delete(id);
+    } catch (err) {
+      setSyncWarning(err instanceof Error ? err.message : "Failed to delete from IndexedDB");
+    }
     setNotes((prev) => {
       const next = prev.filter((n) => n.id !== id);
       if (activeNoteId === id) {
@@ -138,7 +212,77 @@ export function NekoNoteStudio({ onPromoteToFolio, onExitToFolio }: NekoNoteStud
       }
       return next;
     });
-    emitCuteToast("info", "Note deleted");
+    if (victim) {
+      setDeletedUndo(victim);
+      if (undoTimerRef.current !== null) window.clearTimeout(undoTimerRef.current);
+      undoTimerRef.current = window.setTimeout(() => setDeletedUndo(null), 6000);
+    }
+  };
+
+  const handleUndoDelete = async () => {
+    if (!deletedUndo) return;
+    const restored = deletedUndo;
+    setDeletedUndo(null);
+    setNotes((prev) =>
+      [restored, ...prev].sort((a, b) => Number(b.pinned) - Number(a.pinned) || b.updatedAt - a.updatedAt)
+    );
+    setActiveNoteId(restored.id);
+    try {
+      await studioDb.nekoNotes.put(restored);
+    } catch (err) {
+      setSyncWarning(err instanceof Error ? err.message : "Undo save failed");
+    }
+    emitCuteToast("success", "Restored deleted note ✓");
+  };
+
+  const handleImportBackupOrText = async (file: File) => {
+    try {
+      const raw = (await file.text()).normalize("NFC");
+      if (file.name.toLowerCase().endsWith(".json")) {
+        const parsed = JSON.parse(raw) as { notes?: NekoNoteRecord[] } | NekoNoteRecord[];
+        const incoming = Array.isArray(parsed) ? parsed : Array.isArray(parsed?.notes) ? parsed.notes : [];
+        const valid = incoming
+          .filter((n) => n && typeof n.title === "string" && typeof n.content === "string")
+          .map((n) => ({
+            ...n,
+            id: n.id || `note-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 5)}`,
+            folder: n.folder || "General",
+            tags: Array.isArray(n.tags) ? n.tags : [],
+            color: n.color || "default",
+            pinned: Boolean(n.pinned),
+            checklistMode: Boolean(n.checklistMode),
+            createdAt: n.createdAt || Date.now(),
+            updatedAt: Date.now(),
+          }));
+        if (valid.length === 0) {
+          emitCuteToast("error", "No valid notes found in backup JSON");
+          return;
+        }
+        await studioDb.nekoNotes.bulkPut(valid);
+        await loadNotes();
+        emitCuteToast("success", `Imported ${valid.length} note(s) from backup ✓`);
+        return;
+      }
+      const now = Date.now();
+      const rec: NekoNoteRecord = {
+        id: `note-${now.toString(36)}-${Math.random().toString(36).slice(2, 5)}`,
+        title: file.name.replace(/\.[^.]+$/, "") || "Imported Note",
+        content: raw,
+        folder: filterMode !== "all" && filterMode !== "pinned" && filterMode !== "checklists" ? filterMode : "General",
+        tags: /- \[[ xX]\]/.test(raw) ? ["imported", "todo"] : ["imported"],
+        color: "default",
+        pinned: false,
+        checklistMode: /- \[[ xX]\]/.test(raw),
+        createdAt: now,
+        updatedAt: now,
+      };
+      await studioDb.nekoNotes.put(rec);
+      await loadNotes();
+      setActiveNoteId(rec.id);
+      emitCuteToast("success", `Imported "${rec.title}" ✓`);
+    } catch (err) {
+      emitCuteToast("error", err instanceof Error ? err.message : "Could not import note file");
+    }
   };
 
   const handleExportMarkdown = useCallback(() => {
@@ -183,9 +327,19 @@ export function NekoNoteStudio({ onPromoteToFolio, onExitToFolio }: NekoNoteStud
   }, [handleExportAllJson, handleExportMarkdown]);
 
   const allFolders = useMemo(() => {
-    const set = new Set<string>(DEFAULT_FOLDERS);
+    const set = new Set<string>([...DEFAULT_FOLDERS, ...customFolders]);
     for (const n of notes) if (n.folder) set.add(n.folder);
     return Array.from(set);
+  }, [customFolders, notes]);
+
+  const allTags = useMemo(() => {
+    const map = new Map<string, number>();
+    for (const n of notes) {
+      for (const t of n.tags || []) {
+        map.set(t, (map.get(t) || 0) + 1);
+      }
+    }
+    return Array.from(map.entries()).sort((a, b) => b[1] - a[1]);
   }, [notes]);
 
   const filteredNotes = useMemo(() => {
@@ -197,46 +351,78 @@ export function NekoNoteStudio({ onPromoteToFolio, onExitToFolio }: NekoNoteStud
         if (filterMode !== "all" && filterMode !== "pinned" && filterMode !== "checklists" && n.folder !== filterMode) {
           return false;
         }
+        if (activeTagFilter && !(n.tags || []).includes(activeTagFilter)) return false;
         if (q) {
-          const hay = `${n.title} ${n.content} ${n.folder} ${n.tags.join(" ")}`.toLowerCase();
+          const hay = `${n.title} ${n.content} ${n.folder} ${(n.tags || []).join(" ")}`.toLowerCase();
           if (!hay.includes(q)) return false;
         }
         return true;
       })
       .sort((a, b) => Number(b.pinned) - Number(a.pinned) || b.updatedAt - a.updatedAt);
-  }, [filterMode, notes, searchQuery]);
+  }, [activeTagFilter, filterMode, notes, searchQuery]);
 
-  // Checklist helpers
+  // Checklist helpers (only mutate actual `- [ ]` / `- [x]` task lines!)
   const checklistLines = useMemo(() => {
     if (!activeNote) return [];
-    return activeNote.content.split("\n").map((line, idx) => {
-      const m = /^\s*[-*]\s*\[([ xX])\]\s*(.*)$/.exec(line);
-      if (m) return { idx, isTask: true, checked: m[1].toLowerCase() === "x", text: m[2] };
-      return { idx, isTask: false, checked: false, text: line };
-    });
+    return activeNote.content
+      .split("\n")
+      .map((line, idx) => {
+        const m = /^\s*[-*]\s*\[([ xX])\]\s*(.*)$/.exec(line);
+        if (m) return { idx, isTask: true, checked: m[1].toLowerCase() === "x", text: m[2] };
+        return { idx, isTask: false, checked: false, text: line };
+      })
+      .filter((l) => l.isTask);
   }, [activeNote]);
 
   const toggleChecklistLine = (lineIdx: number) => {
-    if (!activeNote) return;
-    const lines = activeNote.content.split("\n");
-    const target = lines[lineIdx] ?? "";
-    const m = /^(\s*[-*]\s*\[)([ xX])(\]\s*.*)$/.exec(target);
-    if (m) {
-      lines[lineIdx] = `${m[1]}${m[2].toLowerCase() === "x" ? " " : "x"}${m[3]}`;
-    } else {
-      lines[lineIdx] = `- [x] ${target}`;
-    }
-    updateActiveNote({ content: lines.join("\n") });
+    updateActiveNote((cur) => {
+      const lines = cur.content.split("\n");
+      const target = lines[lineIdx] ?? "";
+      const m = /^(\s*[-*]\s*\[)([ xX])(\]\s*.*)$/.exec(target);
+      if (m) {
+        lines[lineIdx] = `${m[1]}${m[2].toLowerCase() === "x" ? " " : "x"}${m[3]}`;
+      }
+      return { content: lines.join("\n") };
+    });
+  };
+
+  const deleteChecklistLine = (lineIdx: number) => {
+    updateActiveNote((cur) => {
+      const lines = cur.content.split("\n");
+      lines.splice(lineIdx, 1);
+      return { content: lines.join("\n") };
+    });
   };
 
   const addChecklistItem = () => {
     if (!activeNote || !newTaskDraft.trim()) return;
-    const prefix = activeNote.content.trim() ? `${activeNote.content}\n` : "";
-    updateActiveNote({
-      content: `${prefix}- [ ] ${newTaskDraft.trim()}`,
-      checklistMode: true,
+    const itemText = newTaskDraft.trim();
+    updateActiveNote((cur) => {
+      const prefix = cur.content.trim() ? `${cur.content}\n` : "";
+      return {
+        content: `${prefix}- [ ] ${itemText}`,
+        checklistMode: true,
+      };
     });
     setNewTaskDraft("");
+  };
+
+  const insertFormatToken = (before: string, after = "", fallback = "text") => {
+    const ta = textareaRef.current;
+    if (!activeNote) return;
+    if (!ta) {
+      updateActiveNote((cur) => ({ content: `${cur.content}${cur.content ? "\n" : ""}${before}${fallback}${after}` }));
+      return;
+    }
+    const start = ta.selectionStart ?? activeNote.content.length;
+    const end = ta.selectionEnd ?? activeNote.content.length;
+    const selected = activeNote.content.slice(start, end) || fallback;
+    const nextText = `${activeNote.content.slice(0, start)}${before}${selected}${after}${activeNote.content.slice(end)}`;
+    updateActiveNote({ content: nextText });
+    window.requestAnimationFrame(() => {
+      ta.focus();
+      ta.setSelectionRange(start + before.length, start + before.length + selected.length);
+    });
   };
 
   const wordCount = activeNote?.content.trim()
@@ -247,34 +433,75 @@ export function NekoNoteStudio({ onPromoteToFolio, onExitToFolio }: NekoNoteStud
     <section className="nf-note-app" aria-label="NekoNote Bilingual Notes App">
       <header className="nf-dd-toolbar">
         <div className="nf-dd-title">
+          <button
+            type="button"
+            className="nf-dd-btn"
+            onClick={() => setShowMobileFolders((v) => !v)}
+            title="Toggle Folders & Search Sidebar"
+          >
+            <Folder size={13} />
+          </button>
           <NotebookPen size={16} style={{ color: "#ec4899" }} />
           <strong>NekoNote</strong>
           <span className="nf-suite-badge" style={{ background: "rgba(236,72,153,0.14)", color: "#ec4899" }}>
             Notes &amp; Checklists
           </span>
+          {syncWarning && (
+            <span className="nf-suite-badge" style={{ background: "rgba(239,68,68,0.14)", color: "#dc2626" }} title={syncWarning}>
+              ⚠ Storage Warning
+            </span>
+          )}
         </div>
 
         <div className="nf-dd-controls">
+          {deletedUndo && (
+            <button type="button" className="nf-dd-btn primary" onClick={() => void handleUndoDelete()}>
+              <RotateCcw size={12} /> Undo Delete "{deletedUndo.title.slice(0, 14)}"
+            </button>
+          )}
           <button type="button" className="nf-dd-btn primary" onClick={() => handleCreateNote(false)}>
             <Plus size={13} /> New Note
           </button>
           <button type="button" className="nf-dd-btn" onClick={() => handleCreateNote(true)}>
             <CheckSquare size={13} /> New Checklist
           </button>
+          <label className="nf-dd-btn" style={{ cursor: "pointer" }} title="Restore .nekonote.json backup or import .md/.txt">
+            <Upload size={13} /> Import
+            <input
+              type="file"
+              accept=".json,.nekonote.json,.md,.txt"
+              hidden
+              onChange={(e) => {
+                const f = e.target.files?.[0];
+                if (f) void handleImportBackupOrText(f);
+                e.currentTarget.value = "";
+              }}
+            />
+          </label>
           <button type="button" className="nf-dd-btn" onClick={handleExportMarkdown} disabled={!activeNote}>
-            <Download size={13} /> Export .MD
+            <Download size={13} /> .MD
           </button>
           <button type="button" className="nf-dd-btn" onClick={handleExportAllJson}>
-            Backup All
+            Backup JSON
           </button>
+          {activeNote && onInsertIntoCurrentDoc && (
+            <button
+              type="button"
+              className="nf-dd-btn"
+              onClick={() => onInsertIntoCurrentDoc(activeNote.title, activeNote.content)}
+              title="Insert this note into your currently open NekoFolio document"
+            >
+              <FilePlus2 size={13} /> Insert in Doc
+            </button>
+          )}
           {activeNote && (
             <button
               type="button"
               className="nf-dd-btn"
               onClick={() => onPromoteToFolio(activeNote.title, activeNote.content)}
-              title="Convert this note into a full formatted document in NekoFolio"
+              title="Create a new chapter document in NekoFolio from this note"
             >
-              <Send size={13} /> Send to NekoFolio
+              <Send size={13} /> New Chapter
             </button>
           )}
           <button type="button" className="nf-dd-btn" onClick={onExitToFolio}>
@@ -284,22 +511,36 @@ export function NekoNoteStudio({ onPromoteToFolio, onExitToFolio }: NekoNoteStud
       </header>
 
       <div className="nf-note-body">
-        {/* Column 1: Folders & Smart Filters */}
-        <aside className="nf-note-folders">
+        {/* Column 1: Folders, Search & Tags */}
+        <aside className={`nf-note-folders ${showMobileFolders ? "mobile-open" : ""}`}>
           <div className="nf-note-search">
             <Search size={13} />
             <input
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search notes & tags…"
+              aria-label="Search notes and tags"
             />
+            {searchQuery && (
+              <button
+                type="button"
+                className="icon-btn"
+                aria-label="Clear search"
+                onClick={() => setSearchQuery("")}
+              >
+                <X size={11} />
+              </button>
+            )}
           </div>
 
           <div className="nf-note-nav-group">
             <button
               type="button"
-              className={filterMode === "all" ? "active" : ""}
-              onClick={() => setFilterMode("all")}
+              className={filterMode === "all" && !activeTagFilter ? "active" : ""}
+              onClick={() => {
+                setFilterMode("all");
+                setActiveTagFilter(null);
+              }}
             >
               <span>📝 All Notes</span>
               <small>{notes.length}</small>
@@ -322,7 +563,38 @@ export function NekoNoteStudio({ onPromoteToFolio, onExitToFolio }: NekoNoteStud
             </button>
           </div>
 
-          <div className="nf-note-nav-label">Folders</div>
+          <div className="nf-note-nav-label" style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+            <span>Folders</span>
+            <button
+              type="button"
+              className="icon-btn"
+              aria-label="Create custom folder"
+              title="Add custom folder"
+              onClick={() => setShowFolderAdd((v) => !v)}
+            >
+              <FolderPlus size={12} />
+            </button>
+          </div>
+          {showFolderAdd && (
+            <div style={{ display: "flex", gap: 4 }}>
+              <input
+                className="text-input"
+                style={{ flex: 1, fontSize: 12, padding: "4px 6px" }}
+                value={newFolderDraft}
+                onChange={(e) => setNewFolderDraft(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" && newFolderDraft.trim()) {
+                    const clean = newFolderDraft.trim();
+                    if (!allFolders.includes(clean)) setCustomFolders((prev) => [...prev, clean]);
+                    setFilterMode(clean);
+                    setNewFolderDraft("");
+                    setShowFolderAdd(false);
+                  }
+                }}
+                placeholder="Folder name…"
+              />
+            </div>
+          )}
           <div className="nf-note-nav-group">
             {allFolders.map((f) => (
               <button
@@ -339,18 +611,51 @@ export function NekoNoteStudio({ onPromoteToFolio, onExitToFolio }: NekoNoteStud
               </button>
             ))}
           </div>
+
+          {allTags.length > 0 && (
+            <>
+              <div className="nf-note-nav-label">Tags</div>
+              <div style={{ display: "flex", flexWrap: "wrap", gap: 5 }}>
+                {allTags.slice(0, 14).map(([tag, count]) => (
+                  <button
+                    key={tag}
+                    type="button"
+                    className={`nf-note-tag-pill ${activeTagFilter === tag ? "active" : ""}`}
+                    style={{
+                      cursor: "pointer",
+                      border: activeTagFilter === tag ? "1px solid #ec4899" : undefined,
+                      fontWeight: activeTagFilter === tag ? 700 : undefined,
+                    }}
+                    onClick={() => setActiveTagFilter((cur) => (cur === tag ? null : tag))}
+                  >
+                    #{tag} ({count})
+                  </button>
+                ))}
+              </div>
+            </>
+          )}
         </aside>
 
         {/* Column 2: Note Cards List */}
         <aside className="nf-note-list">
           {filteredNotes.map((n) => {
             const colorSpec = NOTE_COLORS.find((c) => c.id === n.color) || NOTE_COLORS[0];
+            const totalTasks = (n.content.match(/^\s*[-*]\s*\[[ xX]\]/gm) || []).length;
+            const doneTasks = (n.content.match(/^\s*[-*]\s*\[[xX]\]/gm) || []).length;
             return (
               <div
                 key={n.id}
+                role="button"
+                tabIndex={0}
                 className={`nf-note-card ${n.id === activeNoteId ? "active" : ""}`}
                 style={{ borderLeftColor: n.color === "default" ? "transparent" : colorSpec.hex }}
                 onClick={() => setActiveNoteId(n.id)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    setActiveNoteId(n.id);
+                  }
+                }}
               >
                 <div className="nf-note-card-top">
                   <strong>
@@ -360,6 +665,7 @@ export function NekoNoteStudio({ onPromoteToFolio, onExitToFolio }: NekoNoteStud
                   <button
                     type="button"
                     className="icon-btn"
+                    aria-label={`Delete ${n.title || "note"}`}
                     title="Delete Note"
                     onClick={(e) => {
                       e.stopPropagation();
@@ -371,7 +677,10 @@ export function NekoNoteStudio({ onPromoteToFolio, onExitToFolio }: NekoNoteStud
                 </div>
                 <p>{n.content.replace(/[-*]\s*\[[ xX]\]\s*/g, "• ").slice(0, 88) || "Empty note…"}</p>
                 <div className="nf-note-card-meta">
-                  <span>{n.folder}</span>
+                  <span>
+                    {n.folder}
+                    {totalTasks > 0 ? ` · ✓ ${doneTasks}/${totalTasks}` : ""}
+                  </span>
                   <span>{new Date(n.updatedAt).toLocaleDateString()}</span>
                 </div>
               </div>
@@ -379,7 +688,7 @@ export function NekoNoteStudio({ onPromoteToFolio, onExitToFolio }: NekoNoteStud
           })}
           {filteredNotes.length === 0 && (
             <p className="muted" style={{ fontSize: 12.5, padding: 14 }}>
-              No matching notes. Click <strong>+ New Note</strong> to create one.
+              No matching notes. Click <strong>+ New Note</strong> or clear filters.
             </p>
           )}
         </aside>
@@ -405,6 +714,7 @@ export function NekoNoteStudio({ onPromoteToFolio, onExitToFolio }: NekoNoteStud
                 <button
                   type="button"
                   className={`nf-dd-btn ${activeNote.pinned ? "active" : ""}`}
+                  aria-pressed={activeNote.pinned}
                   onClick={() => updateActiveNote({ pinned: !activeNote.pinned })}
                 >
                   <Pin size={12} /> {activeNote.pinned ? "Pinned" : "Pin"}
@@ -413,9 +723,20 @@ export function NekoNoteStudio({ onPromoteToFolio, onExitToFolio }: NekoNoteStud
                 <button
                   type="button"
                   className={`nf-dd-btn ${activeNote.checklistMode ? "active" : ""}`}
+                  aria-pressed={activeNote.checklistMode}
                   onClick={() => updateActiveNote({ checklistMode: !activeNote.checklistMode })}
                 >
                   <CheckSquare size={12} /> Checklist View
+                </button>
+
+                <button
+                  type="button"
+                  className={`nf-dd-btn ${previewMode ? "active" : ""}`}
+                  aria-pressed={previewMode}
+                  onClick={() => setPreviewMode((v) => !v)}
+                  title="Toggle Rendered Markdown Preview"
+                >
+                  <Eye size={12} /> {previewMode ? "Edit" : "Preview"}
                 </button>
 
                 <div className="nf-note-color-dots" role="group" aria-label="Note Color Label">
@@ -425,6 +746,8 @@ export function NekoNoteStudio({ onPromoteToFolio, onExitToFolio }: NekoNoteStud
                       type="button"
                       className={`nf-note-dot ${activeNote.color === c.id ? "active" : ""}`}
                       style={{ background: c.hex }}
+                      aria-label={`Set color ${c.label}`}
+                      aria-pressed={activeNote.color === c.id}
                       title={c.label}
                       onClick={() => updateActiveNote({ color: c.id })}
                     />
@@ -441,58 +764,87 @@ export function NekoNoteStudio({ onPromoteToFolio, onExitToFolio }: NekoNoteStud
                 value={activeNote.title}
                 onChange={(e) => updateActiveNote({ title: e.target.value })}
                 placeholder="Note Title · ခေါင်းစဉ်…"
+                aria-label="Note title"
               />
 
-              {/* Tags Strip */}
-              <div className="nf-note-tags-row">
-                <Tag size={12} />
-                {activeNote.tags.map((t) => (
-                  <span key={t} className="nf-note-tag-pill">
-                    #{t}
-                    <button
-                      type="button"
-                      onClick={() =>
-                        updateActiveNote({ tags: activeNote.tags.filter((x) => x !== t) })
+              {/* Tags Strip & Quick Markdown Format Toolbar */}
+              <div className="nf-note-tags-row" style={{ justifyContent: "space-between", flexWrap: "wrap" }}>
+                <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
+                  <Tag size={12} />
+                  {activeNote.tags.map((t) => (
+                    <span key={t} className="nf-note-tag-pill">
+                      <button
+                        type="button"
+                        style={{ background: "none", border: "none", padding: 0, color: "inherit", cursor: "pointer", font: "inherit" }}
+                        title={`Filter by #${t}`}
+                        onClick={() => setActiveTagFilter((cur) => (cur === t ? null : t))}
+                      >
+                        #{t}
+                      </button>
+                      <button
+                        type="button"
+                        aria-label={`Remove tag ${t}`}
+                        onClick={() =>
+                          updateActiveNote({ tags: activeNote.tags.filter((x) => x !== t) })
+                        }
+                      >
+                        ×
+                      </button>
+                    </span>
+                  ))}
+                  <input
+                    className="nf-note-tag-input"
+                    value={tagDraft}
+                    onChange={(e) => setTagDraft(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" && tagDraft.trim()) {
+                        e.preventDefault();
+                        const clean = tagDraft.trim().replace(/^#/, "");
+                        if (clean && !activeNote.tags.includes(clean)) {
+                          updateActiveNote({ tags: [...activeNote.tags, clean] });
+                        }
+                        setTagDraft("");
                       }
-                    >
-                      ×
-                    </button>
-                  </span>
-                ))}
-                <input
-                  className="nf-note-tag-input"
-                  value={tagDraft}
-                  onChange={(e) => setTagDraft(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter" && tagDraft.trim()) {
-                      e.preventDefault();
-                      const clean = tagDraft.trim().replace(/^#/, "");
-                      if (clean && !activeNote.tags.includes(clean)) {
-                        updateActiveNote({ tags: [...activeNote.tags, clean] });
-                      }
-                      setTagDraft("");
-                    }
-                  }}
-                  placeholder="+ Add tag (Enter)"
-                />
+                    }}
+                    placeholder="+ Add tag (Enter)"
+                    aria-label="Add tag"
+                  />
+                </div>
+                {!previewMode && (
+                  <div style={{ display: "inline-flex", gap: 4 }}>
+                    <button type="button" className="nf-dd-btn" style={{ padding: "2px 6px", fontSize: 11 }} onClick={() => insertFormatToken("## ", "", "Heading")}>H2</button>
+                    <button type="button" className="nf-dd-btn" style={{ padding: "2px 6px", fontSize: 11 }} onClick={() => insertFormatToken("**", "**", "bold")}>B</button>
+                    <button type="button" className="nf-dd-btn" style={{ padding: "2px 6px", fontSize: 11 }} onClick={() => insertFormatToken("> ", "", "Quote")}>Quote</button>
+                    <button type="button" className="nf-dd-btn" style={{ padding: "2px 6px", fontSize: 11 }} onClick={() => insertFormatToken("- [ ] ", "", "Task")}>Task</button>
+                  </div>
+                )}
               </div>
 
-              {/* Interactive Checklist Panel when Checklist View is ON */}
+              {/* Interactive Checklist Panel when Checklist View is ON (only real tasks, plus per-task delete) */}
               {activeNote.checklistMode && (
                 <div className="nf-note-checklist-box">
-                  {checklistLines
-                    .filter((l) => l.text.trim() !== "")
-                    .map((l) => (
+                  {checklistLines.map((l) => (
+                    <div key={l.idx} style={{ display: "flex", alignItems: "center", gap: 4 }}>
                       <button
-                        key={l.idx}
                         type="button"
+                        style={{ flex: 1 }}
                         className={`nf-note-check-item ${l.checked ? "done" : ""}`}
                         onClick={() => toggleChecklistLine(l.idx)}
                       >
                         {l.checked ? <CheckSquare size={15} /> : <Square size={15} />}
-                        <span>{l.text}</span>
+                        <span>{l.text || "(Empty task)"}</span>
                       </button>
-                    ))}
+                      <button
+                        type="button"
+                        className="icon-btn"
+                        aria-label="Delete task item"
+                        title="Delete task"
+                        onClick={() => deleteChecklistLine(l.idx)}
+                      >
+                        <Trash2 size={11} />
+                      </button>
+                    </div>
+                  ))}
                   <div className="nf-note-check-add">
                     <input
                       value={newTaskDraft}
@@ -504,6 +856,7 @@ export function NekoNoteStudio({ onPromoteToFolio, onExitToFolio }: NekoNoteStud
                         }
                       }}
                       placeholder="+ Add checklist task (Enter)…"
+                      aria-label="New checklist task"
                     />
                     <button type="button" className="nf-dd-btn" onClick={addChecklistItem}>
                       Add
@@ -512,17 +865,29 @@ export function NekoNoteStudio({ onPromoteToFolio, onExitToFolio }: NekoNoteStud
                 </div>
               )}
 
-              <textarea
-                className="nf-note-textarea"
-                value={activeNote.content}
-                onChange={(e) => updateActiveNote({ content: e.target.value })}
-                placeholder="Write bilingual notes, outlines, Markdown lists, or Myanmar prose here… (Works with Neko Keyboard & Calculator)"
-              />
+              {previewMode ? (
+                <article
+                  className="nf-dd-paper-preview tiptap-prose"
+                  style={{ flex: 1, overflowY: "auto", padding: "16px 20px" }}
+                  dangerouslySetInnerHTML={{
+                    __html: sanitizeDocumentHtml(markdownToHtml(activeNote.content || "")),
+                  }}
+                />
+              ) : (
+                <textarea
+                  ref={textareaRef}
+                  className="nf-note-textarea"
+                  aria-label="Note body"
+                  value={activeNote.content}
+                  onChange={(e) => updateActiveNote({ content: e.target.value })}
+                  placeholder="Write bilingual notes, outlines, Markdown lists, or Myanmar prose here… (Works with Neko Keyboard & Calculator)"
+                />
+              )}
             </>
           ) : (
             <div className="nf-foliate-empty">
               <h3>📝 NekoNote</h3>
-              <p>Select a note or create a new one.</p>
+              <p>Select a note, import a backup, or create a new one.</p>
             </div>
           )}
         </div>

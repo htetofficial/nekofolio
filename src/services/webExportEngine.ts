@@ -530,6 +530,50 @@ export async function buildBrowserExportFileBlob(
 ): Promise<{ blob: Blob; filename: string; summary: string; mime: string }> {
   const safeBase = (outputFilename || "NekoFolio_Document").replace(/[<>:"/\\|?*]+/g, "_");
 
+  if (format === "docx") {
+    const { buildDocxBytesFromMarkdown } = await import("./docxEngine");
+    const defaultLayout: Partial<import("../types/studio").PageLayoutConfig> = {
+      paperSize: (options?.paperSize as import("../types/studio").PaperSize) || "a4",
+      orientation: (options?.orientation as import("../types/studio").PageOrientation) || "portrait",
+      margins: (options?.margins as import("../types/studio").PageMargins) || "normal",
+      customMarginsMm: options?.customMarginsMm,
+      columns: 1,
+      showHeader: Boolean(options?.headerText),
+      showFooter: Boolean(options?.footerText || options?.showPageNumbers),
+      headerText: options?.headerText || "",
+      footerText: options?.footerText || "",
+      showPageNumbers: options?.showPageNumbers ?? true,
+      differentFirstPage: false,
+      pageBorder: "none",
+    };
+    const bytes = await buildDocxBytesFromMarkdown(
+      markdownContent,
+      safeBase,
+      options?.author || "NekoFolio Author",
+      defaultLayout,
+      options?.myanmarFontFamily || options?.fontFamily || "Pyidaungsu"
+    );
+    const mime = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+    return {
+      blob: new Blob([bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer], { type: mime }),
+      mime,
+      filename: `${safeBase}.docx`,
+      summary: `Saved Word OOXML (.docx): ${safeBase}.docx`,
+    };
+  }
+
+  if (format === "doc") {
+    const { buildWordCompatibleDocRtf } = await import("./legacyDocParser");
+    const bytes = buildWordCompatibleDocRtf(markdownContent, safeBase, options?.author || "NekoFolio Author");
+    const mime = "application/msword";
+    return {
+      blob: new Blob([bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer], { type: mime }),
+      mime,
+      filename: `${safeBase}.doc`,
+      summary: `Saved Word 97-2003 compatible (.doc): ${safeBase}.doc`,
+    };
+  }
+
   if (format === "epub") {
     const bytes = await buildWebEpubBytes(markdownContent, safeBase, options?.author);
     const report = await validateEpubPackage(bytes);

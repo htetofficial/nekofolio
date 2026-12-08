@@ -569,10 +569,54 @@ function mapRange(code: number, baseUpper: number, baseLower: number, baseDigit?
   return null;
 }
 
-export function stylizeFancyText(text: string, style: FancyFontId): string {
-  if (!text || style === "normal") return text;
+export function normalizeFancyToPlain(text: string): string {
+  if (!text) return text;
+  const revSmall: Record<string, string> = {};
+  for (const [k, v] of Object.entries(SMALL_CAPS)) {
+    revSmall[v] = k;
+  }
+  const ranges: Array<[number, number, number]> = [
+    [0x1d400, 26, 65], [0x1d41a, 26, 97], [0x1d7ce, 10, 48], // bold_serif
+    [0x1d434, 26, 65], [0x1d44e, 26, 97],                  // italic_serif
+    [0x1d4d0, 26, 65], [0x1d4ea, 26, 97],                  // bold_script
+    [0x1d5d4, 26, 65], [0x1d5ee, 26, 97], [0x1d7ec, 10, 48], // bold_sans
+    [0x1d51e, 26, 97],                                     // fraktur lower
+    [0x1d670, 26, 65], [0x1d68a, 26, 97], [0x1d7f6, 10, 48], // monospace
+    [0x24b6, 26, 65],  [0x24d0, 26, 97],  [0x2460, 9, 49],   // bubble
+    [0xff01, 94, 33],                                      // fullwidth
+  ];
   let out = "";
   for (const ch of text) {
+    if (ch === "ℎ") { out += "h"; continue; }
+    if (ch === "⓪") { out += "0"; continue; }
+    if (ch === "\u3000") { out += " "; continue; }
+    const suIdx = SCRIPT_UP.indexOf(ch);
+    if (suIdx >= 0) { out += String.fromCharCode(65 + suIdx); continue; }
+    const slIdx = SCRIPT_LO.indexOf(ch);
+    if (slIdx >= 0) { out += String.fromCharCode(97 + slIdx); continue; }
+    const fuIdx = FRAK_UP.indexOf(ch);
+    if (fuIdx >= 0) { out += String.fromCharCode(65 + fuIdx); continue; }
+    if (revSmall[ch]) { out += revSmall[ch]; continue; }
+
+    const cp = ch.codePointAt(0) ?? 0;
+    let mapped = "";
+    for (const [start, len, asciiBase] of ranges) {
+      if (cp >= start && cp < start + len) {
+        mapped = String.fromCharCode(asciiBase + (cp - start));
+        break;
+      }
+    }
+    out += mapped || ch;
+  }
+  return out;
+}
+
+export function stylizeFancyText(text: string, style: FancyFontId): string {
+  if (!text) return text;
+  const plain = normalizeFancyToPlain(text);
+  if (style === "normal") return plain;
+  let out = "";
+  for (const ch of plain) {
     const c = ch.codePointAt(0) ?? 0;
     if (style === "script") {
       if (c >= 65 && c <= 90) { out += SCRIPT_UP[c - 65]; continue; }
@@ -648,8 +692,8 @@ export function detectSensitiveClipboardSecret(text: string): string | null {
   const clean = (text || "").trim();
   if (!clean) return null;
 
-  // Standalone 4-8 digit OTP or G-123456 code
-  if (/^(?:G-)?\d{4,8}$/i.test(clean)) {
+  // Explicit G-123456 Google verification code
+  if (/^G-\d{4,8}$/i.test(clean)) {
     return "OTP / Verification Code";
   }
   // Short message explicitly containing an OTP / verification pin

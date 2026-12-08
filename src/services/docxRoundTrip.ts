@@ -8,6 +8,7 @@ import {
   Header,
   HeadingLevel,
   ImageRun,
+  LevelFormat,
   Packer,
   PageBreak,
   PageNumber,
@@ -798,7 +799,26 @@ function sectionDxaDims(secLayout: PageLayoutConfig) {
 
 async function dataUrlToPngOrJpgBytes(
   dataUrl: string
-): Promise<{ data: Uint8Array; type: "png" | "jpg" } | null> {
+): Promise<{ data: Uint8Array; type: "png" | "jpg"; width: number; height: number } | null> {
+  const measureDims = async (src: string): Promise<{ w: number; h: number }> => {
+    try {
+      const img = new Image();
+      await new Promise<void>((res, rej) => {
+        img.onload = () => res();
+        img.onerror = () => rej();
+        img.src = src;
+      });
+      const nw = img.naturalWidth || 460;
+      const nh = img.naturalHeight || 300;
+      const maxW = 480;
+      if (nw > maxW) {
+        return { w: maxW, h: Math.max(40, Math.round((nh * maxW) / nw)) };
+      }
+      return { w: nw, h: nh };
+    } catch {
+      return { w: 460, h: 300 };
+    }
+  };
   try {
     const m = /^data:(image\/[a-zA-Z0-9+.-]+);base64,(.+)$/.exec(dataUrl);
     if (!m) return null;
@@ -806,8 +826,14 @@ async function dataUrlToPngOrJpgBytes(
     const bin = atob(m[2]);
     const raw = new Uint8Array(bin.length);
     for (let i = 0; i < bin.length; i++) raw[i] = bin.charCodeAt(i);
-    if (mime.includes("jpeg") || mime.includes("jpg")) return { data: raw, type: "jpg" };
-    if (mime.includes("png")) return { data: raw, type: "png" };
+    if (mime.includes("jpeg") || mime.includes("jpg")) {
+      const dims = await measureDims(dataUrl);
+      return { data: raw, type: "jpg", width: dims.w, height: dims.h };
+    }
+    if (mime.includes("png")) {
+      const dims = await measureDims(dataUrl);
+      return { data: raw, type: "png", width: dims.w, height: dims.h };
+    }
 
     // Convert WebP / GIF / SVG cleanly via canvas into PNG for Word ImageRun
     const img = new Image();
@@ -816,9 +842,11 @@ async function dataUrlToPngOrJpgBytes(
       img.onerror = () => rej();
       img.src = dataUrl;
     });
+    const natW = img.naturalWidth || 460;
+    const natH = img.naturalHeight || 300;
     const canvas = document.createElement("canvas");
-    canvas.width = img.naturalWidth || 400;
-    canvas.height = img.naturalHeight || 260;
+    canvas.width = natW;
+    canvas.height = natH;
     const ctx = canvas.getContext("2d");
     if (!ctx) return null;
     ctx.drawImage(img, 0, 0);
@@ -827,7 +855,10 @@ async function dataUrlToPngOrJpgBytes(
     const pBin = atob(pngB64);
     const pngBytes = new Uint8Array(pBin.length);
     for (let i = 0; i < pBin.length; i++) pngBytes[i] = pBin.charCodeAt(i);
-    return { data: pngBytes, type: "png" };
+    const maxW = 480;
+    const outW = natW > maxW ? maxW : natW;
+    const outH = natW > maxW ? Math.max(40, Math.round((natH * maxW) / natW)) : natH;
+    return { data: pngBytes, type: "png", width: outW, height: outH };
   } catch {
     return null;
   }
@@ -910,11 +941,15 @@ export async function buildDocxBytesFromHtml(
       const src = el.getAttribute("src") || "";
       const decoded = await dataUrlToPngOrJpgBytes(src);
       if (decoded) {
+        const attrW = Number(el.getAttribute("width") || 0);
+        const attrH = Number(el.getAttribute("height") || 0);
+        const w = attrW > 10 ? Math.min(520, attrW) : decoded.width;
+        const h = attrH > 10 && attrW > 10 ? Math.round((attrH * w) / attrW) : decoded.height;
         return [
           new ImageRun({
             data: decoded.data,
             type: decoded.type,
-            transformation: { width: 460, height: 300 },
+            transformation: { width: w, height: h },
           }),
         ];
       }
@@ -932,6 +967,11 @@ export async function buildDocxBytesFromHtml(
     if (tag === "mark") {
       nextSt.highlight =
         cssColorToHex(el.getAttribute("data-color") || el.style.backgroundColor) || "FEF08A";
+    } else if (el.style.backgroundColor) {
+      const bgHex = cssColorToHex(el.style.backgroundColor);
+      if (bgHex && bgHex !== "FFFFFF" && bgHex !== "TRANSPARENT") {
+        nextSt.highlight = bgHex;
+      }
     }
     if (el.style.color) {
       nextSt.color = cssColorToHex(el.style.color) ?? nextSt.color;
@@ -988,7 +1028,7 @@ export async function buildDocxBytesFromHtml(
 
   const buildParagraphFromEl = async (
     el: HTMLElement,
-    extra?: { bullet?: { level: number }; quote?: boolean }
+    extra?: { bullet?: { level: number }; numbering?: { reference: string; level: number }; quote?: boolean }
   ): Promise<Paragraph> => {
     const tag = el.tagName.toLowerCase();
     const styleId = el.getAttribute("data-style-id");
@@ -1041,6 +1081,7 @@ export async function buildDocxBytesFromHtml(
       heading: headingMap[tag],
       alignment: mapAlign(alignVal),
       bullet: extra?.bullet,
+      numbering: extra?.numbering,
       spacing: hasSpacing
         ? {
             ...(lhVal >= 0.9 && lhVal <= 3 ? { line: Math.round(lhVal * 240) } : {}),
@@ -1109,14 +1150,49 @@ export async function buildDocxBytesFromHtml(
       curChildren().push(new Paragraph({ alignment: AlignmentType.CENTER, children: runs }));
       return;
     }
-    if (tag === "ul" || tag === "ol") {
-      const lis = Array.from(el.children).filter((c) => c.tagName.toLowerCase() === "li");
-      for (const li of lis) {
-        const innerP = li.querySelector("p");
-        const targetEl = (innerP as HTMLElement | null) || (li as HTMLElement);
-        curChildren().push(await buildParagraphFromEl(targetEl, { bullet: { level: 0 } }));
+    if (tag === "pre") {
+      const codeLines = (el.textContent || "").replace(/\r\n/g, "\n").split("\n");
+      for (const ln of codeLines) {
+        curChildren().push(
+          new Paragraph({
+            spacing: { before: 40, after: 40 },
+            shading: { type: ShadingType.CLEAR, fill: "F1F5F9" },
+            children: [new TextRun({ text: ln || " ", font: "Menlo", size: 20 })],
+          })
+        );
       }
       return;
+    }
+    if (tag === "ul" || tag === "ol") {
+      const pushListRecursive = async (listEl: HTMLElement, depth: number) => {
+        const ordered = listEl.tagName.toLowerCase() === "ol";
+        const lis = Array.from(listEl.children).filter((c) => c.tagName.toLowerCase() === "li");
+        for (const li of lis) {
+          const innerP = Array.from(li.children).find((c) => c.tagName.toLowerCase() === "p");
+          const subLists = Array.from(li.children).filter(
+            (c) => c.tagName.toLowerCase() === "ul" || c.tagName.toLowerCase() === "ol"
+          );
+          const targetEl = (innerP as HTMLElement | null) || (li as HTMLElement);
+          const listExtra = ordered
+            ? { numbering: { reference: "neko-ordered", level: Math.min(3, depth) } }
+            : { bullet: { level: Math.min(3, depth) } };
+          curChildren().push(await buildParagraphFromEl(targetEl, listExtra));
+          for (const sub of subLists) {
+            await pushListRecursive(sub as HTMLElement, depth + 1);
+          }
+        }
+      };
+      await pushListRecursive(el, 0);
+      return;
+    }
+    if (tag === "div" || tag === "section" || tag === "article" || tag === "figure") {
+      const childEls = Array.from(el.children);
+      if (childEls.length > 0 && childEls.some((c) => /^(p|h[1-6]|div|ul|ol|table|blockquote|pre|hr|img)$/i.test(c.tagName))) {
+        for (const ch of childEls) {
+          await pushBlockIntoBucket(ch as HTMLElement);
+        }
+        return;
+      }
     }
     if (tag === "blockquote") {
       const ps = Array.from(el.children).filter((c) => c.nodeType === Node.ELEMENT_NODE);
@@ -1146,6 +1222,7 @@ export async function buildDocxBytesFromHtml(
         const docxCells: TableCell[] = [];
         for (const cEl of cellEls) {
           const colSpan = Number(cEl.getAttribute("colspan") || 1);
+          const rowSpan = Number(cEl.getAttribute("rowspan") || 1);
           const bgHex =
             cssColorToHex(cEl.getAttribute("data-bgcolor") || cEl.style.backgroundColor) ||
             (isHdr ? "F1F5F9" : undefined);
@@ -1163,6 +1240,7 @@ export async function buildDocxBytesFromHtml(
           docxCells.push(
             new TableCell({
               columnSpan: colSpan > 1 ? colSpan : undefined,
+              rowSpan: rowSpan > 1 ? rowSpan : undefined,
               shading: bgHex ? { type: ShadingType.CLEAR, fill: bgHex } : undefined,
               borders:
                 borderPreset === "none"
@@ -1467,6 +1545,24 @@ export async function buildDocxBytesFromHtml(
     title: opts.title,
     creator: opts.author,
     evenAndOddHeaderAndFooters: Boolean(opts.layout.differentOddEvenPages),
+    numbering: {
+      config: [
+        {
+          reference: "neko-ordered",
+          levels: [0, 1, 2, 3].map((lvl) => ({
+            level: lvl,
+            format: LevelFormat.DECIMAL,
+            text: `%${lvl + 1}.`,
+            alignment: AlignmentType.START,
+            style: {
+              paragraph: {
+                indent: { left: convertInchesToTwip(0.35 * (lvl + 1)), hanging: convertInchesToTwip(0.22) },
+              },
+            },
+          })),
+        },
+      ],
+    },
     sections: builtSections,
   });
 

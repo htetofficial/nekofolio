@@ -422,6 +422,7 @@ export async function checkSystemTools(): Promise<SystemToolsStatus> {
 export type ExportFormat =
   | "pdf"
   | "docx"
+  | "doc"
   | "epub"
   | "odt"
   | "rtf"
@@ -863,11 +864,29 @@ export async function pickAndImportDocument(): Promise<ImportedDocResult | null>
           layoutPatch: rich.layoutPatch,
           docxBase64: rich.docxBase64,
         });
-      } else if (isOleDoc) {
-        window.alert(
-          "Legacy .doc files require the macOS desktop app (NekoFolio.app)."
-        );
-        resolve(null);
+      } else if (
+        isOleDoc ||
+        detectedFmt === "rtf" ||
+        detectedFmt === "odt" ||
+        detectedFmt === "ott" ||
+        file.name.toLowerCase().endsWith(".doc")
+      ) {
+        try {
+          const { parseAnyLegacyDocOrRtfBytes } = await import("./legacyDocParser");
+          const parsed = await parseAnyLegacyDocOrRtfBytes(new Uint8Array(buf), file.name);
+          resolve({
+            title: parsed.title,
+            richHtml: parsed.richHtml,
+            markdown: parsed.markdown,
+            fileFormat:
+              detectedFmt === "rtf" || detectedFmt === "odt" || detectedFmt === "ott"
+                ? detectedFmt
+                : "docx",
+          });
+        } catch (err) {
+          window.alert(`Could not read document (${file.name}): ${String(err)}`);
+          resolve(null);
+        }
       } else if (detectedFmt === "html") {
         const txt = new TextDecoder("utf-8").decode(buf).normalize("NFC");
         const body = extractHtmlBody(txt);
@@ -1226,6 +1245,23 @@ async function parseWebDiskFile(file: File, sourcePath?: string): Promise<Import
       layoutPatch: rich.layoutPatch,
       sourcePath,
       docxBase64: rich.docxBase64,
+    };
+  }
+  if (
+    head[0] === 0xd0 && head[1] === 0xcf && head[2] === 0x11 && head[3] === 0xe0 ||
+    fmt === "rtf" ||
+    fmt === "odt" ||
+    fmt === "ott" ||
+    /\.doc$/i.test(file.name)
+  ) {
+    const { parseAnyLegacyDocOrRtfBytes } = await import("./legacyDocParser");
+    const parsed = await parseAnyLegacyDocOrRtfBytes(new Uint8Array(buf), file.name);
+    return {
+      title: parsed.title,
+      richHtml: parsed.richHtml,
+      markdown: parsed.markdown,
+      fileFormat: fmt === "rtf" || fmt === "odt" || fmt === "ott" ? fmt : "docx",
+      sourcePath,
     };
   }
   const txt = new TextDecoder("utf-8").decode(buf).normalize("NFC");

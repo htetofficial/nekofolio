@@ -432,8 +432,29 @@ export function NekoFrameStudio({ onExit }: NekoFrameStudioProps) {
   }, []);
 
   const canvasRef = useRef<HTMLDivElement | null>(null);
+  const deckRef = useRef<NekoFrameDeck>(deck);
+  deckRef.current = deck;
+  const hydratedRef = useRef(false);
+  const didDragRef = useRef(false);
+  const dragCleanupRef = useRef<(() => void) | null>(null);
+  const editingTextareaRef = useRef<HTMLTextAreaElement | null>(null);
+  const preEditSnapRef = useRef<NekoFrameDeck | null>(null);
   const undoStackRef = useRef<NekoFrameDeck[]>([]);
   const redoStackRef = useRef<NekoFrameDeck[]>([]);
+  const [undoCount, setUndoCount] = useState(0);
+  const [redoCount, setRedoCount] = useState(0);
+
+  useEffect(() => {
+    if (editingTextId && editingTextareaRef.current) {
+      editingTextareaRef.current.focus();
+    }
+  }, [editingTextId]);
+
+  useEffect(() => {
+    return () => {
+      dragCleanupRef.current?.();
+    };
+  }, []);
 
   useEffect(() => {
     void studioDb.slideDecks
@@ -447,10 +468,14 @@ export function NekoFrameStudio({ onExit }: NekoFrameStudioProps) {
           });
         }
       })
-      .catch(() => undefined);
+      .catch(() => undefined)
+      .finally(() => {
+        hydratedRef.current = true;
+      });
   }, []);
 
   useEffect(() => {
+    if (!hydratedRef.current) return;
     const t = window.setTimeout(() => {
       void studioDb.slideDecks
         .put({
@@ -471,30 +496,46 @@ export function NekoFrameStudio({ onExit }: NekoFrameStudioProps) {
     return () => window.clearInterval(id);
   }, [presentMode, timerRunning]);
 
-  const commitDeck = useCallback((updater: (prev: NekoFrameDeck) => NekoFrameDeck) => {
-    setDeck((prev) => {
-      undoStackRef.current = [...undoStackRef.current.slice(-24), prev];
-      redoStackRef.current = [];
-      return updater(prev);
-    });
+  const pushUndoSnapshot = useCallback((snap: NekoFrameDeck) => {
+    undoStackRef.current = [...undoStackRef.current.slice(-29), snap];
+    redoStackRef.current = [];
+    setUndoCount(undoStackRef.current.length);
+    setRedoCount(0);
   }, []);
+
+  const commitDeck = useCallback(
+    (updater: (prev: NekoFrameDeck) => NekoFrameDeck) => {
+      const cur = deckRef.current;
+      pushUndoSnapshot(cur);
+      setDeck((prev) => updater(prev));
+    },
+    [pushUndoSnapshot]
+  );
 
   const handleUndo = useCallback(() => {
     const prev = undoStackRef.current.pop();
     if (!prev) return;
-    setDeck((cur) => {
-      redoStackRef.current.push(cur);
-      return prev;
-    });
+    const cur = deckRef.current;
+    redoStackRef.current.push(cur);
+    setUndoCount(undoStackRef.current.length);
+    setRedoCount(redoStackRef.current.length);
+    setDeck(prev);
+    setActiveSlideIdx((i) => Math.max(0, Math.min(prev.slides.length - 1, i)));
+    setSelectedElIds([]);
+    setEditingTextId(null);
   }, []);
 
   const handleRedo = useCallback(() => {
     const next = redoStackRef.current.pop();
     if (!next) return;
-    setDeck((cur) => {
-      undoStackRef.current.push(cur);
-      return next;
-    });
+    const cur = deckRef.current;
+    undoStackRef.current.push(cur);
+    setUndoCount(undoStackRef.current.length);
+    setRedoCount(redoStackRef.current.length);
+    setDeck(next);
+    setActiveSlideIdx((i) => Math.max(0, Math.min(next.slides.length - 1, i)));
+    setSelectedElIds([]);
+    setEditingTextId(null);
   }, []);
 
   useEffect(() => {
@@ -570,7 +611,7 @@ export function NekoFrameStudio({ onExit }: NekoFrameStudioProps) {
     (el: SlideElement): string[] => {
       if (!el.groupId) return [el.id];
       return currentSlide.elements
-        .filter((item) => item.groupId === el.groupId && !item.hidden)
+        .filter((item) => item.groupId === el.groupId && !item.hidden && !item.locked)
         .map((item) => item.id);
     },
     [currentSlide.elements]
@@ -612,15 +653,27 @@ export function NekoFrameStudio({ onExit }: NekoFrameStudioProps) {
     });
   };
 
-  // Precision keyboard nudging & Delete/Esc (respects locked elements!)
+  // Precision keyboard nudging, Undo/Redo, & Delete/Esc (respects locked elements!)
   useEffect(() => {
     if (presenting) return;
     const onKey = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement | null;
-      if (
+      const isEditable = Boolean(
         target &&
-        (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.tagName === "SELECT" || target.isContentEditable)
-      ) {
+          (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.tagName === "SELECT" || target.isContentEditable)
+      );
+      if ((e.metaKey || e.ctrlKey) && !isEditable && e.key.toLowerCase() === "z") {
+        e.preventDefault();
+        if (e.shiftKey) handleRedo();
+        else handleUndo();
+        return;
+      }
+      if ((e.metaKey || e.ctrlKey) && !isEditable && e.key.toLowerCase() === "y") {
+        e.preventDefault();
+        handleRedo();
+        return;
+      }
+      if (isEditable && target) {
         if (e.key === "Escape") {
           target.blur();
           setEditingTextId(null);
@@ -673,7 +726,7 @@ export function NekoFrameStudio({ onExit }: NekoFrameStudioProps) {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [presenting, selectedElIds, updateCurrentSlide]);
+  }, [handleRedo, handleUndo, presenting, selectedElIds, updateCurrentSlide]);
 
   // Smart Magnetic Snap & 2-Sided Symmetry Calculation
   const computeSnappedPosition = useCallback(
@@ -802,7 +855,7 @@ export function NekoFrameStudio({ onExit }: NekoFrameStudioProps) {
     [snapEnabled]
   );
 
-  // Direct Drag-to-Move on 16:9 Canvas (respects Lock, Groups, Multi-Select & Smart Snap!)
+  // Direct Drag-to-Move on 16:9 Canvas (respects Lock, Groups, Multi-Select, Undo & Smart Snap!)
   const startDragElement = (e: React.PointerEvent<HTMLElement>, el: SlideElement) => {
     if ((e.target as HTMLElement).tagName === "TEXTAREA" && editingTextId === el.id) return;
     e.preventDefault();
@@ -838,14 +891,22 @@ export function NekoFrameStudio({ onExit }: NekoFrameStudioProps) {
     const startY = e.clientY;
     const movingSet = new Set(unlockedMovingIds);
     const snapshot = currentSlide.elements.map((item) => ({ ...item }));
-    const origMap = new Map(snapshot.map((item) => [item.id, { x: item.x, y: item.y }]));
+    const origMap = new Map(snapshot.map((item) => [item.id, { x: item.x, y: item.y, w: item.w, h: item.h }]));
+    const deckBefore = deckRef.current;
     let moved = false;
+    didDragRef.current = false;
+
+    const minDx = Math.max(...unlockedMovingIds.map((id) => -(origMap.get(id)?.x ?? 0)));
+    const maxDx = Math.min(...unlockedMovingIds.map((id) => 100 - (origMap.get(id)?.x ?? 0) - (origMap.get(id)?.w ?? 0)));
+    const minDy = Math.max(...unlockedMovingIds.map((id) => -(origMap.get(id)?.y ?? 0)));
+    const maxDy = Math.min(...unlockedMovingIds.map((id) => 100 - (origMap.get(id)?.y ?? 0) - (origMap.get(id)?.h ?? 0)));
 
     const onMove = (ev: PointerEvent) => {
       const dxPx = ev.clientX - startX;
       const dyPx = ev.clientY - startY;
       if (!moved && Math.hypot(dxPx, dyPx) < 3) return;
       moved = true;
+      didDragRef.current = true;
       const dxPct = (dxPx / rect.width) * 100;
       const dyPct = (dyPx / rect.height) * 100;
 
@@ -861,6 +922,8 @@ export function NekoFrameStudio({ onExit }: NekoFrameStudioProps) {
         setActiveGuides(snapped.guides);
         updateElement(el.id, { x: snapped.x, y: snapped.y }, false);
       } else {
+        const clampedDx = Math.max(minDx, Math.min(maxDx, dxPct));
+        const clampedDy = Math.max(minDy, Math.min(maxDy, dyPct));
         setActiveGuides([]);
         updateCurrentSlide(
           (s) => ({
@@ -870,8 +933,8 @@ export function NekoFrameStudio({ onExit }: NekoFrameStudioProps) {
               if (!orig || !movingSet.has(item.id)) return item;
               return {
                 ...item,
-                x: roundHalf(Math.max(0, Math.min(100 - item.w, orig.x + dxPct))),
-                y: roundHalf(Math.max(0, Math.min(100 - item.h, orig.y + dyPct))),
+                x: roundHalf(orig.x + clampedDx),
+                y: roundHalf(orig.y + clampedDy),
               };
             }),
           }),
@@ -879,16 +942,25 @@ export function NekoFrameStudio({ onExit }: NekoFrameStudioProps) {
         );
       }
     };
-    const onUp = () => {
+    const cleanup = () => {
       setActiveGuides([]);
       window.removeEventListener("pointermove", onMove);
       window.removeEventListener("pointerup", onUp);
+      window.removeEventListener("pointercancel", onUp);
+      dragCleanupRef.current = null;
     };
+    const onUp = () => {
+      cleanup();
+      if (moved) pushUndoSnapshot(deckBefore);
+    };
+    dragCleanupRef.current?.();
+    dragCleanupRef.current = cleanup;
     window.addEventListener("pointermove", onMove);
     window.addEventListener("pointerup", onUp);
+    window.addEventListener("pointercancel", onUp);
   };
 
-  // Direct Resize with Edge/Corner support & Symmetry Snapping
+  // Direct Resize with Edge/Corner support & Symmetry Snapping + Undo commit
   const startResizeElement = (
     e: React.PointerEvent<HTMLDivElement>,
     el: SlideElement,
@@ -903,9 +975,13 @@ export function NekoFrameStudio({ onExit }: NekoFrameStudioProps) {
     const startY = e.clientY;
     const origW = el.w;
     const origH = el.h;
+    const deckBefore = deckRef.current;
+    let resized = false;
     const onMove = (ev: PointerEvent) => {
       const dwPct = mode === "s" ? 0 : ((ev.clientX - startX) / rect.width) * 100;
       const dhPct = mode === "e" ? 0 : ((ev.clientY - startY) / rect.height) * 100;
+      if (!resized && Math.hypot(ev.clientX - startX, ev.clientY - startY) < 2) return;
+      resized = true;
       let nextW = roundHalf(Math.max(6, Math.min(100 - el.x, origW + dwPct)));
       let nextH = roundHalf(Math.max(6, Math.min(100 - el.y, origH + dhPct)));
       const guides: ActiveGuideLine[] = [];
@@ -926,13 +1002,22 @@ export function NekoFrameStudio({ onExit }: NekoFrameStudioProps) {
       setActiveGuides(guides);
       updateElement(el.id, { w: nextW, h: nextH }, false);
     };
-    const onUp = () => {
+    const cleanup = () => {
       setActiveGuides([]);
       window.removeEventListener("pointermove", onMove);
       window.removeEventListener("pointerup", onUp);
+      window.removeEventListener("pointercancel", onUp);
+      dragCleanupRef.current = null;
     };
+    const onUp = () => {
+      cleanup();
+      if (resized) pushUndoSnapshot(deckBefore);
+    };
+    dragCleanupRef.current?.();
+    dragCleanupRef.current = cleanup;
     window.addEventListener("pointermove", onMove);
     window.addEventListener("pointerup", onUp);
+    window.addEventListener("pointercancel", onUp);
   };
 
   // 1-Click Precision Alignment & 2-Sided Symmetry Helpers
@@ -1066,16 +1151,20 @@ export function NekoFrameStudio({ onExit }: NekoFrameStudioProps) {
     try {
       if (file.name.toLowerCase().endsWith(".json")) {
         const parsed = JSON.parse(await file.text()) as NekoFrameDeck;
-        if (parsed?.slides?.length) {
-          commitDeck(() => ({
-            ...parsed,
-            id: "nekoframe-main",
-            master: { ...DEFAULT_MASTER, ...(parsed.master || {}) },
-          }));
-          setActiveSlideIdx(0);
-          emitCuteToast("success", `Opened NekoFrame project "${parsed.title}" ✓`);
+        if (!parsed?.slides?.length) {
+          emitCuteToast("error", "Invalid .nekoframe.json deck (no slides found)");
           return;
         }
+        commitDeck(() => ({
+          ...parsed,
+          id: "nekoframe-main",
+          master: { ...DEFAULT_MASTER, ...(parsed.master || {}) },
+        }));
+        setActiveSlideIdx(0);
+        setSelectedElIds([]);
+        setEditingTextId(null);
+        emitCuteToast("success", `Opened NekoFrame project "${parsed.title || file.name}" ✓`);
+        return;
       }
       const res = await importPptxToNekoFrameSlides(file);
       if (res.slides.length === 0) {
@@ -1144,9 +1233,12 @@ export function NekoFrameStudio({ onExit }: NekoFrameStudioProps) {
           .filter((el) => !el.hidden)
           .map((el) => {
             const rot = el.rotation ? `transform:rotate(${el.rotation}deg);` : "";
-            const style = `left:${el.x}%;top:${el.y}%;width:${el.w}%;height:${el.h}%;font-size:${el.fontSize || 18}px;font-weight:${el.bold || el.kind === "heading" ? 700 : 400};text-align:${el.align || "left"};background:${el.kind === "shape" ? theme.cardBg : "transparent"};${rot}`;
+            const elBg = el.bg || (el.kind === "shape" ? theme.cardBg : "transparent");
+            const elColor = el.color ? `color:${escapeXml(el.color)};` : "";
+            const isBold = el.bold ?? el.kind === "heading";
+            const style = `left:${el.x}%;top:${el.y}%;width:${el.w}%;height:${el.h}%;font-size:${el.fontSize || 18}px;font-weight:${isBold ? 700 : 400};text-align:${el.align || "left"};background:${elBg};${elColor}${rot}`;
             if (el.kind === "image") {
-              return `<div class="el" style="${style}"><img src="${el.content}" /></div>`;
+              return `<div class="el" style="${style}"><img src="${escapeXml(el.content)}" /></div>`;
             }
             if (el.kind === "chart") {
               const pal = (CHART_PALETTES[el.chartPalette || "myanmarGold"] || CHART_PALETTES.myanmarGold).colors;
@@ -1170,7 +1262,7 @@ export function NekoFrameStudio({ onExit }: NekoFrameStudioProps) {
           master.footerText || master.showSlideNumbers
             ? `<div class="master-footer"><span>${escapeXml(master.footerText || "")}</span><span>${master.showSlideNumbers ? `${sIdx + 1} / ${deck.slides.length}` : ""}</span></div>`
             : "";
-        return `<section class="print-slide" style="background:${bg};color:${theme.fg};font-family:${masterFontStack}">${elsHtml}${footerHtml}</section>`;
+        return `<section class="print-slide" style='background:${bg};color:${theme.fg};font-family:${masterFontStack}'>${elsHtml}${footerHtml}</section>`;
       })
       .join("");
     w.document.write(`<!doctype html><html><head><title>${escapeXml(deck.title)}</title>
@@ -1238,9 +1330,10 @@ export function NekoFrameStudio({ onExit }: NekoFrameStudioProps) {
                   width: `${el.w}%`,
                   height: `${el.h}%`,
                   fontSize: `${(el.fontSize || 18) * scaleFontFactor}px`,
-                  fontWeight: el.bold || el.kind === "heading" ? 700 : 400,
+                  fontWeight: (el.bold ?? el.kind === "heading") ? 700 : 400,
                   textAlign: el.align || "left",
-                  background: el.kind === "shape" ? theme.cardBg : "transparent",
+                  color: el.color || theme.fg,
+                  background: el.bg || (el.kind === "shape" ? theme.cardBg : "transparent"),
                   transform: rot,
                   animationDelay: animate && el.animation && el.animation !== "none" ? `${eIdx * 110}ms` : undefined,
                 }}
@@ -1320,10 +1413,10 @@ export function NekoFrameStudio({ onExit }: NekoFrameStudioProps) {
         </div>
 
         <div className="nf-dd-controls">
-          <button type="button" className="nf-dd-btn" onClick={handleUndo} title="Undo">
+          <button type="button" className="nf-dd-btn" disabled={undoCount === 0} onClick={handleUndo} title="Undo (Ctrl/Cmd+Z)">
             <Undo2 size={13} />
           </button>
-          <button type="button" className="nf-dd-btn" onClick={handleRedo} title="Redo">
+          <button type="button" className="nf-dd-btn" disabled={redoCount === 0} onClick={handleRedo} title="Redo (Ctrl/Cmd+Shift+Z)">
             <Redo2 size={13} />
           </button>
 
@@ -1803,7 +1896,12 @@ export function NekoFrameStudio({ onExit }: NekoFrameStudioProps) {
                           ...d,
                           slides: d.slides.filter((_, i) => i !== idx),
                         }));
-                        setActiveSlideIdx((cur) => Math.max(0, cur - 1));
+                        setActiveSlideIdx((cur) => {
+                          if (idx < cur) return Math.max(0, cur - 1);
+                          return Math.min(cur, Math.max(0, deck.slides.length - 2));
+                        });
+                        setSelectedElIds([]);
+                        setEditingTextId(null);
                       }}
                     >
                       <Trash2 size={11} />
@@ -1987,7 +2085,7 @@ export function NekoFrameStudio({ onExit }: NekoFrameStudioProps) {
                         width: `${el.w}%`,
                         height: `${el.h}%`,
                         fontSize: `${el.fontSize || 18}px`,
-                        background: el.kind === "shape" ? theme.cardBg : "transparent",
+                        background: el.bg || (el.kind === "shape" ? theme.cardBg : "transparent"),
                         transform: el.rotation ? `rotate(${el.rotation}deg)` : undefined,
                         borderColor: isSel
                           ? symmetryInfo?.lrBalanced && isPrimarySel
@@ -2002,6 +2100,10 @@ export function NekoFrameStudio({ onExit }: NekoFrameStudioProps) {
                       }}
                       onClick={(e) => {
                         e.stopPropagation();
+                        if (didDragRef.current) {
+                          didDragRef.current = false;
+                          return;
+                        }
                         if (e.shiftKey) return;
                         if (isPrimarySel && isTextEditable && !el.locked && !isEditingText) {
                           setEditingTextId(el.id);
@@ -2069,18 +2171,27 @@ export function NekoFrameStudio({ onExit }: NekoFrameStudioProps) {
                         </div>
                       ) : (
                         <textarea
+                          ref={isEditingText ? editingTextareaRef : undefined}
                           className="nf-frame-el-textarea"
                           value={el.content}
-                          autoFocus={isEditingText}
                           style={{
-                            color: theme.fg,
+                            color: el.color || theme.fg,
                             fontSize: `${el.fontSize || 18}px`,
-                            fontWeight: el.bold || el.kind === "heading" ? 700 : 400,
+                            fontWeight: (el.bold ?? el.kind === "heading") ? 700 : 400,
                             textAlign: el.align || "left",
                             pointerEvents: isEditingText ? "auto" : "none",
                             userSelect: isEditingText ? "text" : "none",
                           }}
+                          onFocus={() => {
+                            if (!preEditSnapRef.current) preEditSnapRef.current = deckRef.current;
+                          }}
                           onBlur={() => {
+                            if (preEditSnapRef.current) {
+                              if (preEditSnapRef.current !== deckRef.current) {
+                                pushUndoSnapshot(preEditSnapRef.current);
+                              }
+                              preEditSnapRef.current = null;
+                            }
                             if (editingTextId === el.id) setEditingTextId(null);
                           }}
                           onChange={(e) => updateElement(el.id, { content: e.target.value }, false)}
@@ -2158,6 +2269,7 @@ export function NekoFrameStudio({ onExit }: NekoFrameStudioProps) {
                 <button
                   type="button"
                   className="nf-dd-btn"
+                  disabled={selectedEl.locked}
                   title="Rotate -15°"
                   onClick={() =>
                     updateElement(selectedEl.id, { rotation: ((selectedEl.rotation || 0) - 15 + 360) % 360 })
@@ -2172,13 +2284,18 @@ export function NekoFrameStudio({ onExit }: NekoFrameStudioProps) {
                     min={-180}
                     max={360}
                     step={5}
+                    disabled={selectedEl.locked}
                     value={selectedEl.rotation || 0}
-                    onChange={(e) => updateElement(selectedEl.id, { rotation: Number(e.target.value) })}
+                    onChange={(e) => {
+                      const v = Number(e.target.value);
+                      updateElement(selectedEl.id, { rotation: Number.isFinite(v) ? Math.max(-180, Math.min(360, v)) : 0 });
+                    }}
                   />
                 </label>
                 <button
                   type="button"
                   className="nf-dd-btn"
+                  disabled={selectedEl.locked}
                   title="Rotate +15°"
                   onClick={() =>
                     updateElement(selectedEl.id, { rotation: ((selectedEl.rotation || 0) + 15) % 360 })
@@ -2192,6 +2309,7 @@ export function NekoFrameStudio({ onExit }: NekoFrameStudioProps) {
                   <Sparkles size={11} />
                   <select
                     className="ribbon-select"
+                    disabled={selectedEl.locked}
                     value={selectedEl.animation || "none"}
                     onChange={(e) =>
                       updateElement(selectedEl.id, { animation: e.target.value as ElementAnimationType })
@@ -2210,6 +2328,7 @@ export function NekoFrameStudio({ onExit }: NekoFrameStudioProps) {
                   <>
                     <select
                       className="ribbon-select"
+                      disabled={selectedEl.locked}
                       value={selectedEl.chartKind || "bar"}
                       onChange={(e) =>
                         updateElement(selectedEl.id, { chartKind: e.target.value as NekoChartKind })
@@ -2223,6 +2342,7 @@ export function NekoFrameStudio({ onExit }: NekoFrameStudioProps) {
                     </select>
                     <select
                       className="ribbon-select"
+                      disabled={selectedEl.locked}
                       value={selectedEl.chartPalette || "myanmarGold"}
                       onChange={(e) => updateElement(selectedEl.id, { chartPalette: e.target.value })}
                     >
@@ -2234,25 +2354,28 @@ export function NekoFrameStudio({ onExit }: NekoFrameStudioProps) {
                     </select>
                     <input
                       className="nf-frame-chart-data-input"
+                      disabled={selectedEl.locked}
                       value={selectedEl.chartTitle || ""}
                       placeholder="Chart Title"
-                      onChange={(e) => updateElement(selectedEl.id, { chartTitle: e.target.value }, false)}
+                      onChange={(e) => updateElement(selectedEl.id, { chartTitle: e.target.value })}
                     />
                     <input
                       className="nf-frame-chart-data-input wide"
+                      disabled={selectedEl.locked}
                       value={selectedEl.content}
                       placeholder="Label:Val, Label:Val"
                       title="Edit chart data pairs (Label:Number, Label:Number)"
-                      onChange={(e) => updateElement(selectedEl.id, { content: e.target.value }, false)}
+                      onChange={(e) => updateElement(selectedEl.id, { content: e.target.value })}
                     />
                   </>
                 )}
 
-                {/* Text & Icon Formatting */}
+                {/* Text & Icon Formatting + Color/Fill Pickers */}
                 {(selectedEl.kind === "heading" || selectedEl.kind === "text" || selectedEl.kind === "shape") && (
                   <>
                     <button
                       type="button"
+                      disabled={selectedEl.locked}
                       className={`nf-dd-btn ${editingTextId === selectedEl.id ? "active" : ""}`}
                       onClick={() => setEditingTextId(editingTextId === selectedEl.id ? null : selectedEl.id)}
                     >
@@ -2260,13 +2383,17 @@ export function NekoFrameStudio({ onExit }: NekoFrameStudioProps) {
                     </button>
                     <button
                       type="button"
-                      className={`nf-dd-btn ${selectedEl.bold ? "active" : ""}`}
-                      onClick={() => updateElement(selectedEl.id, { bold: !selectedEl.bold })}
+                      disabled={selectedEl.locked}
+                      className={`nf-dd-btn ${(selectedEl.bold ?? selectedEl.kind === "heading") ? "active" : ""}`}
+                      onClick={() =>
+                        updateElement(selectedEl.id, { bold: !(selectedEl.bold ?? selectedEl.kind === "heading") })
+                      }
                     >
                       <Bold size={12} />
                     </button>
                     <button
                       type="button"
+                      disabled={selectedEl.locked}
                       className={`nf-dd-btn ${selectedEl.align === "left" ? "active" : ""}`}
                       onClick={() => updateElement(selectedEl.id, { align: "left" })}
                     >
@@ -2274,6 +2401,7 @@ export function NekoFrameStudio({ onExit }: NekoFrameStudioProps) {
                     </button>
                     <button
                       type="button"
+                      disabled={selectedEl.locked}
                       className={`nf-dd-btn ${selectedEl.align === "center" ? "active" : ""}`}
                       onClick={() => updateElement(selectedEl.id, { align: "center" })}
                     >
@@ -2281,11 +2409,32 @@ export function NekoFrameStudio({ onExit }: NekoFrameStudioProps) {
                     </button>
                     <button
                       type="button"
+                      disabled={selectedEl.locked}
                       className={`nf-dd-btn ${selectedEl.align === "right" ? "active" : ""}`}
                       onClick={() => updateElement(selectedEl.id, { align: "right" })}
                     >
                       <AlignRight size={12} />
                     </button>
+                    <label title="Text Color">
+                      A
+                      <input
+                        type="color"
+                        disabled={selectedEl.locked}
+                        value={selectedEl.color || "#0f172a"}
+                        onChange={(e) => updateElement(selectedEl.id, { color: e.target.value })}
+                        style={{ width: 22, height: 22, padding: 0, border: "none", cursor: "pointer" }}
+                      />
+                    </label>
+                    <label title="Box Fill Color">
+                      Bg
+                      <input
+                        type="color"
+                        disabled={selectedEl.locked}
+                        value={selectedEl.bg || "#ffffff"}
+                        onChange={(e) => updateElement(selectedEl.id, { bg: e.target.value })}
+                        style={{ width: 22, height: 22, padding: 0, border: "none", cursor: "pointer" }}
+                      />
+                    </label>
                   </>
                 )}
 
@@ -2296,8 +2445,14 @@ export function NekoFrameStudio({ onExit }: NekoFrameStudioProps) {
                       type="number"
                       min={12}
                       max={110}
+                      disabled={selectedEl.locked}
                       value={selectedEl.fontSize || 18}
-                      onChange={(e) => updateElement(selectedEl.id, { fontSize: Number(e.target.value) })}
+                      onChange={(e) => {
+                        const v = Number(e.target.value);
+                        if (Number.isFinite(v) && v >= 8) {
+                          updateElement(selectedEl.id, { fontSize: Math.max(10, Math.min(110, v)) });
+                        }
+                      }}
                     />
                   </label>
                 )}
@@ -2309,8 +2464,15 @@ export function NekoFrameStudio({ onExit }: NekoFrameStudioProps) {
                     step={0.5}
                     min={0}
                     max={94}
+                    disabled={selectedEl.locked}
                     value={selectedEl.x}
-                    onChange={(e) => updateElement(selectedEl.id, { x: Number(e.target.value) })}
+                    onChange={(e) => {
+                      if (e.target.value.trim() === "") return;
+                      const v = Number(e.target.value);
+                      if (Number.isFinite(v)) {
+                        updateElement(selectedEl.id, { x: roundHalf(Math.max(0, Math.min(94, v))) });
+                      }
+                    }}
                   />
                 </label>
                 <label>
@@ -2320,8 +2482,15 @@ export function NekoFrameStudio({ onExit }: NekoFrameStudioProps) {
                     step={0.5}
                     min={0}
                     max={94}
+                    disabled={selectedEl.locked}
                     value={selectedEl.y}
-                    onChange={(e) => updateElement(selectedEl.id, { y: Number(e.target.value) })}
+                    onChange={(e) => {
+                      if (e.target.value.trim() === "") return;
+                      const v = Number(e.target.value);
+                      if (Number.isFinite(v)) {
+                        updateElement(selectedEl.id, { y: roundHalf(Math.max(0, Math.min(94, v))) });
+                      }
+                    }}
                   />
                 </label>
                 <label>
@@ -2330,9 +2499,16 @@ export function NekoFrameStudio({ onExit }: NekoFrameStudioProps) {
                     type="number"
                     step={0.5}
                     min={6}
-                    max={96}
+                    max={100}
+                    disabled={selectedEl.locked}
                     value={selectedEl.w}
-                    onChange={(e) => updateElement(selectedEl.id, { w: Number(e.target.value) })}
+                    onChange={(e) => {
+                      if (e.target.value.trim() === "") return;
+                      const v = Number(e.target.value);
+                      if (Number.isFinite(v)) {
+                        updateElement(selectedEl.id, { w: roundHalf(Math.max(6, Math.min(100 - selectedEl.x, v))) });
+                      }
+                    }}
                   />
                 </label>
                 <label>
@@ -2341,9 +2517,16 @@ export function NekoFrameStudio({ onExit }: NekoFrameStudioProps) {
                     type="number"
                     step={0.5}
                     min={6}
-                    max={92}
+                    max={100}
+                    disabled={selectedEl.locked}
                     value={selectedEl.h}
-                    onChange={(e) => updateElement(selectedEl.id, { h: Number(e.target.value) })}
+                    onChange={(e) => {
+                      if (e.target.value.trim() === "") return;
+                      const v = Number(e.target.value);
+                      if (Number.isFinite(v)) {
+                        updateElement(selectedEl.id, { h: roundHalf(Math.max(6, Math.min(100 - selectedEl.y, v))) });
+                      }
+                    }}
                   />
                 </label>
                 <button
@@ -2352,7 +2535,7 @@ export function NekoFrameStudio({ onExit }: NekoFrameStudioProps) {
                   onClick={() => {
                     const dup: SlideElement = {
                       ...selectedEl,
-                      id: `el-${Date.now().toString(36)}`,
+                      id: `el-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 5)}`,
                       groupId: undefined,
                       locked: false,
                       x: Math.min(80, selectedEl.x + 4),
@@ -2385,6 +2568,17 @@ export function NekoFrameStudio({ onExit }: NekoFrameStudioProps) {
                 <span>Speaker Notes (exported to PPTX):</span>
                 <input
                   value={currentSlide.notes}
+                  onFocus={() => {
+                    if (!preEditSnapRef.current) preEditSnapRef.current = deckRef.current;
+                  }}
+                  onBlur={() => {
+                    if (preEditSnapRef.current) {
+                      if (preEditSnapRef.current !== deckRef.current) {
+                        pushUndoSnapshot(preEditSnapRef.current);
+                      }
+                      preEditSnapRef.current = null;
+                    }
+                  }}
                   onChange={(e) => updateCurrentSlide((s) => ({ ...s, notes: e.target.value }), false)}
                   placeholder="Add presenter notes for this slide… (Visible in Presenter View & saved inside .pptx)"
                 />

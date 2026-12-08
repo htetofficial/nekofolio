@@ -23122,7 +23122,7 @@ dialog.nf-device-guide-dialog[open]:not(:modal) {
 }
 
 .nf-frame-el.kind-heading .nf-frame-el-textarea {
-  font-weight: 800;
+  letter-spacing: -0.01em;
 }
 
 .nf-frame-el-textarea {
@@ -27011,7 +27011,7 @@ dialog.nf-device-guide-dialog[open]:not(:modal) {
 .nf-presenter-overlay {
   position: fixed;
   inset: 0;
-  z-index: 1400;
+  z-index: 2750;
   background: #0b1120;
   color: #f8fafc;
   display: flex;
@@ -28122,9 +28122,20 @@ dialog.nf-device-guide-dialog[open]:not(:modal) {
 @media (max-width: 900px) {
   .nf-note-body {
     grid-template-columns: 180px minmax(0, 1fr);
+    position: relative;
   }
   .nf-note-folders {
     display: none;
+  }
+  .nf-note-folders.mobile-open {
+    display: flex;
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 230px;
+    z-index: 30;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.22);
   }
 }
 

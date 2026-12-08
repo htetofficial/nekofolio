@@ -65,6 +65,7 @@ const FORMAT_CARDS: {
 }[] = [
   { id: "pdf", label: "Print PDF", ext: ".pdf", badge: "Typst Pro", desc: "Bundled Pyidaungsu & Book Fonts" },
   { id: "docx", label: "Word DOCX", ext: ".docx", badge: "WYSIWYG", desc: "Native OOXML Tables & Styles" },
+  { id: "doc", label: "Word 97-2003", ext: ".doc", badge: "Legacy DOC", desc: "Unicode-Safe Word .doc File" },
   { id: "epub", label: "EPUB 3 Book", ext: ".epub", badge: "E-Book", desc: "Embedded Myanmar Fonts + TOC" },
   { id: "html", label: "Web HTML5", ext: ".html", badge: "Single File", desc: "Responsive Light/Dark Webpage" },
   { id: "odt", label: "OpenDocument", ext: ".odt", badge: "LibreOffice", desc: "Open Standard Document" },

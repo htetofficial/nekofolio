@@ -256,7 +256,7 @@ interface WordRibbonProps {
   onInsertSectionBreak?: (kind: "nextPage" | "continuous") => void;
   onAutoLinkCitations?: () => void;
   onOpenRichObject?: (tab: "shape" | "sticker" | "textbox" | "wordart" | "chart" | "smartart" | "icon" | "object") => void;
-  onChangeCaseExt?: (mode: "upper" | "lower" | "title" | "sentence" | "toggle" | "smallCaps" | "allCaps") => void;
+  onChangeCaseExt?: (mode: "upper" | "lower" | "title" | "sentence" | "toggle" | "smallCaps" | "allCaps" | "fancyBold" | "fancySans" | "fancyScript" | "fancyNormal" | "zg2uni") => void;
   onSetCharSpacing?: (px: number) => void;
   activeTableFlags?: ActiveTableFlags;
   syncAllTablesStyle?: boolean;
@@ -283,6 +283,8 @@ interface WordRibbonProps {
   onRejectAllChanges?: () => void;
   onOpenDoubleDocx?: () => void;
   onOpenResearchBrowser?: () => void;
+  liveTypingBadge?: string;
+  onOpenFancyStudio?: (tab?: "live" | "convert" | "extras") => void;
 }
 
 const SYMBOLS = [
@@ -449,6 +451,8 @@ export const WordRibbon = memo(function WordRibbon({
   onRejectAllChanges,
   onOpenDoubleDocx,
   onOpenResearchBrowser,
+  liveTypingBadge,
+  onOpenFancyStudio,
 }: WordRibbonProps) {
   const [showSymbols, setShowSymbols] = useState(false);
   const [showAllStyles, setShowAllStyles] = useState(false);
@@ -1114,7 +1118,34 @@ export const WordRibbon = memo(function WordRibbon({
                     <option value="toggle">tOGGLE cASE</option>
                     <option value="smallCaps">Small Caps</option>
                     <option value="allCaps">All Caps (CSS)</option>
+                    <option value="fancyBold">✨ 𝐁𝐨𝐥𝐝 𝐒𝐞𝐫𝐢𝐟</option>
+                    <option value="fancySans">✨ 𝗕𝗼𝗹𝗱 𝗦𝗮𝗻𝘀</option>
+                    <option value="fancyScript">✨ 𝓐 𝓢𝓬𝓻𝓲𝓹𝓽</option>
+                    <option value="fancyNormal">Abc Normal (Unstyle)</option>
+                    <option value="zg2uni">🇲🇲 Zawgyi → Unicode</option>
                   </select>
+                  {onOpenFancyStudio && (
+                    <>
+                      <button
+                        type="button"
+                        className={`ribbon-pill-btn ${liveTypingBadge ? "active" : ""}`}
+                        style={{ padding: "2px 7px", fontSize: 10.5 }}
+                        onClick={() => onOpenFancyStudio("live")}
+                        title="Fancy Fonts & Live Keyboard Auto-Convert (ရိုက်တာနဲ့ Live ပြောင်းစနစ်)"
+                      >
+                        <Sparkles size={11} /> {liveTypingBadge || "Fancy · Live"}
+                      </button>
+                      <button
+                        type="button"
+                        className="ribbon-pill-btn"
+                        style={{ padding: "2px 7px", fontSize: 10.5 }}
+                        onClick={() => onOpenFancyStudio("convert")}
+                        title="Convert Text (Fancy / Zawgyi→Unicode / Pāḷi / Clean)"
+                      >
+                        Convert
+                      </button>
+                    </>
+                  )}
                   <select
                     className="ribbon-size"
                     value=""

@@ -133,6 +133,7 @@ export interface ReaderBookmarkItem {
   id: string;
   label: string;
   href?: string;
+  cfi?: string;
   chapterIdx?: number;
   progressPct: number;
   createdAt: number;
@@ -142,12 +143,13 @@ export interface ReaderBookRecord {
   id: string;
   title: string;
   author: string;
-  format: "epub" | "cbz" | "fb2" | "mobi" | "azw3" | "txt" | "html";
+  format: "epub" | "cbz" | "fb2" | "mobi" | "azw3" | "txt" | "html" | "docx" | "doc" | "rtf" | "odt" | "pdf";
   fileName: string;
   fileData?: Blob;
   coverColor: string;
   progressPct: number;
   lastChapterIdx?: number;
+  lastCfi?: string;
   bookmarks: ReaderBookmarkItem[];
   addedAt: number;
   lastOpenedAt: number;

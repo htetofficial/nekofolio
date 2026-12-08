@@ -578,6 +578,11 @@ export function App() {
   );
   const [zenMode, setZenMode] = useState(false);
   const [showKeyboardDock, setShowKeyboardDock] = useState(false);
+  useEffect(() => {
+    const onOpenDock = () => setShowKeyboardDock(true);
+    window.addEventListener("nekofolio:open-keyboard-dock", onOpenDock);
+    return () => window.removeEventListener("nekofolio:open-keyboard-dock", onOpenDock);
+  }, []);
   const [showCompanionBar, setShowCompanionBar] = useState(true);
   const [showCalculator, setShowCalculator] = useState(false);
   const [showLiteModules, setShowLiteModules] = useState(false);
@@ -1644,10 +1649,10 @@ export function App() {
   );
 
   const updateDoc = useCallback((docId: string, patch: Partial<ManuscriptDoc>) => {
+    const contentEdited = patch.markdown !== undefined || patch.richHtml !== undefined;
     if (
       patch.title !== undefined ||
-      patch.markdown !== undefined ||
-      patch.richHtml !== undefined ||
+      contentEdited ||
       patch.docLayout !== undefined
     ) {
       dirtyDocIdsRef.current.add(docId);
@@ -1657,7 +1662,14 @@ export function App() {
       return {
         ...prev,
         docs: prev.docs.map((d) =>
-          d.id === docId ? { ...d, ...patch, updatedAt: Date.now() } : d
+          d.id === docId
+            ? {
+                ...d,
+                ...patch,
+                ...(contentEdited && patch.docxBase64 === undefined ? { docxBase64: undefined } : {}),
+                updatedAt: Date.now(),
+              }
+            : d
         ),
       };
     });
@@ -2174,6 +2186,19 @@ export function App() {
       emitCuteToast("success", `Opened "${cleanTitle}" inside NekoFolio ✓`);
     },
     [project?.docs.length]
+  );
+
+  const handleInsertNoteIntoCurrentDoc = useCallback(
+    (noteTitle: string, noteText: string) => {
+      const snippetMd = `${noteTitle.trim() ? `## ${noteTitle.trim()}\n\n` : ""}${noteText || ""}`.trim();
+      const snippetHtml = markdownToHtml(snippetMd);
+      setEditorMode("rich");
+      window.setTimeout(() => {
+        window.dispatchEvent(new CustomEvent("inkwell:insert-html", { detail: snippetHtml }));
+      }, 80);
+      emitCuteToast("success", "Inserted note into active NekoFolio document ✓");
+    },
+    []
   );
 
   // Global macOS Keyboard Shortcuts (Save, Save As, Export, New, Open, Close Tab, Settings, Shortcuts, Tabs, Zen)
@@ -4001,6 +4026,7 @@ export function App() {
             <OptionalPanelBoundary name="NekoNote Bilingual Notes">
               <NekoNoteStudio
                 onPromoteToFolio={handlePromoteNoteToFolio}
+                onInsertIntoCurrentDoc={handleInsertNoteIntoCurrentDoc}
                 onExitToFolio={() => openEcosystemApp("nekofolio")}
               />
             </OptionalPanelBoundary>
@@ -4011,6 +4037,7 @@ export function App() {
                 docTitle={activeDoc.title}
                 authorName={project.author}
                 markdown={resolveDocMarkdown(activeDoc)}
+                richHtml={resolveDocHtml(activeDoc)}
                 docxBase64={activeDoc.docxBase64}
                 sourceFilePath={activeDoc.sourceFilePath}
                 layout={layout}

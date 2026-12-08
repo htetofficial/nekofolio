@@ -12,7 +12,7 @@ import {
 } from "lucide-react";
 import {
   base64ToUint8Array,
-  isTauriRuntime,
+  isFullDesktopTauri,
   registerDocxForOnlyOffice,
   uint8ArrayToBase64,
   wordcraftGetDocInfo,
@@ -22,6 +22,7 @@ import {
   buildDocxBytesFromMarkdown,
   renderDocxWithPreview,
 } from "../services/docxEngine";
+import { buildDocxBytesFromHtml } from "../services/docxRoundTrip";
 import type { PageLayoutConfig, SystemToolsStatus } from "../types/studio";
 
 interface DocxOnlyOfficeViewProps {
@@ -29,6 +30,7 @@ interface DocxOnlyOfficeViewProps {
   docTitle: string;
   authorName: string;
   markdown: string;
+  richHtml?: string;
   docxBase64?: string;
   sourceFilePath?: string;
   layout: PageLayoutConfig;
@@ -46,6 +48,7 @@ export function DocxOnlyOfficeView({
   docTitle,
   authorName,
   markdown,
+  richHtml,
   docxBase64,
   sourceFilePath,
   layout,
@@ -59,6 +62,7 @@ export function DocxOnlyOfficeView({
     tools.wordcraft ? "wordcraft" : "docx-preview"
   );
   const previewContainerRef = useRef<HTMLDivElement | null>(null);
+  const wcRunIdRef = useRef(0);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -76,6 +80,14 @@ export function DocxOnlyOfficeView({
   );
   const [ooKey, setOoKey] = useState(() => `${docId}-${Date.now()}`);
 
+  useEffect(() => {
+    setWcPage(1);
+  }, [docId]);
+
+  useEffect(() => {
+    if (onlyofficeUrl) setOoServerInput(onlyofficeUrl);
+  }, [onlyofficeUrl]);
+
   const getActiveDocxBytesAndB64 = async (): Promise<{
     bytes: Uint8Array;
     b64: string;
@@ -83,13 +95,21 @@ export function DocxOnlyOfficeView({
     if (docxBase64) {
       return { bytes: base64ToUint8Array(docxBase64), b64: docxBase64 };
     }
-    const bytes = await buildDocxBytesFromMarkdown(
-      markdown,
-      docTitle || "Document",
-      authorName || "Author",
-      layout,
-      fontFamily
-    );
+    const bytes = richHtml?.trim()
+      ? await buildDocxBytesFromHtml(richHtml, {
+          title: docTitle || "Document",
+          author: authorName || "Author",
+          layout,
+          fontFamily,
+          myanmarFontFamily: fontFamily,
+        })
+      : await buildDocxBytesFromMarkdown(
+          markdown,
+          docTitle || "Document",
+          authorName || "Author",
+          layout,
+          fontFamily
+        );
     return { bytes, b64: uint8ArrayToBase64(bytes) };
   };
 
@@ -115,32 +135,41 @@ export function DocxOnlyOfficeView({
       );
       return;
     }
+    const runId = ++wcRunIdRef.current;
     setBusy(true);
     setError(null);
     try {
       const { b64 } = await getActiveDocxBytesAndB64();
+      if (runId !== wcRunIdRef.current) return;
       const srcB64 = docxBase64 ? docxBase64 : b64;
       const info = await wordcraftGetDocInfo(srcB64, sourceFilePath);
+      if (runId !== wcRunIdRef.current) return;
       const total =
         info && typeof info.pages === "number" && info.pages > 0 ? info.pages : 1;
       setWcTotalPages(total);
+      const safePage = Math.min(total, Math.max(1, page));
       if (showAll) {
         const cap = Math.min(total, 20);
         const list: { page: number; url: string }[] = [];
         for (let p = 1; p <= cap; p++) {
+          if (runId !== wcRunIdRef.current) return;
           const url = await wordcraftRenderPage(p, srcB64, sourceFilePath);
           list.push({ page: p, url });
         }
+        if (runId !== wcRunIdRef.current) return;
         setWcAllPageUrls(list);
         if (list[0]) setWcPngUrl(list[0].url);
       } else {
-        const img = await wordcraftRenderPage(page, srcB64, sourceFilePath);
+        const img = await wordcraftRenderPage(safePage, srcB64, sourceFilePath);
+        if (runId !== wcRunIdRef.current) return;
         setWcPngUrl(img);
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : "WordCraft render failed");
+      if (runId === wcRunIdRef.current) {
+        setError(err instanceof Error ? err.message : "WordCraft render failed");
+      }
     } finally {
-      setBusy(false);
+      if (runId === wcRunIdRef.current) setBusy(false);
     }
   };
 
@@ -148,7 +177,7 @@ export function DocxOnlyOfficeView({
     setBusy(true);
     setError(null);
     try {
-      if (!isTauriRuntime()) {
+      if (!isFullDesktopTauri()) {
         throw new Error(
           "Localhost .docx bridge requires NekoFolio macOS Desktop App."
         );
@@ -167,30 +196,42 @@ export function DocxOnlyOfficeView({
   };
 
   useEffect(() => {
-    if (engine === "docx-preview") {
-      void renderClientPreview();
-    } else if (engine === "wordcraft") {
-      void renderWordCraftEngine(wcPage);
-    } else if (engine === "onlyoffice") {
-      void initOnlyOfficeBridge();
-    }
+    const timer = window.setTimeout(() => {
+      if (engine === "docx-preview") {
+        void renderClientPreview();
+      } else if (engine === "wordcraft") {
+        void renderWordCraftEngine(wcPage);
+      } else if (engine === "onlyoffice") {
+        void initOnlyOfficeBridge();
+      }
+    }, 180);
+    return () => {
+      window.clearTimeout(timer);
+      wcRunIdRef.current += 1;
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [engine, docId, docxBase64]);
+  }, [engine, docId, docxBase64, markdown, richHtml, fontFamily]);
 
   const handleDownloadGeneratedDocx = async () => {
-    const { bytes } = await getActiveDocxBytesAndB64();
-    const blob = new Blob(
-      [bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer],
-      {
-        type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-      }
-    );
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `${(docTitle || "document").replace(/\s+/g, "_")}.docx`;
-    a.click();
-    URL.revokeObjectURL(url);
+    try {
+      const { bytes } = await getActiveDocxBytesAndB64();
+      const blob = new Blob(
+        [bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer],
+        {
+          type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+        }
+      );
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `${(docTitle || "document").replace(/[<>:"/\\|?*\s]+/g, "_")}.docx`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      window.setTimeout(() => URL.revokeObjectURL(url), 1500);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to download DOCX");
+    }
   };
 
   return (
@@ -202,7 +243,7 @@ export function DocxOnlyOfficeView({
             className={`ribbon-pill-btn ${engine === "docx-preview" ? "active" : ""}`}
             onClick={() => setEngine("docx-preview")}
           >
-            <FileText size={13} /> OOXML Layout (`docx-preview`)
+            <FileText size={13} /> OOXML Layout (docx-preview)
           </button>
           <button
             type="button"
@@ -298,7 +339,8 @@ export function DocxOnlyOfficeView({
               </button>
             )}
             <span>
-              {wcTotalPages} {wcTotalPages === 1 ? "page" : "pages"} (`storytold/wordcraft`)
+              {wcTotalPages} {wcTotalPages === 1 ? "page" : "pages"} (WordCraft)
+              {wcAllPagesMode && wcTotalPages > 20 ? " · Showing first 20 pages (switch to Single Page Flip for remaining)" : ""}
             </span>
             {!wcAllPagesMode && (
               <button
@@ -384,7 +426,7 @@ export function DocxOnlyOfficeView({
                   },
                   documentType: "word",
                   editorConfig: {
-                    mode: "edit",
+                    mode: "view",
                     lang: "en",
                     callbackUrl: `${ooDocUrl.split("/docx/")[0]}/callback`,
                     user: {

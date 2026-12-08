@@ -1170,7 +1170,6 @@ export function MultilingualKeyboardDock({
   const [flashcardFlipped, setFlashcardFlipped] = useState<boolean>(false);
   const [fancyFont, setFancyFont] = useState<FancyFontId>("normal");
   const [contentWriterDraft, setContentWriterDraft] = useState<string>("");
-  const [contentWriterApplyDirect, setContentWriterApplyDirect] = useState<boolean>(false);
   const contentWriterInputRef = useRef<HTMLTextAreaElement | null>(null);
   const [myAssistantRegister, setMyAssistantRegister] = useState<RegisterTarget>("literary");
   const [myAssistantHonorific, setMyAssistantHonorific] = useState<HonorificTarget>("neutral");
@@ -2494,8 +2493,6 @@ export function MultilingualKeyboardDock({
       }
 
       const effectiveChar =
-        activeTray === "content-writer" &&
-        contentWriterApplyDirect &&
         fancyFont !== "normal" &&
         !isSensitiveInput &&
         (layoutId === "english" || layoutId === "roman-pali") &&
@@ -2527,7 +2524,6 @@ export function MultilingualKeyboardDock({
     },
     [
       activeTray,
-      contentWriterApplyDirect,
       fancyFont,
       getActualTextBeforeCaret,
       isSensitiveInput,
@@ -3301,8 +3297,22 @@ export function MultilingualKeyboardDock({
 
       unlockKeyboardAudio();
 
-      // In English mode, let physical QWERTY run natively at zero latency while keeping audio + ;shortcut expansion alive
+      // In English mode, support Live Fancy Font physical typing + ;shortcut expansion cleanly
       if (layoutId === "english") {
+        if (
+          fancyFont !== "normal" &&
+          !isSensitiveInput &&
+          !e.metaKey &&
+          !e.ctrlKey &&
+          !e.altKey &&
+          e.key.length === 1 &&
+          /^[A-Za-z0-9]$/.test(e.key)
+        ) {
+          e.preventDefault();
+          e.stopPropagation();
+          emitComposedChar(e.key, "char");
+          return;
+        }
         if (e.code === "Space" && !isSensitiveInput) {
           const scHit = matchSellerShortcutAtEnd(getActualTextBeforeCaret(48), sellerProfile);
           if (scHit) {
@@ -6611,6 +6621,18 @@ export function MultilingualKeyboardDock({
               <Sparkles size={13} /> Saved Fancy Text Vault · အလှစာသားများ
             </strong>
             <div className="nf-kbd-tray-acts">
+              {fancyFont !== "normal" && (
+                <button
+                  type="button"
+                  className="nf-dd-btn primary"
+                  onClick={() => {
+                    setFancyFont("normal");
+                    emitCuteToast("info", "Fancy Text OFF → Normal Abc ✓");
+                  }}
+                >
+                  ✕ Off Fancy
+                </button>
+              )}
               <button type="button" className="nf-kbd-mini-btn" onClick={() => setActiveTray("none")}>
                 <X size={13} />
               </button>
@@ -7910,14 +7932,21 @@ export function MultilingualKeyboardDock({
             <div className="nf-kbd-tray-head">
               <strong><Type size={13} /> Content Writer Studio · Fancy Fonts &amp; Full Keyboard</strong>
               <div className="nf-kbd-tray-acts">
-                <label className="nf-kbd-chk" style={{ fontSize: 11 }} title="Keyboard ဖြင့် ရိုက်သည့်အခါ Fancy Font ဖြင့် တိုက်ရိုက်ထွက်စေရန် (English)">
-                  <input
-                    type="checkbox"
-                    checked={contentWriterApplyDirect}
-                    onChange={(e) => setContentWriterApplyDirect(e.target.checked)}
-                  />
-                  <span>Live Fancy Keys (EN)</span>
-                </label>
+                <button
+                  type="button"
+                  className={`nf-dd-btn ${fancyFont !== "normal" ? "primary" : ""}`}
+                  onClick={() => {
+                    if (fancyFont !== "normal") {
+                      setFancyFont("normal");
+                      emitCuteToast("info", "Fancy Font OFF → Normal ✓");
+                    } else {
+                      setFancyFont("bold_serif");
+                      emitCuteToast("success", "✨ 𝐁𝐨𝐥𝐝 Fancy Live ON ✓");
+                    }
+                  }}
+                >
+                  {fancyFont !== "normal" ? "✨ Fancy ON (Tap→Off)" : "✨ Quick Bold ON"}
+                </button>
                 <button
                   type="button"
                   className="nf-dd-btn"
@@ -8224,6 +8253,20 @@ export function MultilingualKeyboardDock({
 
           {/* Predictive Text, Live Grammar Fix Chip, Sensitive Input Shield & Smart Autofill */}
           <div className="nf-kbd-predict-bar" role="region" aria-label="Word Suggestions">
+            {fancyFont !== "normal" && !isSensitiveInput && (
+              <button
+                type="button"
+                className="nf-kbd-pred-chip kind-seller-sc"
+                onPointerDown={(e) => e.preventDefault()}
+                onClick={() => {
+                  setFancyFont("normal");
+                  emitCuteToast("info", "Fancy Text Turned OFF → Normal Abc ✓");
+                }}
+                title="Fancy Font ပိတ်ရန် နှိပ်ပါ (Switch back to Normal typing)"
+              >
+                <span>✨ {FANCY_FONT_OPTIONS.find((f) => f.id === fancyFont)?.preview || "𝐁"} ON · Tap→Normal</span>
+              </button>
+            )}
             {matchingSellerShortcuts.map((sc) => (
               <button
                 key={sc.shortcut}
