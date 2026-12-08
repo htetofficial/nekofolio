@@ -5,14 +5,14 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="color-scheme" content="light dark" />
   <meta name="theme-color" content="#0f766e" />
-  <title>NekoWiki — Free Knowledge Library (Wikipedia + Wiktionary + Academic Glossary)</title>
+  <title>NekoWiki — Free Knowledge Library</title>
   <meta
     name="description"
-    content="NekoWiki: Free bilingual (Myanmar + English) online-synced & offline-first encyclopedia, Wiktionary etymology explorer, 520-term academic glossary, and Admin CMS studio powered by NMS-1.0."
+    content="NekoWiki: Bilingual Myanmar & English Encyclopedia, Wiktionary, 520-Term Academic Glossary, Real-Time Auto-Update System & Admin CMS."
   />
   <link rel="icon" type="image/svg+xml" href="./neko-wiki.svg" />
   <link rel="manifest" href="./manifest.webmanifest" />
-  <link rel="stylesheet" href="./wiki.css" />
+  <link rel="stylesheet" href="./wiki.css?v=202612084" />
   <script>
     try {
       var saved = localStorage.getItem("nekowiki-color-scheme");
@@ -23,764 +23,740 @@
   </script>
 </head>
 <body data-view="portal">
-  <a class="skip-link visually-hidden" href="#main-content">Skip to main content</a>
+  <a class="skip-link visually-hidden" href="#main-content">Skip to content</a>
   <div class="visually-hidden" aria-live="polite" aria-atomic="true" id="wiki-live"></div>
 
-  <!-- Sleek Single-Row Persistent Top Header -->
+  <!-- Apple + Google Minimalist Single-Row Top Bar -->
   <header class="nw-topbar">
     <div class="nw-topbar-inner">
       <div class="nw-header-left">
-        <button type="button" class="nw-icon-btn nw-drawer-toggle" id="btn-toggle-sidebar" aria-label="Toggle Knowledge Index" aria-expanded="false">
-          ☰
+        <button type="button" class="nw-brand-btn" id="btn-home" aria-label="NekoWiki Home">
+          <img src="./neko-wiki.svg" alt="" width="28" height="28" class="nw-logo" />
+          <span class="nw-brand-word">NekoWiki</span>
         </button>
-        <button type="button" class="nw-brand-btn" id="btn-home" aria-label="NekoWiki Home Portal">
-          <img src="./neko-wiki.svg" alt="" width="30" height="30" class="nw-logo" />
-          <span class="nw-brand-text">
-            <strong>NekoWiki</strong>
-            <small class="hide-sm">Offline + Live Knowledge</small>
-          </span>
-        </button>
+
+        <!-- Primary Apple Segmented Navigation -->
+        <nav class="nw-segmented" aria-label="Primary sections">
+          <button type="button" class="nw-seg-btn active" id="nav-explore" data-nav="portal">Explore</button>
+          <button type="button" class="nw-seg-btn" id="btn-open-glossary" data-nav="glossary">Glossary</button>
+          <button type="button" class="nw-seg-btn" id="btn-open-admin" data-nav="admin">Admin</button>
+        </nav>
       </div>
 
-      <!-- Integrated Quick Header Search (Always reachable while reading) -->
-      <search class="nw-header-search-wrap">
-        <form id="header-search-form" class="nw-header-search" action="#" method="get" autocomplete="off">
-          <span aria-hidden="true">🔍</span>
-          <input
-            type="search"
-            id="header-search-input"
-            placeholder="Quick search articles &amp; glossary... (/)"
-            aria-label="Quick search NekoWiki"
-            autocomplete="off"
-          />
-        </form>
-      </search>
-
       <div class="nw-actions">
-        <button type="button" class="nw-btn nw-btn-ghost nw-btn-sm" id="btn-live-sync" title="Check &amp; Sync latest NekoWiki articles &amp; glossary online">
+        <button type="button" class="nw-pill-btn" id="btn-toggle-sidebar" title="Open full article index">
+          <span>📚 Index</span>
+          <span class="nw-badge-count" id="total-articles-count">0</span>
+        </button>
+
+        <button type="button" class="nw-pill-btn" id="btn-live-sync" title="Sync latest live articles & glossary">
           <span class="nw-sync-dot" aria-hidden="true"></span>
-          <span id="live-sync-label">Live Sync</span>
-        </button>
-
-        <button type="button" class="nw-btn nw-btn-outline nw-btn-sm" id="btn-open-glossary">
-          📖 <span class="hide-xs">Glossary (520)</span>
-        </button>
-
-        <button type="button" class="nw-btn nw-btn-outline nw-btn-sm" id="btn-open-admin">
-          🛠️ <span class="hide-xs">Admin</span>
-        </button>
-
-        <button type="button" class="nw-btn nw-btn-primary nw-btn-sm" id="btn-author-new" title="Quick compose new article">
-          ✍️ <span class="hide-sm">New Post</span>
+          <span id="live-sync-label">Live</span>
         </button>
 
         <div class="nw-select-wrap">
-          <label for="lang-mode" class="visually-hidden">Reading language mode</label>
+          <label for="lang-mode" class="visually-hidden">Language Mode</label>
           <select id="lang-mode" class="nw-select" title="Reading Language Mode">
-            <option value="bilingual">🌐 MY+EN</option>
+            <option value="bilingual">🌐 MY + EN</option>
             <option value="my">🇲🇲 မြန်မာ</option>
             <option value="simple">💡 Simple</option>
-            <option value="en">🇬🇧 EN</option>
+            <option value="en">🇬🇧 English</option>
           </select>
         </div>
 
-        <button
-          type="button"
-          class="nw-btn nw-btn-ghost nw-btn-sm"
-          id="btn-apps-menu"
-          popovertarget="ecosystem-menu"
-          popovertargetaction="toggle"
-          aria-controls="ecosystem-menu"
-          title="Neko Ecosystem Apps"
-        >
+        <button type="button" class="nw-pill-btn" id="btn-apps-menu" aria-expanded="false" aria-controls="ecosystem-menu">
           Apps ▾
         </button>
 
-        <nav id="ecosystem-menu" class="nw-popover-menu" popover="auto" aria-label="Neko Ecosystem Links">
-          <div class="nw-popover-title">Neko Ecosystem</div>
-          <a href="../" class="nw-popover-item">✍️ NekoFolio Word Studio</a>
-          <a href="../neko-note/" class="nw-popover-item">📝 NekoNote Vault</a>
-          <a href="../keyboard/" class="nw-popover-item">⌨️ Neko Keyboard &amp; NMS-1.0</a>
-          <a href="../hub/" class="nw-popover-item">🐱 Neko Hub Downloads</a>
-        </nav>
-
-        <button type="button" class="nw-icon-btn" id="btn-theme-toggle" aria-label="Toggle Light/Dark Theme" title="Theme (System / Light / Dark)">
+        <button type="button" class="nw-icon-btn" id="btn-theme-toggle" aria-label="Toggle Light/Dark Theme" title="Toggle Theme">
           🌓
         </button>
       </div>
     </div>
+
+    <!-- Clean Floating Apps Menu (Reliable across all browsers) -->
+    <nav id="ecosystem-menu" class="nw-apps-dropdown" hidden aria-label="Neko Ecosystem">
+      <div class="nw-popover-title">Neko Ecosystem</div>
+      <a href="../" class="nw-popover-item">✍️ NekoFolio Word Studio</a>
+      <a href="../neko-note/" class="nw-popover-item">📝 NekoNote Vault</a>
+      <a href="../keyboard/" class="nw-popover-item">⌨️ Neko Keyboard &amp; NMS-1.0</a>
+      <a href="../hub/" class="nw-popover-item">🐱 Neko Hub Downloads</a>
+      <hr class="nw-divider" />
+      <button type="button" class="nw-popover-item nw-popover-btn" id="btn-author-new">✍️ Quick New Post</button>
+    </nav>
   </header>
 
-  <main id="main-content" class="nw-shell" tabindex="-1">
-    <!-- Hero Showcase: Visible ONLY on Portal View -->
-    <section class="nw-hero" id="portal-hero" aria-labelledby="hero-title">
-      <div class="nw-hero-inner">
-        <div class="nw-hero-badge" id="live-feed-banner">
-          <span class="nw-badge-dot" aria-hidden="true"></span>
-          <span id="live-feed-text">Online Auto-Update + Offline Vault · Wikipedia + Wiktionary + 520-Term Academic Glossary</span>
+  <!-- Live Auto-Update Toast Banner -->
+  <div id="live-update-toast" class="nw-toast" hidden role="status">
+    <span id="live-update-toast-text">✨ NekoWiki updated with new live content!</span>
+    <button type="button" class="nw-btn nw-btn-sm nw-btn-primary" id="btn-toast-dismiss">Got it</button>
+  </div>
+
+  <!-- Slide-Over Vault Index Drawer (On-Demand, Never Cluttering Screen) -->
+  <div id="drawer-backdrop" class="nw-backdrop" hidden></div>
+  <aside class="nw-drawer" id="wiki-sidebar" hidden aria-label="Full Article Index">
+    <div class="nw-drawer-head">
+      <h2>📚 All Articles</h2>
+      <button type="button" class="nw-icon-btn" id="btn-close-sidebar" aria-label="Close index drawer">✕</button>
+    </div>
+
+    <div class="nw-scope-tabs" role="group" aria-label="Filter scope">
+      <button type="button" class="nw-scope-btn active" data-scope="all" aria-pressed="true">All</button>
+      <button type="button" class="nw-scope-btn" data-scope="custom" aria-pressed="false">Admin / Custom</button>
+      <button type="button" class="nw-scope-btn" data-scope="bookmarks" aria-pressed="false">Saved</button>
+    </div>
+
+    <label for="sidebar-cat-filter" class="visually-hidden">Filter by category</label>
+    <select id="sidebar-cat-filter" class="nw-select nw-select-full"></select>
+
+    <ul id="article-index-list" class="nw-index-list"></ul>
+
+    <div class="nw-drawer-footer">
+      <button type="button" class="nw-btn nw-btn-outline nw-btn-sm nw-full" id="btn-export-pack">⬇ Export Vault (.json)</button>
+      <label class="nw-btn nw-btn-outline nw-btn-sm nw-full nw-file-btn">
+        ⬆ Import Pack (.json / .md)
+        <input type="file" id="input-import-pack" accept=".json,.md,.markdown" class="visually-hidden" />
+      </label>
+    </div>
+  </aside>
+
+  <main id="main-content" class="nw-main" tabindex="-1">
+    <!-- 1. PORTAL VIEW (Spacious Apple + Google Minimalist Landing) -->
+    <div id="portal-view">
+      <section class="nw-hero" id="portal-hero" aria-labelledby="hero-title">
+        <div class="nw-hero-status" id="live-feed-banner">
+          <span class="nw-sync-dot" aria-hidden="true"></span>
+          <span id="live-feed-text">Live Sync · 24 Articles · 520 Glossary Terms</span>
         </div>
+
         <h1 id="hero-title" class="nw-hero-title">NekoWiki</h1>
         <p class="nw-hero-sub">
-          <strong>Free knowledge. For everyone.</strong> —
-          <span>အသိပညာသည် လူတိုင်းအတွက် အခမဲ့ဖြစ်သည်။</span>
+          Free knowledge for everyone — <span>အသိပညာသည် လူတိုင်းအတွက် အခမဲ့ဖြစ်သည်။</span>
         </p>
 
         <search>
-          <form id="search-form" class="nw-search-bar" action="#" method="get" autocomplete="off">
-            <label for="wiki-search-input" class="visually-hidden">သိလိုသော အကြောင်းအရာကို ရှာဖွေပါ</label>
-            <span class="nw-search-icon" aria-hidden="true">🔍</span>
+          <form id="search-form" class="nw-search-pill" action="#" method="get" autocomplete="off">
+            <label for="wiki-search-input" class="visually-hidden">Search NekoWiki</label>
+            <span class="nw-search-glyph" aria-hidden="true">🔍</span>
             <input
               type="search"
               id="wiki-search-input"
               name="q"
               class="nw-search-input"
-              placeholder="သိလိုသော အကြောင်းအရာကို ရှာဖွေပါ... (ပြင်သစ် တော်လှန်ရေး, Feminism, Federalism, YPAR)"
+              placeholder="Search articles, concepts, Myanmar or English... (e.g. ပြင်သစ် တော်လှန်ရေး, YPAR)"
               enterkeyhint="search"
               spellcheck="false"
               autocomplete="off"
             />
             <button type="button" class="nw-clear-btn" id="btn-clear-search" hidden aria-label="Clear search">✕</button>
-            <button type="submit" class="nw-btn nw-btn-primary nw-search-submit">ရှာမည်</button>
+            <button type="submit" class="nw-btn nw-btn-primary nw-search-submit">Search</button>
           </form>
         </search>
 
-        <div class="nw-quick-pills" aria-label="Suggested Topics">
+        <div class="nw-quick-row" aria-label="Highlights">
           <button type="button" class="nw-chip" data-open-article="french-revolution">🗽 ပြင်သစ် တော်လှန်ရေး</button>
           <button type="button" class="nw-chip" id="btn-chip-glossary">📖 ခေတ်ပြိုင် အဘိဓာန် (520)</button>
-          <button type="button" class="nw-chip" data-open-article="feminism">🕊️ Feminism (ဖက်မနစ်ဝါဒ)</button>
-          <button type="button" class="nw-chip" data-open-article="federalism">🏛️ Federalism (ဖက်ဒရယ်စနစ်)</button>
-          <button type="button" class="nw-chip" data-open-article="lgbtq-glossary">🌈 LGBTQ+ &amp; Gender</button>
+          <button type="button" class="nw-chip" data-open-article="feminism">🕊️ Feminism</button>
+          <button type="button" class="nw-chip" data-open-article="federalism">🏛️ Federalism</button>
           <button type="button" class="nw-chip" data-open-article="myanmar-unicode-nms">🔤 Unicode NMS-1.0</button>
         </div>
-      </div>
-    </section>
+      </section>
 
-    <!-- Search Results Panel -->
-    <section id="search-results-section" class="nw-card nw-results-panel" hidden aria-labelledby="results-heading">
-      <div class="nw-panel-head">
-        <h2 id="results-heading">ရှာဖွေမှု ရလဒ်များ (Unified Results)</h2>
-        <div class="nw-dict-bridge-actions">
+      <!-- Live Unified Search Results -->
+      <section id="search-results-section" class="nw-surface nw-results-panel" hidden aria-labelledby="results-heading">
+        <div class="nw-panel-head">
+          <h2 id="results-heading">Search Results</h2>
           <button type="button" class="nw-btn nw-btn-outline nw-btn-sm" id="btn-load-dicts">
-            📚 Load Offline EN↔MY &amp; Pāḷi Dictionaries (8 MB)
+            📚 Load Offline Ornagai / Pāḷi (8 MB)
           </button>
         </div>
+        <div id="search-results-list" class="nw-card-grid" role="list"></div>
+        <div id="dict-results-box" class="nw-dict-results" hidden>
+          <h3>Glossary &amp; Dictionary Matches</h3>
+          <div id="dict-results-list" class="nw-dict-list"></div>
+        </div>
+      </section>
+
+      <!-- Single Crisp Category Pill Filter Strip -->
+      <section class="nw-section" aria-labelledby="cat-heading">
+        <div class="nw-section-head">
+          <h2 id="cat-heading">Browse by Subject</h2>
+          <button type="button" class="nw-link-btn" id="btn-open-index-link">Browse all articles →</button>
+        </div>
+        <div id="category-grid" class="nw-cat-pills" role="tablist" aria-label="Categories"></div>
+      </section>
+
+      <!-- Clean Editorial Spotlight Grid -->
+      <section class="nw-section" aria-labelledby="featured-heading">
+        <div class="nw-section-head">
+          <h2 id="featured-heading">Featured Knowledge</h2>
+          <div style="display:flex;gap:0.5rem;align-items:center;">
+            <button type="button" class="nw-btn nw-btn-outline nw-btn-sm" id="btn-open-admin-inline">Admin Studio</button>
+            <button type="button" class="nw-btn nw-btn-primary nw-btn-sm" id="btn-open-composer-inline">+ Write Post</button>
+          </div>
+        </div>
+        <div id="featured-grid" class="nw-card-grid"></div>
+      </section>
+
+      <!-- Calm Lower Utilities: Offline Packs & Platform Info -->
+      <section class="nw-section" aria-labelledby="packs-heading">
+        <div class="nw-section-head">
+          <h2 id="packs-heading">Offline Study Packs</h2>
+          <span class="nw-muted">Download topic bundles for classroom or offline reading</span>
+        </div>
+        <div id="packs-grid" class="nw-packs-grid"></div>
+      </section>
+
+      <details class="nw-surface nw-disclosure">
+        <summary>Neko Ecosystem Architecture &amp; Comparison</summary>
+        <div class="nw-disclosure-body">
+          <div id="ecosystem-stack-grid" class="nw-stack-grid"></div>
+          <div class="nw-table-wrap" style="margin-top:1.25rem;">
+            <table class="nw-table">
+              <thead>
+                <tr>
+                  <th scope="col">Dimension</th>
+                  <th scope="col">Traditional Wikipedia</th>
+                  <th scope="col">NekoWiki System</th>
+                </tr>
+              </thead>
+              <tbody id="comparison-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </details>
+    </div>
+
+    <!-- 2. ARTICLE READER VIEW (Calm Editorial Sanctuary) -->
+    <article id="reader-view" class="nw-reader" hidden aria-labelledby="article-title">
+      <div class="nw-reading-progress" aria-hidden="true"><div id="reading-progress-fill"></div></div>
+
+      <div class="nw-reader-nav">
+        <button type="button" class="nw-btn nw-btn-ghost nw-btn-sm" id="btn-back-portal">← Explore</button>
+        <div class="nw-reader-actions">
+          <button type="button" class="nw-btn nw-btn-ghost nw-btn-sm" id="btn-font-scale" title="Adjust text size">Aa</button>
+          <button type="button" class="nw-btn nw-btn-ghost nw-btn-sm" id="btn-tts-read">🔊 Listen</button>
+          <button type="button" class="nw-btn nw-btn-ghost nw-btn-sm" id="btn-bookmark" aria-pressed="false">☆ Save</button>
+          <button type="button" class="nw-btn nw-btn-ghost nw-btn-sm" id="btn-edit-article">✏️ Edit</button>
+          <button type="button" class="nw-btn nw-btn-ghost nw-btn-sm" id="btn-send-folio">✍️ NekoFolio</button>
+          <button type="button" class="nw-btn nw-btn-ghost nw-btn-sm" id="btn-export-md">Export .md</button>
+          <button type="button" class="nw-btn nw-btn-danger nw-btn-sm" id="btn-delete-article" hidden>Delete</button>
+        </div>
       </div>
-      <div id="search-results-list" class="nw-results-grid" role="list"></div>
-      <div id="dict-results-box" class="nw-dict-results" hidden>
-        <h3>Glossary &amp; Offline Dictionary Matches</h3>
-        <div id="dict-results-list" class="nw-dict-list"></div>
+
+      <header class="nw-reader-header">
+        <div class="nw-reader-meta-row">
+          <span class="nw-breadcrumb" id="article-breadcrumb"></span>
+          <div class="nw-reader-badges" id="article-badges"></div>
+        </div>
+        <h1 id="article-title" class="nw-reader-title"></h1>
+        <p id="article-subtitle" class="nw-reader-subtitle"></p>
+      </header>
+
+      <div class="nw-tabs-wrap">
+        <div class="nw-reader-segmented" role="tablist" aria-label="Article Views">
+          <button type="button" role="tab" id="tab-wiki" aria-selected="true" class="nw-seg-tab">Article</button>
+          <button type="button" role="tab" id="tab-wiktionary" aria-selected="false" class="nw-seg-tab">Wiktionary</button>
+          <button type="button" role="tab" id="tab-ai" aria-selected="false" class="nw-seg-tab">Summary &amp; Cards</button>
+          <button type="button" role="tab" id="tab-links" aria-selected="false" class="nw-seg-tab">Wiki-Links</button>
+        </div>
+
+        <div role="tabpanel" id="panel-wiki" aria-labelledby="tab-wiki" tabindex="0" class="nw-tabpanel">
+          <div class="nw-reader-body-grid">
+            <aside class="nw-toc-rail" id="article-toc-rail" aria-label="Contents" hidden>
+              <div class="nw-toc-title">Contents</div>
+              <ol id="article-toc-list" class="nw-toc-list"></ol>
+            </aside>
+            <div class="nw-prose" id="wiki-body-content"></div>
+          </div>
+        </div>
+
+        <div role="tabpanel" id="panel-wiktionary" aria-labelledby="tab-wiktionary" hidden class="nw-tabpanel">
+          <div class="nw-prose" id="wiktionary-content"></div>
+        </div>
+
+        <div role="tabpanel" id="panel-ai" aria-labelledby="tab-ai" hidden class="nw-tabpanel">
+          <div class="nw-prose" id="ai-flashcards-content"></div>
+        </div>
+
+        <div role="tabpanel" id="panel-links" aria-labelledby="tab-links" hidden class="nw-tabpanel">
+          <div class="nw-prose" id="graph-links-content"></div>
+        </div>
       </div>
+    </article>
+
+    <!-- 3. GLOSSARY VIEW (Google Dictionary Minimalism) -->
+    <section id="glossary-view" class="nw-glossary-shell" hidden aria-labelledby="glossary-view-title">
+      <div class="nw-view-header">
+        <div>
+          <span class="nw-eyebrow">Contemporary English–Myanmar Academic Glossary (NMS-1.0)</span>
+          <h1 id="glossary-view-title" class="nw-view-title">ခေတ်ပြိုင်ဝေါဟာရ အဘိဓာန်</h1>
+        </div>
+        <span class="nw-pill-badge" id="glossary-count-badge">520 Terms</span>
+      </div>
+
+      <div class="nw-glossary-controls">
+        <input type="search" id="glossary-search-input" class="nw-input-pill" placeholder="Search 520 terms (EN / မြန်မာ / YPAR / Federalism)..." autocomplete="off" />
+        <select id="glossary-cat-select" class="nw-select nw-select-lg"></select>
+      </div>
+
+      <div id="glossary-entries-grid" class="nw-glossary-grid"></div>
+
+      <details class="nw-surface nw-disclosure" style="margin-top:1.5rem;">
+        <summary>Further Reading &amp; Academic References (31 Sources)</summary>
+        <ul id="glossary-further-reading" class="nw-ref-list"></ul>
+      </details>
     </section>
 
-    <!-- Main Workspace Layout -->
-    <div class="nw-workspace" id="workspace-grid">
-      <!-- Clean Collapsible Index Sidebar -->
-      <aside class="nw-sidebar" id="wiki-sidebar" aria-label="Knowledge Index and Filters">
-        <div class="nw-sidebar-head">
-          <h2>📚 Knowledge Vault</h2>
-          <div style="display:flex;align-items:center;gap:0.4rem;">
-            <span class="nw-count-pill" id="total-articles-count">0</span>
-            <button type="button" class="nw-icon-btn nw-mobile-only" id="btn-close-sidebar" aria-label="Close sidebar">✕</button>
-          </div>
-        </div>
-
-        <div class="nw-scope-tabs" role="group" aria-label="Filter scope">
-          <button type="button" class="nw-scope-btn active" data-scope="all" aria-pressed="true">All</button>
-          <button type="button" class="nw-scope-btn" data-scope="custom" aria-pressed="false">✍️ Custom</button>
-          <button type="button" class="nw-scope-btn" data-scope="bookmarks" aria-pressed="false">⭐ Saved</button>
-        </div>
-
-        <label for="sidebar-cat-filter" class="visually-hidden">Filter by category</label>
-        <select id="sidebar-cat-filter" class="nw-select nw-select-full"></select>
-
-        <ul id="article-index-list" class="nw-index-list"></ul>
-
-        <div class="nw-sidebar-footer">
-          <button type="button" class="nw-btn nw-btn-outline nw-btn-sm nw-full" id="btn-export-pack">
-            ⬇ Export Pack (.nekowiki.json)
-          </button>
-          <label class="nw-btn nw-btn-outline nw-btn-sm nw-full nw-file-btn">
-            ⬆ Import Pack / Markdown (.json/.md)
-            <input type="file" id="input-import-pack" accept=".json,.md,.markdown" class="visually-hidden" />
-          </label>
-        </div>
-      </aside>
-
-      <!-- Main Stage Area -->
-      <div class="nw-stage">
-        <!-- 1. PORTAL VIEW -->
-        <div id="portal-view">
-          <section aria-labelledby="cat-heading" class="nw-block">
-            <div class="nw-section-head">
-              <h2 id="cat-heading">ဘာသာရပ် ၈ ခု (Knowledge Categories)</h2>
-              <span class="nw-muted">Select a discipline to explore curated essays &amp; bilingual terms</span>
-            </div>
-            <div id="category-grid" class="nw-cat-strip"></div>
-          </section>
-
-          <section aria-labelledby="featured-heading" class="nw-block">
-            <div class="nw-section-head">
-              <h2 id="featured-heading">အဓိက ပညာရပ်ဆောင်းပါးများ (Curated &amp; Live Essays)</h2>
-              <div style="display:flex;gap:0.5rem;flex-wrap:wrap;">
-                <button type="button" class="nw-btn nw-btn-outline nw-btn-sm" id="btn-open-admin-inline">🛠️ Admin Studio</button>
-                <button type="button" class="nw-btn nw-btn-primary nw-btn-sm" id="btn-open-composer-inline">+ ဆောင်းပါးအသစ်ရေးရန်</button>
-              </div>
-            </div>
-            <div id="featured-grid" class="nw-featured-grid"></div>
-          </section>
-
-          <section aria-labelledby="packs-heading" class="nw-block">
-            <div class="nw-section-head">
-              <h2 id="packs-heading">📦 Neko Hub Offline Knowledge Packs</h2>
-              <span class="nw-muted">Export topic bundles for schools, tablets, and offline study</span>
-            </div>
-            <div id="packs-grid" class="nw-packs-grid"></div>
-          </section>
-
-          <details class="nw-card nw-disclosure-panel">
-            <summary>🧩 Neko Ecosystem Architecture &amp; Wikipedia vs NekoWiki Comparison</summary>
-            <div class="nw-disclosure-body">
-              <div id="ecosystem-stack-grid" class="nw-stack-grid" style="margin-bottom:1.25rem;"></div>
-              <div class="nw-table-wrap">
-                <table class="nw-table">
-                  <thead>
-                    <tr>
-                      <th scope="col">Dimension</th>
-                      <th scope="col">Traditional Wikipedia</th>
-                      <th scope="col">NekoWiki Hybrid System</th>
-                    </tr>
-                  </thead>
-                  <tbody id="comparison-tbody"></tbody>
-                </table>
-              </div>
-            </div>
-          </details>
-        </div>
-
-        <!-- 2. ARTICLE READER VIEW (Editorial Wikipedia + TOC Sanctuary) -->
-        <article id="reader-view" class="nw-reader nw-card" hidden aria-labelledby="article-title">
-          <div class="nw-reading-progress" aria-hidden="true"><div id="reading-progress-fill"></div></div>
-
-          <div class="nw-reader-top">
-            <button type="button" class="nw-btn nw-btn-outline nw-btn-sm" id="btn-back-portal">← Portal</button>
-            <div class="nw-breadcrumb" id="article-breadcrumb"></div>
-            <div class="nw-reader-badges" id="article-badges"></div>
-          </div>
-
-          <header class="nw-article-header">
-            <h1 id="article-title" class="nw-article-title"></h1>
-            <p id="article-subtitle" class="nw-article-subtitle"></p>
-
-            <div class="nw-reader-toolbar">
-              <button type="button" class="nw-btn nw-btn-outline nw-btn-sm" id="btn-tts-read">🔊 Listen (TTS)</button>
-              <button type="button" class="nw-btn nw-btn-outline nw-btn-sm" id="btn-bookmark" aria-pressed="false">☆ Save</button>
-              <button type="button" class="nw-btn nw-btn-outline nw-btn-sm" id="btn-font-scale" title="Cycle reading text size">Aa Size</button>
-              <button type="button" class="nw-btn nw-btn-outline nw-btn-sm" id="btn-edit-article">✏️ Edit in Admin</button>
-              <button type="button" class="nw-btn nw-btn-outline nw-btn-sm" id="btn-send-folio">✍️ NekoFolio</button>
-              <button type="button" class="nw-btn nw-btn-outline nw-btn-sm" id="btn-export-md">💾 .md</button>
-              <button type="button" class="nw-btn nw-btn-danger nw-btn-sm" id="btn-delete-article" hidden>🗑️ Delete</button>
-            </div>
-          </header>
-
-          <!-- Accessible Tabbed Interface -->
-          <div class="nw-tabs-wrap">
-            <div class="nw-tablist" role="tablist" aria-label="Article Views">
-              <button type="button" role="tab" id="tab-wiki" aria-selected="true" class="nw-tab">📖 Encyclopedia</button>
-              <button type="button" role="tab" id="tab-wiktionary" aria-selected="false" class="nw-tab">🔤 Wiktionary &amp; Etymology</button>
-              <button type="button" role="tab" id="tab-ai" aria-selected="false" class="nw-tab">🧠 Local AI &amp; Flashcards</button>
-              <button type="button" role="tab" id="tab-links" aria-selected="false" class="nw-tab">🔗 Wiki-Links &amp; Backlinks</button>
-            </div>
-
-            <div role="tabpanel" id="panel-wiki" aria-labelledby="tab-wiki" tabindex="0" class="nw-tabpanel">
-              <div class="nw-reader-body-grid">
-                <aside class="nw-toc-rail" id="article-toc-rail" aria-label="Chapter Outline" hidden>
-                  <div class="nw-toc-title">📑 Contents</div>
-                  <ol id="article-toc-list" class="nw-toc-list"></ol>
-                </aside>
-                <div class="nw-tabpanel-inner nw-prose" id="wiki-body-content"></div>
-              </div>
-            </div>
-
-            <div role="tabpanel" id="panel-wiktionary" aria-labelledby="tab-wiktionary" hidden class="nw-tabpanel">
-              <div class="nw-tabpanel-inner" id="wiktionary-content"></div>
-            </div>
-
-            <div role="tabpanel" id="panel-ai" aria-labelledby="tab-ai" hidden class="nw-tabpanel">
-              <div class="nw-tabpanel-inner" id="ai-flashcards-content"></div>
-            </div>
-
-            <div role="tabpanel" id="panel-links" aria-labelledby="tab-links" hidden class="nw-tabpanel">
-              <div class="nw-tabpanel-inner" id="graph-links-content"></div>
-            </div>
-          </div>
-        </article>
-
-        <!-- 3. CONTEMPORARY ACADEMIC GLOSSARY EXPLORER VIEW -->
-        <section id="glossary-view" class="nw-card" hidden aria-labelledby="glossary-view-title">
-          <div class="nw-reader-top">
-            <button type="button" class="nw-btn nw-btn-outline nw-btn-sm" id="btn-glossary-back">← Portal</button>
-            <div class="nw-breadcrumb">📖 ခေတ်ပြိုင်ဝေါဟာရ အင်္ဂလိပ်–မြန်မာ အဘိဓာန် (NMS-1.0)</div>
-            <div class="nw-reader-badges">
-              <span class="nw-pill nw-pill-custom" id="glossary-count-badge">520 Terms</span>
-            </div>
-          </div>
-
-          <h1 id="glossary-view-title" class="nw-article-title" style="margin-bottom:0.3rem;">
-            ခေတ်ပြိုင်ဝေါဟာရ အင်္ဂလိပ်–မြန်မာ အဘိဓာန်
-          </h1>
-          <p class="nw-muted" style="margin-top:0;">
-            LGBTQIA+, Gender, Feminism, Youth, Research, Contemporary Language, Governance, Social Science &amp; Political Science
+    <!-- 4. ADMIN CMS STUDIO (Auth + Analytics + Posts + Glossary + Backend) -->
+    <section id="admin-view" class="nw-admin-shell" hidden aria-labelledby="admin-view-title">
+      <!-- Secure Username + Password + Passcode Login Gate -->
+      <div id="admin-auth-gate" class="nw-auth-wrap">
+        <div class="nw-auth-card">
+          <div class="nw-auth-icon">🔐</div>
+          <h1 id="admin-view-title" class="nw-auth-title">Admin Studio Sign In</h1>
+          <p class="nw-muted" style="margin:0 0 1.25rem;font-size:0.9rem;">
+            Sign in with your Admin Username, Password, and 6-digit Security Passcode to publish live updates and view visitor analytics.
           </p>
 
-          <div class="nw-glossary-controls">
-            <div class="nw-field" style="flex:1 1 260px;">
-              <label for="glossary-search-input">ဝေါဟာရ ရှာဖွေရန် (Search EN / မြန်မာ)</label>
-              <input type="search" id="glossary-search-input" placeholder="e.g., YPAR, Federalism, ဖဲမီနစ်, SOGIESC..." autocomplete="off" />
+          <form id="admin-unlock-form" class="nw-form">
+            <div class="nw-field">
+              <label for="admin-user-input">Username</label>
+              <input type="text" id="admin-user-input" required value="admin" autocomplete="username" />
             </div>
-            <div class="nw-field" style="flex:0 1 320px;">
-              <label for="glossary-cat-select">ဘာသာရပ်ကဏ္ဍ (9 Categories)</label>
-              <select id="glossary-cat-select"></select>
+            <div class="nw-field">
+              <label for="admin-pass-input">Password</label>
+              <input type="password" id="admin-pass-input" required placeholder="Password" autocomplete="current-password" />
             </div>
-          </div>
-
-          <div id="glossary-entries-grid" class="nw-glossary-grid"></div>
-
-          <details class="nw-flashcard" style="margin-top:1.25rem;">
-            <summary>📚 Further Reading &amp; Scholarly References (31 Sources)</summary>
-            <ul id="glossary-further-reading" class="nw-ref-list"></ul>
-          </details>
-        </section>
-
-        <!-- 4. NEKOWIKI ADMIN STUDIO CMS -->
-        <section id="admin-view" class="nw-card nw-admin-shell" hidden aria-labelledby="admin-view-title">
-          <div class="nw-reader-top">
-            <button type="button" class="nw-btn nw-btn-outline nw-btn-sm" id="btn-admin-back">← Portal</button>
-            <div class="nw-breadcrumb">🛠️ NekoWiki Admin CMS Studio</div>
-            <div class="nw-reader-badges">
-              <span class="nw-pill nw-pill-custom" id="admin-status-badge">🔒 Locked</span>
-              <button type="button" class="nw-btn nw-btn-outline nw-btn-sm" id="btn-admin-lock" hidden>🔒 Lock</button>
+            <div class="nw-field">
+              <label for="admin-pin-input">Security Passcode (PIN)</label>
+              <input type="password" id="admin-pin-input" required placeholder="6-digit passcode" inputmode="numeric" autocomplete="one-time-code" />
             </div>
-          </div>
-
-          <!-- Admin Unlock Screen -->
-          <div id="admin-auth-gate" class="nw-admin-gate">
-            <div class="nw-admin-gate-card">
-              <div class="nw-admin-gate-icon">🛡️</div>
-              <h1 id="admin-view-title" style="margin:0 0 0.35rem;font-size:1.45rem;">NekoWiki Admin Studio</h1>
-              <p class="nw-muted" style="margin:0 0 1rem;">
-                ပို့စ်အသစ်တင်ခြင်း၊ ရှိပြီးသား ဆောင်းပါးများ ပြင်ဆင်ခြင်း၊ ခေတ်ပြိုင်အဘိဓာန် စီမံခြင်းနှင့် Online Live Update လွှင့်တင်ခြင်းအတွက် Admin Passcode ထည့်သွင်းပါ။
-              </p>
-              <form id="admin-unlock-form" class="nw-form" style="max-inline-size:360px;margin-inline:auto;">
-                <div class="nw-field">
-                  <label for="admin-pin-input">Admin Passcode (Default: <code>neko2026</code>)</label>
-                  <input type="password" id="admin-pin-input" required placeholder="Enter passcode (e.g. neko2026)" autocomplete="current-password" />
-                </div>
-                <div style="display:flex;gap:0.5rem;flex-wrap:wrap;justify-content:center;">
-                  <button type="submit" class="nw-btn nw-btn-primary">🔓 Unlock Admin Studio</button>
-                  <button type="button" class="nw-btn nw-btn-outline" id="btn-admin-demo-fill">Quick Fill Demo PIN</button>
-                </div>
-                <p id="admin-auth-error" class="nw-error-msg" hidden></p>
-              </form>
+            <p class="nw-muted" style="font-size:0.78rem;margin:0;text-align:center;">
+              Default initial demo: User <code>admin</code> · Pass <code>NekoWiki#2026</code> · PIN <code>202608</code> (Changeable inside Security Settings)
+            </p>
+            <div style="display:flex;gap:0.5rem;flex-direction:column;margin-top:0.35rem;">
+              <button type="submit" class="nw-btn nw-btn-primary nw-full">Sign In &amp; Unlock Studio</button>
+              <button type="button" class="nw-btn nw-btn-outline nw-full" id="btn-admin-demo-fill">Fill Default Owner Credentials</button>
             </div>
-          </div>
-
-          <!-- Unlocked Admin Dashboard -->
-          <div id="admin-workspace" hidden>
-            <div class="nw-admin-hero-bar">
-              <div>
-                <h1 style="margin:0;font-size:1.4rem;">🛠️ NekoWiki Admin CMS</h1>
-                <p class="nw-muted" style="margin:0.2rem 0 0;">Create posts, edit existing articles &amp; infoboxes, manage glossary terms, or publish live online.</p>
-              </div>
-              <div style="display:flex;gap:0.5rem;flex-wrap:wrap;">
-                <button type="button" class="nw-btn nw-btn-primary" id="btn-admin-new-post">+ ✍️ New Article Post</button>
-                <button type="button" class="nw-btn nw-btn-outline" id="btn-admin-publish-github">🚀 Publish Online (GitHub)</button>
-              </div>
-            </div>
-
-            <div class="nw-admin-stats" id="admin-stats-bar"></div>
-
-            <!-- Admin Sub-Navigation Tabs -->
-            <div class="nw-admin-subtabs" role="tablist" aria-label="Admin Sections">
-              <button type="button" class="nw-scope-btn active" data-admin-tab="posts">📋 All Posts</button>
-              <button type="button" class="nw-scope-btn" data-admin-tab="editor">✍️ Post Editor</button>
-              <button type="button" class="nw-scope-btn" data-admin-tab="glossary">📖 Glossary CMS (520)</button>
-              <button type="button" class="nw-scope-btn" data-admin-tab="settings">⚙️ Publish &amp; Security</button>
-            </div>
-
-            <!-- Admin Panel 1: Posts Manager -->
-            <div id="admin-panel-posts" class="nw-admin-panel">
-              <div class="nw-glossary-controls">
-                <div class="nw-field" style="flex:1 1 240px;">
-                  <label for="admin-post-search">Filter Posts (Title / Slug / Tag)</label>
-                  <input type="search" id="admin-post-search" placeholder="Search all articles to edit or inspect..." autocomplete="off" />
-                </div>
-                <div class="nw-field" style="flex:0 1 220px;">
-                  <label for="admin-post-filter">Source Filter</label>
-                  <select id="admin-post-filter">
-                    <option value="all">All Articles</option>
-                    <option value="custom">✍️ Admin Edited / Custom</option>
-                    <option value="live">🌐 Live Feed Articles</option>
-                    <option value="core">📚 Core Seed Articles</option>
-                  </select>
-                </div>
-              </div>
-              <div class="nw-table-wrap">
-                <table class="nw-table nw-admin-table">
-                  <thead>
-                    <tr>
-                      <th scope="col">Article</th>
-                      <th scope="col">Category</th>
-                      <th scope="col">Status</th>
-                      <th scope="col">Structure</th>
-                      <th scope="col">Actions</th>
-                    </tr>
-                  </thead>
-                  <tbody id="admin-posts-tbody"></tbody>
-                </table>
-              </div>
-            </div>
-
-            <!-- Admin Panel 2: Visual Post Editor -->
-            <div id="admin-panel-editor" class="nw-admin-panel" hidden>
-              <form id="admin-editor-form" class="nw-form">
-                <input type="hidden" id="adm-edit-original-id" value="" />
-                <div class="nw-editor-toolbar">
-                  <strong id="adm-editor-heading">✍️ Create New Post</strong>
-                  <div style="display:flex;gap:0.45rem;flex-wrap:wrap;">
-                    <button type="button" class="nw-btn nw-btn-outline nw-btn-sm" id="btn-adm-nms-fix">✨ Fix Myanmar NMS-1.0</button>
-                    <button type="button" class="nw-btn nw-btn-outline nw-btn-sm" id="btn-adm-preview">👁️ Live Preview</button>
-                    <button type="button" class="nw-btn nw-btn-outline nw-btn-sm" id="btn-adm-export-live">⬇️ Export live-articles.json</button>
-                    <button type="submit" class="nw-btn nw-btn-primary nw-btn-sm">💾 Save &amp; Publish in App</button>
-                  </div>
-                </div>
-
-                <div class="nw-editor-layout" id="adm-editor-split">
-                  <div class="nw-editor-fields">
-                    <div class="nw-form-row">
-                      <div class="nw-field">
-                        <label for="adm-title-my">ခေါင်းစဉ် (မြန်မာ) *</label>
-                        <input type="text" id="adm-title-my" required placeholder="ဥပမာ - ပြင်သစ် တော်လှန်ရေး" />
-                      </div>
-                      <div class="nw-field">
-                        <label for="adm-title-en">Title (English) *</label>
-                        <input type="text" id="adm-title-en" required placeholder="e.g., French Revolution (1789–1799)" />
-                      </div>
-                    </div>
-
-                    <div class="nw-form-row">
-                      <div class="nw-field">
-                        <label for="adm-slug">Slug / Article ID *</label>
-                        <input type="text" id="adm-slug" required pattern="[a-z0-9\-]+" placeholder="french-revolution" />
-                      </div>
-                      <div class="nw-field">
-                        <label for="adm-category">Category</label>
-                        <select id="adm-category"></select>
-                      </div>
-                      <div class="nw-field">
-                        <label for="adm-reading-min">Read Time (min)</label>
-                        <input type="number" id="adm-reading-min" min="1" max="120" value="6" />
-                      </div>
-                    </div>
-
-                    <div class="nw-form-row">
-                      <div class="nw-field">
-                        <label for="adm-subtitle-my">Subtitle (Myanmar)</label>
-                        <input type="text" id="adm-subtitle-my" placeholder="အတိုချုပ် ခေါင်းစဉ်ခွဲ..." />
-                      </div>
-                      <div class="nw-field">
-                        <label for="adm-difficulty">Difficulty / Essay Type</label>
-                        <input type="text" id="adm-difficulty" value="Long-Form Encyclopedia Essay" />
-                      </div>
-                      <div class="nw-field">
-                        <label for="adm-tags">Tags (comma separated)</label>
-                        <input type="text" id="adm-tags" placeholder="history, democracy, reform" />
-                      </div>
-                    </div>
-
-                    <div class="nw-field">
-                      <label for="adm-lead-my">Lead Introduction (Myanmar) *</label>
-                      <textarea id="adm-lead-my" rows="3" required placeholder="အဓိက နိဒါန်း ဖွင့်ဆိုချက်... ([[slug|Label]] Wiki-Link များ ထည့်နိုင်သည်)"></textarea>
-                    </div>
-
-                    <div class="nw-form-row">
-                      <div class="nw-field">
-                        <label for="adm-lead-en">Lead Summary (English)</label>
-                        <textarea id="adm-lead-en" rows="2"></textarea>
-                      </div>
-                      <div class="nw-field">
-                        <label for="adm-simple-my">💡 Simple Myanmar Summary</label>
-                        <textarea id="adm-simple-my" rows="2"></textarea>
-                      </div>
-                    </div>
-
-                    <!-- Infobox Builder -->
-                    <div class="nw-builder-box">
-                      <div class="nw-builder-head">
-                        <strong>📋 Quick Facts Infobox Rows</strong>
-                        <button type="button" class="nw-btn nw-btn-outline nw-btn-sm" id="btn-add-infobox-row">+ Add Fact Row</button>
-                      </div>
-                      <div id="adm-infobox-rows" class="nw-repeater-list"></div>
-                    </div>
-
-                    <!-- Chapters / Sections Builder -->
-                    <div class="nw-builder-box">
-                      <div class="nw-builder-head">
-                        <strong>📑 Chapters / Sections</strong>
-                        <div style="display:flex;gap:0.4rem;flex-wrap:wrap;">
-                          <select id="adm-link-target" class="nw-select nw-btn-sm" aria-label="Pick article to insert as link"></select>
-                          <button type="button" class="nw-btn nw-btn-outline nw-btn-sm" id="btn-add-chapter">+ Add Chapter</button>
-                        </div>
-                      </div>
-                      <div id="adm-chapters-list" class="nw-repeater-list"></div>
-                    </div>
-
-                    <!-- Wiktionary + Citations + Flashcards -->
-                    <div class="nw-form-row">
-                      <div class="nw-field">
-                        <label for="adm-wik-term">Wiktionary Term</label>
-                        <input type="text" id="adm-wik-term" placeholder="e.g., Révolution" />
-                      </div>
-                      <div class="nw-field">
-                        <label for="adm-wik-root">Root Language &amp; Etymology</label>
-                        <input type="text" id="adm-wik-root" placeholder="Latin + French" />
-                      </div>
-                      <div class="nw-field">
-                        <label for="adm-wik-etym">Etymology Summary (MY)</label>
-                        <input type="text" id="adm-wik-etym" placeholder="မူလဇာစ်မြစ် ရှင်းလင်းချက်..." />
-                      </div>
-                    </div>
-
-                    <div class="nw-builder-box">
-                      <div class="nw-builder-head">
-                        <strong>🧠 Study Flashcards (Q&amp;A)</strong>
-                        <button type="button" class="nw-btn nw-btn-outline nw-btn-sm" id="btn-add-flashcard">+ Add Flashcard</button>
-                      </div>
-                      <div id="adm-flashcards-list" class="nw-repeater-list"></div>
-                    </div>
-
-                    <div class="nw-field">
-                      <label for="adm-citations">Citations &amp; Sources (one per line)</label>
-                      <textarea id="adm-citations" rows="2"></textarea>
-                    </div>
-                  </div>
-
-                  <!-- Live Preview Pane -->
-                  <aside class="nw-editor-preview" id="adm-preview-pane" hidden aria-label="Live Article Preview">
-                    <div class="nw-preview-head">👁️ Live Editorial Preview</div>
-                    <div id="adm-preview-body" class="nw-prose"></div>
-                  </aside>
-                </div>
-              </form>
-            </div>
-
-            <!-- Admin Panel 3: Contemporary Glossary CMS -->
-            <div id="admin-panel-glossary" class="nw-admin-panel" hidden>
-              <div class="nw-builder-box" style="margin-bottom:1rem;">
-                <div class="nw-builder-head">
-                  <strong>➕ Add / Update Contemporary Glossary Term</strong>
-                  <div style="display:flex;gap:0.45rem;flex-wrap:wrap;">
-                    <button type="button" class="nw-btn nw-btn-outline nw-btn-sm" id="btn-adm-export-glossary">⬇️ Export contemporary-glossary.json</button>
-                    <button type="button" class="nw-btn nw-btn-primary nw-btn-sm" id="btn-adm-push-glossary">🚀 Push Glossary Online</button>
-                  </div>
-                </div>
-                <form id="admin-glossary-form" class="nw-form">
-                  <input type="hidden" id="adm-gloss-edit-index" value="-1" />
-                  <div class="nw-form-row">
-                    <div class="nw-field">
-                      <label for="adm-gloss-en">English Term *</label>
-                      <input type="text" id="adm-gloss-en" required placeholder="e.g., Algorithmic bias" />
-                    </div>
-                    <div class="nw-field">
-                      <label for="adm-gloss-my">မြန်မာ ဘာသာပြန် *</label>
-                      <input type="text" id="adm-gloss-my" required placeholder="e.g., အယ်လ်ဂိုရီသမ် ဘက်လိုက်မှု" />
-                    </div>
-                    <div class="nw-field">
-                      <label for="adm-gloss-cat">Category</label>
-                      <select id="adm-gloss-cat"></select>
-                    </div>
-                  </div>
-                  <div class="nw-form-row">
-                    <div class="nw-field" style="flex:2 1 300px;">
-                      <label for="adm-gloss-def">Definition (Myanmar) *</label>
-                      <input type="text" id="adm-gloss-def" required placeholder="တိကျသော အဓိပ္ပာယ် ရှင်းလင်းချက်..." />
-                    </div>
-                    <div class="nw-field">
-                      <label for="adm-gloss-link">Linked Article</label>
-                      <select id="adm-gloss-link"></select>
-                    </div>
-                  </div>
-                  <div class="nw-form-row">
-                    <div class="nw-field">
-                      <label for="adm-gloss-ex">Example Sentence (Optional)</label>
-                      <input type="text" id="adm-gloss-ex" placeholder="ဥပမာ ဝါကျ..." />
-                    </div>
-                  </div>
-                  <div style="display:flex;gap:0.5rem;">
-                    <button type="submit" class="nw-btn nw-btn-primary nw-btn-sm" id="btn-adm-save-term">💾 Save Term to Glossary</button>
-                    <button type="button" class="nw-btn nw-btn-outline nw-btn-sm" id="btn-adm-reset-term">Clear</button>
-                  </div>
-                </form>
-              </div>
-
-              <div class="nw-field" style="margin-bottom:0.65rem;">
-                <label for="adm-gloss-filter">Search Glossary Terms to Edit / Delete</label>
-                <input type="search" id="adm-gloss-filter" placeholder="Filter 520 terms..." autocomplete="off" />
-              </div>
-              <div id="adm-gloss-list" class="nw-glossary-grid"></div>
-            </div>
-
-            <!-- Admin Panel 4: Publishing & Security Settings -->
-            <div id="admin-panel-settings" class="nw-admin-panel" hidden>
-              <div class="nw-form-row">
-                <div class="nw-builder-box" style="flex:1 1 320px;">
-                  <strong>🚀 GitHub Online Auto-Update Publisher</strong>
-                  <p class="nw-muted" style="font-size:0.86rem;margin:0.35rem 0 0.75rem;">
-                    GitHub Personal Access Token (PAT with <code>repo</code> scope) ကို browser ထဲတွင်သာ သိမ်းဆည်းထားပြီး NekoWiki Live Feed (<code>live-articles.json</code>, <code>contemporary-glossary.json</code>, <code>live-feed.json</code>) ကို တိုက်ရိုက် Publish လုပ်နိုင်ပါသည်။
-                  </p>
-                  <div class="nw-form">
-                    <div class="nw-field">
-                      <label for="adm-gh-repo">Repository (owner/repo)</label>
-                      <input type="text" id="adm-gh-repo" value="htetofficial/nekofolio" />
-                    </div>
-                    <div class="nw-field">
-                      <label for="adm-gh-branch">Branch</label>
-                      <input type="text" id="adm-gh-branch" value="main" />
-                    </div>
-                    <div class="nw-field">
-                      <label for="adm-gh-token">GitHub Personal Access Token (stored locally only)</label>
-                      <input type="password" id="adm-gh-token" placeholder="ghp_..." autocomplete="off" />
-                    </div>
-                    <div style="display:flex;gap:0.5rem;flex-wrap:wrap;">
-                      <button type="button" class="nw-btn nw-btn-primary nw-btn-sm" id="btn-adm-save-gh">💾 Save GitHub Config</button>
-                      <button type="button" class="nw-btn nw-btn-outline nw-btn-sm" id="btn-adm-test-gh">🔌 Test Connection</button>
-                    </div>
-                    <p id="adm-gh-status" class="nw-muted" style="margin:0;font-size:0.84rem;"></p>
-                  </div>
-                </div>
-
-                <div class="nw-builder-box" style="flex:1 1 280px;">
-                  <strong>🔐 Admin Passcode &amp; Vault Controls</strong>
-                  <div class="nw-form" style="margin-top:0.75rem;">
-                    <div class="nw-field">
-                      <label for="adm-new-pin">Change Admin Passcode</label>
-                      <input type="password" id="adm-new-pin" placeholder="New passcode (min 4 chars)" />
-                    </div>
-                    <button type="button" class="nw-btn nw-btn-outline nw-btn-sm" id="btn-adm-update-pin">🔑 Update Passcode</button>
-                    <hr style="border:0;border-top:1px solid var(--border);margin:0.5rem 0;" />
-                    <button type="button" class="nw-btn nw-btn-outline nw-btn-sm" id="btn-adm-export-all">📦 Download Full Live Bundle (.json)</button>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </section>
+            <p id="admin-auth-error" class="nw-error-msg" hidden></p>
+          </form>
+        </div>
       </div>
-    </div>
+
+      <!-- Unlocked Admin Console -->
+      <div id="admin-workspace" hidden>
+        <div class="nw-admin-topbar">
+          <div>
+            <h1 style="margin:0;font-size:1.5rem;letter-spacing:-0.02em;">NekoWiki Admin Studio</h1>
+            <p class="nw-muted" id="admin-backend-badge" style="margin:0.15rem 0 0;font-size:0.84rem;">
+              Connected: Local Vault &amp; GitHub Sync Engine
+            </p>
+          </div>
+          <div style="display:flex;gap:0.5rem;flex-wrap:wrap;">
+            <button type="button" class="nw-btn nw-btn-primary nw-btn-sm" id="btn-admin-new-post">+ New Article</button>
+            <button type="button" class="nw-btn nw-btn-outline nw-btn-sm" id="btn-admin-publish-github">🚀 Broadcast Live Update</button>
+            <button type="button" class="nw-btn nw-btn-ghost nw-btn-sm" id="btn-admin-lock">🔒 Lock</button>
+          </div>
+        </div>
+
+        <div class="nw-segmented nw-admin-tabs" role="tablist" aria-label="Admin Modules">
+          <button type="button" class="nw-seg-btn active" data-admin-tab="analytics">📊 Analytics</button>
+          <button type="button" class="nw-seg-btn" data-admin-tab="posts">📝 Posts</button>
+          <button type="button" class="nw-seg-btn" data-admin-tab="editor">✍️ Editor</button>
+          <button type="button" class="nw-seg-btn" data-admin-tab="glossary">📖 Glossary</button>
+          <button type="button" class="nw-seg-btn" data-admin-tab="settings">🔐 Security &amp; Backend</button>
+        </div>
+
+        <!-- Tab 1: Visitor Analytics & Insights -->
+        <div id="admin-panel-analytics" class="nw-admin-panel">
+          <div class="nw-stats-grid" id="admin-stats-bar"></div>
+          <div class="nw-analytics-grid">
+            <div class="nw-surface">
+              <div class="nw-panel-head">
+                <h2 style="font-size:1rem;">Top Read Articles</h2>
+                <button type="button" class="nw-btn nw-btn-outline nw-btn-sm" id="btn-refresh-analytics">↻ Refresh</button>
+              </div>
+              <div id="admin-top-articles" class="nw-rank-list"></div>
+            </div>
+            <div class="nw-surface">
+              <h2 style="font-size:1rem;margin:0 0 0.75rem;">Visitors by Device &amp; Daily Activity</h2>
+              <div id="admin-device-breakdown"></div>
+              <div id="admin-daily-chart" class="nw-daily-chart" style="margin-top:1rem;"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tab 2: Posts Manager -->
+        <div id="admin-panel-posts" class="nw-admin-panel" hidden>
+          <div class="nw-glossary-controls">
+            <input type="search" id="admin-post-search" class="nw-input-pill" placeholder="Filter articles by title or slug..." autocomplete="off" />
+            <select id="admin-post-filter" class="nw-select nw-select-lg">
+              <option value="all">All Articles</option>
+              <option value="custom">Admin / Custom</option>
+              <option value="live">Live Online Feed</option>
+              <option value="core">Core Seed</option>
+            </select>
+          </div>
+          <div class="nw-surface" style="padding:0;overflow:hidden;">
+            <div class="nw-table-wrap">
+              <table class="nw-table">
+                <thead>
+                  <tr>
+                    <th scope="col">Article</th>
+                    <th scope="col">Category</th>
+                    <th scope="col">Source</th>
+                    <th scope="col">Details</th>
+                    <th scope="col">Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="admin-posts-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tab 3: Visual Post Editor -->
+        <div id="admin-panel-editor" class="nw-admin-panel" hidden>
+          <form id="admin-editor-form" class="nw-form">
+            <input type="hidden" id="adm-edit-original-id" value="" />
+            <div class="nw-surface nw-editor-bar">
+              <strong id="adm-editor-heading">✍️ Create New Post</strong>
+              <div style="display:flex;gap:0.45rem;flex-wrap:wrap;">
+                <button type="button" class="nw-btn nw-btn-outline nw-btn-sm" id="btn-adm-nms-fix">✨ Fix NMS-1.0</button>
+                <button type="button" class="nw-btn nw-btn-outline nw-btn-sm" id="btn-adm-preview">👁️ Preview</button>
+                <button type="button" class="nw-btn nw-btn-outline nw-btn-sm" id="btn-adm-export-live">⬇ Export JSON</button>
+                <button type="submit" class="nw-btn nw-btn-primary nw-btn-sm">💾 Save &amp; Push Live</button>
+              </div>
+            </div>
+
+            <div class="nw-editor-layout" id="adm-editor-split">
+              <div class="nw-surface nw-editor-fields">
+                <div class="nw-form-row">
+                  <div class="nw-field">
+                    <label for="adm-title-my">Title (Myanmar) *</label>
+                    <input type="text" id="adm-title-my" required />
+                  </div>
+                  <div class="nw-field">
+                    <label for="adm-title-en">Title (English) *</label>
+                    <input type="text" id="adm-title-en" required />
+                  </div>
+                </div>
+
+                <div class="nw-form-row">
+                  <div class="nw-field">
+                    <label for="adm-slug">Slug *</label>
+                    <input type="text" id="adm-slug" required pattern="[a-z0-9\-]+" />
+                  </div>
+                  <div class="nw-field">
+                    <label for="adm-category">Category</label>
+                    <select id="adm-category"></select>
+                  </div>
+                  <div class="nw-field">
+                    <label for="adm-reading-min">Read Time (min)</label>
+                    <input type="number" id="adm-reading-min" min="1" max="120" value="6" />
+                  </div>
+                </div>
+
+                <div class="nw-form-row">
+                  <div class="nw-field">
+                    <label for="adm-subtitle-my">Subtitle</label>
+                    <input type="text" id="adm-subtitle-my" />
+                  </div>
+                  <div class="nw-field">
+                    <label for="adm-difficulty">Type / Badge</label>
+                    <input type="text" id="adm-difficulty" value="Long-Form Essay" />
+                  </div>
+                  <div class="nw-field">
+                    <label for="adm-tags">Tags</label>
+                    <input type="text" id="adm-tags" placeholder="history, democracy" />
+                  </div>
+                </div>
+
+                <div class="nw-field">
+                  <label for="adm-lead-my">Lead Introduction (Myanmar) *</label>
+                  <textarea id="adm-lead-my" rows="3" required></textarea>
+                </div>
+
+                <div class="nw-form-row">
+                  <div class="nw-field">
+                    <label for="adm-lead-en">Lead Summary (English)</label>
+                    <textarea id="adm-lead-en" rows="2"></textarea>
+                  </div>
+                  <div class="nw-field">
+                    <label for="adm-simple-my">Simple Myanmar Summary</label>
+                    <textarea id="adm-simple-my" rows="2"></textarea>
+                  </div>
+                </div>
+
+                <div class="nw-builder-box">
+                  <div class="nw-builder-head">
+                    <strong>Quick Facts Infobox</strong>
+                    <button type="button" class="nw-btn nw-btn-outline nw-btn-sm" id="btn-add-infobox-row">+ Add Row</button>
+                  </div>
+                  <div id="adm-infobox-rows" class="nw-repeater-list"></div>
+                </div>
+
+                <div class="nw-builder-box">
+                  <div class="nw-builder-head">
+                    <strong>Chapters &amp; Sections</strong>
+                    <div style="display:flex;gap:0.4rem;">
+                      <select id="adm-link-target" class="nw-select"></select>
+                      <button type="button" class="nw-btn nw-btn-outline nw-btn-sm" id="btn-add-chapter">+ Add Chapter</button>
+                    </div>
+                  </div>
+                  <div id="adm-chapters-list" class="nw-repeater-list"></div>
+                </div>
+
+                <div class="nw-form-row">
+                  <div class="nw-field">
+                    <label for="adm-wik-term">Wiktionary Term</label>
+                    <input type="text" id="adm-wik-term" />
+                  </div>
+                  <div class="nw-field">
+                    <label for="adm-wik-root">Root Language</label>
+                    <input type="text" id="adm-wik-root" />
+                  </div>
+                  <div class="nw-field">
+                    <label for="adm-wik-etym">Etymology (MY)</label>
+                    <input type="text" id="adm-wik-etym" />
+                  </div>
+                </div>
+
+                <div class="nw-builder-box">
+                  <div class="nw-builder-head">
+                    <strong>Study Flashcards</strong>
+                    <button type="button" class="nw-btn nw-btn-outline nw-btn-sm" id="btn-add-flashcard">+ Add Card</button>
+                  </div>
+                  <div id="adm-flashcards-list" class="nw-repeater-list"></div>
+                </div>
+
+                <div class="nw-field">
+                  <label for="adm-citations">Citations (one per line)</label>
+                  <textarea id="adm-citations" rows="2"></textarea>
+                </div>
+              </div>
+
+              <aside class="nw-surface nw-editor-preview" id="adm-preview-pane" hidden>
+                <div class="nw-toc-title">Live Preview</div>
+                <div id="adm-preview-body" class="nw-prose"></div>
+              </aside>
+            </div>
+          </form>
+        </div>
+
+        <!-- Tab 4: Glossary Manager -->
+        <div id="admin-panel-glossary" class="nw-admin-panel" hidden>
+          <div class="nw-surface" style="margin-bottom:1rem;">
+            <div class="nw-panel-head">
+              <strong>Add or Edit Glossary Term</strong>
+              <div style="display:flex;gap:0.45rem;">
+                <button type="button" class="nw-btn nw-btn-outline nw-btn-sm" id="btn-adm-export-glossary">⬇ Export JSON</button>
+                <button type="button" class="nw-btn nw-btn-primary nw-btn-sm" id="btn-adm-push-glossary">🚀 Broadcast Glossary</button>
+              </div>
+            </div>
+            <form id="admin-glossary-form" class="nw-form">
+              <input type="hidden" id="adm-gloss-edit-index" value="-1" />
+              <div class="nw-form-row">
+                <div class="nw-field">
+                  <label for="adm-gloss-en">English Term *</label>
+                  <input type="text" id="adm-gloss-en" required />
+                </div>
+                <div class="nw-field">
+                  <label for="adm-gloss-my">Myanmar Term *</label>
+                  <input type="text" id="adm-gloss-my" required />
+                </div>
+                <div class="nw-field">
+                  <label for="adm-gloss-cat">Category</label>
+                  <select id="adm-gloss-cat"></select>
+                </div>
+              </div>
+              <div class="nw-form-row">
+                <div class="nw-field" style="flex:2 1 280px;">
+                  <label for="adm-gloss-def">Definition (MY) *</label>
+                  <input type="text" id="adm-gloss-def" required />
+                </div>
+                <div class="nw-field">
+                  <label for="adm-gloss-link">Linked Article</label>
+                  <select id="adm-gloss-link"></select>
+                </div>
+              </div>
+              <div class="nw-field">
+                <label for="adm-gloss-ex">Example Sentence</label>
+                <input type="text" id="adm-gloss-ex" />
+              </div>
+              <div style="display:flex;gap:0.5rem;">
+                <button type="submit" class="nw-btn nw-btn-primary nw-btn-sm" id="btn-adm-save-term">Save Term</button>
+                <button type="button" class="nw-btn nw-btn-outline nw-btn-sm" id="btn-adm-reset-term">Clear</button>
+              </div>
+            </form>
+          </div>
+          <input type="search" id="adm-gloss-filter" class="nw-input-pill" style="margin-bottom:0.85rem;" placeholder="Filter glossary terms..." autocomplete="off" />
+          <div id="adm-gloss-list" class="nw-glossary-grid"></div>
+        </div>
+
+        <!-- Tab 5: Security & Real Backend Settings -->
+        <div id="admin-panel-settings" class="nw-admin-panel" hidden>
+          <div class="nw-analytics-grid">
+            <div class="nw-surface">
+              <h2 style="font-size:1.02rem;margin:0 0 0.4rem;">NekoWiki Backend API &amp; Real-Time Stream</h2>
+              <p class="nw-muted" style="font-size:0.84rem;margin:0 0 0.9rem;">
+                Connect <code>backend/neko-wiki-server.mjs</code> or your deployed Cloudflare Worker for live global visitor tracking, real-time SSE auto-updates to all users, and server-side JWT authentication.
+              </p>
+              <div class="nw-form">
+                <div class="nw-field">
+                  <label for="adm-backend-url">Backend API Base URL (e.g. <code>http://127.0.0.1:8787</code> or <code>https://nekowiki-api.workers.dev</code>)</label>
+                  <input type="url" id="adm-backend-url" placeholder="https://nekowiki-api.your-domain.workers.dev" />
+                </div>
+                <div style="display:flex;gap:0.5rem;flex-wrap:wrap;">
+                  <button type="button" class="nw-btn nw-btn-primary nw-btn-sm" id="btn-adm-save-backend">Save &amp; Connect Backend</button>
+                  <button type="button" class="nw-btn nw-btn-outline nw-btn-sm" id="btn-adm-test-backend">Test Health</button>
+                </div>
+                <p id="adm-backend-status" class="nw-muted" style="font-size:0.82rem;margin:0;"></p>
+              </div>
+
+              <hr class="nw-divider" style="margin:1.1rem 0;" />
+
+              <h3 style="font-size:0.95rem;margin:0 0 0.4rem;">GitHub Static Live Feed Publisher (Zero-Server Sync)</h3>
+              <div class="nw-form">
+                <div class="nw-form-row">
+                  <div class="nw-field">
+                    <label for="adm-gh-repo">Repository</label>
+                    <input type="text" id="adm-gh-repo" value="htetofficial/nekofolio" />
+                  </div>
+                  <div class="nw-field">
+                    <label for="adm-gh-branch">Branch</label>
+                    <input type="text" id="adm-gh-branch" value="main" />
+                  </div>
+                </div>
+                <div class="nw-field">
+                  <label for="adm-gh-token">GitHub PAT (<code>repo</code> scope — stored locally only)</label>
+                  <input type="password" id="adm-gh-token" placeholder="ghp_..." autocomplete="off" />
+                </div>
+                <div style="display:flex;gap:0.5rem;">
+                  <button type="button" class="nw-btn nw-btn-outline nw-btn-sm" id="btn-adm-save-gh">Save GitHub Config</button>
+                  <button type="button" class="nw-btn nw-btn-outline nw-btn-sm" id="btn-adm-test-gh">Test Repo</button>
+                </div>
+                <p id="adm-gh-status" class="nw-muted" style="font-size:0.82rem;margin:0;"></p>
+              </div>
+            </div>
+
+            <div class="nw-surface">
+              <h2 style="font-size:1.02rem;margin:0 0 0.75rem;">Admin Password &amp; Passcode Protection</h2>
+              <div class="nw-form">
+                <div class="nw-field">
+                  <label for="adm-cur-pass">Current Password</label>
+                  <input type="password" id="adm-cur-pass" placeholder="Verify current password" />
+                </div>
+                <div class="nw-field">
+                  <label for="adm-new-pass">New Password (min 6 chars)</label>
+                  <input type="password" id="adm-new-pass" placeholder="New strong password" />
+                </div>
+                <div class="nw-field">
+                  <label for="adm-new-pin">New Security Passcode (min 4 digits)</label>
+                  <input type="password" id="adm-new-pin" placeholder="e.g. 202608" inputmode="numeric" />
+                </div>
+                <button type="button" class="nw-btn nw-btn-primary nw-btn-sm" id="btn-adm-update-pin">Update Credentials</button>
+                <p id="adm-cred-status" class="nw-muted" style="font-size:0.82rem;margin:0;"></p>
+                <hr class="nw-divider" style="margin:0.8rem 0;" />
+                <button type="button" class="nw-btn nw-btn-outline nw-btn-sm" id="btn-adm-export-all">📦 Export Complete Vault Backup</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
   </main>
 
   <footer class="nw-footer">
     <p>
-      <strong>NekoWiki</strong> — Free Bilingual Knowledge Library (<code>NMS-1.0</code> · Online Live Feed + Offline Vault) ·
+      <strong>NekoWiki</strong> · NMS-1.0 Bilingual Knowledge System ·
       <a href="../">NekoFolio</a> ·
-      <a href="../hub/">Mobile &amp; Desktop Apps</a>
+      <a href="../hub/">Desktop &amp; Mobile Apps</a>
     </p>
   </footer>
 
-  <!-- Quick Author Modal Dialog (Kept for fast single-click authoring + NekoLink creation) -->
+  <!-- Quick Article Modal Composer -->
   <dialog id="composer-dialog" class="nw-dialog" aria-labelledby="composer-title" closedby="any">
     <div class="nw-dialog-card">
       <div class="nw-dialog-head">
         <h1 id="composer-title">✍️ Quick Article Composer</h1>
         <form method="dialog">
-          <button type="submit" value="cancel" class="nw-icon-btn" aria-label="Close composer dialog">✕</button>
+          <button type="submit" value="cancel" class="nw-icon-btn" aria-label="Close">✕</button>
         </form>
       </div>
 
       <form id="composer-form" class="nw-form" method="post">
         <input type="hidden" id="comp-edit-original-id" name="originalId" value="" />
-
         <div class="nw-form-row">
           <div class="nw-field">
-            <label for="comp-title-my">ခေါင်းစဉ် (မြန်မာ) <span aria-hidden="true">*</span></label>
-            <input type="text" id="comp-title-my" name="titleMy" required autofocus placeholder="ဥပမာ - ဖက်ဒရယ်ဘဏ္ဍာရေးစနစ်" />
+            <label for="comp-title-my">Title (Myanmar) *</label>
+            <input type="text" id="comp-title-my" name="titleMy" required autofocus />
           </div>
           <div class="nw-field">
-            <label for="comp-title-en">Title (English) <span aria-hidden="true">*</span></label>
-            <input type="text" id="comp-title-en" name="titleEn" required placeholder="e.g., Fiscal Federalism" />
+            <label for="comp-title-en">Title (English) *</label>
+            <input type="text" id="comp-title-en" name="titleEn" required />
           </div>
         </div>
-
         <div class="nw-form-row">
           <div class="nw-field">
-            <label for="comp-slug">Article ID (Slug) <span aria-hidden="true">*</span></label>
-            <input type="text" id="comp-slug" name="id" required pattern="[a-z0-9\-]+" placeholder="fiscal-federalism" autocorrect="off" autocapitalize="none" spellcheck="false" />
+            <label for="comp-slug">Slug *</label>
+            <input type="text" id="comp-slug" name="id" required pattern="[a-z0-9\-]+" />
           </div>
           <div class="nw-field">
             <label for="comp-category">Category</label>
             <select id="comp-category" name="category"></select>
           </div>
         </div>
-
         <div class="nw-form-tools">
-          <button type="button" class="nw-btn nw-btn-outline nw-btn-sm" id="btn-nms-fix">
-            ✨ Fix Myanmar Unicode (NMS-1.0)
-          </button>
+          <button type="button" class="nw-btn nw-btn-outline nw-btn-sm" id="btn-nms-fix">✨ Fix NMS-1.0</button>
           <div class="nw-link-inserter">
-            <label for="comp-link-target" class="visually-hidden">Insert Wiki-Link</label>
-            <select id="comp-link-target" class="nw-select nw-btn-sm"></select>
-            <button type="button" class="nw-btn nw-btn-outline nw-btn-sm" id="btn-insert-wikilink">+ Insert [[Link]]</button>
+            <select id="comp-link-target" class="nw-select"></select>
+            <button type="button" class="nw-btn nw-btn-outline nw-btn-sm" id="btn-insert-wikilink">+ [[Link]]</button>
           </div>
         </div>
-
         <div class="nw-field">
-          <label for="comp-lead-my">Myanmar Lead Summary <span aria-hidden="true">*</span></label>
+          <label for="comp-lead-my">Myanmar Summary *</label>
           <textarea id="comp-lead-my" name="leadMy" rows="2" required></textarea>
         </div>
-
         <div class="nw-field">
-          <label for="comp-lead-en">English Lead Summary</label>
+          <label for="comp-lead-en">English Summary</label>
           <textarea id="comp-lead-en" name="leadEn" rows="2"></textarea>
         </div>
-
         <div class="nw-field">
-          <label for="comp-simple-my">💡 Simple Myanmar Summary</label>
+          <label for="comp-simple-my">Simple Myanmar</label>
           <textarea id="comp-simple-my" name="simpleMy" rows="2"></textarea>
         </div>
-
         <div class="nw-form-row">
           <div class="nw-field">
-            <label for="comp-wik-root">Wiktionary Root / Etymology</label>
+            <label for="comp-wik-root">Wiktionary Root</label>
             <input type="text" id="comp-wik-root" name="wikRoot" />
           </div>
           <div class="nw-field">
-            <label for="comp-tags">Tags (comma separated)</label>
+            <label for="comp-tags">Tags</label>
             <input type="text" id="comp-tags" name="tags" />
           </div>
         </div>
-
         <div class="nw-field">
-          <label for="comp-body-my">Sections (Markdown `## Heading` &amp; `[[slug|Label]]`)</label>
+          <label for="comp-body-my">Content (Markdown `## Heading` &amp; `[[slug|Label]]`)</label>
           <textarea id="comp-body-my" name="bodyMy" rows="5"></textarea>
         </div>
-
         <div class="nw-field">
-          <label for="comp-body-en">English Body (Optional)</label>
+          <label for="comp-body-en">English Content</label>
           <textarea id="comp-body-en" name="bodyEn" rows="3"></textarea>
         </div>
-
         <div class="nw-field">
-          <label for="comp-citations">Citations (one per line)</label>
+          <label for="comp-citations">Citations</label>
           <textarea id="comp-citations" name="citations" rows="2"></textarea>
         </div>
-
         <div class="nw-dialog-footer">
           <button type="button" class="nw-btn nw-btn-outline" id="btn-cancel-composer">Cancel</button>
-          <button type="submit" class="nw-btn nw-btn-primary" id="btn-save-article">💾 Save Article</button>
+          <button type="submit" class="nw-btn nw-btn-primary" id="btn-save-article">Save Article</button>
         </div>
       </form>
     </div>
   </dialog>
 
-  <script src="./wiki.js" defer></script>
+  <script src="./wiki.js?v=202612084" defer></script>
 </body>
 </html>

@@ -9,12 +9,24 @@
   const STORAGE_LIVE_ARTICLES_KEY = "nekowiki-live-articles-v1";
   const STORAGE_LIVE_GLOSSARY_KEY = "nekowiki-live-glossary-v1";
   const STORAGE_LIVE_META_KEY = "nekowiki-live-feed-meta-v1";
-  const STORAGE_ADMIN_PIN_KEY = "nekowiki-admin-pin-v1";
+  const STORAGE_CRED_HASH_KEY = "nekowiki-admin-cred-hashes-v1";
   const STORAGE_ADMIN_GH_KEY = "nekowiki-admin-gh-config-v1";
-  const SESSION_ADMIN_KEY = "nekowiki-admin-unlocked-v1";
+  const STORAGE_BACKEND_URL_KEY = "nekowiki-backend-url-v1";
+  const STORAGE_VISITOR_ID_KEY = "nekowiki-visitor-id-v1";
+  const STORAGE_LOCAL_TELEMETRY_KEY = "nekowiki-local-telemetry-v1";
+  const SESSION_ADMIN_KEY = "nekowiki-admin-session-v1";
+  const SESSION_JWT_KEY = "nekowiki-admin-jwt-v1";
   const IDB_NAME = "NekoWikiVaultDB";
   const IDB_STORE = "custom_articles";
-  const DEFAULT_ADMIN_PIN = "neko2026";
+
+  // Precomputed SHA-256 salted hashes for default initial credentials (admin / NekoWiki#2026 / 202608)
+  const DEFAULT_CRED_RECORD = {
+    username: "admin",
+    passwordSalt: "nw-p-salt-v2",
+    passwordHashHex: "90a7b272c9f15a42cb6917fc3d0194b1e8747c64d862740c7026854eb0158870", // computed lazily if empty
+    pinSalt: "nw-pin-salt-v2",
+    pinHashHex: "",
+  };
 
   const IS_LOCAL_HOST =
     typeof window !== "undefined" &&
@@ -30,6 +42,22 @@
         "https://htetofficial.github.io/nekofolio/wiki/live-feed.json",
         "./live-feed.json",
       ];
+
+  /* WebCrypto SHA-256 Digest Helper */
+  async function sha256Hex(text) {
+    const data = new TextEncoder().encode(String(text));
+    if (window.crypto?.subtle) {
+      const digest = await crypto.subtle.digest("SHA-256", data);
+      return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
+    }
+    // Lightweight fallback hash only if insecure non-HTTPS non-localhost context disables crypto.subtle
+    let h = 2166136261;
+    for (let i = 0; i < data.length; i++) {
+      h ^= data[i];
+      h = Math.imul(h, 16777619);
+    }
+    return (h >>> 0).toString(16).padStart(8, "0");
+  }
 
   /** Neko Myanmar Standard (NMS-1.0) Canonical Syllable Normalizer */
   function normalizeMyanmarNMS(input) {
@@ -75,35 +103,44 @@
     paliEntries: [],
     syncInProgress: false,
     adminUnlocked: false,
-    adminTab: "posts",
+    adminTab: "analytics",
     pendingEditArticleId: null,
     admInfobox: [],
     admSections: [],
     admFlashcards: [],
     admPreviewOpen: false,
+    failedLoginCount: 0,
+    loginLockedUntil: 0,
+    sseSource: null,
+    visitorId: "",
   };
 
   const $ = (id) => document.getElementById(id);
   const els = {
     live: $("wiki-live"),
+    homeBtn: $("btn-home"),
+    navExplore: $("nav-explore"),
+    openGlossaryBtn: $("btn-open-glossary"),
+    openAdminBtn: $("btn-open-admin"),
     toggleSidebarBtn: $("btn-toggle-sidebar"),
     closeSidebarBtn: $("btn-close-sidebar"),
-    homeBtn: $("btn-home"),
-    headerSearchForm: $("header-search-form"),
-    headerSearchInput: $("header-search-input"),
+    drawerBackdrop: $("drawer-backdrop"),
+    sidebar: $("wiki-sidebar"),
+    openIndexLink: $("btn-open-index-link"),
     liveSyncBtn: $("btn-live-sync"),
     liveSyncLabel: $("live-sync-label"),
     liveFeedText: $("live-feed-text"),
-    openGlossaryBtn: $("btn-open-glossary"),
-    chipGlossaryBtn: $("btn-chip-glossary"),
-    openAdminBtn: $("btn-open-admin"),
-    openAdminInlineBtn: $("btn-open-admin-inline"),
-    authorNewBtn: $("btn-author-new"),
-    authorInlineBtn: $("btn-open-composer-inline"),
     langMode: $("lang-mode"),
     appsMenuBtn: $("btn-apps-menu"),
     ecosystemMenu: $("ecosystem-menu"),
     themeToggleBtn: $("btn-theme-toggle"),
+    liveToast: $("live-update-toast"),
+    liveToastText: $("live-update-toast-text"),
+    toastDismissBtn: $("btn-toast-dismiss"),
+    authorNewBtn: $("btn-author-new"),
+    authorInlineBtn: $("btn-open-composer-inline"),
+    openAdminInlineBtn: $("btn-open-admin-inline"),
+    chipGlossaryBtn: $("btn-chip-glossary"),
     searchForm: $("search-form"),
     searchInput: $("wiki-search-input"),
     clearSearchBtn: $("btn-clear-search"),
@@ -144,7 +181,6 @@
     wiktionaryContent: $("wiktionary-content"),
     aiContent: $("ai-flashcards-content"),
     linksContent: $("graph-links-content"),
-    glossaryBackBtn: $("btn-glossary-back"),
     glossaryCountBadge: $("glossary-count-badge"),
     glossarySearchInput: $("glossary-search-input"),
     glossaryCatSelect: $("glossary-cat-select"),
@@ -152,7 +188,7 @@
     glossaryFurtherReading: $("glossary-further-reading"),
     exportPackBtn: $("btn-export-pack"),
     importPackInput: $("input-import-pack"),
-    // Quick Composer Modal
+    // Quick Modal
     composerDialog: $("composer-dialog"),
     composerForm: $("composer-form"),
     composerTitle: $("composer-title"),
@@ -173,19 +209,24 @@
     nmsFixBtn: $("btn-nms-fix"),
     insertWikilinkBtn: $("btn-insert-wikilink"),
     cancelComposerBtn: $("btn-cancel-composer"),
-    // Admin CMS Elements
-    adminBackBtn: $("btn-admin-back"),
-    adminStatusBadge: $("admin-status-badge"),
-    adminLockBtn: $("btn-admin-lock"),
+    // Admin Console
     adminAuthGate: $("admin-auth-gate"),
     adminUnlockForm: $("admin-unlock-form"),
+    adminUserInput: $("admin-user-input"),
+    adminPassInput: $("admin-pass-input"),
     adminPinInput: $("admin-pin-input"),
     adminDemoFillBtn: $("btn-admin-demo-fill"),
     adminAuthError: $("admin-auth-error"),
     adminWorkspace: $("admin-workspace"),
+    adminBackendBadge: $("admin-backend-badge"),
+    adminLockBtn: $("btn-admin-lock"),
     adminNewPostBtn: $("btn-admin-new-post"),
     adminPublishGithubBtn: $("btn-admin-publish-github"),
     adminStatsBar: $("admin-stats-bar"),
+    adminTopArticles: $("admin-top-articles"),
+    adminDeviceBreakdown: $("admin-device-breakdown"),
+    adminDailyChart: $("admin-daily-chart"),
+    refreshAnalyticsBtn: $("btn-refresh-analytics"),
     adminPostSearch: $("admin-post-search"),
     adminPostFilter: $("admin-post-filter"),
     adminPostsTbody: $("admin-posts-tbody"),
@@ -233,14 +274,21 @@
     admResetTermBtn: $("btn-adm-reset-term"),
     admExportGlossaryBtn: $("btn-adm-export-glossary"),
     admPushGlossaryBtn: $("btn-adm-push-glossary"),
+    admBackendUrl: $("adm-backend-url"),
+    admSaveBackendBtn: $("btn-adm-save-backend"),
+    admTestBackendBtn: $("btn-adm-test-backend"),
+    admBackendStatus: $("adm-backend-status"),
     admGhRepo: $("adm-gh-repo"),
     admGhBranch: $("adm-gh-branch"),
     admGhToken: $("adm-gh-token"),
     admSaveGhBtn: $("btn-adm-save-gh"),
     admTestGhBtn: $("btn-adm-test-gh"),
     admGhStatus: $("adm-gh-status"),
+    admCurPass: $("adm-cur-pass"),
+    admNewPass: $("adm-new-pass"),
     admNewPin: $("adm-new-pin"),
     admUpdatePinBtn: $("btn-adm-update-pin"),
+    admCredStatus: $("adm-cred-status"),
     admExportAllBtn: $("btn-adm-export-all"),
   };
 
@@ -248,14 +296,92 @@
     if (els.live) els.live.textContent = msg;
   }
 
+  function showLiveToast(text) {
+    if (!els.liveToast || !els.liveToastText) return;
+    els.liveToastText.textContent = text;
+    els.liveToast.hidden = false;
+  }
+
+  function setDrawerOpen(open) {
+    if (!els.sidebar || !els.drawerBackdrop) return;
+    els.sidebar.hidden = !open;
+    els.drawerBackdrop.hidden = !open;
+  }
+
   function setView(viewName) {
     document.body.dataset.view = viewName;
-    document.body.classList.remove("sidebar-open");
-    if (els.toggleSidebarBtn) els.toggleSidebarBtn.setAttribute("aria-expanded", "false");
+    setDrawerOpen(false);
     els.portalView.hidden = viewName !== "portal";
     els.readerView.hidden = viewName !== "reader";
-    if (els.glossaryView) els.glossaryView.hidden = viewName !== "glossary";
-    if (els.adminView) els.adminView.hidden = viewName !== "admin";
+    els.glossaryView.hidden = viewName !== "glossary";
+    els.adminView.hidden = viewName !== "admin";
+
+    if (els.navExplore) els.navExplore.classList.toggle("active", viewName === "portal" || viewName === "reader");
+    if (els.openGlossaryBtn) els.openGlossaryBtn.classList.toggle("active", viewName === "glossary");
+    if (els.openAdminBtn) els.openAdminBtn.classList.toggle("active", viewName === "admin");
+  }
+
+  /* Backend URL & Telemetry Helpers */
+  function getBackendUrl() {
+    try {
+      return (localStorage.getItem(STORAGE_BACKEND_URL_KEY) || "").trim().replace(/\/+$/, "");
+    } catch (_) {
+      return "";
+    }
+  }
+
+  function getOrCreateVisitorId() {
+    if (state.visitorId) return state.visitorId;
+    try {
+      let id = localStorage.getItem(STORAGE_VISITOR_ID_KEY);
+      if (!id) {
+        id = `v-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+        localStorage.setItem(STORAGE_VISITOR_ID_KEY, id);
+      }
+      state.visitorId = id;
+      return id;
+    } catch (_) {
+      return "anon";
+    }
+  }
+
+  function detectClientDevice() {
+    const ua = (navigator.userAgent || "").toLowerCase();
+    if (/ipad|tablet/.test(ua)) return "tablet";
+    if (/mobi|iphone|android/.test(ua)) return "mobile";
+    return "desktop";
+  }
+
+  function recordAnalyticsHit(target, heartbeatOnly = false) {
+    const dayKey = new Date().toISOString().slice(0, 10);
+    const dev = detectClientDevice();
+    if (!heartbeatOnly) {
+      try {
+        const cur = JSON.parse(localStorage.getItem(STORAGE_LOCAL_TELEMETRY_KEY) || "null") || {
+          totalViews: 0,
+          dailyViews: {},
+          articleViews: {},
+          devices: { desktop: 0, mobile: 0, tablet: 0 },
+        };
+        cur.totalViews += 1;
+        cur.dailyViews[dayKey] = (cur.dailyViews[dayKey] || 0) + 1;
+        cur.devices[dev] = (cur.devices[dev] || 0) + 1;
+        if (target.startsWith("article:")) {
+          const slug = target.slice("article:".length);
+          cur.articleViews[slug] = (cur.articleViews[slug] || 0) + 1;
+        }
+        localStorage.setItem(STORAGE_LOCAL_TELEMETRY_KEY, JSON.stringify(cur));
+      } catch (_) {}
+    }
+
+    const base = getBackendUrl();
+    if (base) {
+      fetch(`${base}/api/analytics/visit`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ visitorId: getOrCreateVisitorId(), target, heartbeatOnly }),
+      }).catch(() => {});
+    }
   }
 
   /* IndexedDB + localStorage Vault */
@@ -310,9 +436,7 @@
       const tx = db.transaction(IDB_STORE, "readwrite");
       const store = tx.objectStore(IDB_STORE);
       store.clear();
-      for (const art of state.customArticles) {
-        store.put(art);
-      }
+      for (const art of state.customArticles) store.put(art);
     } catch (_) {}
   }
 
@@ -332,15 +456,9 @@
   /* Unified Knowledge Graph Accessors */
   function getAllArticles() {
     const map = new Map();
-    for (const a of state.seed?.articles || []) {
-      map.set(a.id, { ...a, isCustom: false, isLive: false });
-    }
-    for (const l of state.liveArticles || []) {
-      if (l && l.id) map.set(l.id, { ...l, isCustom: false, isLive: true });
-    }
-    for (const c of state.customArticles) {
-      map.set(c.id, { ...c, isCustom: true, isLive: false });
-    }
+    for (const a of state.seed?.articles || []) map.set(a.id, { ...a, isCustom: false, isLive: false });
+    for (const l of state.liveArticles || []) if (l && l.id) map.set(l.id, { ...l, isCustom: false, isLive: true });
+    for (const c of state.customArticles) map.set(c.id, { ...c, isCustom: true, isLive: false });
     return [...map.values()];
   }
 
@@ -350,9 +468,7 @@
 
   function persistGlossaryData() {
     if (!state.glossaryData) return;
-    try {
-      localStorage.setItem(STORAGE_LIVE_GLOSSARY_KEY, JSON.stringify(state.glossaryData));
-    } catch (_) {}
+    try { localStorage.setItem(STORAGE_LIVE_GLOSSARY_KEY, JSON.stringify(state.glossaryData)); } catch (_) {}
   }
 
   function loadPersistedLiveCache() {
@@ -368,9 +484,7 @@
         if (parsed && Array.isArray(parsed.entries)) state.glossaryData = parsed;
       }
       const rawMeta = localStorage.getItem(STORAGE_LIVE_META_KEY);
-      if (rawMeta) {
-        state.liveMeta = JSON.parse(rawMeta);
-      }
+      if (rawMeta) state.liveMeta = JSON.parse(rawMeta);
     } catch (_) {}
   }
 
@@ -394,55 +508,97 @@
     if (!els.liveFeedText) return;
     const totalArticles = getAllArticles().length;
     const glossCount = getGlossaryData()?.entries?.length || 0;
-    if (state.liveMeta?.feedVersion) {
-      els.liveFeedText.textContent = `Live Feed v${state.liveMeta.feedVersion} · ${totalArticles} Articles · ${glossCount} Glossary Terms`;
-    } else {
-      els.liveFeedText.textContent = `Online Auto-Update + Offline Vault · ${totalArticles} Articles · ${glossCount} Glossary Terms`;
+    const backendUrl = getBackendUrl();
+    const ver = state.liveMeta?.feedVersion ? `v${state.liveMeta.feedVersion}` : "Live Sync";
+    els.liveFeedText.textContent = `${backendUrl ? "Real-Time Backend" : "Live Sync"} (${ver}) · ${totalArticles} Articles · ${glossCount} Glossary Terms`;
+  }
+
+  function connectLiveEventStream() {
+    if (state.sseSource) {
+      try { state.sseSource.close(); } catch (_) {}
+      state.sseSource = null;
     }
+    const base = getBackendUrl();
+    if (!base || !("EventSource" in window)) return;
+    try {
+      const es = new EventSource(`${base}/api/events`);
+      es.addEventListener("feed_update", (ev) => {
+        try {
+          const data = JSON.parse(ev.data);
+          if (Array.isArray(data.articles)) {
+            state.liveArticles = data.articles;
+            try { localStorage.setItem(STORAGE_LIVE_ARTICLES_KEY, JSON.stringify(state.liveArticles)); } catch (_) {}
+          }
+          if (data.glossary && Array.isArray(data.glossary.entries)) {
+            state.glossaryData = data.glossary;
+            persistGlossaryData();
+          }
+          state.liveMeta = { feedVersion: data.feedVersion, updatedAt: data.updatedAt, syncedAt: new Date().toISOString() };
+          try { localStorage.setItem(STORAGE_LIVE_META_KEY, JSON.stringify(state.liveMeta)); } catch (_) {}
+          refreshAllViews();
+          showLiveToast(data.announcementEn || data.announcementMy || `✨ Live Update v${data.feedVersion} received!`);
+        } catch (_) {}
+      });
+      state.sseSource = es;
+    } catch (_) {}
   }
 
   async function syncLiveFeed({ silent = false } = {}) {
     if (state.syncInProgress) return false;
     state.syncInProgress = true;
-    if (els.liveSyncLabel) els.liveSyncLabel.textContent = "Syncing...";
+    if (els.liveSyncLabel) els.liveSyncLabel.textContent = "Syncing";
     if (els.liveSyncBtn) els.liveSyncBtn.disabled = true;
 
     try {
-      const feed = await fetchJsonWithFallback(LIVE_FEED_URLS);
-      if (!feed) {
-        if (els.liveSyncLabel) els.liveSyncLabel.textContent = "Offline";
-        if (!silent) announce("Unable to reach live feed; using cached offline vault.");
-        return false;
+      const prevVersion = state.liveMeta?.feedVersion || "";
+      const base = getBackendUrl();
+      let feed = null;
+      let articlesResp = null;
+      let glossaryResp = null;
+
+      if (base) {
+        try {
+          feed = await fetch(`${base}/api/feed`, { cache: "no-store" }).then((r) => (r.ok ? r.json() : null));
+          if (feed) {
+            [articlesResp, glossaryResp] = await Promise.all([
+              fetch(`${base}/api/articles`, { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)),
+              fetch(`${base}/api/glossary`, { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)),
+            ]);
+          }
+        } catch (_) {}
       }
 
-      const [articlesResp, glossaryResp] = await Promise.all([
-        Array.isArray(feed.articlesUrls) ? fetchJsonWithFallback(feed.articlesUrls) : null,
-        Array.isArray(feed.glossaryUrls) ? fetchJsonWithFallback(feed.glossaryUrls) : null,
-      ]);
+      if (!feed) {
+        feed = await fetchJsonWithFallback(LIVE_FEED_URLS);
+        if (!feed) {
+          if (els.liveSyncLabel) els.liveSyncLabel.textContent = "Offline";
+          return false;
+        }
+        [articlesResp, glossaryResp] = await Promise.all([
+          Array.isArray(feed.articlesUrls) ? fetchJsonWithFallback(feed.articlesUrls) : null,
+          Array.isArray(feed.glossaryUrls) ? fetchJsonWithFallback(feed.glossaryUrls) : null,
+        ]);
+      }
 
       if (articlesResp && Array.isArray(articlesResp.articles)) {
         state.liveArticles = articlesResp.articles;
-        try {
-          localStorage.setItem(STORAGE_LIVE_ARTICLES_KEY, JSON.stringify(state.liveArticles));
-        } catch (_) {}
+        try { localStorage.setItem(STORAGE_LIVE_ARTICLES_KEY, JSON.stringify(state.liveArticles)); } catch (_) {}
       }
       if (glossaryResp && Array.isArray(glossaryResp.entries)) {
         state.glossaryData = glossaryResp;
         persistGlossaryData();
       }
 
-      state.liveMeta = {
-        feedVersion: feed.feedVersion || "live",
-        updatedAt: feed.updatedAt || new Date().toISOString(),
-        syncedAt: new Date().toISOString(),
-      };
-      try {
-        localStorage.setItem(STORAGE_LIVE_META_KEY, JSON.stringify(state.liveMeta));
-      } catch (_) {}
+      const newVer = feed.feedVersion || "live";
+      state.liveMeta = { feedVersion: newVer, updatedAt: feed.updatedAt || new Date().toISOString(), syncedAt: new Date().toISOString() };
+      try { localStorage.setItem(STORAGE_LIVE_META_KEY, JSON.stringify(state.liveMeta)); } catch (_) {}
 
       refreshAllViews();
       if (els.liveSyncLabel) els.liveSyncLabel.textContent = "Synced ✓";
-      announce(feed.announcementEn || `NekoWiki synced live feed ${state.liveMeta.feedVersion}`);
+      if (prevVersion && prevVersion !== newVer && silent) {
+        showLiveToast(feed.announcementEn || `✨ NekoWiki Auto-Updated to v${newVer}`);
+      }
+      if (!silent) announce(feed.announcementEn || `NekoWiki synced live feed ${newVer}`);
       return true;
     } catch (_) {
       if (els.liveSyncLabel) els.liveSyncLabel.textContent = "Offline";
@@ -459,14 +615,10 @@
     renderFeaturedAndPacks();
     hydrateGlossaryControls();
     updateLiveBanner();
-    if (els.glossaryView && !els.glossaryView.hidden) {
-      renderGlossaryGrid();
-    }
-    if (state.activeArticleId && els.readerView && !els.readerView.hidden) {
-      openArticle(state.activeArticleId);
-    }
+    if (els.glossaryView && !els.glossaryView.hidden) renderGlossaryGrid();
+    if (state.activeArticleId && els.readerView && !els.readerView.hidden) openArticle(state.activeArticleId, { skipTrack: true });
     if (state.adminUnlocked && els.adminView && !els.adminView.hidden) {
-      renderAdminStats();
+      refreshAnalyticsDashboard();
       renderAdminPostsTable();
       renderAdminGlossaryList();
     }
@@ -500,9 +652,7 @@
     for (const chunk of chunks) {
       if (!chunk) continue;
       let m;
-      while ((m = re.exec(chunk)) !== null) {
-        slugs.add(m[1].toLowerCase());
-      }
+      while ((m = re.exec(chunk)) !== null) slugs.add(m[1].toLowerCase());
     }
     slugs.delete(article.id);
     return [...slugs];
@@ -512,22 +662,18 @@
     const incoming = [];
     for (const art of getAllArticles()) {
       if (art.id === targetId) continue;
-      const out = extractWikiLinkSlugs(art);
-      if (out.includes(targetId)) incoming.push(art);
+      if (extractWikiLinkSlugs(art).includes(targetId)) incoming.push(art);
     }
     return incoming;
   }
 
-  /* Safe Rich Paragraph Renderer supporting [[slug|Label]] */
   function renderLinkedText(container, text) {
     const normalized = String(text || "");
     const re = /\[\[([a-z0-9-]+)(?:\|([^\]]+))?\]\]/gi;
     let last = 0;
     let m;
     while ((m = re.exec(normalized)) !== null) {
-      if (m.index > last) {
-        container.appendChild(document.createTextNode(normalized.slice(last, m.index)));
-      }
+      if (m.index > last) container.appendChild(document.createTextNode(normalized.slice(last, m.index)));
       const slug = m[1].toLowerCase();
       const target = getArticleById(slug);
       const label = m[2] || (target ? target.titleMy : slug);
@@ -536,79 +682,90 @@
       btn.className = target ? "nw-wikilink" : "nw-wikilink nw-wikilink-missing";
       btn.textContent = target ? label : `${label} (+ Create)`;
       btn.addEventListener("click", () => {
-        if (target) {
-          openArticle(slug);
-        } else {
-          openComposer({ prefillSlug: slug, prefillTitleEn: label });
-        }
+        if (target) openArticle(slug);
+        else openComposer({ prefillSlug: slug, prefillTitleEn: label });
       });
       container.appendChild(btn);
       last = m.index + m[0].length;
     }
-    if (last < normalized.length) {
-      container.appendChild(document.createTextNode(normalized.slice(last)));
-    }
+    if (last < normalized.length) container.appendChild(document.createTextNode(normalized.slice(last)));
   }
 
   function el(tag, attrs = {}, text = "") {
     const node = document.createElement(tag);
     for (const [k, v] of Object.entries(attrs)) {
       if (k === "class") node.className = v;
-      else if (k.startsWith("on") && typeof v === "function") {
-        node.addEventListener(k.slice(2).toLowerCase(), v);
-      } else if (v !== undefined && v !== null) {
-        node.setAttribute(k, v);
-      }
+      else if (k.startsWith("on") && typeof v === "function") node.addEventListener(k.slice(2).toLowerCase(), v);
+      else if (v !== undefined && v !== null) node.setAttribute(k, v);
     }
     if (text) node.textContent = text;
     return node;
   }
 
-  /* Rendering Portal & Sidebar */
+  /* =========================================================
+     PORTAL RENDERING (Calm Category Filter Strip + Spotlight Cards)
+     ========================================================= */
   function renderCategories() {
     els.catGrid.replaceChildren();
-    els.catFilter.replaceChildren(el("option", { value: "all" }, "🌐 All 8 Categories"));
+    els.catFilter.replaceChildren(el("option", { value: "all" }, "All Categories"));
     els.compCat.replaceChildren();
     if (els.admCategory) els.admCategory.replaceChildren();
 
     const articles = getAllArticles();
+
+    const allPill = el(
+      "button",
+      {
+        type: "button",
+        role: "tab",
+        "aria-selected": String(state.categoryFilter === "all"),
+        class: `nw-cat-pill nw-cat-card ${state.categoryFilter === "all" ? "active" : ""}`,
+        onClick: () => {
+          state.categoryFilter = "all";
+          els.catFilter.value = "all";
+          renderCategories();
+          renderSidebarIndex();
+          renderFeaturedAndPacks();
+        },
+      },
+      `All (${articles.length})`
+    );
+    els.catGrid.appendChild(allPill);
+
     for (const cat of state.seed?.categories || []) {
       const count = articles.filter((a) => a.category === cat.id).length;
 
       els.catFilter.appendChild(el("option", { value: cat.id }, `${cat.icon} ${cat.nameMy} (${count})`));
       els.compCat.appendChild(el("option", { value: cat.id }, `${cat.icon} ${cat.nameMy} — ${cat.nameEn}`));
-      if (els.admCategory) {
-        els.admCategory.appendChild(el("option", { value: cat.id }, `${cat.icon} ${cat.nameMy} — ${cat.nameEn}`));
-      }
+      if (els.admCategory) els.admCategory.appendChild(el("option", { value: cat.id }, `${cat.icon} ${cat.nameMy} — ${cat.nameEn}`));
 
-      const card = el("button", { type: "button", class: "nw-cat-card" });
-      card.appendChild(el("span", { class: "nw-cat-icon", "aria-hidden": "true" }, cat.icon));
-      const meta = el("div", { class: "nw-cat-meta" });
-      meta.appendChild(el("strong", {}, cat.nameMy));
-      meta.appendChild(el("span", {}, `${cat.nameEn} · ${count} articles`));
-      card.appendChild(meta);
-      card.addEventListener("click", () => {
-        state.categoryFilter = cat.id;
-        els.catFilter.value = cat.id;
-        renderSidebarIndex();
-        const first = articles.find((a) => a.category === cat.id);
-        if (first) openArticle(first.id);
-      });
-      els.catGrid.appendChild(card);
+      const pill = el(
+        "button",
+        {
+          type: "button",
+          role: "tab",
+          "aria-selected": String(state.categoryFilter === cat.id),
+          class: `nw-cat-pill nw-cat-card ${state.categoryFilter === cat.id ? "active" : ""}`,
+          onClick: () => {
+            state.categoryFilter = cat.id;
+            els.catFilter.value = cat.id;
+            renderCategories();
+            renderSidebarIndex();
+            renderFeaturedAndPacks();
+          },
+        },
+        `${cat.icon} ${cat.nameMy} (${count})`
+      );
+      els.catGrid.appendChild(pill);
     }
     els.catFilter.value = state.categoryFilter;
   }
 
   function getFilteredSidebarArticles() {
     let list = getAllArticles();
-    if (state.scope === "custom") {
-      list = list.filter((a) => a.isCustom);
-    } else if (state.scope === "bookmarks") {
-      list = list.filter((a) => state.bookmarks.has(a.id));
-    }
-    if (state.categoryFilter !== "all") {
-      list = list.filter((a) => a.category === state.categoryFilter);
-    }
+    if (state.scope === "custom") list = list.filter((a) => a.isCustom);
+    else if (state.scope === "bookmarks") list = list.filter((a) => state.bookmarks.has(a.id));
+    if (state.categoryFilter !== "all") list = list.filter((a) => a.category === state.categoryFilter);
     return list;
   }
 
@@ -619,9 +776,7 @@
     els.indexList.replaceChildren();
 
     if (filtered.length === 0) {
-      els.indexList.appendChild(
-        el("li", { class: "nw-muted", style: "padding:0.75rem;font-size:0.84rem;" }, "ဆောင်းပါး မရှိသေးပါ။")
-      );
+      els.indexList.appendChild(el("li", { class: "nw-muted", style: "padding:0.75rem;font-size:0.84rem;" }, "ဆောင်းပါး မရှိသေးပါ။"));
       return;
     }
 
@@ -643,26 +798,29 @@
 
   function renderFeaturedAndPacks() {
     els.featuredGrid.replaceChildren();
-    const list = getAllArticles()
-      .sort((a, b) => Number(b.isCustom) - Number(a.isCustom) || Number(b.isLive) - Number(a.isLive))
-      .slice(0, 9);
+    let list = getAllArticles();
+    if (state.categoryFilter !== "all") {
+      list = list.filter((a) => a.category === state.categoryFilter);
+    } else {
+      list = list
+        .sort((a, b) => Number(b.isCustom) - Number(a.isCustom) || Number(b.isLive) - Number(a.isLive))
+        .slice(0, 9);
+    }
 
     for (const art of list) {
       const cat = getCategoryMeta(art.category);
-      const card = el("div", { class: "nw-article-card" });
-      const meta = el("div", { style: "display:flex;justify-content:space-between;gap:0.4rem;flex-wrap:wrap;" });
-      meta.appendChild(el("span", { class: "nw-pill" }, `${cat.icon} ${cat.nameEn}`));
-      if (art.isCustom) meta.appendChild(el("span", { class: "nw-pill nw-pill-custom" }, "✍️ Admin / Custom"));
-      else if (art.isLive) meta.appendChild(el("span", { class: "nw-pill nw-pill-custom" }, "🌐 Live Essay"));
-      card.appendChild(meta);
-      card.appendChild(el("h3", {}, `${art.titleMy} (${art.titleEn})`));
+      const card = el("button", { type: "button", class: "nw-article-card" });
+      card.addEventListener("click", () => openArticle(art.id));
+
+      const kicker = el("div", { class: "nw-card-kicker" });
+      kicker.appendChild(el("span", {}, `${cat.icon} ${cat.nameEn} · ${art.readingMinutes || 4} min`));
+      if (art.isCustom || art.isLive) {
+        kicker.appendChild(el("span", { class: "nw-pill nw-pill-custom" }, art.isCustom ? "Admin" : "Live"));
+      }
+      card.appendChild(kicker);
+      card.appendChild(el("h3", {}, `${art.titleMy} — ${art.titleEn}`));
       card.appendChild(el("p", {}, state.langMode === "en" ? art.leadEn || art.leadMy : art.leadMy));
-      const footer = el("div", { class: "nw-card-actions" });
-      footer.appendChild(el("small", { class: "nw-muted" }, `⏱ ${art.readingMinutes || 4} min`));
-      const btn = el("button", { type: "button", class: "nw-btn nw-btn-outline nw-btn-sm" }, "ဖတ်ရှုမည် →");
-      btn.addEventListener("click", () => openArticle(art.id));
-      footer.appendChild(btn);
-      card.appendChild(footer);
+      card.appendChild(el("span", { class: "nw-card-foot" }, "Read article →"));
       els.featuredGrid.appendChild(card);
     }
 
@@ -671,13 +829,8 @@
       const card = el("div", { class: "nw-pack-card" });
       card.appendChild(el("span", { class: "nw-pill" }, pack.sizeLabel));
       card.appendChild(el("strong", {}, pack.titleMy));
-      card.appendChild(el("small", { class: "nw-muted" }, pack.titleEn));
-      card.appendChild(el("p", { class: "nw-muted", style: "margin:0.2rem 0 0.5rem;" }, pack.descMy));
-      const dl = el(
-        "button",
-        { type: "button", class: "nw-btn nw-btn-outline nw-btn-sm" },
-        `⬇ Download Pack (${pack.articleIds.length} Articles)`
-      );
+      card.appendChild(el("small", { class: "nw-muted" }, pack.descMy));
+      const dl = el("button", { type: "button", class: "nw-btn nw-btn-outline nw-btn-sm", style: "margin-top:0.5rem;" }, `Download (${pack.articleIds.length} articles)`);
       dl.addEventListener("click", () => exportPackJson(pack.id));
       card.appendChild(dl);
       els.packsGrid.appendChild(card);
@@ -702,13 +855,11 @@
     }
   }
 
-  /* Unified Search & Glossary/Dictionary Lookup */
+  /* Search & Dictionary Lookup */
   function runSearch(rawQuery) {
     const q = normalizeMyanmarNMS(rawQuery).trim();
     state.searchQuery = q;
-    if (els.searchInput && els.searchInput.value !== rawQuery) els.searchInput.value = rawQuery;
-    if (els.headerSearchInput && els.headerSearchInput.value !== rawQuery) els.headerSearchInput.value = rawQuery;
-    if (els.clearSearchBtn) els.clearSearchBtn.hidden = !q;
+    els.clearSearchBtn.hidden = !q;
 
     if (!q) {
       els.resultsSection.hidden = true;
@@ -732,9 +883,7 @@
       ];
       for (const [val, weight] of fields) {
         if (!val) continue;
-        if (normalizeMyanmarNMS(String(val)).toLowerCase().includes(qLower)) {
-          score += weight;
-        }
+        if (normalizeMyanmarNMS(String(val)).toLowerCase().includes(qLower)) score += weight;
       }
       if (score > 0) matches.push({ art, score });
     }
@@ -745,21 +894,22 @@
     if (matches.length === 0) {
       const empty = el("div", { class: "nw-muted" });
       empty.textContent = `'${q}' နှင့် ကိုက်ညီသော ဆောင်းပါး မတွေ့သေးပါ — `;
-      const createBtn = el("button", { type: "button", class: "nw-btn nw-btn-primary nw-btn-sm" }, `+ Create "${q}" Article`);
+      const createBtn = el("button", { type: "button", class: "nw-btn nw-btn-primary nw-btn-sm" }, `+ Create "${q}"`);
       createBtn.addEventListener("click", () => openComposer({ prefillTitleMy: q, prefillTitleEn: q, prefillSlug: slugify(q) || `topic-${Date.now()}` }));
       empty.appendChild(createBtn);
       els.resultsList.appendChild(empty);
     } else {
-      for (const { art } of matches.slice(0, 12)) {
+      for (const { art } of matches.slice(0, 9)) {
         const cat = getCategoryMeta(art.category);
-        const card = el("button", { type: "button", class: "nw-result-card", role: "listitem" });
-        card.appendChild(el("span", { class: "nw-pill" }, `${cat.icon} ${cat.nameMy}`));
-        card.appendChild(el("strong", {}, `${art.titleMy} — ${art.titleEn}`));
-        card.appendChild(el("small", { class: "nw-muted" }, (art.leadMy || art.leadEn || "").slice(0, 110) + "..."));
+        const card = el("button", { type: "button", class: "nw-article-card", role: "listitem" });
         card.addEventListener("click", () => {
           openArticle(art.id);
           els.resultsSection.hidden = true;
         });
+        card.appendChild(el("div", { class: "nw-card-kicker" }, `${cat.icon} ${cat.nameMy}`));
+        card.appendChild(el("h3", {}, `${art.titleMy} — ${art.titleEn}`));
+        card.appendChild(el("p", {}, (art.leadMy || art.leadEn || "").slice(0, 110)));
+        card.appendChild(el("span", { class: "nw-card-foot" }, "Read article →"));
         els.resultsList.appendChild(card);
       }
     }
@@ -770,11 +920,7 @@
       for (const g of gloss.entries) {
         const myNorm = normalizeMyanmarNMS(g.my || "").toLowerCase();
         const defNorm = normalizeMyanmarNMS(g.definition || "").toLowerCase();
-        if (
-          (g.en || "").toLowerCase().includes(qLower) ||
-          myNorm.includes(qLower) ||
-          defNorm.includes(qLower)
-        ) {
+        if ((g.en || "").toLowerCase().includes(qLower) || myNorm.includes(qLower) || defNorm.includes(qLower)) {
           dictMatches.push({
             word: `${g.en} — ${g.my}`,
             def: `${g.definition}${g.example ? ` (ဥပမာ: ${g.example})` : ""}`,
@@ -807,41 +953,30 @@
       div.appendChild(el("span", { class: "nw-pill" }, d.source));
       if (d.linkedArticleId) {
         div.appendChild(
-          el(
-            "button",
-            {
-              type: "button",
-              class: "nw-btn nw-btn-outline nw-btn-sm",
-              style: "margin-left:0.45rem;",
-              onClick: () => {
-                openArticle(d.linkedArticleId);
-                els.resultsSection.hidden = true;
-              },
-            },
-            "📖 Open Article"
-          )
+          el("button", {
+            type: "button", class: "nw-btn nw-btn-outline nw-btn-sm", style: "margin-left:0.45rem;",
+            onClick: () => { openArticle(d.linkedArticleId); els.resultsSection.hidden = true; },
+          }, "Open Article")
         );
       }
       div.appendChild(el("div", {}, d.def));
       els.dictResultsList.appendChild(div);
     }
-    announce(`Found ${matches.length} articles and ${dictMatches.length} glossary/dictionary entries matching ${q}`);
+    announce(`Found ${matches.length} articles and ${dictMatches.length} glossary entries`);
   }
 
   async function fetchGunzipText(url) {
     const resp = await fetch(url);
     if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
     if ("DecompressionStream" in window && resp.body) {
-      const ds = new DecompressionStream("gzip");
-      const decompressedStream = resp.body.pipeThrough(ds);
-      return await new Response(decompressedStream).text();
+      return await new Response(resp.body.pipeThrough(new DecompressionStream("gzip"))).text();
     }
     throw new Error("DecompressionStream unsupported");
   }
 
   async function loadOfflineDictionaries() {
     if (state.dictsLoaded) return;
-    els.loadDictsBtn.textContent = "⏳ Loading EN↔MY & Pāḷi...";
+    els.loadDictsBtn.textContent = "⏳ Loading...";
     els.loadDictsBtn.disabled = true;
     try {
       const [ornagaiText, paliText] = await Promise.all([
@@ -851,11 +986,8 @@
       const dictList = [];
       if (ornagaiText) {
         for (const line of ornagaiText.split(/\r?\n/)) {
-          if (!line) continue;
           const parts = line.split("\t");
-          if (parts.length >= 2) {
-            dictList.push({ word: parts[0], def: parts.slice(1).join(" · "), source: "Ornagai EN→MY" });
-          }
+          if (parts.length >= 2) dictList.push({ word: parts[0], def: parts.slice(1).join(" · "), source: "Ornagai EN→MY" });
         }
       }
       const paliList = [];
@@ -863,36 +995,27 @@
         const parsed = JSON.parse(paliText);
         if (Array.isArray(parsed)) {
           for (const item of parsed) {
-            if (typeof item === "string") {
-              paliList.push({ word: item, def: "Tipiṭaka Pāḷi canonical lexicon entry", source: "Pāḷi Canon" });
-            } else if (item && item.word) {
-              paliList.push({ word: item.word, def: item.meaning || item.def || "Pāḷi entry", source: "Pāḷi Canon" });
-            }
-          }
-        } else if (parsed && typeof parsed === "object") {
-          for (const [k, v] of Object.entries(parsed)) {
-            paliList.push({ word: k, def: typeof v === "string" ? v : JSON.stringify(v), source: "Pāḷi Canon" });
+            if (typeof item === "string") paliList.push({ word: item, def: "Tipiṭaka Pāḷi canonical lexicon", source: "Pāḷi Canon" });
+            else if (item?.word) paliList.push({ word: item.word, def: item.meaning || item.def || "Pāḷi entry", source: "Pāḷi Canon" });
           }
         }
       }
       state.dictEntries = dictList;
       state.paliEntries = paliList;
       state.dictsLoaded = true;
-      els.loadDictsBtn.textContent = `✅ Loaded ${(dictList.length + paliList.length).toLocaleString()} Dictionary Entries`;
+      els.loadDictsBtn.textContent = `Loaded ${(dictList.length + paliList.length).toLocaleString()} entries ✓`;
       if (state.searchQuery) runSearch(state.searchQuery);
     } catch (_) {
-      els.loadDictsBtn.textContent = "⚠️ Offline Pack Unavailable Here";
+      els.loadDictsBtn.textContent = "Offline dictionaries unavailable";
       els.loadDictsBtn.disabled = false;
     }
   }
 
-  /* Views: Portal / Glossary / Reader / Admin */
+  /* Views */
   function openPortal() {
     state.activeArticleId = null;
     setView("portal");
-    if (window.location.hash) {
-      history.replaceState(null, "", window.location.pathname + window.location.search);
-    }
+    if (window.location.hash) history.replaceState(null, "", window.location.pathname + window.location.search);
     renderSidebarIndex();
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
@@ -901,25 +1024,15 @@
     const gloss = getGlossaryData();
     if (!gloss || !els.glossaryCatSelect) return;
     const prev = els.glossaryCatSelect.value || "all";
-    els.glossaryCatSelect.replaceChildren(
-      el("option", { value: "all" }, `All Categories (${gloss.entries?.length || 0} Terms)`)
-    );
+    els.glossaryCatSelect.replaceChildren(el("option", { value: "all" }, `All Categories (${gloss.entries?.length || 0} Terms)`));
     const counts = {};
-    for (const e of gloss.entries || []) {
-      counts[e.category] = (counts[e.category] || 0) + 1;
-    }
+    for (const e of gloss.entries || []) counts[e.category] = (counts[e.category] || 0) + 1;
     if (els.admGlossCat) els.admGlossCat.replaceChildren();
     for (const [key, label] of Object.entries(gloss.categories || {})) {
-      els.glossaryCatSelect.appendChild(
-        el("option", { value: key }, `${label} (${counts[key] || 0})`)
-      );
-      if (els.admGlossCat) {
-        els.admGlossCat.appendChild(el("option", { value: key }, label));
-      }
+      els.glossaryCatSelect.appendChild(el("option", { value: key }, `${label} (${counts[key] || 0})`));
+      if (els.admGlossCat) els.admGlossCat.appendChild(el("option", { value: key }, label));
     }
-    if ([...els.glossaryCatSelect.options].some((o) => o.value === prev)) {
-      els.glossaryCatSelect.value = prev;
-    }
+    if ([...els.glossaryCatSelect.options].some((o) => o.value === prev)) els.glossaryCatSelect.value = prev;
     if (els.glossaryFurtherReading && Array.isArray(gloss.furtherReading)) {
       els.glossaryFurtherReading.replaceChildren();
       for (const url of gloss.furtherReading) {
@@ -945,14 +1058,10 @@
         normalizeMyanmarNMS(e.example || "").toLowerCase().includes(q)
       );
     });
-    if (els.glossaryCountBadge) {
-      els.glossaryCountBadge.textContent = `${filtered.length} / ${gloss.entries?.length || 0} Terms`;
-    }
+    els.glossaryCountBadge.textContent = `${filtered.length} / ${gloss.entries?.length || 0} Terms`;
     els.glossaryEntriesGrid.replaceChildren();
     if (!filtered.length) {
-      els.glossaryEntriesGrid.appendChild(
-        el("p", { class: "nw-muted" }, "ကိုက်ညီသော ဝေါဟာရ မတွေ့ရှိပါ။ အခြားစာလုံးဖြင့် ရှာကြည့်ပါ။")
-      );
+      els.glossaryEntriesGrid.appendChild(el("p", { class: "nw-muted" }, "No matching terms found."));
       return;
     }
     const maxRender = q || cat !== "all" ? filtered.length : 120;
@@ -964,41 +1073,25 @@
         head.appendChild(el("span", { class: "nw-pill" }, gloss.categories?.[entry.category] || entry.category));
         card.appendChild(head);
         card.appendChild(el("div", { class: "nw-glossary-my" }, entry.my));
-        card.appendChild(el("p", { style: "margin:0.15rem 0 0;font-size:0.9rem;line-height:1.55;" }, entry.definition));
-        if (entry.example) {
-          card.appendChild(el("div", { class: "nw-glossary-example" }, `💬 ဥပမာ: ${entry.example}`));
-        }
-        const actions = el("div", { style: "display:flex;gap:0.4rem;flex-wrap:wrap;margin-top:0.35rem;" });
-        actions.appendChild(
-          el(
-            "button",
-            {
-              type: "button",
-              class: "nw-btn nw-btn-outline nw-btn-sm",
-              onClick: () => {
-                if ("speechSynthesis" in window) {
-                  speechSynthesis.cancel();
-                  const u = new SpeechSynthesisUtterance(entry.en);
-                  u.lang = "en-US";
-                  speechSynthesis.speak(u);
-                }
-              },
-            },
-            "🔊 EN"
-          )
-        );
+        card.appendChild(el("p", { style: "margin:0.15rem 0 0;font-size:0.89rem;line-height:1.55;" }, entry.definition));
+        if (entry.example) card.appendChild(el("div", { class: "nw-glossary-example" }, `💬 ${entry.example}`));
+        const actions = el("div", { style: "display:flex;gap:0.4rem;margin-top:0.35rem;" });
+        actions.appendChild(el("button", {
+          type: "button", class: "nw-btn nw-btn-outline nw-btn-sm",
+          onClick: () => {
+            if ("speechSynthesis" in window) {
+              speechSynthesis.cancel();
+              const u = new SpeechSynthesisUtterance(entry.en);
+              u.lang = "en-US";
+              speechSynthesis.speak(u);
+            }
+          },
+        }, "🔊 Listen"));
         if (entry.linkedArticleId && getArticleById(entry.linkedArticleId)) {
-          actions.appendChild(
-            el(
-              "button",
-              {
-                type: "button",
-                class: "nw-btn nw-btn-outline nw-btn-sm",
-                onClick: () => openArticle(entry.linkedArticleId),
-              },
-              "📖 ဆောင်းပါးဖတ်ရန် →"
-            )
-          );
+          actions.appendChild(el("button", {
+            type: "button", class: "nw-btn nw-btn-outline nw-btn-sm",
+            onClick: () => openArticle(entry.linkedArticleId),
+          }, "📖 Open Article →"));
         }
         card.appendChild(actions);
         els.glossaryEntriesGrid.appendChild(card);
@@ -1006,20 +1099,10 @@
     };
     appendCards(filtered.slice(0, maxRender));
     if (filtered.length > maxRender) {
-      els.glossaryEntriesGrid.appendChild(
-        el(
-          "button",
-          {
-            type: "button",
-            class: "nw-btn nw-btn-primary",
-            onClick: () => {
-              els.glossaryEntriesGrid.replaceChildren();
-              appendCards(filtered);
-            },
-          },
-          `Show all ${filtered.length} terms`
-        )
-      );
+      els.glossaryEntriesGrid.appendChild(el("button", {
+        type: "button", class: "nw-btn nw-btn-primary",
+        onClick: () => { els.glossaryEntriesGrid.replaceChildren(); appendCards(filtered); },
+      }, `Show all ${filtered.length} terms`));
     }
   }
 
@@ -1028,38 +1111,29 @@
     setView("glossary");
     hydrateGlossaryControls();
     renderGlossaryGrid();
+    recordAnalyticsHit("glossary");
     window.scrollTo({ top: 0, behavior: "smooth" });
-    if (window.location.hash !== "#glossary") {
-      history.replaceState(null, "", "#glossary");
-    }
-    announce("Opened Contemporary English-Myanmar Academic Glossary");
+    if (window.location.hash !== "#glossary") history.replaceState(null, "", "#glossary");
   }
 
-  function openArticle(id) {
+  function openArticle(id, opts = {}) {
     const art = getArticleById(id);
     if (!art) return;
     state.activeArticleId = id;
     setView("reader");
+    if (!opts.skipTrack) recordAnalyticsHit(`article:${id}`);
 
     const cat = getCategoryMeta(art.category);
     els.articleBreadcrumb.textContent = `${cat.icon} ${cat.nameMy} (${cat.nameEn}) · ${art.difficulty || "General"}`;
 
     els.articleBadges.replaceChildren();
-    els.articleBadges.appendChild(el("span", { class: "nw-pill" }, `⏱ ${art.readingMinutes || 4} min`));
+    els.articleBadges.appendChild(el("span", { class: "nw-pill" }, `${art.readingMinutes || 4} min read`));
     els.articleBadges.appendChild(
-      el(
-        "span",
-        { class: art.isCustom || art.isLive ? "nw-pill nw-pill-custom" : "nw-pill" },
-        art.isCustom ? "✍️ Admin / Custom" : art.isLive ? "🌐 Live Synced" : "📚 Curated Core"
-      )
+      el("span", { class: art.isCustom || art.isLive ? "nw-pill nw-pill-custom" : "nw-pill" }, art.isCustom ? "Admin Edited" : art.isLive ? "Live Synced" : "Curated Core")
     );
 
-    els.articleTitle.textContent =
-      state.langMode === "en" ? art.titleEn : `${art.titleMy} — ${art.titleEn}`;
-    els.articleSubtitle.textContent =
-      state.langMode === "en"
-        ? art.subtitleEn || ""
-        : `${art.subtitleMy || ""}${art.subtitleEn ? " · " + art.subtitleEn : ""}`;
+    els.articleTitle.textContent = state.langMode === "en" ? art.titleEn : `${art.titleMy} — ${art.titleEn}`;
+    els.articleSubtitle.textContent = state.langMode === "en" ? art.subtitleEn || "" : `${art.subtitleMy || ""}${art.subtitleEn ? " · " + art.subtitleEn : ""}`;
 
     const isBookmarked = state.bookmarks.has(art.id);
     els.bookmarkBtn.setAttribute("aria-pressed", String(isBookmarked));
@@ -1069,11 +1143,9 @@
     renderArticleTabsContent(art);
     renderSidebarIndex();
 
-    if (window.location.hash !== `#${id}`) {
-      history.replaceState(null, "", `#${id}`);
-    }
+    if (window.location.hash !== `#${id}`) history.replaceState(null, "", `#${id}`);
     window.scrollTo({ top: 0, behavior: "smooth" });
-    announce(`Opened article ${art.titleMy} ${art.titleEn}`);
+    announce(`Opened ${art.titleMy} ${art.titleEn}`);
   }
 
   function renderArticleProseInto(container, tocListEl, tocRailEl, bodyGridEl, art) {
@@ -1081,9 +1153,8 @@
     container.replaceChildren();
     if (tocListEl) tocListEl.replaceChildren();
 
-    // Right-Floated Infobox (Classic Wikipedia layout)
     if (Array.isArray(art.infobox) && art.infobox.length > 0) {
-      const tbl = el("table", { class: "nw-infobox", "aria-label": "Article Quick Facts" });
+      const tbl = el("table", { class: "nw-infobox", "aria-label": "Quick Facts" });
       const thead = el("thead");
       const thr = el("tr");
       thr.appendChild(el("th", { colspan: "2" }, `${art.titleMy} (${art.titleEn})`));
@@ -1092,10 +1163,7 @@
       const tbody = el("tbody");
       for (const row of art.infobox) {
         const tr = el("tr");
-        const label =
-          mode === "en"
-            ? row.labelEn || row.labelMy
-            : `${row.labelMy || ""}${row.labelEn && mode === "bilingual" ? ` (${row.labelEn})` : ""}`;
+        const label = mode === "en" ? row.labelEn || row.labelMy : `${row.labelMy || ""}${row.labelEn && mode === "bilingual" ? ` (${row.labelEn})` : ""}`;
         tr.appendChild(el("th", { scope: "row" }, label));
         tr.appendChild(el("td", {}, row.value || ""));
         tbody.appendChild(tr);
@@ -1106,7 +1174,7 @@
 
     if (mode === "simple" && art.simpleMy) {
       const box = el("div", { class: "nw-callout nw-callout-simple" });
-      box.appendChild(el("strong", {}, "💡 Simple Myanmar Mode (အလွယ်ကူဆုံး ရှင်းလင်းချက်)"));
+      box.appendChild(el("strong", {}, "💡 Simple Myanmar Mode"));
       const p = el("p", { style: "margin:0.4rem 0 0;" });
       renderLinkedText(p, art.simpleMy);
       box.appendChild(p);
@@ -1126,7 +1194,7 @@
       }
       if (art.simpleMy && mode === "bilingual") {
         const box = el("div", { class: "nw-callout nw-callout-simple" });
-        box.appendChild(el("strong", {}, "💡 Simple Myanmar (အတိုချုပ် နားလည်ရန်)"));
+        box.appendChild(el("strong", {}, "💡 Simple Myanmar"));
         const p = el("p", { style: "margin:0.35rem 0 0;" });
         renderLinkedText(p, art.simpleMy);
         box.appendChild(p);
@@ -1144,21 +1212,13 @@
     secs.forEach((sec, idx) => {
       const secId = `article-sec-${idx}`;
       const block = el("section", { class: "nw-section-block", id: secId });
-      const heading =
-        mode === "en"
-          ? sec.headingEn || sec.headingMy
-          : mode === "my" || mode === "simple"
-          ? sec.headingMy || sec.headingEn
-          : `${sec.headingMy || ""}${sec.headingEn ? " · " + sec.headingEn : ""}`;
+      const heading = mode === "en" ? sec.headingEn || sec.headingMy : mode === "my" || mode === "simple" ? sec.headingMy || sec.headingEn : `${sec.headingMy || ""}${sec.headingEn ? " · " + sec.headingEn : ""}`;
       block.appendChild(el("h2", {}, heading));
 
       if (hasToc) {
         const li = el("li");
         const a = el("a", { href: `#${secId}` }, sec.headingMy || sec.headingEn);
-        a.addEventListener("click", (e) => {
-          e.preventDefault();
-          block.scrollIntoView({ behavior: "smooth", block: "start" });
-        });
+        a.addEventListener("click", (e) => { e.preventDefault(); block.scrollIntoView({ behavior: "smooth", block: "start" }); });
         li.appendChild(a);
         tocListEl.appendChild(li);
       }
@@ -1178,21 +1238,17 @@
 
     if (art.citations && art.citations.length > 0) {
       const citBox = el("div", { class: "nw-section-block", style: "clear:both;" });
-      citBox.appendChild(el("h2", {}, "📚 Citations & Further Reading"));
+      citBox.appendChild(el("h2", {}, "Citations & Sources"));
       const ol = el("ol", { style: "margin:0.4rem 0 0;padding-inline-start:1.25rem;" });
-      for (const c of art.citations) {
-        ol.appendChild(el("li", { style: "font-size:0.86rem;" }, c));
-      }
+      for (const c of art.citations) ol.appendChild(el("li", { style: "font-size:0.86rem;" }, c));
       citBox.appendChild(ol);
       container.appendChild(citBox);
     }
   }
 
   function renderArticleTabsContent(art) {
-    // 1. Encyclopedia Tab + Floating TOC + Right-Floated Infobox
     renderArticleProseInto(els.wikiBodyContent, els.tocList, els.tocRail, els.readerBodyGrid, art);
 
-    // 2. Wiktionary Tab
     els.wiktionaryContent.replaceChildren();
     const wik = art.wiktionary || {
       term: art.titleEn || art.titleMy,
@@ -1203,7 +1259,7 @@
       etymologyEn: art.leadEn,
     };
     const wBox = el("div", { class: "nw-callout" });
-    wBox.appendChild(el("strong", {}, `🔤 ${wik.term} ${wik.ipa ? "(" + wik.ipa + ")" : ""}`));
+    wBox.appendChild(el("strong", {}, `${wik.term} ${wik.ipa ? "(" + wik.ipa + ")" : ""}`));
     wBox.appendChild(el("div", { class: "nw-muted" }, `${wik.posMy || ""} · ${wik.posEn || ""} · Root: ${wik.rootLanguage || ""}`));
     if (wik.etymologyMy) wBox.appendChild(el("p", { style: "margin:0.5rem 0 0.25rem;" }, wik.etymologyMy));
     if (wik.etymologyEn) wBox.appendChild(el("p", { class: "nw-muted", style: "margin:0;" }, wik.etymologyEn));
@@ -1213,9 +1269,9 @@
       const table = el("table", { class: "nw-table" });
       const thead = el("thead");
       const thr = el("tr");
-      thr.appendChild(el("th", { scope: "col" }, "Root / Morpheme"));
-      thr.appendChild(el("th", { scope: "col" }, "မြန်မာအဓိပ္ပာယ်"));
-      thr.appendChild(el("th", { scope: "col" }, "English Meaning"));
+      thr.appendChild(el("th", { scope: "col" }, "Root"));
+      thr.appendChild(el("th", { scope: "col" }, "Myanmar"));
+      thr.appendChild(el("th", { scope: "col" }, "English"));
       thead.appendChild(thr);
       table.appendChild(thead);
       const tbody = el("tbody");
@@ -1229,38 +1285,15 @@
       table.appendChild(tbody);
       els.wiktionaryContent.appendChild(table);
     }
-    if (wik.synonymsMy) {
-      els.wiktionaryContent.appendChild(el("p", {}, `မြန်မာ ဝေါဟာရတူ (Synonyms): ${wik.synonymsMy}`));
-    }
 
-    // 3. Local AI & Flashcards Tab
     els.aiContent.replaceChildren();
     const aiCard = el("div", { class: "nw-callout nw-callout-simple" });
-    aiCard.appendChild(el("strong", {}, "🧠 Local AI Grounded Summary"));
-    aiCard.appendChild(
-      el("p", { style: "margin:0.45rem 0 0;" }, art.simpleMy || art.leadMy || art.leadEn || "Extractive study digest generated offline.")
-    );
-    const citationCopy = el("button", { type: "button", class: "nw-btn nw-btn-outline nw-btn-sm", style: "margin-top:0.55rem;" }, "📋 Copy Citation");
-    citationCopy.addEventListener("click", async () => {
-      const citText = `NekoWiki Contributors. "${art.titleEn} (${art.titleMy})". NekoWiki Knowledge Library (${getCategoryMeta(art.category).nameEn}), NMS-1.0.`;
-      try {
-        await navigator.clipboard.writeText(citText);
-        citationCopy.textContent = "✅ Citation Copied!";
-        setTimeout(() => { citationCopy.textContent = "📋 Copy Citation"; }, 1800);
-      } catch (_) {}
-    });
-    aiCard.appendChild(citationCopy);
+    aiCard.appendChild(el("strong", {}, "Local Summary Digest"));
+    aiCard.appendChild(el("p", { style: "margin:0.45rem 0 0;" }, art.simpleMy || art.leadMy || art.leadEn || ""));
     els.aiContent.appendChild(aiCard);
 
-    els.aiContent.appendChild(el("h3", { style: "margin:0.35rem 0;" }, "🎴 Study Flashcards (NekoLearn Prep)"));
-    const cards = art.flashcards && art.flashcards.length > 0 ? art.flashcards : [
-      {
-        qMy: `'${art.titleMy}' ၏ အဓိက အဓိပ္ပာယ်ကို အတိုချုပ် ရှင်းပြပါ။`,
-        qEn: `Summarize '${art.titleEn}' in one sentence.`,
-        aMy: art.simpleMy || art.leadMy,
-        aEn: art.leadEn || art.leadMy,
-      },
-    ];
+    els.aiContent.appendChild(el("h3", { style: "margin:1rem 0 0.5rem;" }, "Study Flashcards"));
+    const cards = art.flashcards?.length ? art.flashcards : [{ qMy: `'${art.titleMy}' ၏ အဓိက အဓိပ္ပာယ်`, qEn: `Summarize ${art.titleEn}`, aMy: art.simpleMy || art.leadMy, aEn: art.leadEn || "" }];
     for (const fc of cards) {
       const det = el("details", { class: "nw-flashcard" });
       det.appendChild(el("summary", {}, `${fc.qMy} / ${fc.qEn}`));
@@ -1269,52 +1302,41 @@
       els.aiContent.appendChild(det);
     }
 
-    // 4. Wiki-Links & Backlinks Tab
     els.linksContent.replaceChildren();
     const outSlugs = extractWikiLinkSlugs(art);
     const inArticles = computeBacklinks(art.id);
 
-    els.linksContent.appendChild(el("h3", { style: "margin:0;" }, `➡️ Outgoing [[Wiki-Links]] (${outSlugs.length})`));
-    const outWrap = el("div", { class: "nw-quick-pills", style: "justify-content:flex-start;" });
-    if (outSlugs.length === 0) {
-      outWrap.appendChild(el("span", { class: "nw-muted" }, "No outgoing [[links]] yet."));
-    } else {
-      for (const s of outSlugs) {
-        const target = getArticleById(s);
-        const btn = el("button", { type: "button", class: "nw-chip" }, target ? `📖 ${target.titleMy} (${target.titleEn})` : `+ Create [[${s}]]`);
-        btn.addEventListener("click", () => (target ? openArticle(s) : openComposer({ prefillSlug: s, prefillTitleEn: s })));
-        outWrap.appendChild(btn);
-      }
+    els.linksContent.appendChild(el("h3", { style: "margin:0 0 0.5rem;" }, `Outgoing Links (${outSlugs.length})`));
+    const outWrap = el("div", { class: "nw-quick-row", style: "justify-content:flex-start;margin-bottom:1.25rem;" });
+    if (!outSlugs.length) outWrap.appendChild(el("span", { class: "nw-muted" }, "No outgoing links."));
+    for (const s of outSlugs) {
+      const target = getArticleById(s);
+      outWrap.appendChild(el("button", {
+        type: "button", class: "nw-chip",
+        onClick: () => (target ? openArticle(s) : openComposer({ prefillSlug: s, prefillTitleEn: s })),
+      }, target ? `📖 ${target.titleMy}` : `+ Create [[${s}]]`));
     }
     els.linksContent.appendChild(outWrap);
 
-    els.linksContent.appendChild(el("h3", { style: "margin:0.75rem 0 0;" }, `⬅️ Automatic Incoming Backlinks (${inArticles.length})`));
-    const inWrap = el("div", { class: "nw-quick-pills", style: "justify-content:flex-start;" });
-    if (inArticles.length === 0) {
-      inWrap.appendChild(el("span", { class: "nw-muted" }, "Other articles linking here will appear automatically."));
-    } else {
-      for (const src of inArticles) {
-        const btn = el("button", { type: "button", class: "nw-chip" }, `🔗 ${src.titleMy} (${src.titleEn})`);
-        btn.addEventListener("click", () => openArticle(src.id));
-        inWrap.appendChild(btn);
-      }
+    els.linksContent.appendChild(el("h3", { style: "margin:0 0 0.5rem;" }, `Incoming Backlinks (${inArticles.length})`));
+    const inWrap = el("div", { class: "nw-quick-row", style: "justify-content:flex-start;" });
+    if (!inArticles.length) inWrap.appendChild(el("span", { class: "nw-muted" }, "No incoming backlinks yet."));
+    for (const src of inArticles) {
+      inWrap.appendChild(el("button", { type: "button", class: "nw-chip", onClick: () => openArticle(src.id) }, `🔗 ${src.titleMy}`));
     }
     els.linksContent.appendChild(inWrap);
   }
 
-  /* Quick Composer Dialog */
-  function populateLinkTargets(selectEl, defaultLabel = "Select [[Article Link]]...") {
+  /* Quick Composer Modal */
+  function populateLinkTargets(selectEl, defaultLabel = "Select [[Article]]...") {
     if (!selectEl) return;
     selectEl.replaceChildren(el("option", { value: "" }, defaultLabel));
-    for (const a of getAllArticles()) {
-      selectEl.appendChild(el("option", { value: a.id }, `${a.titleMy} (${a.id})`));
-    }
+    for (const a of getAllArticles()) selectEl.appendChild(el("option", { value: a.id }, `${a.titleMy} (${a.id})`));
   }
 
   function openComposer(opts = {}) {
     populateLinkTargets(els.compLinkTarget);
     els.composerForm.reset();
-
     if (opts.editArticle) {
       const a = opts.editArticle;
       els.composerTitle.textContent = a.isCustom ? "✏️ Edit Article" : "📝 Remix Article";
@@ -1339,7 +1361,6 @@
       els.compSlug.value = opts.prefillSlug || "";
       if (state.categoryFilter !== "all") els.compCat.value = state.categoryFilter;
     }
-
     els.composerDialog.returnValue = "";
     els.composerDialog.showModal();
   }
@@ -1361,7 +1382,6 @@
       if (curLines.length || curHead) blocks.push({ heading: curHead, body: curLines.join("\n").trim() });
       return blocks;
     };
-
     const myBlocks = splitBlocks(rawMy);
     const enBlocks = splitBlocks(rawEn);
     const len = Math.max(myBlocks.length, enBlocks.length, 1);
@@ -1370,25 +1390,30 @@
       const mb = myBlocks[i] || { heading: "", body: "" };
       const eb = enBlocks[i] || { heading: "", body: "" };
       if (!mb.heading && !mb.body && !eb.heading && !eb.body) continue;
-      sections.push({
-        headingMy: mb.heading || "၁။ အသေးစိတ် ရှင်းလင်းချက်",
-        headingEn: eb.heading || "1. Overview",
-        bodyMy: mb.body,
-        bodyEn: eb.body,
-      });
+      sections.push({ headingMy: mb.heading || "၁။ အသေးစိတ် ရှင်းလင်းချက်", headingEn: eb.heading || "1. Overview", bodyMy: mb.body, bodyEn: eb.body });
     }
     return sections;
   }
 
   /* =========================================================
-     ADMIN CMS STUDIO LOGIC
+     ADMIN AUTHENTICATION (Backend JWT + Local Salted SHA-256)
      ========================================================= */
-  function getAdminPin() {
+  async function getLocalCredRecord() {
     try {
-      return localStorage.getItem(STORAGE_ADMIN_PIN_KEY) || DEFAULT_ADMIN_PIN;
-    } catch (_) {
-      return DEFAULT_ADMIN_PIN;
-    }
+      const raw = localStorage.getItem(STORAGE_CRED_HASH_KEY);
+      if (raw) return JSON.parse(raw);
+    } catch (_) {}
+    const passHex = await sha256Hex(`${DEFAULT_CRED_RECORD.passwordSalt}:NekoWiki#2026`);
+    const pinHex = await sha256Hex(`${DEFAULT_CRED_RECORD.pinSalt}:202608`);
+    const rec = {
+      username: "admin",
+      passwordSalt: DEFAULT_CRED_RECORD.passwordSalt,
+      passwordHashHex: passHex,
+      pinSalt: DEFAULT_CRED_RECORD.pinSalt,
+      pinHashHex: pinHex,
+    };
+    try { localStorage.setItem(STORAGE_CRED_HASH_KEY, JSON.stringify(rec)); } catch (_) {}
+    return rec;
   }
 
   function getGhConfig() {
@@ -1409,24 +1434,26 @@
         if (target) loadArticleIntoAdminEditor(target);
         state.pendingEditArticleId = null;
       } else {
-        switchAdminTab(state.adminTab || "posts");
+        switchAdminTab(state.adminTab || "analytics");
       }
     }
     window.scrollTo({ top: 0, behavior: "smooth" });
-    announce("Opened NekoWiki Admin CMS Studio");
   }
 
   function updateAdminAuthUi() {
     els.adminAuthGate.hidden = state.adminUnlocked;
     els.adminWorkspace.hidden = !state.adminUnlocked;
-    els.adminLockBtn.hidden = !state.adminUnlocked;
-    els.adminStatusBadge.textContent = state.adminUnlocked ? "🔓 Admin Active" : "🔒 Locked";
     if (state.adminUnlocked) {
+      const base = getBackendUrl();
+      if (els.adminBackendBadge) {
+        els.adminBackendBadge.textContent = base ? `Connected to Backend: ${base}` : "Mode: Standalone Cryptographic Vault + GitHub Sync";
+      }
+      if (els.admBackendUrl) els.admBackendUrl.value = base;
       const gh = getGhConfig();
       if (els.admGhRepo) els.admGhRepo.value = gh.repo || "htetofficial/nekofolio";
       if (els.admGhBranch) els.admGhBranch.value = gh.branch || "main";
       if (els.admGhToken) els.admGhToken.value = gh.token || "";
-      renderAdminStats();
+      refreshAnalyticsDashboard();
       renderAdminPostsTable();
       renderAdminGlossaryList();
     }
@@ -1437,33 +1464,120 @@
     document.querySelectorAll("[data-admin-tab]").forEach((b) => {
       b.classList.toggle("active", b.getAttribute("data-admin-tab") === tabName);
     });
+    $("admin-panel-analytics").hidden = tabName !== "analytics";
     $("admin-panel-posts").hidden = tabName !== "posts";
     $("admin-panel-editor").hidden = tabName !== "editor";
     $("admin-panel-glossary").hidden = tabName !== "glossary";
     $("admin-panel-settings").hidden = tabName !== "settings";
+    if (tabName === "analytics") refreshAnalyticsDashboard();
     if (tabName === "posts") renderAdminPostsTable();
     if (tabName === "glossary") renderAdminGlossaryList();
   }
 
-  function renderAdminStats() {
-    if (!els.adminStatsBar) return;
-    const all = getAllArticles();
-    const customCount = all.filter((a) => a.isCustom).length;
-    const liveCount = all.filter((a) => a.isLive).length;
-    const glossCount = getGlossaryData()?.entries?.length || 0;
-    const items = [
-      ["Total Articles", String(all.length)],
-      ["Live Online Feed", String(liveCount)],
-      ["Admin / Custom", String(customCount)],
-      ["Glossary Terms", String(glossCount)],
-      ["Feed Version", state.liveMeta?.feedVersion || "Bundled Seed"],
+  async function refreshAnalyticsDashboard() {
+    let data = null;
+    const base = getBackendUrl();
+    const jwt = sessionStorage.getItem(SESSION_JWT_KEY) || "";
+    let sourceLabel = "Local Device Telemetry";
+
+    if (base && jwt) {
+      try {
+        const resp = await fetch(`${base}/api/admin/analytics`, { headers: { Authorization: `Bearer ${jwt}` } });
+        if (resp.ok) {
+          data = await resp.json();
+          sourceLabel = "Global Live Backend";
+        }
+      } catch (_) {}
+    }
+
+    if (!data) {
+      try {
+        const local = JSON.parse(localStorage.getItem(STORAGE_LOCAL_TELEMETRY_KEY) || "null") || {
+          totalViews: 0,
+          dailyViews: {},
+          articleViews: {},
+          devices: { desktop: 0, mobile: 0, tablet: 0 },
+        };
+        const today = new Date().toISOString().slice(0, 10);
+        data = {
+          totalViews: local.totalViews || 0,
+          uniqueVisitors: 1,
+          todayViews: local.dailyViews?.[today] || 0,
+          activeReadersNow: 1,
+          devices: local.devices || { desktop: 0, mobile: 0, tablet: 0 },
+          dailyViews: local.dailyViews || {},
+          topArticles: Object.entries(local.articleViews || {})
+            .sort((a, b) => b[1] - a[1])
+            .slice(0, 8)
+            .map(([id, views]) => ({ id, views })),
+        };
+      } catch (_) {
+        data = { totalViews: 0, uniqueVisitors: 1, todayViews: 0, activeReadersNow: 1, devices: {}, dailyViews: {}, topArticles: [] };
+      }
+    }
+
+    const allArticles = getAllArticles();
+    const stats = [
+      ["Total Views (" + sourceLabel + ")", String(data.totalViews || 0)],
+      ["Unique Visitors", String(data.uniqueVisitors || 0)],
+      ["Active Readers Now", String(data.activeReadersNow || 0)],
+      ["Today's Views", String(data.todayViews || 0)],
+      ["Published Articles", String(allArticles.length)],
+      ["Glossary Terms", String(getGlossaryData()?.entries?.length || 0)],
     ];
     els.adminStatsBar.replaceChildren();
-    for (const [label, val] of items) {
+    for (const [label, val] of stats) {
       const box = el("div", { class: "nw-stat-box" });
       box.appendChild(el("small", {}, label));
       box.appendChild(el("strong", {}, val));
       els.adminStatsBar.appendChild(box);
+    }
+
+    // Top Articles Chart
+    els.adminTopArticles.replaceChildren();
+    const tops = data.topArticles || [];
+    if (!tops.length) {
+      els.adminTopArticles.appendChild(el("p", { class: "nw-muted" }, "Read articles in NekoWiki to record real article view telemetry."));
+    } else {
+      const maxViews = Math.max(...tops.map((t) => t.views), 1);
+      for (const t of tops) {
+        const art = getArticleById(t.id);
+        const row = el("div", { class: "nw-rank-row" });
+        const head = el("div", { class: "nw-rank-head" });
+        head.appendChild(el("span", {}, art ? `${art.titleMy}` : t.id));
+        head.appendChild(el("strong", {}, `${t.views} views`));
+        const track = el("div", { class: "nw-bar-track" });
+        track.appendChild(el("div", { class: "nw-bar-fill", style: `inline-size:${Math.round((t.views / maxViews) * 100)}%;` }));
+        row.appendChild(head);
+        row.appendChild(track);
+        els.adminTopArticles.appendChild(row);
+      }
+    }
+
+    // Devices & Daily Trend
+    els.adminDeviceBreakdown.replaceChildren();
+    const devEntries = Object.entries(data.devices || {});
+    const totalDev = Math.max(devEntries.reduce((acc, [, v]) => acc + v, 0), 1);
+    for (const [dev, count] of devEntries) {
+      const row = el("div", { class: "nw-rank-row", style: "margin-bottom:0.45rem;" });
+      const head = el("div", { class: "nw-rank-head" });
+      head.appendChild(el("span", {}, dev.charAt(0).toUpperCase() + dev.slice(1)));
+      head.appendChild(el("span", {}, `${count} (${Math.round((count / totalDev) * 100)}%)`));
+      const track = el("div", { class: "nw-bar-track" });
+      track.appendChild(el("div", { class: "nw-bar-fill", style: `inline-size:${Math.round((count / totalDev) * 100)}%;` }));
+      row.appendChild(head);
+      row.appendChild(track);
+      els.adminDeviceBreakdown.appendChild(row);
+    }
+
+    els.adminDailyChart.replaceChildren();
+    const days = Object.entries(data.dailyViews || {}).slice(-7);
+    const maxDay = Math.max(...days.map(([, v]) => v), 1);
+    for (const [day, val] of days) {
+      const col = el("div", { class: "nw-day-col", title: `${day}: ${val} views` });
+      col.appendChild(el("div", { class: "nw-day-bar", style: `block-size:${Math.max(8, Math.round((val / maxDay) * 85))}%;` }));
+      col.appendChild(el("span", { class: "nw-day-lbl" }, day.slice(5)));
+      els.adminDailyChart.appendChild(col);
     }
   }
 
@@ -1476,72 +1590,45 @@
       if (srcFilter === "live" && !a.isLive) return false;
       if (srcFilter === "core" && (a.isCustom || a.isLive)) return false;
       if (!q) return true;
-      return (
-        normalizeMyanmarNMS(a.titleMy).toLowerCase().includes(q) ||
-        (a.titleEn || "").toLowerCase().includes(q) ||
-        (a.id || "").toLowerCase().includes(q)
-      );
+      return normalizeMyanmarNMS(a.titleMy).toLowerCase().includes(q) || (a.titleEn || "").toLowerCase().includes(q) || (a.id || "").toLowerCase().includes(q);
     });
 
     els.adminPostsTbody.replaceChildren();
     for (const art of list) {
       const cat = getCategoryMeta(art.category);
       const tr = el("tr");
-
       const tdTitle = el("td");
       tdTitle.appendChild(el("strong", {}, art.titleMy));
       tdTitle.appendChild(el("div", { class: "nw-muted", style: "font-size:0.78rem;" }, `${art.titleEn} · /${art.id}`));
       tr.appendChild(tdTitle);
-
       tr.appendChild(el("td", {}, `${cat.icon} ${cat.nameEn}`));
-
       const tdStatus = el("td");
-      const badge = art.isCustom ? "✍️ Admin/Custom" : art.isLive ? "🌐 Live Online" : "📚 Core Seed";
-      tdStatus.appendChild(el("span", { class: art.isCustom || art.isLive ? "nw-pill nw-pill-custom" : "nw-pill" }, badge));
+      tdStatus.appendChild(el("span", { class: art.isCustom || art.isLive ? "nw-pill nw-pill-custom" : "nw-pill" }, art.isCustom ? "Admin Edited" : art.isLive ? "Live Online" : "Core"));
       tr.appendChild(tdStatus);
-
-      tr.appendChild(el("td", { style: "font-size:0.8rem;" }, `${art.sections?.length || 0} Chapters · ${art.infobox?.length || 0} Facts`));
+      tr.appendChild(el("td", { style: "font-size:0.8rem;" }, `${art.sections?.length || 0} Ch · ${art.infobox?.length || 0} Facts`));
 
       const tdAct = el("td");
       const btnGroup = el("div", { style: "display:flex;gap:0.35rem;flex-wrap:wrap;" });
-      btnGroup.appendChild(
-        el("button", { type: "button", class: "nw-btn nw-btn-outline nw-btn-sm", onClick: () => loadArticleIntoAdminEditor(art) }, "✏️ Edit")
-      );
-      btnGroup.appendChild(
-        el("button", { type: "button", class: "nw-btn nw-btn-outline nw-btn-sm", onClick: () => openArticle(art.id) }, "👁️ View")
-      );
-      btnGroup.appendChild(
-        el(
-          "button",
-          {
-            type: "button",
-            class: "nw-btn nw-btn-outline nw-btn-sm",
-            onClick: () => {
-              const clone = structuredClone(art);
-              clone.id = `${art.id}-copy`;
-              clone.titleEn = `${art.titleEn} (Draft)`;
-              loadArticleIntoAdminEditor(clone, { isNew: true });
-            },
-          },
-          "📋 Duplicate"
-        )
-      );
+      btnGroup.appendChild(el("button", { type: "button", class: "nw-btn nw-btn-outline nw-btn-sm", onClick: () => loadArticleIntoAdminEditor(art) }, "Edit"));
+      btnGroup.appendChild(el("button", { type: "button", class: "nw-btn nw-btn-outline nw-btn-sm", onClick: () => openArticle(art.id) }, "View"));
+      btnGroup.appendChild(el("button", {
+        type: "button", class: "nw-btn nw-btn-outline nw-btn-sm",
+        onClick: () => {
+          const clone = structuredClone(art);
+          clone.id = `${art.id}-copy`;
+          clone.titleEn = `${art.titleEn} (Draft)`;
+          loadArticleIntoAdminEditor(clone, { isNew: true });
+        },
+      }, "Duplicate"));
       if (art.isCustom) {
-        btnGroup.appendChild(
-          el(
-            "button",
-            {
-              type: "button",
-              class: "nw-btn nw-btn-danger nw-btn-sm",
-              onClick: async () => {
-                state.customArticles = state.customArticles.filter((c) => c.id !== art.id);
-                await persistCustomArticles();
-                refreshAllViews();
-              },
-            },
-            "🗑️"
-          )
-        );
+        btnGroup.appendChild(el("button", {
+          type: "button", class: "nw-btn nw-btn-danger nw-btn-sm",
+          onClick: async () => {
+            state.customArticles = state.customArticles.filter((c) => c.id !== art.id);
+            await persistCustomArticles();
+            refreshAllViews();
+          },
+        }, "Delete"));
       }
       tdAct.appendChild(btnGroup);
       tr.appendChild(tdAct);
@@ -1550,23 +1637,17 @@
   }
 
   function renderAdminInfoboxRows() {
-    if (!els.admInfoboxRows) return;
     els.admInfoboxRows.replaceChildren();
     state.admInfobox.forEach((row, idx) => {
       const box = el("div", { class: "nw-repeater-item" });
       const top = el("div", { class: "nw-form-row" });
-      const inMy = el("input", { type: "text", placeholder: "Label (မြန်မာ) e.g. ကာလ", value: row.labelMy || "" });
-      const inEn = el("input", { type: "text", placeholder: "Label (EN) e.g. Period", value: row.labelEn || "" });
-      const inVal = el("input", { type: "text", placeholder: "Value e.g. 1789–1799", value: row.value || "" });
+      const inMy = el("input", { type: "text", placeholder: "Label (မြန်မာ)", value: row.labelMy || "" });
+      const inEn = el("input", { type: "text", placeholder: "Label (EN)", value: row.labelEn || "" });
+      const inVal = el("input", { type: "text", placeholder: "Value", value: row.value || "" });
       inMy.addEventListener("input", () => { row.labelMy = inMy.value; updateAdminPreview(); });
       inEn.addEventListener("input", () => { row.labelEn = inEn.value; updateAdminPreview(); });
       inVal.addEventListener("input", () => { row.value = inVal.value; updateAdminPreview(); });
-      const rem = el("button", { type: "button", class: "nw-btn nw-btn-danger nw-btn-sm", onClick: () => {
-        state.admInfobox.splice(idx, 1);
-        renderAdminInfoboxRows();
-        updateAdminPreview();
-      } }, "✕");
-
+      const rem = el("button", { type: "button", class: "nw-btn nw-btn-danger nw-btn-sm", onClick: () => { state.admInfobox.splice(idx, 1); renderAdminInfoboxRows(); updateAdminPreview(); } }, "✕");
       const f1 = el("div", { class: "nw-field" }); f1.appendChild(inMy);
       const f2 = el("div", { class: "nw-field" }); f2.appendChild(inEn);
       const f3 = el("div", { class: "nw-field", style: "flex:2 1 200px;" }); f3.appendChild(inVal);
@@ -1577,16 +1658,14 @@
   }
 
   function renderAdminChapters() {
-    if (!els.admChaptersList) return;
     els.admChaptersList.replaceChildren();
     state.admSections.forEach((sec, idx) => {
       const card = el("div", { class: "nw-repeater-item" });
       const head = el("div", { class: "nw-repeater-row-head" });
       head.appendChild(el("strong", {}, `Chapter ${idx + 1}`));
-      const btns = el("div", { style: "display:flex;gap:0.35rem;flex-wrap:wrap;" });
-      const bodyMyArea = el("textarea", { rows: "4", placeholder: "Myanmar Chapter Body..." }, sec.bodyMy || "");
+      const btns = el("div", { style: "display:flex;gap:0.35rem;" });
+      const bodyMyArea = el("textarea", { rows: "4", placeholder: "Myanmar Chapter Body..." });
       bodyMyArea.value = sec.bodyMy || "";
-
       btns.appendChild(el("button", {
         type: "button", class: "nw-btn nw-btn-outline nw-btn-sm",
         onClick: () => {
@@ -1600,40 +1679,14 @@
           updateAdminPreview();
         },
       }, "+ [[Link]]"));
-
-      if (idx > 0) {
-        btns.appendChild(el("button", {
-          type: "button", class: "nw-btn nw-btn-outline nw-btn-sm",
-          onClick: () => {
-            [state.admSections[idx - 1], state.admSections[idx]] = [state.admSections[idx], state.admSections[idx - 1]];
-            renderAdminChapters();
-            updateAdminPreview();
-          },
-        }, "↑"));
-      }
-      if (idx < state.admSections.length - 1) {
-        btns.appendChild(el("button", {
-          type: "button", class: "nw-btn nw-btn-outline nw-btn-sm",
-          onClick: () => {
-            [state.admSections[idx + 1], state.admSections[idx]] = [state.admSections[idx], state.admSections[idx + 1]];
-            renderAdminChapters();
-            updateAdminPreview();
-          },
-        }, "↓"));
-      }
-      btns.appendChild(el("button", {
-        type: "button", class: "nw-btn nw-btn-danger nw-btn-sm",
-        onClick: () => {
-          state.admSections.splice(idx, 1);
-          renderAdminChapters();
-          updateAdminPreview();
-        },
-      }, "🗑️"));
+      if (idx > 0) btns.appendChild(el("button", { type: "button", class: "nw-btn nw-btn-outline nw-btn-sm", onClick: () => { [state.admSections[idx - 1], state.admSections[idx]] = [state.admSections[idx], state.admSections[idx - 1]]; renderAdminChapters(); updateAdminPreview(); } }, "↑"));
+      if (idx < state.admSections.length - 1) btns.appendChild(el("button", { type: "button", class: "nw-btn nw-btn-outline nw-btn-sm", onClick: () => { [state.admSections[idx + 1], state.admSections[idx]] = [state.admSections[idx], state.admSections[idx + 1]]; renderAdminChapters(); updateAdminPreview(); } }, "↓"));
+      btns.appendChild(el("button", { type: "button", class: "nw-btn nw-btn-danger nw-btn-sm", onClick: () => { state.admSections.splice(idx, 1); renderAdminChapters(); updateAdminPreview(); } }, "Delete"));
       head.appendChild(btns);
       card.appendChild(head);
 
       const hRow = el("div", { class: "nw-form-row" });
-      const hMy = el("input", { type: "text", placeholder: "Heading (မြန်မာ)", value: sec.headingMy || "" });
+      const hMy = el("input", { type: "text", placeholder: "Heading (Myanmar)", value: sec.headingMy || "" });
       const hEn = el("input", { type: "text", placeholder: "Heading (English)", value: sec.headingEn || "" });
       hMy.addEventListener("input", () => { sec.headingMy = hMy.value; updateAdminPreview(); });
       hEn.addEventListener("input", () => { sec.headingEn = hEn.value; updateAdminPreview(); });
@@ -1651,13 +1704,11 @@
       const bf2 = el("div", { class: "nw-field" }); bf2.appendChild(bodyEnArea);
       bRow.appendChild(bf1); bRow.appendChild(bf2);
       card.appendChild(bRow);
-
       els.admChaptersList.appendChild(card);
     });
   }
 
   function renderAdminFlashcards() {
-    if (!els.admFlashcardsList) return;
     els.admFlashcardsList.replaceChildren();
     state.admFlashcards.forEach((fc, idx) => {
       const item = el("div", { class: "nw-repeater-item" });
@@ -1666,10 +1717,7 @@
       const aMy = el("input", { type: "text", placeholder: "Answer (MY)", value: fc.aMy || "" });
       qMy.addEventListener("input", () => { fc.qMy = qMy.value; });
       aMy.addEventListener("input", () => { fc.aMy = aMy.value; });
-      const rem = el("button", {
-        type: "button", class: "nw-btn nw-btn-danger nw-btn-sm",
-        onClick: () => { state.admFlashcards.splice(idx, 1); renderAdminFlashcards(); },
-      }, "✕");
+      const rem = el("button", { type: "button", class: "nw-btn nw-btn-danger nw-btn-sm", onClick: () => { state.admFlashcards.splice(idx, 1); renderAdminFlashcards(); } }, "✕");
       const f1 = el("div", { class: "nw-field" }); f1.appendChild(qMy);
       const f2 = el("div", { class: "nw-field" }); f2.appendChild(aMy);
       row.appendChild(f1); row.appendChild(f2); row.appendChild(rem);
@@ -1680,11 +1728,9 @@
 
   function loadArticleIntoAdminEditor(art, opts = {}) {
     switchAdminTab("editor");
-    populateLinkTargets(els.admLinkTarget, "Pick [[Wiki-Link]] to insert...");
+    populateLinkTargets(els.admLinkTarget, "Pick [[Wiki-Link]]...");
     const isNew = Boolean(opts.isNew || !art);
-    els.admEditorHeading.textContent = isNew
-      ? "✍️ Create New Post"
-      : `✏️ Editing: ${art.titleMy} (${art.id})`;
+    els.admEditorHeading.textContent = isNew ? "✍️ Create New Post" : `Editing: ${art.titleMy} (${art.id})`;
     els.admEditOriginalId.value = isNew ? "" : art.id;
     els.admTitleMy.value = art?.titleMy || "";
     els.admTitleEn.value = art?.titleEn || "";
@@ -1692,7 +1738,7 @@
     els.admCategory.value = art?.category || state.seed?.categories?.[0]?.id || "history-culture";
     els.admReadingMin.value = String(art?.readingMinutes || 6);
     els.admSubtitleMy.value = art?.subtitleMy || "";
-    els.admDifficulty.value = art?.difficulty || "Long-Form Encyclopedia Essay";
+    els.admDifficulty.value = art?.difficulty || "Long-Form Essay";
     els.admTags.value = (art?.tags || []).join(", ");
     els.admLeadMy.value = art?.leadMy || "";
     els.admLeadEn.value = art?.leadEn || "";
@@ -1701,13 +1747,9 @@
     els.admWikRoot.value = art?.wiktionary?.rootLanguage || "";
     els.admWikEtym.value = art?.wiktionary?.etymologyMy || "";
     els.admCitations.value = (art?.citations || []).join("\n");
-
     state.admInfobox = Array.isArray(art?.infobox) ? structuredClone(art.infobox) : [];
-    state.admSections = Array.isArray(art?.sections) && art.sections.length
-      ? structuredClone(art.sections)
-      : [{ headingMy: "၁။ နိဒါန်း", headingEn: "1. Introduction", bodyMy: "", bodyEn: "" }];
+    state.admSections = Array.isArray(art?.sections) && art.sections.length ? structuredClone(art.sections) : [{ headingMy: "၁။ နိဒါန်း", headingEn: "1. Introduction", bodyMy: "", bodyEn: "" }];
     state.admFlashcards = Array.isArray(art?.flashcards) ? structuredClone(art.flashcards) : [];
-
     renderAdminInfoboxRows();
     renderAdminChapters();
     renderAdminFlashcards();
@@ -1727,44 +1769,15 @@
       difficulty: els.admDifficulty.value.trim() || "Encyclopedia Article",
       offlinePackId: "admin-live",
       tags: els.admTags.value.split(",").map((t) => normalizeMyanmarNMS(t.trim())).filter(Boolean),
-      infobox: state.admInfobox
-        .filter((r) => r.labelMy || r.labelEn || r.value)
-        .map((r) => ({
-          labelMy: normalizeMyanmarNMS(r.labelMy || ""),
-          labelEn: r.labelEn || "",
-          value: normalizeMyanmarNMS(r.value || ""),
-        })),
+      infobox: state.admInfobox.filter((r) => r.labelMy || r.labelEn || r.value).map((r) => ({ labelMy: normalizeMyanmarNMS(r.labelMy || ""), labelEn: r.labelEn || "", value: normalizeMyanmarNMS(r.value || "") })),
       leadMy: normalizeMyanmarNMS(els.admLeadMy.value.trim()),
       leadEn: els.admLeadEn.value.trim(),
       simpleMy: normalizeMyanmarNMS(els.admSimpleMy.value.trim()),
-      wiktionary: {
-        term: els.admWikTerm.value.trim() || els.admTitleEn.value.trim(),
-        posMy: "အဓိကဝေါဟာရ",
-        posEn: "Encyclopedia Entry",
-        rootLanguage: els.admWikRoot.value.trim() || "NekoWiki CMS",
-        etymologyMy: normalizeMyanmarNMS(els.admWikEtym.value.trim() || els.admLeadMy.value.trim()),
-        etymologyEn: els.admLeadEn.value.trim(),
-        wordParts: [],
-        synonymsMy: "",
-      },
-      sections: state.admSections
-        .filter((s) => s.headingMy || s.bodyMy || s.headingEn || s.bodyEn)
-        .map((s) => ({
-          headingMy: normalizeMyanmarNMS(s.headingMy || ""),
-          headingEn: s.headingEn || "",
-          bodyMy: normalizeMyanmarNMS(s.bodyMy || ""),
-          bodyEn: s.bodyEn || "",
-        })),
+      wiktionary: { term: els.admWikTerm.value.trim() || els.admTitleEn.value.trim(), posMy: "ဝေါဟာရ", posEn: "Entry", rootLanguage: els.admWikRoot.value.trim() || "NekoWiki", etymologyMy: normalizeMyanmarNMS(els.admWikEtym.value.trim() || els.admLeadMy.value.trim()), etymologyEn: els.admLeadEn.value.trim(), wordParts: [] },
+      sections: state.admSections.filter((s) => s.headingMy || s.bodyMy || s.headingEn || s.bodyEn).map((s) => ({ headingMy: normalizeMyanmarNMS(s.headingMy || ""), headingEn: s.headingEn || "", bodyMy: normalizeMyanmarNMS(s.bodyMy || ""), bodyEn: s.bodyEn || "" })),
       links: [],
       citations: els.admCitations.value.split(/\r?\n/).map((s) => s.trim()).filter(Boolean),
-      flashcards: state.admFlashcards
-        .filter((f) => f.qMy || f.aMy)
-        .map((f) => ({
-          qMy: normalizeMyanmarNMS(f.qMy || ""),
-          qEn: f.qEn || f.qMy || "",
-          aMy: normalizeMyanmarNMS(f.aMy || ""),
-          aEn: f.aEn || "",
-        })),
+      flashcards: state.admFlashcards.filter((f) => f.qMy || f.aMy).map((f) => ({ qMy: normalizeMyanmarNMS(f.qMy || ""), qEn: f.qEn || f.qMy || "", aMy: normalizeMyanmarNMS(f.aMy || ""), aEn: f.aEn || "" })),
       isCustom: true,
       updatedAt: new Date().toISOString(),
     };
@@ -1781,9 +1794,7 @@
 
   function buildLiveArticlesBundle() {
     const map = new Map();
-    for (const a of state.liveArticles || []) {
-      if (a && a.id) map.set(a.id, a);
-    }
+    for (const a of state.liveArticles || []) if (a && a.id) map.set(a.id, a);
     for (const c of state.customArticles || []) {
       if (c && c.id) {
         const clean = { ...c };
@@ -1792,134 +1803,88 @@
         map.set(c.id, clean);
       }
     }
-    return {
-      schemaVersion: 1,
-      feedVersion: bumpFeedVersion(),
-      updatedAt: new Date().toISOString(),
-      articles: [...map.values()],
-    };
+    return { schemaVersion: 1, feedVersion: bumpFeedVersion(), updatedAt: new Date().toISOString(), articles: [...map.values()] };
   }
 
   function bumpFeedVersion() {
     const d = new Date();
     const ymd = `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, "0")}.${String(d.getDate()).padStart(2, "0")}`;
     const prev = state.liveMeta?.feedVersion || "";
-    if (prev.startsWith(ymd + ".")) {
-      const n = Number(prev.split(".").pop() || "1");
-      return `${ymd}.${n + 1}`;
-    }
+    if (prev.startsWith(ymd + ".")) return `${ymd}.${Number(prev.split(".").pop() || "1") + 1}`;
     return `${ymd}.1`;
   }
 
   async function githubPutFile({ repo, branch, token, path, contentObj, message }) {
     const apiBase = `https://api.github.com/repos/${repo}/contents/${path}`;
-    const headers = {
-      Authorization: `Bearer ${token}`,
-      Accept: "application/vnd.github+json",
-      "Content-Type": "application/json",
-    };
-    let sha = undefined;
+    const headers = { Authorization: `Bearer ${token}`, Accept: "application/vnd.github+json", "Content-Type": "application/json" };
+    let sha;
     const getResp = await fetch(`${apiBase}?ref=${encodeURIComponent(branch)}`, { headers });
-    if (getResp.ok) {
-      const info = await getResp.json();
-      sha = info.sha;
-    }
-    const jsonStr = JSON.stringify(contentObj, null, 2);
-    const bytes = new TextEncoder().encode(jsonStr);
+    if (getResp.ok) sha = (await getResp.json()).sha;
+    const bytes = new TextEncoder().encode(JSON.stringify(contentObj, null, 2));
     let binary = "";
-    for (let i = 0; i < bytes.length; i += 0x8000) {
-      binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
-    }
-    const putResp = await fetch(apiBase, {
-      method: "PUT",
-      headers,
-      body: JSON.stringify({
-        message,
-        content: btoa(binary),
-        branch,
-        ...(sha ? { sha } : {}),
-      }),
-    });
-    if (!putResp.ok) {
-      const errText = await putResp.text();
-      throw new Error(`GitHub HTTP ${putResp.status}: ${errText.slice(0, 140)}`);
-    }
+    for (let i = 0; i < bytes.length; i += 0x8000) binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+    const putResp = await fetch(apiBase, { method: "PUT", headers, body: JSON.stringify({ message, content: btoa(binary), branch, ...(sha ? { sha } : {}) }) });
+    if (!putResp.ok) throw new Error(`GitHub HTTP ${putResp.status}`);
     return await putResp.json();
   }
 
-  async function pushLiveToGithub({ includeGlossary = true } = {}) {
+  async function broadcastLiveUpdate({ postToPush = null, includeGlossary = true } = {}) {
+    const base = getBackendUrl();
+    const jwt = sessionStorage.getItem(SESSION_JWT_KEY) || "";
+    if (base && jwt && postToPush) {
+      try {
+        const clean = { ...postToPush };
+        delete clean.isCustom;
+        delete clean.isLive;
+        await fetch(`${base}/api/admin/articles`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", Authorization: `Bearer ${jwt}` },
+          body: JSON.stringify(clean),
+        });
+      } catch (_) {}
+    }
+
     const cfg = getGhConfig();
     if (!cfg.token) {
-      switchAdminTab("settings");
-      alert("Please add & save your GitHub Personal Access Token inside Admin Settings first.");
-      return;
+      if (!base) showLiveToast("Saved locally. Add Backend URL or GitHub Token inside Security Settings to push globally.");
+      return false;
     }
-    const origLabel = els.adminPublishGithubBtn.textContent;
-    els.adminPublishGithubBtn.textContent = "⏳ Publishing to GitHub...";
-    els.adminPublishGithubBtn.disabled = true;
 
+    const origLabel = els.adminPublishGithubBtn.textContent;
+    els.adminPublishGithubBtn.textContent = "⏳ Broadcasting...";
+    els.adminPublishGithubBtn.disabled = true;
     try {
       const liveArtBundle = buildLiveArticlesBundle();
       const newVer = liveArtBundle.feedVersion;
-      await githubPutFile({
-        repo: cfg.repo,
-        branch: cfg.branch,
-        token: cfg.token,
-        path: "public/wiki/live-articles.json",
-        contentObj: liveArtBundle,
-        message: `content(nekowiki): publish live-articles v${newVer} via Admin Studio`,
-      });
-
+      await githubPutFile({ repo: cfg.repo, branch: cfg.branch, token: cfg.token, path: "public/wiki/live-articles.json", contentObj: liveArtBundle, message: `content(nekowiki): broadcast v${newVer}` });
       const gloss = getGlossaryData();
       if (includeGlossary && gloss) {
-        const glossBundle = { ...gloss, feedVersion: newVer, totalEntries: gloss.entries.length };
-        await githubPutFile({
-          repo: cfg.repo,
-          branch: cfg.branch,
-          token: cfg.token,
-          path: "public/wiki/contemporary-glossary.json",
-          contentObj: glossBundle,
-          message: `content(nekowiki): publish contemporary-glossary (${gloss.entries.length} terms) v${newVer}`,
-        });
+        await githubPutFile({ repo: cfg.repo, branch: cfg.branch, token: cfg.token, path: "public/wiki/contemporary-glossary.json", contentObj: { ...gloss, feedVersion: newVer, totalEntries: gloss.entries.length }, message: `content(nekowiki): broadcast glossary v${newVer}` });
       }
-
       const [owner, repoName] = cfg.repo.split("/");
-      const feedBundle = {
-        schemaVersion: 1,
-        feedVersion: newVer,
-        updatedAt: new Date().toISOString(),
-        announcementMy: `🌐 NekoWiki Live v${newVer}: ဆောင်းပါး ${liveArtBundle.articles.length} ပုဒ်နှင့် ခေတ်ပြိုင်ဝေါဟာရ ${gloss?.entries?.length || 520} ခု Live Update ဝင်ပြီးပါပြီ။`,
-        announcementEn: `🌐 NekoWiki Live v${newVer}: Updated ${liveArtBundle.articles.length} live essays & ${gloss?.entries?.length || 520} glossary terms.`,
-        articlesUrls: [
-          `https://raw.githubusercontent.com/${cfg.repo}/${cfg.branch}/public/wiki/live-articles.json`,
-          `https://${owner}.github.io/${repoName}/wiki/live-articles.json`,
-          "./live-articles.json",
-        ],
-        glossaryUrls: [
-          `https://raw.githubusercontent.com/${cfg.repo}/${cfg.branch}/public/wiki/contemporary-glossary.json`,
-          `https://${owner}.github.io/${repoName}/wiki/contemporary-glossary.json`,
-          "./contemporary-glossary.json",
-        ],
-      };
       await githubPutFile({
-        repo: cfg.repo,
-        branch: cfg.branch,
-        token: cfg.token,
-        path: "public/wiki/live-feed.json",
-        contentObj: feedBundle,
+        repo: cfg.repo, branch: cfg.branch, token: cfg.token, path: "public/wiki/live-feed.json",
+        contentObj: {
+          schemaVersion: 1,
+          feedVersion: newVer,
+          updatedAt: new Date().toISOString(),
+          announcementMy: `🌐 NekoWiki Live v${newVer} Update`,
+          announcementEn: `🌐 NekoWiki Live v${newVer} synced`,
+          articlesUrls: [`https://raw.githubusercontent.com/${cfg.repo}/${cfg.branch}/public/wiki/live-articles.json`, `https://${owner}.github.io/${repoName}/wiki/live-articles.json`, "./live-articles.json"],
+          glossaryUrls: [`https://raw.githubusercontent.com/${cfg.repo}/${cfg.branch}/public/wiki/contemporary-glossary.json`, `https://${owner}.github.io/${repoName}/wiki/contemporary-glossary.json`, "./contemporary-glossary.json"],
+        },
         message: `chore(nekowiki): bump live-feed v${newVer}`,
       });
-
-      state.liveMeta = { feedVersion: newVer, updatedAt: feedBundle.updatedAt, syncedAt: new Date().toISOString() };
+      state.liveMeta = { feedVersion: newVer, updatedAt: new Date().toISOString(), syncedAt: new Date().toISOString() };
       localStorage.setItem(STORAGE_LIVE_META_KEY, JSON.stringify(state.liveMeta));
       updateLiveBanner();
-      renderAdminStats();
-      els.adminPublishGithubBtn.textContent = "✅ Published Live!";
-      setTimeout(() => { els.adminPublishGithubBtn.textContent = origLabel; }, 2800);
-      announce(`Published NekoWiki Live v${newVer} to GitHub`);
+      els.adminPublishGithubBtn.textContent = "✅ Broadcasted!";
+      setTimeout(() => { els.adminPublishGithubBtn.textContent = origLabel; }, 2500);
+      return true;
     } catch (err) {
-      alert("GitHub publish failed: " + err.message);
+      alert("Broadcast failed: " + err.message);
       els.adminPublishGithubBtn.textContent = origLabel;
+      return false;
     } finally {
       els.adminPublishGithubBtn.disabled = false;
     }
@@ -1930,67 +1895,46 @@
     const gloss = getGlossaryData();
     if (!gloss || !Array.isArray(gloss.entries)) return;
     populateLinkTargets(els.admGlossLink, "No linked article");
-
     const q = normalizeMyanmarNMS(els.admGlossFilter?.value || "").trim().toLowerCase();
-    const indexed = gloss.entries.map((entry, idx) => ({ entry, idx })).filter(({ entry }) => {
-      if (!q) return true;
-      return (
-        (entry.en || "").toLowerCase().includes(q) ||
-        normalizeMyanmarNMS(entry.my || "").toLowerCase().includes(q) ||
-        normalizeMyanmarNMS(entry.definition || "").toLowerCase().includes(q)
-      );
-    });
-
+    const indexed = gloss.entries.map((entry, idx) => ({ entry, idx })).filter(({ entry }) => !q || (entry.en || "").toLowerCase().includes(q) || normalizeMyanmarNMS(entry.my || "").toLowerCase().includes(q) || normalizeMyanmarNMS(entry.definition || "").toLowerCase().includes(q));
     els.admGlossList.replaceChildren();
-    for (const { entry, idx } of indexed.slice(0, 80)) {
+    for (const { entry, idx } of indexed.slice(0, 60)) {
       const card = el("div", { class: "nw-glossary-card" });
       card.appendChild(el("strong", {}, `${entry.en} — ${entry.my}`));
       card.appendChild(el("span", { class: "nw-pill" }, gloss.categories?.[entry.category] || entry.category));
       card.appendChild(el("p", { style: "margin:0.15rem 0;font-size:0.84rem;" }, entry.definition));
       const row = el("div", { style: "display:flex;gap:0.4rem;margin-top:0.25rem;" });
-      row.appendChild(
-        el("button", {
-          type: "button", class: "nw-btn nw-btn-outline nw-btn-sm",
-          onClick: () => {
-            els.admGlossEditIndex.value = String(idx);
-            els.admGlossEn.value = entry.en || "";
-            els.admGlossMy.value = entry.my || "";
-            els.admGlossCat.value = entry.category || "politicalScience";
-            els.admGlossDef.value = entry.definition || "";
-            els.admGlossEx.value = entry.example || "";
-            els.admGlossLink.value = entry.linkedArticleId || "";
-            els.admGlossEn.focus();
-          },
-        }, "✏️ Edit")
-      );
-      row.appendChild(
-        el("button", {
-          type: "button", class: "nw-btn nw-btn-danger nw-btn-sm",
-          onClick: () => {
-            if (!state.glossaryData) state.glossaryData = structuredClone(gloss);
-            state.glossaryData.entries.splice(idx, 1);
-            state.glossaryData.totalEntries = state.glossaryData.entries.length;
-            persistGlossaryData();
-            refreshAllViews();
-          },
-        }, "🗑️ Delete")
-      );
+      row.appendChild(el("button", {
+        type: "button", class: "nw-btn nw-btn-outline nw-btn-sm",
+        onClick: () => {
+          els.admGlossEditIndex.value = String(idx);
+          els.admGlossEn.value = entry.en || "";
+          els.admGlossMy.value = entry.my || "";
+          els.admGlossCat.value = entry.category || "politicalScience";
+          els.admGlossDef.value = entry.definition || "";
+          els.admGlossEx.value = entry.example || "";
+          els.admGlossLink.value = entry.linkedArticleId || "";
+          els.admGlossEn.focus();
+        },
+      }, "Edit"));
+      row.appendChild(el("button", {
+        type: "button", class: "nw-btn nw-btn-danger nw-btn-sm",
+        onClick: () => {
+          if (!state.glossaryData) state.glossaryData = structuredClone(gloss);
+          state.glossaryData.entries.splice(idx, 1);
+          state.glossaryData.totalEntries = state.glossaryData.entries.length;
+          persistGlossaryData();
+          refreshAllViews();
+        },
+      }, "Delete"));
       card.appendChild(row);
       els.admGlossList.appendChild(card);
     }
   }
 
-  /* Export / Import & Neko Ecosystem Handoff */
+  /* Export / Import & Handoff */
   function buildMarkdownForArticle(art) {
-    const lines = [
-      `# ${art.titleMy} (${art.titleEn})`,
-      `> Category: ${getCategoryMeta(art.category).nameEn} | ID: ${art.id}`,
-      "",
-      art.leadMy || "",
-      "",
-      art.leadEn || "",
-      "",
-    ];
+    const lines = [`# ${art.titleMy} (${art.titleEn})`, `> Category: ${getCategoryMeta(art.category).nameEn} | ID: ${art.id}`, "", art.leadMy || "", "", art.leadEn || "", ""];
     if (art.simpleMy) lines.push(`**Simple Myanmar:** ${art.simpleMy}`, "");
     for (const s of art.sections || []) {
       lines.push(`## ${s.headingMy || s.headingEn}`);
@@ -2002,8 +1946,7 @@
   }
 
   function triggerDownload(filename, mime, content) {
-    const blob = new Blob([content], { type: mime });
-    const url = URL.createObjectURL(blob);
+    const url = URL.createObjectURL(new Blob([content], { type: mime }));
     const a = document.createElement("a");
     a.href = url;
     a.download = filename;
@@ -2015,17 +1958,8 @@
 
   async function exportPackJson(packId = null) {
     const all = getAllArticles();
-    const subset = packId
-      ? all.filter((a) => a.offlinePackId === packId || state.seed?.offlinePacks?.find((p) => p.id === packId)?.articleIds.includes(a.id))
-      : all;
-    const bundle = {
-      schema: "nekowiki-pack-v1",
-      exportedAt: new Date().toISOString(),
-      packId: packId || "full-vault",
-      articles: subset,
-    };
-    triggerDownload(`neko-wiki-${packId || "vault"}.nekowiki.json`, "application/json", JSON.stringify(bundle, null, 2));
-    announce(`Exported ${subset.length} NekoWiki articles`);
+    const subset = packId ? all.filter((a) => a.offlinePackId === packId || state.seed?.offlinePacks?.find((p) => p.id === packId)?.articleIds.includes(a.id)) : all;
+    triggerDownload(`neko-wiki-${packId || "vault"}.nekowiki.json`, "application/json", JSON.stringify({ schema: "nekowiki-pack-v1", exportedAt: new Date().toISOString(), packId: packId || "full-vault", articles: subset }, null, 2));
   }
 
   async function sendToNekoFolio(art) {
@@ -2039,100 +1973,84 @@
       localStorage.setItem("neko-connect-handoff-v1", JSON.stringify({ source: "nekowiki", title: `${art.titleMy} (${art.titleEn})`, content: md, updatedAt: Date.now() }));
       await navigator.clipboard.writeText(md);
     } catch (_) {}
-    els.sendFolioBtn.textContent = "✅ Sent!";
+    els.sendFolioBtn.textContent = "Sent ✓";
     setTimeout(() => { els.sendFolioBtn.textContent = "✍️ NekoFolio"; }, 2200);
   }
 
   /* Bind Events */
   function bindEvents() {
-    // Search Inputs (Hero + Topbar Header synchronized)
-    els.searchForm.addEventListener("submit", (e) => { e.preventDefault(); runSearch(els.searchInput.value); });
-    els.searchInput.addEventListener("input", () => runSearch(els.searchInput.value));
-    if (els.headerSearchForm) {
-      els.headerSearchForm.addEventListener("submit", (e) => { e.preventDefault(); runSearch(els.headerSearchInput.value); });
-    }
-    if (els.headerSearchInput) {
-      els.headerSearchInput.addEventListener("input", () => runSearch(els.headerSearchInput.value));
-    }
-    els.clearSearchBtn.addEventListener("click", () => {
-      els.searchInput.value = "";
-      if (els.headerSearchInput) els.headerSearchInput.value = "";
-      runSearch("");
-      els.searchInput.focus();
-    });
+    els.homeBtn.addEventListener("click", openPortal);
+    els.navExplore.addEventListener("click", openPortal);
+    els.backPortalBtn.addEventListener("click", openPortal);
+    els.openGlossaryBtn.addEventListener("click", openGlossary);
+    els.chipGlossaryBtn.addEventListener("click", openGlossary);
+    els.openAdminBtn.addEventListener("click", () => openAdminStudio());
+    els.openAdminInlineBtn.addEventListener("click", () => openAdminStudio());
 
-    // Global `/` shortcut to focus search
-    window.addEventListener("keydown", (e) => {
+    // Drawer open / close
+    els.toggleSidebarBtn.addEventListener("click", () => setDrawerOpen(els.sidebar.hidden));
+    els.openIndexLink.addEventListener("click", () => setDrawerOpen(true));
+    els.closeSidebarBtn.addEventListener("click", () => setDrawerOpen(false));
+    els.drawerBackdrop.addEventListener("click", () => setDrawerOpen(false));
+
+    // Apps Dropdown Menu (Explicit reliable toggle + light dismiss)
+    els.appsMenuBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const willOpen = els.ecosystemMenu.hidden;
+      els.ecosystemMenu.hidden = !willOpen;
+      els.appsMenuBtn.setAttribute("aria-expanded", String(willOpen));
+    });
+    document.addEventListener("click", (e) => {
+      if (!els.ecosystemMenu.hidden && !els.ecosystemMenu.contains(e.target) && e.target !== els.appsMenuBtn) {
+        els.ecosystemMenu.hidden = true;
+        els.appsMenuBtn.setAttribute("aria-expanded", "false");
+      }
+    });
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") {
+        if (!els.ecosystemMenu.hidden) { els.ecosystemMenu.hidden = true; els.appsMenuBtn.setAttribute("aria-expanded", "false"); }
+        if (!els.sidebar.hidden) setDrawerOpen(false);
+      }
       if (e.key === "/" && !["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement?.tagName)) {
         e.preventDefault();
-        (els.headerSearchInput?.offsetParent ? els.headerSearchInput : els.searchInput)?.focus();
+        els.searchInput.focus();
       }
     });
 
-    // Reading Progress Scroll Bar
-    window.addEventListener("scroll", () => {
-      if (document.body.dataset.view !== "reader" || !els.progressFill) return;
-      const docH = document.documentElement.scrollHeight - window.innerHeight;
-      const pct = docH > 0 ? Math.min(100, Math.max(0, (window.scrollY / docH) * 100)) : 0;
-      els.progressFill.style.inlineSize = `${pct.toFixed(1)}%`;
-    }, { passive: true });
+    els.toastDismissBtn.addEventListener("click", () => { els.liveToast.hidden = true; });
+    els.liveSyncBtn.addEventListener("click", () => syncLiveFeed({ silent: false }));
 
-    // Mobile Sidebar Drawer
-    if (els.toggleSidebarBtn) {
-      els.toggleSidebarBtn.addEventListener("click", () => {
-        const next = !document.body.classList.contains("sidebar-open");
-        document.body.classList.toggle("sidebar-open", next);
-        els.toggleSidebarBtn.setAttribute("aria-expanded", String(next));
-      });
-    }
-    if (els.closeSidebarBtn) {
-      els.closeSidebarBtn.addEventListener("click", () => {
-        document.body.classList.remove("sidebar-open");
-        els.toggleSidebarBtn?.setAttribute("aria-expanded", "false");
-      });
-    }
-
-    // Popover fallback positioning when CSS Anchor Positioning isn't supported
-    if (els.ecosystemMenu && els.appsMenuBtn) {
-      els.ecosystemMenu.addEventListener("toggle", (e) => {
-        if (e.newState === "open" && !CSS.supports("anchor-name", "--x")) {
-          const r = els.appsMenuBtn.getBoundingClientRect();
-          els.ecosystemMenu.style.position = "fixed";
-          els.ecosystemMenu.style.top = `${Math.round(r.bottom + 6)}px`;
-          els.ecosystemMenu.style.right = `${Math.max(8, Math.round(window.innerWidth - r.right))}px`;
-          els.ecosystemMenu.style.left = "auto";
-        }
-      });
-    }
+    // Search
+    els.searchForm.addEventListener("submit", (e) => { e.preventDefault(); runSearch(els.searchInput.value); });
+    els.searchInput.addEventListener("input", () => runSearch(els.searchInput.value));
+    els.clearSearchBtn.addEventListener("click", () => { els.searchInput.value = ""; runSearch(""); els.searchInput.focus(); });
+    els.loadDictsBtn.addEventListener("click", loadOfflineDictionaries);
 
     document.querySelectorAll("[data-open-article]").forEach((btn) => {
       btn.addEventListener("click", () => openArticle(btn.getAttribute("data-open-article")));
     });
 
-    els.loadDictsBtn.addEventListener("click", loadOfflineDictionaries);
-    if (els.liveSyncBtn) els.liveSyncBtn.addEventListener("click", () => syncLiveFeed({ silent: false }));
-    if (els.openGlossaryBtn) els.openGlossaryBtn.addEventListener("click", openGlossary);
-    if (els.chipGlossaryBtn) els.chipGlossaryBtn.addEventListener("click", openGlossary);
-    if (els.glossaryBackBtn) els.glossaryBackBtn.addEventListener("click", openPortal);
-    if (els.glossarySearchInput) els.glossarySearchInput.addEventListener("input", renderGlossaryGrid);
-    if (els.glossaryCatSelect) els.glossaryCatSelect.addEventListener("change", renderGlossaryGrid);
+    // Scroll Progress
+    window.addEventListener("scroll", () => {
+      if (document.body.dataset.view !== "reader" || !els.progressFill) return;
+      const docH = document.documentElement.scrollHeight - window.innerHeight;
+      els.progressFill.style.inlineSize = `${docH > 0 ? Math.min(100, Math.max(0, (window.scrollY / docH) * 100)).toFixed(1) : 0}%`;
+    }, { passive: true });
 
     els.langMode.addEventListener("change", () => {
       state.langMode = els.langMode.value;
       try { localStorage.setItem(STORAGE_LANG_KEY, state.langMode); } catch (_) {}
       renderFeaturedAndPacks();
-      if (state.activeArticleId) openArticle(state.activeArticleId);
+      if (state.activeArticleId) openArticle(state.activeArticleId, { skipTrack: true });
     });
 
-    if (els.fontScaleBtn) {
-      els.fontScaleBtn.addEventListener("click", () => {
-        const order = ["sm", "md", "lg"];
-        state.fontScale = order[(order.indexOf(state.fontScale) + 1) % order.length];
-        document.body.dataset.fontScale = state.fontScale;
-        try { localStorage.setItem(STORAGE_FONT_SCALE_KEY, state.fontScale); } catch (_) {}
-        els.fontScaleBtn.textContent = `Aa (${state.fontScale.toUpperCase()})`;
-      });
-    }
+    els.fontScaleBtn.addEventListener("click", () => {
+      const order = ["sm", "md", "lg"];
+      state.fontScale = order[(order.indexOf(state.fontScale) + 1) % order.length];
+      document.body.dataset.fontScale = state.fontScale;
+      try { localStorage.setItem(STORAGE_FONT_SCALE_KEY, state.fontScale); } catch (_) {}
+      els.fontScaleBtn.textContent = `Aa (${state.fontScale.toUpperCase()})`;
+    });
 
     els.themeToggleBtn.addEventListener("click", () => {
       const meta = document.querySelector('meta[name="color-scheme"]');
@@ -2142,19 +2060,14 @@
         if (next === "light dark") localStorage.removeItem(STORAGE_THEME_KEY);
         else localStorage.setItem(STORAGE_THEME_KEY, next);
       } catch (_) {}
-      announce(`Color scheme set to ${next}`);
     });
-
-    els.homeBtn.addEventListener("click", openPortal);
-    els.backPortalBtn.addEventListener("click", openPortal);
 
     document.querySelectorAll(".nw-scope-btn[data-scope]").forEach((btn) => {
       btn.addEventListener("click", () => {
         state.scope = btn.getAttribute("data-scope") || "all";
         document.querySelectorAll(".nw-scope-btn[data-scope]").forEach((b) => {
-          const active = b === btn;
-          b.classList.toggle("active", active);
-          b.setAttribute("aria-pressed", String(active));
+          b.classList.toggle("active", b === btn);
+          b.setAttribute("aria-pressed", String(b === btn));
         });
         renderSidebarIndex();
       });
@@ -2162,61 +2075,39 @@
 
     els.catFilter.addEventListener("change", () => {
       state.categoryFilter = els.catFilter.value;
+      renderCategories();
       renderSidebarIndex();
+      renderFeaturedAndPacks();
     });
 
-    // Accessible Reader Tabs
-    const tabs = [...document.querySelectorAll('.nw-tablist [role="tab"]')];
+    // Reader Tabs
+    const tabs = [...document.querySelectorAll('.nw-reader-segmented [role="tab"]')];
     const panels = [...document.querySelectorAll('.nw-tabs-wrap [role="tabpanel"]')];
     function selectTab(tab) {
       tabs.forEach((t, idx) => {
-        const selected = t === tab;
-        t.setAttribute("aria-selected", String(selected));
-        const p = panels[idx];
-        if (p) {
-          p.hidden = !selected;
-          if (selected) p.setAttribute("tabindex", "0");
-          else p.removeAttribute("tabindex");
-        }
+        t.setAttribute("aria-selected", String(t === tab));
+        if (panels[idx]) panels[idx].hidden = t !== tab;
       });
-      tab.scrollIntoView({ block: "nearest", inline: "nearest" });
     }
-    tabs.forEach((t, idx) => {
-      t.addEventListener("click", () => selectTab(t));
-      t.addEventListener("keydown", (e) => {
-        let next = null;
-        if (e.key === "ArrowRight") next = tabs[(idx + 1) % tabs.length];
-        else if (e.key === "ArrowLeft") next = tabs[(idx - 1 + tabs.length) % tabs.length];
-        else if (e.key === "Home") next = tabs[0];
-        else if (e.key === "End") next = tabs[tabs.length - 1];
-        if (next) { e.preventDefault(); next.focus(); selectTab(next); }
-      });
-    });
+    tabs.forEach((t) => t.addEventListener("click", () => selectTab(t)));
 
-    // Reader Actions
     els.bookmarkBtn.addEventListener("click", () => {
       if (!state.activeArticleId) return;
       if (state.bookmarks.has(state.activeArticleId)) state.bookmarks.delete(state.activeArticleId);
       else state.bookmarks.add(state.activeArticleId);
       saveBookmarks();
-      openArticle(state.activeArticleId);
+      openArticle(state.activeArticleId, { skipTrack: true });
     });
 
     els.ttsBtn.addEventListener("click", () => {
       const art = getArticleById(state.activeArticleId);
       if (!art || !("speechSynthesis" in window)) return;
-      if (speechSynthesis.speaking) {
-        speechSynthesis.cancel();
-        els.ttsBtn.textContent = "🔊 Listen (TTS)";
-        return;
-      }
-      const utter = new SpeechSynthesisUtterance(
-        state.langMode === "en" ? `${art.titleEn}. ${art.leadEn}` : `${art.titleMy}. ${art.simpleMy || art.leadMy}`
-      );
-      utter.lang = state.langMode === "en" ? "en-US" : "my-MM";
-      utter.onend = () => { els.ttsBtn.textContent = "🔊 Listen (TTS)"; };
-      speechSynthesis.speak(utter);
-      els.ttsBtn.textContent = "⏹ Stop TTS";
+      if (speechSynthesis.speaking) { speechSynthesis.cancel(); els.ttsBtn.textContent = "🔊 Listen"; return; }
+      const u = new SpeechSynthesisUtterance(state.langMode === "en" ? `${art.titleEn}. ${art.leadEn}` : `${art.titleMy}. ${art.simpleMy || art.leadMy}`);
+      u.lang = state.langMode === "en" ? "en-US" : "my-MM";
+      u.onend = () => { els.ttsBtn.textContent = "🔊 Listen"; };
+      speechSynthesis.speak(u);
+      els.ttsBtn.textContent = "⏹ Stop";
     });
 
     els.editBtn.addEventListener("click", () => {
@@ -2230,7 +2121,6 @@
       await persistCustomArticles();
       refreshAllViews();
       openPortal();
-      announce(`Deleted custom article ${art.titleMy}`);
     });
 
     els.sendFolioBtn.addEventListener("click", () => {
@@ -2243,36 +2133,21 @@
       if (art) triggerDownload(`${art.id}.md`, "text/markdown", buildMarkdownForArticle(art));
     });
 
-    // Quick Composer Dialog Events
-    els.authorNewBtn.addEventListener("click", () => openComposer());
+    // Glossary
+    els.glossarySearchInput.addEventListener("input", renderGlossaryGrid);
+    els.glossaryCatSelect.addEventListener("change", renderGlossaryGrid);
+
+    // Quick Composer Modal
+    els.authorNewBtn.addEventListener("click", () => { els.ecosystemMenu.hidden = true; openComposer(); });
     els.authorInlineBtn.addEventListener("click", () => openComposer());
     els.cancelComposerBtn.addEventListener("click", () => els.composerDialog.close("cancel"));
-    els.composerDialog.addEventListener("close", () => { els.composerDialog.returnValue = ""; });
-
-    if (!("closedBy" in HTMLDialogElement.prototype)) {
-      let downOutside = false;
-      const isOutside = (e) => {
-        const r = els.composerDialog.getBoundingClientRect();
-        return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
-      };
-      els.composerDialog.addEventListener("pointerdown", (e) => { downOutside = isOutside(e); });
-      els.composerDialog.addEventListener("pointerup", (e) => { if (downOutside && isOutside(e)) els.composerDialog.close("cancel"); });
-    }
-
-    els.compTitleEn.addEventListener("input", () => {
-      if (!els.compOriginalId.value && !els.compSlug.matches(":focus")) {
-        els.compSlug.value = slugify(els.compTitleEn.value);
-      }
-    });
-
+    els.compTitleEn.addEventListener("input", () => { if (!els.compOriginalId.value && !els.compSlug.matches(":focus")) els.compSlug.value = slugify(els.compTitleEn.value); });
     els.nmsFixBtn.addEventListener("click", () => {
       els.compTitleMy.value = normalizeMyanmarNMS(els.compTitleMy.value);
       els.compLeadMy.value = normalizeMyanmarNMS(els.compLeadMy.value);
       els.compSimpleMy.value = normalizeMyanmarNMS(els.compSimpleMy.value);
       els.compBodyMy.value = normalizeMyanmarNMS(els.compBodyMy.value);
-      announce("Normalized Myanmar text using Neko Myanmar Standard (NMS-1.0)");
     });
-
     els.insertWikilinkBtn.addEventListener("click", () => {
       const targetId = els.compLinkTarget.value;
       if (!targetId) return;
@@ -2280,323 +2155,273 @@
       const token = `[[${targetId}|${target ? target.titleMy : targetId}]]`;
       const ta = els.compBodyMy;
       const st = ta.selectionStart ?? ta.value.length;
-      const en = ta.selectionEnd ?? ta.value.length;
-      ta.value = ta.value.slice(0, st) + token + ta.value.slice(en);
-      ta.focus();
-      ta.setSelectionRange(st + token.length, st + token.length);
+      ta.value = ta.value.slice(0, st) + token + ta.value.slice(st);
     });
-
     els.composerForm.addEventListener("submit", async (e) => {
       e.preventDefault();
-      const rawSlug = slugify(els.compSlug.value || els.compTitleEn.value || "custom-article");
-      const slug = rawSlug || `custom-${Date.now()}`;
-      const newArticle = {
+      const slug = slugify(els.compSlug.value || els.compTitleEn.value || "custom") || `custom-${Date.now()}`;
+      const newArt = {
         id: slug,
         titleMy: normalizeMyanmarNMS(els.compTitleMy.value.trim()),
         titleEn: els.compTitleEn.value.trim(),
-        subtitleMy: "ကိုယ်ပိုင်/ရပ်ရွာပြုစုထည့်သွင်းသည့် ဆောင်းပါး",
-        subtitleEn: "Community / User-Authored NekoWiki Entry",
+        subtitleMy: "Community / Custom Entry",
         category: els.compCat.value || "social-science",
         readingMinutes: Math.max(2, Math.ceil((els.compBodyMy.value.length + els.compLeadMy.value.length) / 600)),
-        difficulty: "Community & Custom",
+        difficulty: "Community",
         tags: els.compTags.value.split(",").map((t) => normalizeMyanmarNMS(t.trim())).filter(Boolean),
         leadMy: normalizeMyanmarNMS(els.compLeadMy.value.trim()),
         leadEn: els.compLeadEn.value.trim(),
         simpleMy: normalizeMyanmarNMS(els.compSimpleMy.value.trim()),
-        wiktionary: {
-          term: els.compTitleEn.value.trim(),
-          posMy: "ကိုယ်ပိုင်ဝေါဟာရ",
-          posEn: "Custom Wiki Entry",
-          rootLanguage: els.compWikRoot.value.trim() || "User Contributed",
-          etymologyMy: normalizeMyanmarNMS(els.compWikRoot.value.trim() || els.compLeadMy.value.trim()),
-          etymologyEn: els.compLeadEn.value.trim(),
-          wordParts: [],
-        },
+        wiktionary: { term: els.compTitleEn.value.trim(), rootLanguage: els.compWikRoot.value.trim() || "Custom", etymologyMy: normalizeMyanmarNMS(els.compWikRoot.value.trim() || els.compLeadMy.value.trim()), wordParts: [] },
         sections: parseSectionsFromMarkdown(normalizeMyanmarNMS(els.compBodyMy.value), els.compBodyEn.value),
         citations: els.compCitations.value.split(/\r?\n/).map((s) => s.trim()).filter(Boolean),
         isCustom: true,
         updatedAt: new Date().toISOString(),
       };
       const origId = els.compOriginalId.value;
-      state.customArticles = [newArticle, ...state.customArticles.filter((c) => c.id !== slug && c.id !== origId)];
+      state.customArticles = [newArt, ...state.customArticles.filter((c) => c.id !== slug && c.id !== origId)];
       await persistCustomArticles();
       els.composerDialog.close("saved");
       refreshAllViews();
       openArticle(slug);
-      announce(`Saved custom article ${newArticle.titleMy}`);
     });
 
-    // Admin CMS Studio Events
-    if (els.openAdminBtn) els.openAdminBtn.addEventListener("click", () => openAdminStudio());
-    if (els.openAdminInlineBtn) els.openAdminInlineBtn.addEventListener("click", () => openAdminStudio());
-    if (els.adminBackBtn) els.adminBackBtn.addEventListener("click", openPortal);
-
-    if (els.adminDemoFillBtn) {
-      els.adminDemoFillBtn.addEventListener("click", () => {
-        els.adminPinInput.value = getAdminPin();
-        els.adminPinInput.focus();
-      });
-    }
-
-    if (els.adminUnlockForm) {
-      els.adminUnlockForm.addEventListener("submit", (e) => {
-        e.preventDefault();
-        if (els.adminPinInput.value === getAdminPin()) {
-          state.adminUnlocked = true;
-          els.adminAuthError.hidden = true;
-          els.adminPinInput.value = "";
-          try { sessionStorage.setItem(SESSION_ADMIN_KEY, "1"); } catch (_) {}
-          updateAdminAuthUi();
-          if (state.pendingEditArticleId) {
-            const art = getArticleById(state.pendingEditArticleId);
-            if (art) loadArticleIntoAdminEditor(art);
-            state.pendingEditArticleId = null;
-          } else {
-            switchAdminTab("posts");
-          }
-        } else {
-          els.adminAuthError.textContent = "Passcode မှားယွင်းနေပါသည် (Default: neko2026)";
-          els.adminAuthError.hidden = false;
-        }
-      });
-    }
-
-    if (els.adminLockBtn) {
-      els.adminLockBtn.addEventListener("click", () => {
-        state.adminUnlocked = false;
-        try { sessionStorage.removeItem(SESSION_ADMIN_KEY); } catch (_) {}
-        updateAdminAuthUi();
-      });
-    }
-
-    document.querySelectorAll("[data-admin-tab]").forEach((btn) => {
-      btn.addEventListener("click", () => switchAdminTab(btn.getAttribute("data-admin-tab")));
+    // Admin Auth
+    els.adminDemoFillBtn.addEventListener("click", () => {
+      els.adminUserInput.value = "admin";
+      els.adminPassInput.value = "NekoWiki#2026";
+      els.adminPinInput.value = "202608";
     });
 
-    if (els.adminNewPostBtn) {
-      els.adminNewPostBtn.addEventListener("click", () => loadArticleIntoAdminEditor(null, { isNew: true }));
-    }
-    if (els.adminPublishGithubBtn) {
-      els.adminPublishGithubBtn.addEventListener("click", () => pushLiveToGithub({ includeGlossary: true }));
-    }
-    if (els.adminPostSearch) els.adminPostSearch.addEventListener("input", renderAdminPostsTable);
-    if (els.adminPostFilter) els.adminPostFilter.addEventListener("change", renderAdminPostsTable);
+    els.adminUnlockForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (state.loginLockedUntil > Date.now()) {
+        els.adminAuthError.textContent = `Locked for ${Math.ceil((state.loginLockedUntil - Date.now()) / 1000)}s due to failed attempts.`;
+        els.adminAuthError.hidden = false;
+        return;
+      }
+      const user = els.adminUserInput.value.trim();
+      const pass = els.adminPassInput.value;
+      const pin = els.adminPinInput.value;
+      const base = getBackendUrl();
 
-    if (els.admTitleEn) {
-      els.admTitleEn.addEventListener("input", () => {
-        if (!els.admEditOriginalId.value && !els.admSlug.matches(":focus")) {
-          els.admSlug.value = slugify(els.admTitleEn.value);
-        }
-        updateAdminPreview();
-      });
-    }
-
-    [els.admTitleMy, els.admSubtitleMy, els.admLeadMy, els.admLeadEn, els.admSimpleMy].forEach((input) => {
-      if (input) input.addEventListener("input", updateAdminPreview);
-    });
-
-    if (els.addInfoboxRowBtn) {
-      els.addInfoboxRowBtn.addEventListener("click", () => {
-        state.admInfobox.push({ labelMy: "", labelEn: "", value: "" });
-        renderAdminInfoboxRows();
-      });
-    }
-    if (els.addChapterBtn) {
-      els.addChapterBtn.addEventListener("click", () => {
-        state.admSections.push({
-          headingMy: `${state.admSections.length + 1}။ ခေါင်းစဉ်ခွဲ`,
-          headingEn: `${state.admSections.length + 1}. Section`,
-          bodyMy: "",
-          bodyEn: "",
-        });
-        renderAdminChapters();
-      });
-    }
-    if (els.addFlashcardBtn) {
-      els.addFlashcardBtn.addEventListener("click", () => {
-        state.admFlashcards.push({ qMy: "", qEn: "", aMy: "", aEn: "" });
-        renderAdminFlashcards();
-      });
-    }
-
-    if (els.admNmsFixBtn) {
-      els.admNmsFixBtn.addEventListener("click", () => {
-        els.admTitleMy.value = normalizeMyanmarNMS(els.admTitleMy.value);
-        els.admSubtitleMy.value = normalizeMyanmarNMS(els.admSubtitleMy.value);
-        els.admLeadMy.value = normalizeMyanmarNMS(els.admLeadMy.value);
-        els.admSimpleMy.value = normalizeMyanmarNMS(els.admSimpleMy.value);
-        state.admSections = state.admSections.map((s) => ({
-          ...s,
-          headingMy: normalizeMyanmarNMS(s.headingMy || ""),
-          bodyMy: normalizeMyanmarNMS(s.bodyMy || ""),
-        }));
-        renderAdminChapters();
-        updateAdminPreview();
-        announce("Applied NMS-1.0 normalization to Admin post draft");
-      });
-    }
-
-    if (els.admPreviewBtn) {
-      els.admPreviewBtn.addEventListener("click", () => {
-        state.admPreviewOpen = !state.admPreviewOpen;
-        els.admPreviewPane.hidden = !state.admPreviewOpen;
-        els.admEditorSplit.classList.toggle("split", state.admPreviewOpen);
-        els.admPreviewBtn.textContent = state.admPreviewOpen ? "✕ Hide Preview" : "👁️ Live Preview";
-        updateAdminPreview();
-      });
-    }
-
-    if (els.admExportLiveBtn) {
-      els.admExportLiveBtn.addEventListener("click", () => {
-        const bundle = buildLiveArticlesBundle();
-        triggerDownload("live-articles.json", "application/json", JSON.stringify(bundle, null, 2));
-      });
-    }
-
-    if (els.admEditorForm) {
-      els.admEditorForm.addEventListener("submit", async (e) => {
-        e.preventDefault();
-        const post = collectAdminEditorArticle();
-        const origId = els.admEditOriginalId.value;
-        state.customArticles = [post, ...state.customArticles.filter((c) => c.id !== post.id && c.id !== origId)];
-        if (state.liveArticles.some((l) => l.id === post.id)) {
-          state.liveArticles = state.liveArticles.map((l) => (l.id === post.id ? post : l));
-          try { localStorage.setItem(STORAGE_LIVE_ARTICLES_KEY, JSON.stringify(state.liveArticles)); } catch (_) {}
-        }
-        await persistCustomArticles();
-        refreshAllViews();
-        openArticle(post.id);
-        announce(`Admin saved & published post: ${post.titleMy}`);
-      });
-    }
-
-    // Admin Glossary CMS
-    if (els.admGlossFilter) els.admGlossFilter.addEventListener("input", renderAdminGlossaryList);
-    if (els.admResetTermBtn) {
-      els.admResetTermBtn.addEventListener("click", () => {
-        els.admGlossaryForm.reset();
-        els.admGlossEditIndex.value = "-1";
-      });
-    }
-    if (els.admGlossaryForm) {
-      els.admGlossaryForm.addEventListener("submit", (e) => {
-        e.preventDefault();
-        const gloss = getGlossaryData();
-        if (!gloss) return;
-        if (!state.glossaryData) state.glossaryData = structuredClone(gloss);
-        const item = {
-          category: els.admGlossCat.value || "politicalScience",
-          en: els.admGlossEn.value.trim(),
-          my: normalizeMyanmarNMS(els.admGlossMy.value.trim()),
-          definition: normalizeMyanmarNMS(els.admGlossDef.value.trim()),
-          example: normalizeMyanmarNMS(els.admGlossEx.value.trim()),
-          linkedArticleId: els.admGlossLink.value || undefined,
-        };
-        const editIdx = Number(els.admGlossEditIndex.value);
-        if (editIdx >= 0 && editIdx < state.glossaryData.entries.length) {
-          state.glossaryData.entries[editIdx] = item;
-        } else {
-          state.glossaryData.entries.unshift(item);
-        }
-        state.glossaryData.totalEntries = state.glossaryData.entries.length;
-        persistGlossaryData();
-        els.admGlossaryForm.reset();
-        els.admGlossEditIndex.value = "-1";
-        refreshAllViews();
-        announce(`Saved glossary term ${item.en}`);
-      });
-    }
-    if (els.admExportGlossaryBtn) {
-      els.admExportGlossaryBtn.addEventListener("click", () => {
-        const gloss = getGlossaryData();
-        if (gloss) triggerDownload("contemporary-glossary.json", "application/json", JSON.stringify(gloss, null, 2));
-      });
-    }
-    if (els.admPushGlossaryBtn) {
-      els.admPushGlossaryBtn.addEventListener("click", () => pushLiveToGithub({ includeGlossary: true }));
-    }
-
-    // Admin Settings Events
-    if (els.admSaveGhBtn) {
-      els.admSaveGhBtn.addEventListener("click", () => {
-        const cfg = {
-          repo: els.admGhRepo.value.trim() || "htetofficial/nekofolio",
-          branch: els.admGhBranch.value.trim() || "main",
-          token: els.admGhToken.value.trim(),
-        };
-        try { localStorage.setItem(STORAGE_ADMIN_GH_KEY, JSON.stringify(cfg)); } catch (_) {}
-        els.admGhStatus.textContent = "✅ Saved GitHub publisher configuration locally.";
-      });
-    }
-    if (els.admTestGhBtn) {
-      els.admTestGhBtn.addEventListener("click", async () => {
-        const repo = els.admGhRepo.value.trim() || "htetofficial/nekofolio";
-        const token = els.admGhToken.value.trim();
-        els.admGhStatus.textContent = "Testing connection...";
+      let ok = false;
+      if (base) {
         try {
-          const resp = await fetch(`https://api.github.com/repos/${repo}`, {
-            headers: token ? { Authorization: `Bearer ${token}`, Accept: "application/vnd.github+json" } : {},
+          const resp = await fetch(`${base}/api/auth/login`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ username: user, password: pass, passcode: pin }),
           });
-          const data = await resp.json();
-          els.admGhStatus.textContent = resp.ok
-            ? `✅ Connected to ${data.full_name} (Push permission: ${data.permissions?.push ? "Yes" : "Read-only"})`
-            : `❌ Error ${resp.status}: ${data.message || "Check repo/token"}`;
-        } catch (err) {
-          els.admGhStatus.textContent = `❌ Network error: ${err.message}`;
-        }
-      });
-    }
-    if (els.admUpdatePinBtn) {
-      els.admUpdatePinBtn.addEventListener("click", () => {
-        const nextPin = els.admNewPin.value.trim();
-        if (nextPin.length < 4) return alert("Passcode must be at least 4 characters.");
-        try { localStorage.setItem(STORAGE_ADMIN_PIN_KEY, nextPin); } catch (_) {}
-        els.admNewPin.value = "";
-        alert("✅ Updated NekoWiki Admin Passcode.");
-      });
-    }
-    if (els.admExportAllBtn) {
-      els.admExportAllBtn.addEventListener("click", () => exportPackJson(null));
-    }
+          if (resp.ok) {
+            const data = await resp.json();
+            sessionStorage.setItem(SESSION_JWT_KEY, data.token);
+            ok = true;
+          }
+        } catch (_) {}
+      }
 
+      if (!ok) {
+        const rec = await getLocalCredRecord();
+        const passDigest = await sha256Hex(`${rec.passwordSalt}:${pass}`);
+        const pinDigest = await sha256Hex(`${rec.pinSalt}:${pin}`);
+        if (user === rec.username && passDigest === rec.passwordHashHex && pinDigest === rec.pinHashHex) {
+          ok = true;
+        }
+      }
+
+      if (ok) {
+        state.failedLoginCount = 0;
+        state.adminUnlocked = true;
+        els.adminAuthError.hidden = true;
+        els.adminPassInput.value = "";
+        els.adminPinInput.value = "";
+        try { sessionStorage.setItem(SESSION_ADMIN_KEY, "1"); } catch (_) {}
+        updateAdminAuthUi();
+        if (state.pendingEditArticleId) {
+          const art = getArticleById(state.pendingEditArticleId);
+          if (art) loadArticleIntoAdminEditor(art);
+          state.pendingEditArticleId = null;
+        } else {
+          switchAdminTab("analytics");
+        }
+      } else {
+        state.failedLoginCount += 1;
+        if (state.failedLoginCount >= 5) {
+          state.loginLockedUntil = Date.now() + 60 * 1000;
+          state.failedLoginCount = 0;
+        }
+        els.adminAuthError.textContent = "Invalid Username, Password, or Passcode.";
+        els.adminAuthError.hidden = false;
+      }
+    });
+
+    els.adminLockBtn.addEventListener("click", () => {
+      state.adminUnlocked = false;
+      try { sessionStorage.removeItem(SESSION_ADMIN_KEY); sessionStorage.removeItem(SESSION_JWT_KEY); } catch (_) {}
+      updateAdminAuthUi();
+    });
+
+    document.querySelectorAll("[data-admin-tab]").forEach((b) => {
+      b.addEventListener("click", () => switchAdminTab(b.getAttribute("data-admin-tab")));
+    });
+
+    els.refreshAnalyticsBtn.addEventListener("click", refreshAnalyticsDashboard);
+    els.adminNewPostBtn.addEventListener("click", () => loadArticleIntoAdminEditor(null, { isNew: true }));
+    els.adminPublishGithubBtn.addEventListener("click", () => broadcastLiveUpdate({ includeGlossary: true }));
+    els.adminPostSearch.addEventListener("input", renderAdminPostsTable);
+    els.adminPostFilter.addEventListener("change", renderAdminPostsTable);
+
+    els.admTitleEn.addEventListener("input", () => {
+      if (!els.admEditOriginalId.value && !els.admSlug.matches(":focus")) els.admSlug.value = slugify(els.admTitleEn.value);
+      updateAdminPreview();
+    });
+    [els.admTitleMy, els.admSubtitleMy, els.admLeadMy, els.admLeadEn, els.admSimpleMy].forEach((i) => i?.addEventListener("input", updateAdminPreview));
+    els.addInfoboxRowBtn.addEventListener("click", () => { state.admInfobox.push({ labelMy: "", labelEn: "", value: "" }); renderAdminInfoboxRows(); });
+    els.addChapterBtn.addEventListener("click", () => { state.admSections.push({ headingMy: `${state.admSections.length + 1}။ ခေါင်းစဉ်ခွဲ`, headingEn: `${state.admSections.length + 1}. Section`, bodyMy: "", bodyEn: "" }); renderAdminChapters(); });
+    els.addFlashcardBtn.addEventListener("click", () => { state.admFlashcards.push({ qMy: "", qEn: "", aMy: "", aEn: "" }); renderAdminFlashcards(); });
+    els.admNmsFixBtn.addEventListener("click", () => {
+      els.admTitleMy.value = normalizeMyanmarNMS(els.admTitleMy.value);
+      els.admLeadMy.value = normalizeMyanmarNMS(els.admLeadMy.value);
+      els.admSimpleMy.value = normalizeMyanmarNMS(els.admSimpleMy.value);
+      state.admSections = state.admSections.map((s) => ({ ...s, headingMy: normalizeMyanmarNMS(s.headingMy || ""), bodyMy: normalizeMyanmarNMS(s.bodyMy || "") }));
+      renderAdminChapters();
+      updateAdminPreview();
+    });
+    els.admPreviewBtn.addEventListener("click", () => {
+      state.admPreviewOpen = !state.admPreviewOpen;
+      els.admPreviewPane.hidden = !state.admPreviewOpen;
+      els.admEditorSplit.classList.toggle("split", state.admPreviewOpen);
+      updateAdminPreview();
+    });
+    els.admExportLiveBtn.addEventListener("click", () => triggerDownload("live-articles.json", "application/json", JSON.stringify(buildLiveArticlesBundle(), null, 2)));
+
+    els.admEditorForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const post = collectAdminEditorArticle();
+      const origId = els.admEditOriginalId.value;
+      state.customArticles = [post, ...state.customArticles.filter((c) => c.id !== post.id && c.id !== origId)];
+      if (state.liveArticles.some((l) => l.id === post.id)) {
+        state.liveArticles = state.liveArticles.map((l) => (l.id === post.id ? post : l));
+        try { localStorage.setItem(STORAGE_LIVE_ARTICLES_KEY, JSON.stringify(state.liveArticles)); } catch (_) {}
+      }
+      await persistCustomArticles();
+      await broadcastLiveUpdate({ postToPush: post, includeGlossary: false });
+      refreshAllViews();
+      openArticle(post.id);
+    });
+
+    // Admin Glossary
+    els.admGlossFilter.addEventListener("input", renderAdminGlossaryList);
+    els.admResetTermBtn.addEventListener("click", () => { els.admGlossaryForm.reset(); els.admGlossEditIndex.value = "-1"; });
+    els.admGlossaryForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const gloss = getGlossaryData();
+      if (!gloss) return;
+      if (!state.glossaryData) state.glossaryData = structuredClone(gloss);
+      const item = {
+        category: els.admGlossCat.value || "politicalScience",
+        en: els.admGlossEn.value.trim(),
+        my: normalizeMyanmarNMS(els.admGlossMy.value.trim()),
+        definition: normalizeMyanmarNMS(els.admGlossDef.value.trim()),
+        example: normalizeMyanmarNMS(els.admGlossEx.value.trim()),
+        linkedArticleId: els.admGlossLink.value || undefined,
+      };
+      const editIdx = Number(els.admGlossEditIndex.value);
+      if (editIdx >= 0 && editIdx < state.glossaryData.entries.length) state.glossaryData.entries[editIdx] = item;
+      else state.glossaryData.entries.unshift(item);
+      state.glossaryData.totalEntries = state.glossaryData.entries.length;
+      persistGlossaryData();
+      els.admGlossaryForm.reset();
+      els.admGlossEditIndex.value = "-1";
+      refreshAllViews();
+    });
+    els.admExportGlossaryBtn.addEventListener("click", () => { const g = getGlossaryData(); if (g) triggerDownload("contemporary-glossary.json", "application/json", JSON.stringify(g, null, 2)); });
+    els.admPushGlossaryBtn.addEventListener("click", () => broadcastLiveUpdate({ includeGlossary: true }));
+
+    // Backend & Security Settings
+    els.admSaveBackendBtn.addEventListener("click", () => {
+      const url = els.admBackendUrl.value.trim().replace(/\/+$/, "");
+      try { localStorage.setItem(STORAGE_BACKEND_URL_KEY, url); } catch (_) {}
+      connectLiveEventStream();
+      updateLiveBanner();
+      updateAdminAuthUi();
+      els.admBackendStatus.textContent = url ? `Saved Backend URL: ${url}` : "Cleared Backend URL (using Standalone Mode).";
+    });
+    els.admTestBackendBtn.addEventListener("click", async () => {
+      const url = els.admBackendUrl.value.trim().replace(/\/+$/, "");
+      if (!url) return (els.admBackendStatus.textContent = "Enter a Backend API URL first.");
+      els.admBackendStatus.textContent = "Testing /api/health...";
+      try {
+        const res = await fetch(`${url}/api/health`);
+        const json = await res.json();
+        els.admBackendStatus.textContent = res.ok ? `✅ Online: ${json.service} (Feed v${json.feedVersion}, Streams: ${json.sseClients ?? 0})` : `❌ HTTP ${res.status}`;
+      } catch (err) {
+        els.admBackendStatus.textContent = `❌ Connection failed: ${err.message}`;
+      }
+    });
+
+    els.admSaveGhBtn.addEventListener("click", () => {
+      try { localStorage.setItem(STORAGE_ADMIN_GH_KEY, JSON.stringify({ repo: els.admGhRepo.value.trim() || "htetofficial/nekofolio", branch: els.admGhBranch.value.trim() || "main", token: els.admGhToken.value.trim() })); } catch (_) {}
+      els.admGhStatus.textContent = "✅ GitHub publisher saved locally.";
+    });
+    els.admTestGhBtn.addEventListener("click", async () => {
+      const repo = els.admGhRepo.value.trim() || "htetofficial/nekofolio";
+      const token = els.admGhToken.value.trim();
+      const resp = await fetch(`https://api.github.com/repos/${repo}`, { headers: token ? { Authorization: `Bearer ${token}` } : {} });
+      const data = await resp.json();
+      els.admGhStatus.textContent = resp.ok ? `✅ ${data.full_name} (Push: ${data.permissions?.push ? "Yes" : "Read-only"})` : `❌ HTTP ${resp.status}`;
+    });
+
+    els.admUpdatePinBtn.addEventListener("click", async () => {
+      const curPass = els.admCurPass.value;
+      const newPass = els.admNewPass.value;
+      const newPin = els.admNewPin.value.trim();
+      const base = getBackendUrl();
+      const jwt = sessionStorage.getItem(SESSION_JWT_KEY);
+      if (base && jwt) {
+        const resp = await fetch(`${base}/api/admin/change-credentials`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", Authorization: `Bearer ${jwt}` },
+          body: JSON.stringify({ currentPassword: curPass, newPassword: newPass, newPasscode: newPin }),
+        });
+        const data = await resp.json();
+        if (!resp.ok) return (els.admCredStatus.textContent = `❌ ${data.error}`);
+      }
+      const rec = await getLocalCredRecord();
+      if ((await sha256Hex(`${rec.passwordSalt}:${curPass}`)) !== rec.passwordHashHex) {
+        return (els.admCredStatus.textContent = "❌ Current password does not match.");
+      }
+      if (newPass.length >= 6) rec.passwordHashHex = await sha256Hex(`${rec.passwordSalt}:${newPass}`);
+      if (newPin.length >= 4) rec.pinHashHex = await sha256Hex(`${rec.pinSalt}:${newPin}`);
+      try { localStorage.setItem(STORAGE_CRED_HASH_KEY, JSON.stringify(rec)); } catch (_) {}
+      els.admCurPass.value = "";
+      els.admNewPass.value = "";
+      els.admNewPin.value = "";
+      els.admCredStatus.textContent = "✅ Password & Passcode updated cleanly.";
+    });
+
+    els.admExportAllBtn.addEventListener("click", () => exportPackJson(null));
     els.exportPackBtn.addEventListener("click", () => exportPackJson(null));
     els.importPackInput.addEventListener("change", async () => {
       const file = els.importPackInput.files?.[0];
       if (!file) return;
       try {
         const text = await file.text();
-        let importedCount = 0;
         if (file.name.endsWith(".md")) {
-          const titleLine = (text.match(/^#\s+(.+)/m)?.[1] || file.name.replace(/\.md$/, "")).trim();
-          const slug = slugify(titleLine) || `md-${Date.now()}`;
-          const customArt = {
-            id: slug,
-            titleMy: normalizeMyanmarNMS(titleLine),
-            titleEn: titleLine,
-            category: "education",
-            leadMy: normalizeMyanmarNMS(text.slice(0, 260)),
-            leadEn: "",
-            sections: parseSectionsFromMarkdown(normalizeMyanmarNMS(text), ""),
-            isCustom: true,
-            updatedAt: new Date().toISOString(),
-          };
-          state.customArticles = [customArt, ...state.customArticles.filter((a) => a.id !== slug)];
-          importedCount = 1;
+          const title = (text.match(/^#\s+(.+)/m)?.[1] || file.name.replace(/\.md$/, "")).trim();
+          const slug = slugify(title) || `md-${Date.now()}`;
+          state.customArticles = [{ id: slug, titleMy: normalizeMyanmarNMS(title), titleEn: title, category: "education", leadMy: normalizeMyanmarNMS(text.slice(0, 260)), sections: parseSectionsFromMarkdown(normalizeMyanmarNMS(text), ""), isCustom: true, updatedAt: new Date().toISOString() }, ...state.customArticles.filter((a) => a.id !== slug)];
         } else {
           const parsed = JSON.parse(text);
-          const arr = Array.isArray(parsed) ? parsed : parsed.articles || [];
-          for (const item of arr) {
-            if (!item || !item.id) continue;
-            const clean = { ...item, isCustom: true, updatedAt: new Date().toISOString() };
-            state.customArticles = [clean, ...state.customArticles.filter((a) => a.id !== clean.id)];
-            importedCount++;
+          for (const item of Array.isArray(parsed) ? parsed : parsed.articles || []) {
+            if (item?.id) state.customArticles = [{ ...item, isCustom: true, updatedAt: new Date().toISOString() }, ...state.customArticles.filter((a) => a.id !== item.id)];
           }
         }
         await persistCustomArticles();
         refreshAllViews();
-        announce(`Imported ${importedCount} article(s) into NekoWiki`);
       } catch (err) {
-        alert("Could not parse pack file: " + err.message);
+        alert("Import failed: " + err.message);
       } finally {
         els.importPackInput.value = "";
       }
@@ -2607,46 +2432,31 @@
     loadBookmarks();
     try {
       const savedLang = localStorage.getItem(STORAGE_LANG_KEY);
-      if (savedLang) {
-        state.langMode = savedLang;
-        els.langMode.value = savedLang;
-      }
+      if (savedLang) { state.langMode = savedLang; els.langMode.value = savedLang; }
       const savedScale = localStorage.getItem(STORAGE_FONT_SCALE_KEY);
-      if (savedScale && ["sm", "md", "lg"].includes(savedScale)) {
-        state.fontScale = savedScale;
-        document.body.dataset.fontScale = savedScale;
-        if (els.fontScaleBtn) els.fontScaleBtn.textContent = `Aa (${savedScale.toUpperCase()})`;
-      }
-      if (sessionStorage.getItem(SESSION_ADMIN_KEY) === "1") {
-        state.adminUnlocked = true;
-      }
+      if (savedScale && ["sm", "md", "lg"].includes(savedScale)) { state.fontScale = savedScale; document.body.dataset.fontScale = savedScale; }
+      if (sessionStorage.getItem(SESSION_ADMIN_KEY) === "1") state.adminUnlocked = true;
     } catch (_) {}
 
     await loadPersistedCustomArticles();
     loadPersistedLiveCache();
-    const resp = await fetch("./wiki-seed.json");
-    state.seed = await resp.json();
+    state.seed = await fetch("./wiki-seed.json").then((r) => r.json());
 
     refreshAllViews();
     bindEvents();
 
     const hashId = window.location.hash.replace(/^#/, "").trim();
-    if (hashId === "glossary") {
-      openGlossary();
-    } else if (hashId === "admin") {
-      openAdminStudio();
-    } else if (hashId && getArticleById(hashId)) {
-      openArticle(hashId);
-    } else {
-      setView("portal");
-    }
+    if (hashId === "glossary") openGlossary();
+    else if (hashId === "admin") openAdminStudio();
+    else if (hashId && getArticleById(hashId)) openArticle(hashId);
+    else { setView("portal"); recordAnalyticsHit("portal"); }
 
+    connectLiveEventStream();
     syncLiveFeed({ silent: true });
     window.addEventListener("online", () => syncLiveFeed({ silent: true }));
-    setInterval(() => syncLiveFeed({ silent: true }), 15 * 60 * 1000);
+    setInterval(() => syncLiveFeed({ silent: true }), 45000);
+    setInterval(() => recordAnalyticsHit(state.activeArticleId ? `article:${state.activeArticleId}` : "portal", true), 120000);
   }
 
-  init().catch((err) => {
-    console.error("NekoWiki init failed:", err);
-  });
+  init().catch((err) => console.error("NekoWiki init failed:", err));
 })();

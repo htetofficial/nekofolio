@@ -10,7 +10,7 @@
  *    first install or client sends SKIP_WAITING; never caches 404/HTML error responses for JS/CSS chunks.
  * 4. Preserves single persistent Smart Delta cache (nekofolio-smart-assets-v2) & never touches IndexedDB.
  */
-const SW_VERSION = "2.3.4";
+const SW_VERSION = "2.4.0";
 const BASE = new URL("./", self.location.href).pathname;
 const SMART_CACHE = "nekofolio-smart-assets-v2";
 const LEGACY_NEKO_PREFIX = "nekofolio-offline-";
@@ -366,6 +366,37 @@ self.addEventListener("fetch", (event) => {
           headers: { "Content-Type": "text/plain; charset=utf-8" },
         });
       })
+    );
+    return;
+  }
+
+  // 3c. Unhashed /wiki/ sub-app CSS/JS/JSON assets: ALWAYS Network-First so UI HTML, CSS & JS never mismatch!
+  if (/\/wiki\/(?:[^/]+\.(?:css|js|json|html|svg))?$/i.test(url.pathname)) {
+    event.respondWith(
+      (async () => {
+        try {
+          const fresh = await fetchWithTimeout(new Request(req.url, { cache: "no-store" }), 8000);
+          if (fresh && fresh.ok && fresh.type === "basic" && !isHtmlResponse(fresh)) {
+            const clone = fresh.clone();
+            event.waitUntil(
+              caches
+                .open(SMART_CACHE)
+                .then((c) => c.put(req, clone))
+                .catch(() => undefined)
+            );
+            return fresh;
+          }
+          if (fresh && fresh.ok) return fresh;
+        } catch {
+          // offline fallback below
+        }
+        const cached = await matchSmartThenLegacy(req, { ignoreSearch: false });
+        if (cached) return cached;
+        return new Response("Offline resource not cached yet.", {
+          status: 503,
+          headers: { "Content-Type": "text/plain; charset=utf-8" },
+        });
+      })()
     );
     return;
   }
