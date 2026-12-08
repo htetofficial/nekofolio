@@ -152,13 +152,6 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         triggerLiveSync(silent = true)
     }
 
-    override fun onDestroy() {
-        syncExecutor.shutdownNow()
-        tts?.stop()
-        tts?.shutdown()
-        super.onDestroy()
-    }
-
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         handleIncomingIntent(intent)
@@ -184,6 +177,7 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
     }
 
     override fun onDestroy() {
+        syncExecutor.shutdownNow()
         tts?.stop()
         tts?.shutdown()
         super.onDestroy()
