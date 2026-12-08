@@ -145,6 +145,18 @@ const APPS_DATA = [
     descEn: "Zero-cloud cross-platform continuity uniting Share, Clipboard Guard, Handoff, Offline Sync Queue, Remote, Notifications, Screen & Encrypted Backup.",
     url: "../connect/",
   },
+  {
+    id: "neko-wiki",
+    group: "desktop",
+    name: "NekoWiki",
+    version: "v0.1.0-nightly",
+    icon: "../hub/app-icons/neko-wiki.png",
+    platforms: "Web PWA · Android Phone & Tablet · macOS · Windows · Linux",
+    descBi: "Wikipedia + Wiktionary + Academic Concept Dictionary + Custom Wiki Composer + Offline Packs (NMS-1.0)",
+    descMy: "စွယ်စုံကျမ်း + Wiktionary + ပညာရပ်ဆိုင်ရာ အဘိဓာန် + ကိုယ်ပိုင်ဆောင်းပါးပြုစုစနစ် (Web · APK · Desktop · Tablet)",
+    descEn: "Offline bilingual encyclopedia, Wiktionary etymology, academic concept dictionary, local Wiki composer & knowledge packs across Web, Android, Tablet & Desktop.",
+    url: "../wiki/",
+  },
 ];
 
 const PLATFORMS_COVERAGE = [

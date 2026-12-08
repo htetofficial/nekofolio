@@ -34,6 +34,8 @@ src-tauri-note/target/
 src-tauri-note/gen/
 src-tauri-connect/target/
 src-tauri-connect/gen/
+src-tauri-wiki/target/
+src-tauri-wiki/gen/
 android-neko-keyboard/.gradle/
 android-neko-keyboard/app/build/
 android-neko-keyboard/build/
@@ -62,3 +64,6 @@ android-neko-hub/build/
 android-neko-connect/.gradle/
 android-neko-connect/app/build/
 android-neko-connect/build/
+android-neko-wiki/.gradle/
+android-neko-wiki/app/build/
+android-neko-wiki/build/

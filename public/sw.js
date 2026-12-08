@@ -10,7 +10,7 @@
  *    first install or client sends SKIP_WAITING; never caches 404/HTML error responses for JS/CSS chunks.
  * 4. Preserves single persistent Smart Delta cache (nekofolio-smart-assets-v2) & never touches IndexedDB.
  */
-const SW_VERSION = "2.3.1";
+const SW_VERSION = "2.3.2";
 const BASE = new URL("./", self.location.href).pathname;
 const SMART_CACHE = "nekofolio-smart-assets-v2";
 const LEGACY_NEKO_PREFIX = "nekofolio-offline-";
@@ -296,10 +296,10 @@ self.addEventListener("fetch", (event) => {
   }
 
   // 3. Navigation requests (SPA index.html & standalone sub-apps):
-  //    Sub-apps (/hub/, /connect/, /neko-note/, /partnership/, /keyboard/) cache against their own URLs so they
+  //    Sub-apps (/hub/, /connect/, /neko-note/, /partnership/, /keyboard/, /wiki/) cache against their own URLs so they
   //    never overwrite the root NekoFolio SPA shell!
   if (req.mode === "navigate") {
-    const isSubApp = /^\/(?:[^/]+\/)?(?:hub|connect|neko-note|partnership|keyboard)(?:\/|$)/i.test(url.pathname);
+    const isSubApp = /^\/(?:[^/]+\/)?(?:hub|connect|neko-note|partnership|keyboard|wiki)(?:\/|$)/i.test(url.pathname);
     event.respondWith(
       (async () => {
         const indexReq = new Request(isSubApp ? url.href.split("?")[0] : `${BASE}index.html`);

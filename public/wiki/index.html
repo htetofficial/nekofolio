@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="my">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>NekoWiki — Free Offline Bilingual Encyclopedia &amp; Wiktionary</title>
+  <meta name="description" content="NekoWiki combines Wikipedia, Wiktionary, Academic Concept Dictionary, and Offline Knowledge Library in Myanmar (NMS-1.0) and English." />
+  <meta name="color-scheme" content="light dark" />
+  <script>
+    try {
+      const saved = localStorage.getItem("nekowiki-color-scheme");
+      if (saved === "light" || saved === "dark") {
+        document.querySelector('meta[name="color-scheme"]').content = saved;
+      }
+    } catch (_) {}
+  </script>
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" type="image/svg+xml" href="./neko-wiki.svg" />
+  <link rel="apple-touch-icon" href="./neko-wiki.png" />
+  <link rel="stylesheet" href="./wiki.css" />
+</head>
+<body>
+  <a href="#main-content" class="skip-link visually-hidden">Skip to main content</a>
+
+  <div class="sr-live" aria-live="polite" aria-atomic="true" id="wiki-live"></div>
+
+  <header class="nw-topbar">
+    <div class="nw-topbar-inner">
+      <div class="nw-brand">
+        <button type="button" class="nw-brand-btn" id="btn-home" aria-label="NekoWiki Home Portal">
+          <img src="./neko-wiki.svg" alt="" width="34" height="34" class="nw-logo" />
+          <span class="nw-brand-text">
+            <strong>NekoWiki</strong>
+            <small>Free knowledge · Offline Library</small>
+          </span>
+        </button>
+      </div>
+
+      <nav class="nw-nav" aria-label="Primary Navigation">
+        <a href="../" class="nw-nav-pill" title="Open NekoFolio Word & Book Studio">✍️ NekoFolio</a>
+        <a href="../neko-note/" class="nw-nav-pill" title="Open Neko Note">📝 NekoNote</a>
+        <a href="../keyboard/" class="nw-nav-pill" title="Neko Keyboard Guide">⌨️ Keyboard</a>
+        <a href="../hub/" class="nw-nav-pill" title="Open Neko Hub Downloads">🐱 Neko Hub</a>
+      </nav>
+
+      <div class="nw-actions">
+        <div class="nw-select-wrap">
+          <label for="lang-mode" class="visually-hidden">Reading language mode</label>
+          <select id="lang-mode" class="nw-select" title="Choose Reading Language / Simple Myanmar">
+            <option value="bilingual">🌐 Bilingual (MY+EN)</option>
+            <option value="my">🇲🇲 မြန်မာ (NMS-1.0)</option>
+            <option value="simple">💡 Simple Myanmar</option>
+            <option value="en">🇬🇧 English Only</option>
+          </select>
+        </div>
+
+        <button type="button" class="nw-btn nw-btn-primary" id="btn-author-new">
+          ✍️ <span class="hide-xs">ကိုယ်ပိုင်ဆောင်းပါး ရေးရန်</span>
+        </button>
+
+        <button type="button" class="nw-icon-btn" id="btn-theme-toggle" aria-label="Toggle Light/Dark Theme" title="Theme (System / Light / Dark)">
+          🌓
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main id="main-content" class="nw-shell" tabindex="-1">
+    <!-- Hero & Unified Search -->
+    <section class="nw-hero" aria-labelledby="hero-title">
+      <div class="nw-hero-badge">
+        <span class="nw-badge-dot" aria-hidden="true"></span>
+        <span>Wikipedia + Wiktionary + Academic Dictionary + Offline Packs · 100% Free</span>
+      </div>
+      <h1 id="hero-title" class="nw-hero-title">NekoWiki</h1>
+      <p class="nw-hero-sub">
+        <strong>Free knowledge. For everyone.</strong> —
+        <span>အသိပညာသည် လူတိုင်းအတွက် အခမဲ့ဖြစ်သည်။</span>
+      </p>
+
+      <search>
+        <form id="search-form" class="nw-search-bar" action="#" method="get" autocomplete="off">
+          <label for="wiki-search-input" class="visually-hidden">သိလိုသော အကြောင်းအရာကို ရှာဖွေပါ</label>
+          <span class="nw-search-icon" aria-hidden="true">🔍</span>
+          <input
+            type="search"
+            id="wiki-search-input"
+            name="q"
+            class="nw-search-input"
+            placeholder="သိလိုသော အကြောင်းအရာကို ရှာဖွေပါ... (Feminism, Federalism, ဖက်ဒရယ်, Pāḷi, Wiktionary)"
+            enterkeyhint="search"
+            spellcheck="false"
+            autocomplete="off"
+          />
+          <button type="button" class="nw-clear-btn" id="btn-clear-search" hidden aria-label="Clear search">✕</button>
+          <button type="submit" class="nw-btn nw-btn-primary nw-search-submit">ရှာမည်</button>
+        </form>
+      </search>
+
+      <div class="nw-quick-pills" aria-label="Suggested Topics">
+        <span class="nw-quick-label">အကြံပြုခေါင်းစဉ်:</span>
+        <button type="button" class="nw-chip" data-open-article="feminism">🕊️ Feminism (ဖက်မနစ်ဝါဒ)</button>
+        <button type="button" class="nw-chip" data-open-article="federalism">🏛️ Federalism (ဖက်ဒရယ်စနစ်)</button>
+        <button type="button" class="nw-chip" data-open-article="lgbtq-glossary">🌈 LGBTQ+ &amp; Gender</button>
+        <button type="button" class="nw-chip" data-open-article="myanmar-unicode-nms">🔤 Unicode NMS-1.0</button>
+        <button type="button" class="nw-chip" data-open-article="pali-etymology">📜 Pāḷi &amp; Tipiṭaka</button>
+        <button type="button" class="nw-chip" data-open-article="offline-resilience">📡 Offline-First</button>
+      </div>
+    </section>
+
+    <!-- Search Results Dropdown / Panel (when searching) -->
+    <section id="search-results-section" class="nw-card nw-results-panel" hidden aria-labelledby="results-heading">
+      <div class="nw-panel-head">
+        <h2 id="results-heading">ရှာဖွေမှု ရလဒ်များ</h2>
+        <div class="nw-dict-bridge-actions">
+          <button type="button" class="nw-btn nw-btn-outline nw-btn-sm" id="btn-load-dicts">
+            📚 Load Offline EN↔MY / Pāḷi Dictionaries (8 MB)
+          </button>
+        </div>
+      </div>
+      <div id="search-results-list" class="nw-results-grid" role="list"></div>
+      <div id="dict-results-box" class="nw-dict-results" hidden>
+        <h3>Offline Dictionary Matches (Ornagai / Pāḷi)</h3>
+        <div id="dict-results-list" class="nw-dict-list"></div>
+      </div>
+    </section>
+
+    <!-- Main Adaptive Knowledge Workspace: Index Sidebar + Reader OR Portal -->
+    <div class="nw-workspace" id="workspace-grid">
+      <aside class="nw-sidebar" aria-label="Knowledge Index and Filters">
+        <div class="nw-sidebar-head">
+          <h2>📚 Knowledge Vault</h2>
+          <span class="nw-count-pill" id="total-articles-count">0</span>
+        </div>
+
+        <div class="nw-filter-row" role="group" aria-label="Article Scope Filter">
+          <button type="button" class="nw-scope-btn active" data-scope="all" aria-pressed="true">အားလုံး (All)</button>
+          <button type="button" class="nw-scope-btn" data-scope="custom" aria-pressed="false">✍️ ကိုယ်ပိုင် (My Wiki)</button>
+          <button type="button" class="nw-scope-btn" data-scope="bookmarks" aria-pressed="false">⭐ မှတ်ထား (Saved)</button>
+        </div>
+
+        <div class="nw-category-select-wrap">
+          <label for="sidebar-cat-filter" class="visually-hidden">Filter by category</label>
+          <select id="sidebar-cat-filter" class="nw-select nw-select-full">
+            <option value="all">🌐 ဘာသာရပ်အားလုံး (All 8 Categories)</option>
+          </select>
+        </div>
+
+        <ul id="article-index-list" class="nw-index-list"></ul>
+
+        <div class="nw-pack-io-box">
+          <h3>📦 Offline Knowledge Packs</h3>
+          <p class="nw-muted">Export your custom + curated articles as `.nekowiki.json` or import packs offline.</p>
+          <div class="nw-io-btns">
+            <button type="button" class="nw-btn nw-btn-outline nw-btn-sm" id="btn-export-pack">⬇ Export Pack</button>
+            <label for="input-import-pack" class="nw-btn nw-btn-outline nw-btn-sm nw-file-label">
+              ⬆ Import Pack
+              <input type="file" id="input-import-pack" accept=".json,.nekowiki.json,.md" class="visually-hidden" />
+            </label>
+          </div>
+        </div>
+      </aside>
+
+      <div class="nw-main-pane">
+        <!-- HOME PORTAL VIEW (shown when no specific article is opened) -->
+        <div id="portal-view" class="nw-portal-stack">
+          <section class="nw-section" aria-labelledby="cats-heading">
+            <div class="nw-section-head">
+              <h2 id="cats-heading">ဘာသာရပ် ၈ ခု (Knowledge Categories)</h2>
+              <span class="nw-muted">Click any category to filter articles in Myanmar &amp; English</span>
+            </div>
+            <div id="category-grid" class="nw-cat-grid"></div>
+          </section>
+
+          <section class="nw-section" aria-labelledby="featured-heading">
+            <div class="nw-section-head">
+              <h2 id="featured-heading">အဓိက ပညာရပ်ဆောင်းပါးများ (Curated &amp; Custom)</h2>
+              <button type="button" class="nw-btn nw-btn-outline nw-btn-sm" id="btn-open-composer-inline">
+                + ကိုယ်ပိုင်ဆောင်းပါး အသစ်ထည့်ရန်
+              </button>
+            </div>
+            <div id="featured-grid" class="nw-article-cards"></div>
+          </section>
+
+          <section class="nw-section" aria-labelledby="packs-heading">
+            <div class="nw-section-head">
+              <h2 id="packs-heading">📦 Neko Hub Offline Knowledge Packs</h2>
+              <span class="nw-muted">Download topic bundles for schools, tablets, and offline study</span>
+            </div>
+            <div id="packs-grid" class="nw-pack-grid"></div>
+          </section>
+
+          <section class="nw-section nw-card" aria-labelledby="architecture-heading">
+            <h2 id="architecture-heading">Neko Ecosystem Stack &amp; Wikipedia နှင့် ကွာခြားချက်</h2>
+            <p class="nw-muted">NekoWiki သည် အရာအားလုံးကို သုညမှ ပြန်ရေးစရာမလိုဘဲ ရှိပြီးသား Neko နည်းပညာ ၈ ခုကို စွယ်စုံကျမ်း-အဘိဓာန် တစ်စုတစ်စည်းတည်းအဖြစ် ချိတ်ဆက်ထားပါသည်။</p>
+
+            <div class="nw-stack-grid" id="ecosystem-stack-grid"></div>
+
+            <div class="nw-table-wrap">
+              <table class="nw-table">
+                <caption>Wikipedia နှင့် NekoWiki နှိုင်းယှဉ်ချက် (Concept Comparison)</caption>
+                <thead>
+                  <tr>
+                    <th scope="col">ကဏ္ဍ (Dimension)</th>
+                    <th scope="col">Traditional Wiki</th>
+                    <th scope="col">NekoWiki Platform</th>
+                  </tr>
+                </thead>
+                <tbody id="comparison-tbody"></tbody>
+              </table>
+            </div>
+          </section>
+        </div>
+
+        <!-- ARTICLE READER VIEW -->
+        <article id="reader-view" class="nw-reader nw-card" hidden aria-labelledby="article-title">
+          <div class="nw-reader-top">
+            <button type="button" class="nw-btn nw-btn-outline nw-btn-sm" id="btn-back-portal">← Portal</button>
+            <div class="nw-breadcrumb" id="article-breadcrumb"></div>
+            <div class="nw-reader-badges" id="article-badges"></div>
+          </div>
+
+          <header class="nw-article-header">
+            <h1 id="article-title" class="nw-article-title"></h1>
+            <p id="article-subtitle" class="nw-article-subtitle"></p>
+
+            <div class="nw-reader-toolbar">
+              <button type="button" class="nw-btn nw-btn-outline nw-btn-sm" id="btn-tts-read">🔊 နားထောင်ရန် (TTS)</button>
+              <button type="button" class="nw-btn nw-btn-outline nw-btn-sm" id="btn-bookmark" aria-pressed="false">☆ မှတ်ထားရန်</button>
+              <button type="button" class="nw-btn nw-btn-outline nw-btn-sm" id="btn-edit-article">✏️ Edit / Remix</button>
+              <button type="button" class="nw-btn nw-btn-outline nw-btn-sm" id="btn-send-folio">✍️ NekoFolio</button>
+              <button type="button" class="nw-btn nw-btn-outline nw-btn-sm" id="btn-export-md">💾 Export .md</button>
+              <button type="button" class="nw-btn nw-btn-danger nw-btn-sm" id="btn-delete-article" hidden>🗑️ Delete</button>
+            </div>
+          </header>
+
+          <!-- Accessible Tabbed Interface -->
+          <div class="nw-tabs-wrap">
+            <div class="nw-tablist" role="tablist" aria-label="Article Views">
+              <button type="button" role="tab" id="tab-wiki" aria-selected="true" class="nw-tab">📖 Encyclopedia</button>
+              <button type="button" role="tab" id="tab-wiktionary" aria-selected="false" class="nw-tab">🔤 Wiktionary &amp; Etymology</button>
+              <button type="button" role="tab" id="tab-ai" aria-selected="false" class="nw-tab">🧠 Local AI &amp; Flashcards</button>
+              <button type="button" role="tab" id="tab-links" aria-selected="false" class="nw-tab">🔗 Wiki-Links &amp; Backlinks</button>
+            </div>
+
+            <div role="tabpanel" id="panel-wiki" aria-labelledby="tab-wiki" tabindex="0" class="nw-tabpanel">
+              <div class="nw-tabpanel-inner" id="wiki-body-content"></div>
+            </div>
+
+            <div role="tabpanel" id="panel-wiktionary" aria-labelledby="tab-wiktionary" hidden class="nw-tabpanel">
+              <div class="nw-tabpanel-inner" id="wiktionary-content"></div>
+            </div>
+
+            <div role="tabpanel" id="panel-ai" aria-labelledby="tab-ai" hidden class="nw-tabpanel">
+              <div class="nw-tabpanel-inner" id="ai-flashcards-content"></div>
+            </div>
+
+            <div role="tabpanel" id="panel-links" aria-labelledby="tab-links" hidden class="nw-tabpanel">
+              <div class="nw-tabpanel-inner" id="graph-links-content"></div>
+            </div>
+          </div>
+        </article>
+      </div>
+    </div>
+  </main>
+
+  <footer class="nw-footer">
+    <p>
+      <strong>NekoWiki</strong> — Built on Neko Myanmar Standard (<code>NMS-1.0</code>), Offline Dictionaries, and Local-First Knowledge Architecture ·
+      <a href="../">NekoFolio</a> ·
+      <a href="../hub/">Download Mobile &amp; Desktop Apps</a>
+    </p>
+  </footer>
+
+  <!-- Native Modal Dialog for Authoring / Editing Articles -->
+  <dialog id="composer-dialog" class="nw-dialog" aria-labelledby="composer-title" closedby="any">
+    <div class="nw-dialog-card">
+      <div class="nw-dialog-head">
+        <h1 id="composer-title">✍️ ကိုယ်ပိုင်ဆောင်းပါး ပြုစုထည့်သွင်းရန်</h1>
+        <form method="dialog">
+          <button type="submit" value="cancel" class="nw-icon-btn" aria-label="Close composer dialog">✕</button>
+        </form>
+      </div>
+
+      <form id="composer-form" class="nw-form" method="post">
+        <input type="hidden" id="comp-edit-original-id" name="originalId" value="" />
+
+        <div class="nw-form-row">
+          <div class="nw-field">
+            <label for="comp-title-my">ခေါင်းစဉ် (မြန်မာ) <span aria-hidden="true">*</span></label>
+            <input type="text" id="comp-title-my" name="titleMy" required autofocus placeholder="ဥပမာ - ဖက်ဒရယ်ဘဏ္ဍာရေးစနစ်" />
+          </div>
+          <div class="nw-field">
+            <label for="comp-title-en">Title (English) <span aria-hidden="true">*</span></label>
+            <input type="text" id="comp-title-en" name="titleEn" required placeholder="e.g., Fiscal Federalism" />
+          </div>
+        </div>
+
+        <div class="nw-form-row">
+          <div class="nw-field">
+            <label for="comp-slug">Article ID (Slug for [[Wiki-Links]]) <span aria-hidden="true">*</span></label>
+            <input type="text" id="comp-slug" name="id" required pattern="[a-z0-9\-]+" placeholder="fiscal-federalism" autocorrect="off" autocapitalize="none" spellcheck="false" />
+            <span class="nw-hint" id="slug-hint">Lowercase letters, numbers, and hyphens only (e.g. my-topic)</span>
+          </div>
+          <div class="nw-field">
+            <label for="comp-category">ဘာသာရပ် (Category)</label>
+            <select id="comp-category" name="category"></select>
+          </div>
+        </div>
+
+        <div class="nw-form-tools">
+          <button type="button" class="nw-btn nw-btn-outline nw-btn-sm" id="btn-nms-fix">
+            ✨ Fix Myanmar Unicode (NMS-1.0)
+          </button>
+          <div class="nw-link-inserter">
+            <label for="comp-link-target" class="visually-hidden">Insert Wiki-Link to existing article</label>
+            <select id="comp-link-target" class="nw-select nw-btn-sm"></select>
+            <button type="button" class="nw-btn nw-btn-outline nw-btn-sm" id="btn-insert-wikilink">+ Insert [[Link]]</button>
+          </div>
+        </div>
+
+        <div class="nw-field">
+          <label for="comp-lead-my">အကျဉ်းချုပ် ဖွင့်ဆိုချက် (Myanmar Lead) <span aria-hidden="true">*</span></label>
+          <textarea id="comp-lead-my" name="leadMy" rows="2" required placeholder="ဤအကြောင်းအရာ၏ အဓိကအဓိပ္ပာယ်ကို မြန်မာလို ရေးပါ..."></textarea>
+        </div>
+
+        <div class="nw-field">
+          <label for="comp-lead-en">Executive Summary (English Lead)</label>
+          <textarea id="comp-lead-en" name="leadEn" rows="2" placeholder="Concise English definition..."></textarea>
+        </div>
+
+        <div class="nw-field">
+          <label for="comp-simple-my">💡 Simple Myanmar Version (နားလည်လွယ်သော ရှင်းလင်းချက်)</label>
+          <textarea id="comp-simple-my" name="simpleMy" rows="2" placeholder="ကျောင်းသားတိုင်း ချက်ချင်းနားလည်အောင် ရိုးရိုးရှင်းရှင်း ရှင်းပြချက်..."></textarea>
+        </div>
+
+        <div class="nw-form-row">
+          <div class="nw-field">
+            <label for="comp-wik-root">Wiktionary Root / Etymology</label>
+            <input type="text" id="comp-wik-root" name="wikRoot" placeholder="e.g., Latin 'foedus' + '-ism'" />
+          </div>
+          <div class="nw-field">
+            <label for="comp-tags">Tags (comma separated)</label>
+            <input type="text" id="comp-tags" name="tags" placeholder="economics, policy, myanmar" />
+          </div>
+        </div>
+
+        <div class="nw-field">
+          <label for="comp-body-my">ဆောင်းပါး အပြည့်အစုံ (Supports `## Headings` &amp; `[[slug|Label]]` links)</label>
+          <textarea id="comp-body-my" name="bodyMy" rows="6" placeholder="## ၁။ နိဒါန်း&#10;[[federalism|ဖက်ဒရယ်စနစ်]] နှင့် ဆက်စပ်၍ ရေးသားနိုင်ပါသည်..."></textarea>
+        </div>
+
+        <div class="nw-field">
+          <label for="comp-body-en">Full Article English Section (Optional)</label>
+          <textarea id="comp-body-en" name="bodyEn" rows="4" placeholder="## 1. Overview&#10;English elaboration with [[human-rights|Human Rights]] links..."></textarea>
+        </div>
+
+        <div class="nw-field">
+          <label for="comp-citations">ကျမ်းကိုးစာရင်း (Citations — one per line)</label>
+          <textarea id="comp-citations" name="citations" rows="2" placeholder="Author (Year). Book Title."></textarea>
+        </div>
+
+        <div class="nw-dialog-footer">
+          <button type="button" class="nw-btn nw-btn-outline" id="btn-cancel-composer">ပယ်ဖျက်ရန် (Cancel)</button>
+          <button type="submit" class="nw-btn nw-btn-primary" id="btn-save-article">💾 NekoWiki ထဲသို့ သိမ်းဆည်းမည်</button>
+        </div>
+      </form>
+    </div>
+  </dialog>
+
+  <script src="./wiki.js" defer></script>
+</body>
+</html>

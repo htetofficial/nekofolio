@@ -1,0 +1,22 @@
+{
+  "name": "NekoWiki — Free Offline Bilingual Knowledge",
+  "short_name": "NekoWiki",
+  "description": "Wikipedia + Wiktionary + Academic Concept Dictionary + Offline Knowledge Library in Myanmar & English.",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#0f172a",
+  "theme_color": "#0f766e",
+  "icons": [
+    {
+      "src": "../hub/app-icons/neko-wiki.png",
+      "sizes": "1024x1024",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "../hub/app-icons/neko-wiki.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

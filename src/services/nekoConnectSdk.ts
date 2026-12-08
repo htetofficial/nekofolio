@@ -119,3 +119,9 @@ export function getNekoConnectUrl(): string {
   const normalized = rawBase.endsWith("/") ? rawBase : `${rawBase}/`;
   return `${normalized}connect/`;
 }
+
+export function getNekoWikiUrl(): string {
+  const rawBase = (import.meta as { env?: { BASE_URL?: string } })?.env?.BASE_URL || "/";
+  const normalized = rawBase.endsWith("/") ? rawBase : `${rawBase}/`;
+  return `${normalized}wiki/`;
+}

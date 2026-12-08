@@ -1366,6 +1366,173 @@
           "summary": "🧪 v0.2.0-nightly: Fixed macOS bundle signing, Native Kotlin Material 3 Android (CameraX QR), Distant E2E WSS + WebRTC P2P & Clean Native UI"
         }
       ]
+    },
+    {
+      "id": "neko-wiki",
+      "name": "NekoWiki",
+      "taglineEn": "Free Knowledge. For Everyone — Offline Bilingual Encyclopedia, Wiktionary, Academic Concept Dictionary, Custom Article Composer & Packs",
+      "taglineMy": "စွယ်စုံကျမ်း + Wiktionary + ပညာရပ်ဆိုင်ရာ အဘိဓာန် + ကိုယ်ပိုင်ဆောင်းပါးပြုစုစနစ် (Web · Android Phone/Tablet · macOS · Windows · Linux)",
+      "category": "Offline Encyclopedia & Knowledge Library",
+      "logo": "./app-icons/neko-wiki.png",
+      "accent": "#0F766E",
+      "platforms": [
+        "web",
+        "macos",
+        "windows",
+        "linux",
+        "android-phone",
+        "android-tablet"
+      ],
+      "primaryAndroidMode": "both",
+      "tagPattern": "neko-wiki",
+      "webLaunchUrl": "../wiki/",
+      "features": [
+        "Wikipedia + Wiktionary + Academic Concept Lexicon (Feminism, Federalism, Human Rights, Gender/LGBTQ+, Pāḷi, Myanmar Unicode NMS-1.0) 100% Offline",
+        "Custom Article Composer with [[Wiki-Links]], Automatic Backlinks, NMS-1.0 Normalizer, .nekowiki.json Pack Import/Export & NekoFolio Handoff",
+        "Native Kotlin Android Phone & Tri-Pane Tablet APKs + Tauri v2 Desktop (macOS DMG, Windows EXE/MSI, Linux AppImage/DEB) + PWA"
+      ],
+      "featuresMy": [
+        "စွယ်စုံကျမ်း + Wiktionary + ပညာရပ်ဆိုင်ရာ အဘိဓာန် (Gender, Feminism, Federalism, Human Rights, Pāḷi, NMS-1.0) အင်တာနက်မလို အပြည့်အဝသုံးနိုင်",
+        "ကိုယ်ပိုင်ဆောင်းပါး ရေးသားထည့်သွင်းနိုင် ([[Wiki-Links]], Backlinks, Offline Packs Import/Export, NekoFolio ပေးပို့စနစ်)",
+        "Web PWA အပြင် Android Phone APK, Tri-Pane Android Tablet APK နှင့် macOS/Windows/Linux Desktop အက်ပ်များ တစ်စုတစ်စည်းတည်း ပါဝင်"
+      ],
+      "channels": {
+        "alpha-stable": {
+          "version": "0.1.0-nightly",
+          "tag": "v0.1.0-nightly-neko-wiki",
+          "date": "2026-12-08",
+          "size": "Web PWA · Phone/Tablet APK · Desktop",
+          "notesEn": "🎉 NekoWiki Launch: Bilingual Offline Encyclopedia + Wiktionary + Custom Article Composer + Flashcards across Web, Android Phone/Tablet & Desktop.",
+          "notesMy": "🎉 NekoWiki Launch: စွယ်စုံကျမ်း + Wiktionary + ကိုယ်ပိုင်ဆောင်းပါးပြုစုစနစ် + Flashcards (Web, Phone/Tablet APK & Desktop)",
+          "downloads": {
+            "web": {
+              "file": "Launch NekoWiki Web",
+              "url": "../wiki/",
+              "size": "Instant"
+            },
+            "macos": {
+              "file": "Neko-Wiki_0.1.0-nightly_macOS_aarch64.dmg",
+              "url": "https://github.com/htetofficial/nekofolio/releases/download/v0.1.0-nightly-neko-wiki/Neko-Wiki_0.1.0-nightly_macOS_aarch64.dmg",
+              "size": "DMG"
+            },
+            "windows": {
+              "file": "Neko-Wiki_0.1.0-nightly_Windows_x64-setup.exe",
+              "url": "https://github.com/htetofficial/nekofolio/releases/download/v0.1.0-nightly-neko-wiki/Neko-Wiki_0.1.0-nightly_Windows_x64-setup.exe",
+              "size": "NSIS",
+              "secondaryUrl": "https://github.com/htetofficial/nekofolio/releases/download/v0.1.0-nightly-neko-wiki/Neko-Wiki_0.1.0-nightly_Windows_x64.msi",
+              "secondaryLabel": "MSI"
+            },
+            "linux": {
+              "file": "Neko-Wiki_0.1.0-nightly_Linux_x86_64.AppImage",
+              "url": "https://github.com/htetofficial/nekofolio/releases/download/v0.1.0-nightly-neko-wiki/Neko-Wiki_0.1.0-nightly_Linux_x86_64.AppImage",
+              "size": "AppImage",
+              "secondaryUrl": "https://github.com/htetofficial/nekofolio/releases/download/v0.1.0-nightly-neko-wiki/Neko-Wiki_0.1.0-nightly_Linux_amd64.deb",
+              "secondaryLabel": "DEB"
+            },
+            "android-phone": {
+              "file": "Neko-Wiki_0.1.0-nightly_Android_Phone.apk",
+              "url": "https://github.com/htetofficial/nekofolio/releases/download/v0.1.0-nightly-neko-wiki/Neko-Wiki_0.1.0-nightly_Android_Phone.apk",
+              "size": "Phone APK"
+            },
+            "android-tablet": {
+              "file": "Neko-Wiki_0.1.0-nightly_Android_Tablet.apk",
+              "url": "https://github.com/htetofficial/nekofolio/releases/download/v0.1.0-nightly-neko-wiki/Neko-Wiki_0.1.0-nightly_Android_Tablet.apk",
+              "size": "Tablet Split APK"
+            }
+          }
+        },
+        "alpha-beta": {
+          "version": "0.1.0-nightly",
+          "tag": "v0.1.0-nightly-neko-wiki",
+          "date": "2026-12-08",
+          "size": "Web PWA · Phone/Tablet APK · Desktop",
+          "notesEn": "NekoWiki v0.1.0-nightly Beta.",
+          "notesMy": "NekoWiki v0.1.0-nightly ကြိုတင်ဗားရှင်း။",
+          "downloads": {
+            "web": { "file": "Launch NekoWiki Web", "url": "../wiki/", "size": "Instant" },
+            "macos": {
+              "file": "Neko-Wiki_0.1.0-nightly_macOS_aarch64.dmg",
+              "url": "https://github.com/htetofficial/nekofolio/releases/download/v0.1.0-nightly-neko-wiki/Neko-Wiki_0.1.0-nightly_macOS_aarch64.dmg",
+              "size": "DMG"
+            },
+            "windows": {
+              "file": "Neko-Wiki_0.1.0-nightly_Windows_x64-setup.exe",
+              "url": "https://github.com/htetofficial/nekofolio/releases/download/v0.1.0-nightly-neko-wiki/Neko-Wiki_0.1.0-nightly_Windows_x64-setup.exe",
+              "size": "NSIS",
+              "secondaryUrl": "https://github.com/htetofficial/nekofolio/releases/download/v0.1.0-nightly-neko-wiki/Neko-Wiki_0.1.0-nightly_Windows_x64.msi",
+              "secondaryLabel": "MSI"
+            },
+            "linux": {
+              "file": "Neko-Wiki_0.1.0-nightly_Linux_x86_64.AppImage",
+              "url": "https://github.com/htetofficial/nekofolio/releases/download/v0.1.0-nightly-neko-wiki/Neko-Wiki_0.1.0-nightly_Linux_x86_64.AppImage",
+              "size": "AppImage",
+              "secondaryUrl": "https://github.com/htetofficial/nekofolio/releases/download/v0.1.0-nightly-neko-wiki/Neko-Wiki_0.1.0-nightly_Linux_amd64.deb",
+              "secondaryLabel": "DEB"
+            },
+            "android-phone": {
+              "file": "Neko-Wiki_0.1.0-nightly_Android_Phone.apk",
+              "url": "https://github.com/htetofficial/nekofolio/releases/download/v0.1.0-nightly-neko-wiki/Neko-Wiki_0.1.0-nightly_Android_Phone.apk",
+              "size": "Phone APK"
+            },
+            "android-tablet": {
+              "file": "Neko-Wiki_0.1.0-nightly_Android_Tablet.apk",
+              "url": "https://github.com/htetofficial/nekofolio/releases/download/v0.1.0-nightly-neko-wiki/Neko-Wiki_0.1.0-nightly_Android_Tablet.apk",
+              "size": "Tablet Split APK"
+            }
+          }
+        },
+        "alpha-nightly": {
+          "version": "0.1.0-nightly",
+          "tag": "v0.1.0-nightly-neko-wiki",
+          "date": "2026-12-08",
+          "size": "Web PWA · Phone/Tablet APK · Desktop",
+          "notesEn": "🧪 NekoWiki v0.1.0-nightly: First release with 23 academic articles, Wiktionary etymology, custom Wiki Composer & multi-platform installers.",
+          "notesMy": "🧪 NekoWiki v0.1.0-nightly: ပညာရပ်ဆောင်းပါး ၂၃ ပုဒ်၊ Wiktionary၊ ကိုယ်ပိုင်ဆောင်းပါးပြုစုစနစ်နှင့် Phone/Tablet/Desktop App များ ပါဝင်။",
+          "downloads": {
+            "web": { "file": "Launch NekoWiki Web", "url": "../wiki/", "size": "Instant" },
+            "macos": {
+              "file": "Neko-Wiki_0.1.0-nightly_macOS_aarch64.dmg",
+              "url": "https://github.com/htetofficial/nekofolio/releases/download/v0.1.0-nightly-neko-wiki/Neko-Wiki_0.1.0-nightly_macOS_aarch64.dmg",
+              "size": "DMG"
+            },
+            "windows": {
+              "file": "Neko-Wiki_0.1.0-nightly_Windows_x64-setup.exe",
+              "url": "https://github.com/htetofficial/nekofolio/releases/download/v0.1.0-nightly-neko-wiki/Neko-Wiki_0.1.0-nightly_Windows_x64-setup.exe",
+              "size": "NSIS",
+              "secondaryUrl": "https://github.com/htetofficial/nekofolio/releases/download/v0.1.0-nightly-neko-wiki/Neko-Wiki_0.1.0-nightly_Windows_x64.msi",
+              "secondaryLabel": "MSI"
+            },
+            "linux": {
+              "file": "Neko-Wiki_0.1.0-nightly_Linux_x86_64.AppImage",
+              "url": "https://github.com/htetofficial/nekofolio/releases/download/v0.1.0-nightly-neko-wiki/Neko-Wiki_0.1.0-nightly_Linux_x86_64.AppImage",
+              "size": "AppImage",
+              "secondaryUrl": "https://github.com/htetofficial/nekofolio/releases/download/v0.1.0-nightly-neko-wiki/Neko-Wiki_0.1.0-nightly_Linux_amd64.deb",
+              "secondaryLabel": "DEB"
+            },
+            "android-phone": {
+              "file": "Neko-Wiki_0.1.0-nightly_Android_Phone.apk",
+              "url": "https://github.com/htetofficial/nekofolio/releases/download/v0.1.0-nightly-neko-wiki/Neko-Wiki_0.1.0-nightly_Android_Phone.apk",
+              "size": "Phone APK"
+            },
+            "android-tablet": {
+              "file": "Neko-Wiki_0.1.0-nightly_Android_Tablet.apk",
+              "url": "https://github.com/htetofficial/nekofolio/releases/download/v0.1.0-nightly-neko-wiki/Neko-Wiki_0.1.0-nightly_Android_Tablet.apk",
+              "size": "Tablet Split APK"
+            }
+          }
+        }
+      },
+      "history": [
+        {
+          "version": "0.1.0-nightly",
+          "tag": "v0.1.0-nightly-neko-wiki",
+          "channel": "alpha-nightly",
+          "date": "2026-12-08",
+          "size": "Web · Phone/Tablet APK · Desktop",
+          "url": "https://github.com/htetofficial/nekofolio/releases/tag/v0.1.0-nightly-neko-wiki",
+          "summary": "🎉 NekoWiki Launch: Offline Bilingual Encyclopedia, Wiktionary Etymology, Academic Concept Lexicon & Custom Wiki Composer"
+        }
+      ]
     }
   ]
 }

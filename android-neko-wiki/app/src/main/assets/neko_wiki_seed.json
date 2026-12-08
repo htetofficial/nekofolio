@@ -1,0 +1,1957 @@
+{
+  "schemaVersion": 1,
+  "name": "NekoWiki Offline Knowledge Core",
+  "taglineMy": "အသိပညာသည် လူတိုင်းအတွက် အခမဲ့ဖြစ်သည်။",
+  "taglineEn": "Free knowledge. For everyone.",
+  "categories": [
+    {
+      "id": "political-science",
+      "nameMy": "နိုင်ငံရေးသိပ္ပံ",
+      "nameEn": "Political Science",
+      "icon": "🏛️",
+      "color": "#2563EB",
+      "descMy": "ဖက်ဒရယ်စနစ်၊ ဒီမိုကရေစီ၊ အုပ်ချုပ်ရေးစနစ်များနှင့် ပြည်သူ့မူဝါဒ",
+      "descEn": "Federalism, democracy, constitutional systems & public policy"
+    },
+    {
+      "id": "social-science",
+      "nameMy": "လူမှုသိပ္ပံ",
+      "nameEn": "Social Science",
+      "icon": "🌍",
+      "color": "#059669",
+      "descMy": "လူ့အဖွဲ့အစည်းတည်ဆောက်ပုံ၊ လူမှုရေးတရားမျှတမှုနှင့် ယဉ်ကျေးမှုလေ့လာချက်",
+      "descEn": "Society, social justice, Intersectionality & sociological thought"
+    },
+    {
+      "id": "language-linguistics",
+      "nameMy": "ဘာသာစကားနှင့် ဝေါဟာရ",
+      "nameEn": "Language & Linguistics",
+      "icon": "🔤",
+      "color": "#0891B2",
+      "descMy": "Wiktionary စကားလုံးရင်းမြစ်၊ မြန်မာယူနီကုဒ်စံနှင့် ပါဠိဝေါဟာရဗေဒ",
+      "descEn": "Wiktionary etymology, Myanmar Unicode, Myanglish & Pāḷi roots"
+    },
+    {
+      "id": "human-rights",
+      "nameMy": "လူ့အခွင့်အရေး",
+      "nameEn": "Human Rights",
+      "icon": "⚖️",
+      "color": "#D97706",
+      "descMy": "အပြည်ပြည်ဆိုင်ရာ လူ့အခွင့်အရေးကြေညာစာတမ်း၊ ဂုဏ်သိက္ခာနှင့် တရားဥပဒေစိုးမိုးရေး",
+      "descEn": "UDHR, civil liberties, equality, accountability & rule of law"
+    },
+    {
+      "id": "education",
+      "nameMy": "ပညာရေး",
+      "nameEn": "Education",
+      "icon": "🎓",
+      "color": "#4F46E5",
+      "descMy": "ဝေဖန်ပိုင်းခြားတွေးခေါ်မှု၊ သတင်းအချက်အလက်တတ်မြောက်မှုနှင့် သုတေသနနည်းစနစ်",
+      "descEn": "Critical thinking, media literacy, pedagogy & open research methods"
+    },
+    {
+      "id": "science-tech",
+      "nameMy": "သိပ္ပံနှင့် နည်းပညာ",
+      "nameEn": "Science & Technology",
+      "icon": "🔬",
+      "color": "#0F766E",
+      "descMy": "Offline-First နည်းပညာ၊ Local AI၊ ဒီဂျစ်တယ်လုံခြုံရေးနှင့် ရာသီဥတုသိပ္ပံ",
+      "descEn": "Offline-first computing, Local AI, digital security & climate science"
+    },
+    {
+      "id": "history-culture",
+      "nameMy": "သမိုင်းနှင့် ယဉ်ကျေးမှု",
+      "nameEn": "History & Culture",
+      "icon": "🏺",
+      "color": "#B45309",
+      "descMy": "မြန်မာ့သမိုင်းစဉ်ဆက်၊ ပုဂံကျောက်စာ၊ တိုင်းရင်းသားယဉ်ကျေးမှုနှင့် ပါဠိစာပေ",
+      "descEn": "Myanmar historiography, Bagan inscriptions, heritage & Tipiṭaka"
+    },
+    {
+      "id": "gender-feminism",
+      "nameMy": "ဂျဲန်ဒါနှင့် ဖက်မနစ်ဝါဒ",
+      "nameEn": "Gender & Feminism",
+      "icon": "🕊️",
+      "color": "#DB2777",
+      "descMy": "ဂျဲန်ဒါတန်းတူညီမျှမှု၊ ဖက်မနစ်ဝါဒ၊ LGBTQ+ နှင့် ခေတ်ပြိုင်ဝေါဟာရများ",
+      "descEn": "Gender equality, feminist theory, LGBTQ+ concepts & inclusive society"
+    }
+  ],
+  "articles": [
+    {
+      "id": "feminism",
+      "titleMy": "ဖက်မနစ်ဝါဒ",
+      "titleEn": "Feminism",
+      "subtitleMy": "ကျား-မ တန်းတူညီမျှရေး လူမှုနိုင်ငံရေးလှုပ်ရှားမှုနှင့် အတွေးအခေါ်",
+      "subtitleEn": "Socio-political movements and ideologies for gender equality",
+      "category": "gender-feminism",
+      "readingMinutes": 6,
+      "difficulty": "Academic & General",
+      "offlinePackId": "gender-equality",
+      "tags": [
+        "feminism",
+        "ဖက်မနစ်",
+        "gender",
+        "equality",
+        "rights",
+        "patriarchy"
+      ],
+      "leadMy": "ဖက်မနစ်ဝါဒ (Feminism) ဆိုသည်မှာ လူသားအားလုံး၏ နိုင်ငံရေး၊ စီးပွားရေး၊ ပုဂ္ဂိုလ်ရေးနှင့် လူမှုရေးဆိုင်ရာ တန်းတူညီမျှသော အခွင့်အရေးများ ရရှိစေရန် ရည်ရွယ်သည့် လူမှုနိုင်ငံရေးလှုပ်ရှားမှုများနှင့် အတွေးအခေါ်စနစ်များ စုပေါင်းမှု ဖြစ်ပါသည်။",
+      "leadEn": "Feminism is a range of socio-political movements and ideologies that aim to define and establish the political, economic, personal, and social equality of the sexes and dismantle systemic gender discrimination.",
+      "simpleMy": "အတိုချုပ်အားဖြင့် ဖက်မနစ်ဝါဒသည် အမျိုးသမီးက အမျိုးသားထက် သာရမည်ဟု ဆိုလိုခြင်းမဟုတ်ဘဲ 'လူတိုင်း ကျား/မ/ဂျဲန်ဒါ မခွဲခြားဘဲ တန်းတူအခွင့်အရေးနှင့် လေးစားမှု ရသင့်သည်' ဟူသော အယူအဆဖြစ်သည်။",
+      "wiktionary": {
+        "term": "Feminism",
+        "ipa": "/ˈfɛm.ɪ.nɪ.zəm/",
+        "posMy": "နာမ် (Noun) · လူမှုနိုင်ငံရေးဝေါဟာရ",
+        "posEn": "Noun · Political & Sociological Term",
+        "rootLanguage": "Latin → French (féminisme, 1837)",
+        "etymologyMy": "လက်တင်စကားလုံး 'femina' (အမျိုးသမီး) နှင့် '-ism' (အယူအဆ/ဝါဒ) တို့ကို ပြင်သစ်ဒဿနပညာရှင် Charles Fourier က ၁၈၃၇ ခုနှစ်တွင် ပေါင်းစပ်တီထွင်ခဲ့သည်။",
+        "etymologyEn": "Coined by French philosopher Charles Fourier in 1837 as 'féminisme', from Latin 'femina' (woman) + '-isme' (belief/movement).",
+        "wordParts": [
+          {
+            "part": "femina (Lat.)",
+            "meaningMy": "အမျိုးသမီး",
+            "meaningEn": "woman / female"
+          },
+          {
+            "part": "-ism",
+            "meaningMy": "စနစ် / အယူအဆ / ဝါဒ",
+            "meaningEn": "doctrine, theory, or practice"
+          }
+        ],
+        "synonymsMy": "ကျား-မ တန်းတူရေးဝါဒ · အမျိုးသမီးအခွင့်အရေးလှုပ်ရှားမှု",
+        "relatedTerms": [
+          "Patriarchy",
+          "Intersectionality",
+          "Gender Equity",
+          "Suffrage"
+        ]
+      },
+      "sections": [
+        {
+          "headingMy": "၁။ အဓိပ္ပာယ်နှင့် အခြေခံသဘောတရား",
+          "headingEn": "1. Definition & Scope",
+          "bodyMy": "ဖက်မနစ်ဝါဒသည် [[gender|ဂျဲန်ဒါ]] အခြေပြု မညီမျှမှုများ၊ အဖွဲ့အစည်းဆိုင်ရာ ခွဲခြားဆက်ဆံမှုများနှင့် လူမှုရေးပုံသေကားကျသတ်မှတ်ချက် (Gender Stereotypes) များကို စိန်ခေါ်သည်။ ယင်းတွင် ပညာသင်ကြားခွင့်၊ မဲပေးခွင့်၊ တူညီသောလုပ်အားခရရှိခွင့်၊ ကိုယ်ပိုင်ခန္ဓာကိုယ်ဆိုင်ရာ ဆုံးဖြတ်ပိုင်ခွင့် (Bodily Autonomy) နှင့် အကြမ်းဖက်မှုမှ ကင်းဝေးခွင့်တို့ ပါဝင်သည်။",
+          "bodyEn": "Feminism analyzes how social structures allocate power, labor, and legal autonomy across lines of sex and [[gender|gender identity]]. Far from advocating supremacy of any group, it affirms that [[human-rights|universal human rights]] cannot be fulfilled where individuals face structural barriers based on gender."
+        },
+        {
+          "headingMy": "၂။ သမိုင်းကြောင်း လှိုင်းလေးခု (Four Waves)",
+          "headingEn": "2. History & The Four Waves",
+          "bodyMy": "ပထမလှိုင်း (၁၉-၂၀ ရာစုအစ) သည် မဲပေးခွင့်နှင့် ပိုင်ဆိုင်ခွင့် ဥပဒေများကို အဓိကထားခဲ့သည်။ ဒုတိယလှိုင်း (၁၉၆၀-၁၉၈၀) သည် လုပ်ငန်းခွင်တန်းတူမှု၊ မျိုးဆက်ပွားကျန်းမာရေးနှင့် မိသားစုဥပဒေများကို ဦးတည်ခဲ့သည်။ တတိယလှိုင်း (၁၉၉၀) တွင် မတူကွဲပြားသော နောက်ခံများကို ထည့်သွင်းစဉ်းစားသည့် [[intersectionality|ဆုံချက်ပေါင်းစုံဝါဒ (Intersectionality)]] ထွန်းကားလာပြီး စတုတ္ထလှိုင်း (၂၀၁၀ နောက်ပိုင်း) သည် ဒီဂျစ်တယ်နည်းပညာနှင့် အွန်လိုင်းဘေးကင်းရေးကို အလေးပေးသည်။",
+          "bodyEn": "Scholars organize modern feminist history into overlapping waves: First Wave (suffrage and legal personhood), Second Wave (workplace equality, reproductive freedom, domestic law reform), Third Wave (pluralism, critique of universalizing white middle-class norms through [[intersectionality|Intersectionality]]), and Fourth Wave (digital mobilization against online and workplace harassment)."
+        },
+        {
+          "headingMy": "၃။ မြန်မာနိုင်ငံနှင့် အာရှဒေသ ဆက်စပ်ရှုမြင်ချက်",
+          "headingEn": "3. Myanmar & Regional Context",
+          "bodyMy": "မြန်မာ့သမိုင်းတွင် အမျိုးသမီးများ၏ ပညာရေး၊ စာပေနှင့် လူမှုရေးအခန်းကဏ္ဍများ ရှိခဲ့သော်လည်း လူမှုယဉ်ကျေးမှု ဓလေ့ထုံးတမ်းအချို့နှင့် နိုင်ငံရေး/စီးပွားရေး ဦးဆောင်နေရာများတွင် [[human-rights|တန်းတူညီမျှမှု]] ကွာဟချက်များ ဆက်လက်ရှိနေဆဲဖြစ်သည်။ ခေတ်သစ် မြန်မာလူငယ်များနှင့် စာပေပညာရှင်များသည် ဒေသန္တရ ယဉ်ကျေးမှုတန်ဖိုးများနှင့် အပြည်ပြည်ဆိုင်ရာ လူ့အခွင့်အရေးစံနှုန်းများကို ချိတ်ဆက်ကာ ဆွေးနွေးလေ့လာလျက်ရှိသည်။",
+          "bodyEn": "In Myanmar, discussions on women's civic participation date back to early nationalist, literary, and labor movements. Contemporary community educators use bilingual resources—combining local lived experiences with global sociological frameworks—to examine unpaid care work, rural-urban disparities, and inclusive [[democracy|democratic representation]]."
+        }
+      ],
+      "links": [
+        "gender",
+        "intersectionality",
+        "human-rights",
+        "lgbtq-glossary",
+        "democracy"
+      ],
+      "citations": [
+        "bell hooks (2000). Feminism Is for Everybody: Passionate Politics. South End Press.",
+        "Crenshaw, K. (1989). Demarginalizing the Intersection of Race and Sex.",
+        "UN Women (CEDAW). Convention on the Elimination of All Forms of Discrimination Against Women."
+      ],
+      "flashcards": [
+        {
+          "qMy": "'ဖက်မနစ်ဝါဒ (Feminism)' ၏ အဓိက ရည်မှန်းချက်မှာ အဘယ်နည်း?",
+          "qEn": "What is the core objective of Feminism?",
+          "aMy": "ကျား-မ နှင့် ဂျဲန်ဒါအခြေပြု ခွဲခြားမှုမရှိဘဲ နိုင်ငံရေး၊ စီးပွားရေးနှင့် လူမှုရေး အခွင့်အရေးများ တန်းတူရရှိစေရန် ဖြစ်သည်။",
+          "aEn": "Establishing political, economic, personal, and social equality of all genders without systemic discrimination."
+        },
+        {
+          "qMy": "Third Wave ဖက်မနစ်ဝါဒတွင် မည်သည့်အရေးကြီးသော သဘောတရား ပါဝင်လာသနည်း?",
+          "qEn": "Which key analytical framework transformed Third Wave feminism?",
+          "aMy": "Intersectionality (လူမျိုး၊ လူတန်းစား၊ ဂျဲန်ဒါ စသည့် ဆုံချက်ပေါင်းစုံ ဖိနှိပ်မှုများကို တွဲဖက်မြင်ခြင်း)။",
+          "aEn": "Intersectionality — analyzing how gender overlaps with race, class, ability, and language."
+        }
+      ]
+    },
+    {
+      "id": "federalism",
+      "titleMy": "ဖက်ဒရယ်စနစ်",
+      "titleEn": "Federalism",
+      "subtitleMy": "ဗဟိုအစိုးရနှင့် ပြည်နယ်/တိုင်းဒေသကြီး အစိုးရများအကြား အာဏာခွဲဝေအုပ်ချုပ်သည့် နိုင်ငံရေးစနစ်",
+      "subtitleEn": "Constitutional division of sovereignty between a central union and regional states",
+      "category": "political-science",
+      "readingMinutes": 7,
+      "difficulty": "Academic & Civic",
+      "offlinePackId": "civic-democracy",
+      "tags": [
+        "federalism",
+        "ဖက်ဒရယ်",
+        "constitution",
+        "self-rule",
+        "shared-rule",
+        "myanmar"
+      ],
+      "leadMy": "ဖက်ဒရယ်စနစ် (Federalism) သည် ပြည်ထောင်စုဗဟိုအစိုးရနှင့် အဖွဲ့ဝင်ပြည်နယ်/ဒေသဆိုင်ရာ အစိုးရများအကြား အချုပ်အခြာအာဏာကို ဖွဲ့စည်းပုံအခြေခံဥပဒေဖြင့် တရားဝင် ခွဲဝေအုပ်ချုပ်သော နိုင်ငံရေးစနစ် ဖြစ်သည်။",
+      "leadEn": "Federalism is a constitutional mode of governance that divides powers between a general union government and constituent regional governments so that each level holds protected, non-subordinate authority.",
+      "simpleMy": "အိမ်တစ်အိမ်တွင် မိသားစုတစ်ခုလုံးနှင့်ဆိုင်သော ကိစ္စ (ဥပမာ- အိမ်ခေါင်မိုးပြင်ခြင်း) ကို အတူဆုံးဖြတ်ပြီး (Shared Rule) မိမိကိုယ်ပိုင်အခန်းအတွင်း အစီအစဉ်ကိုမူ တစ်ဦးချင်းစီက စီမံသကဲ့သို့ (Self-Rule) နိုင်ငံတော်အာဏာကို မျှတစွာ ခွဲဝေခြင်း ဖြစ်သည်။",
+      "wiktionary": {
+        "term": "Federalism",
+        "ipa": "/ˈfɛd.ər.ə.lɪ.zəm/",
+        "posMy": "နာမ် (Noun) · နိုင်ငံရေးသိပ္ပံ",
+        "posEn": "Noun · Constitutional & Political Science",
+        "rootLanguage": "Latin 'foedus' (treaty, covenant, pact)",
+        "etymologyMy": "လက်တင်စကား 'foedus' (ကတိကဝတ်/စာချုပ်) မှ ဆင်းသက်လာပြီး တန်းတူညီမျှသော မိတ်ဖက်များအကြား သဘောတူစာချုပ်ဖြင့် ပေါင်းစည်းခြင်းကို ရည်ညွှန်းသည်။",
+        "etymologyEn": "Derived from Latin 'foedus' meaning covenant or compact—signifying a voluntary constitutional partnership among equals.",
+        "wordParts": [
+          {
+            "part": "foeder- (foedus)",
+            "meaningMy": "စာချုပ် / ကတိကဝတ် / မိတ်ဖက်",
+            "meaningEn": "covenant, pact, alliance"
+          },
+          {
+            "part": "-al + -ism",
+            "meaningMy": "ဖွဲ့စည်းတည်ဆောက်ပုံစနစ်",
+            "meaningEn": "governing system"
+          }
+        ],
+        "synonymsMy": "ပြည်ထောင်စုအာဏာခွဲဝေရေးစနစ် · စုပေါင်းအုပ်ချုပ်ရေးစနစ်",
+        "relatedTerms": [
+          "Self-Rule",
+          "Shared Rule",
+          "Subsidiarity",
+          "Decentralization"
+        ]
+      },
+      "sections": [
+        {
+          "headingMy": "၁။ အခြေခံမဏ္ဍိုင်နှစ်ရပ် (Self-Rule & Shared Rule)",
+          "headingEn": "1. Self-Rule and Shared Rule",
+          "bodyMy": "နိုင်ငံရေးသိပ္ပံပညာရှင် Daniel Elazar ၏ အဓိပ္ပာယ်ဖွင့်ဆိုချက်အရ ဖက်ဒရယ်စနစ်ကို 'ကိုယ်ပိုင်အုပ်ချုပ်ခွင့် (Self-Rule) + စုပေါင်းအုပ်ချုပ်ခွင့် (Shared Rule)' ဟူ၍ နားလည်နိုင်သည်။ ပြည်နယ်များသည် မိမိဒေသ ပညာရေး၊ ယဉ်ကျေးမှု၊ ရဲတပ်ဖွဲ့နှင့် သယံဇာတစီမံခန့်ခွဲမှုအချို့ကို ကိုယ်တိုင်စီမံခွင့်ရှိပြီး ကာကွယ်ရေး၊ ငွေကြေးစနစ်နှင့် နိုင်ငံခြားရေးတို့ကိုမူ ပြည်ထောင်စုလွှတ်တော်မှတစ်ဆင့် စုပေါင်းဆုံးဖြတ်သည်။",
+          "bodyEn": "Following political theorist Daniel Elazar's classic formula (Self-Rule + Shared Rule), constituent units legislate over local domains such as schools, municipal infrastructure, and regional policing, while participating equally in union-wide institutions (often an upper Senate or Federal Council) on currency, foreign affairs, and collective defense."
+        },
+        {
+          "headingMy": "၂။ တပြည်ထောင်စနစ် (Unitary) နှင့် မတူညီချက်",
+          "headingEn": "2. Federalism vs. Unitary Decentralization",
+          "bodyMy": "တပြည်ထောင်စနစ် (Unitary State) တွင် ဗဟိုအစိုးရက ဒေသဆိုင်ရာအစိုးရများကို အာဏာပေးအပ်ထားသော်လည်း ဗဟိုက အချိန်မရွေး ပြန်လည်ရုပ်သိမ်းနိုင်သည်။ ဖက်ဒရယ်စနစ်တွင်မူ ပြည်နယ်အာဏာများကို [[democracy|ဖွဲ့စည်းပုံအခြေခံဥပဒေ]] ဖြင့် အာမခံထားသောကြောင့် ဗဟိုက တစ်ဖက်သတ် ရုပ်သိမ်းခွင့် မရှိဘဲ လွတ်လပ်သော အခြေခံဥပဒေဆိုင်ရာတရားရုံးက အငြင်းပွားမှုများကို ဖြေရှင်းသည်။",
+          "bodyEn": "Unlike administrative decentralization in a unitary state—where regional powers are delegated at the central government's discretion—federations constitutionally entrench subnational authority so neither tier can unilaterally abolish the other's jurisdiction. An independent Constitutional Court resolves jurisdictional disputes under [[human-rights|rule of law]]."
+        },
+        {
+          "headingMy": "၃။ မြန်မာ့သမိုင်းနှင့် ဖက်ဒရယ်ဒီမိုကရေစီ",
+          "headingEn": "3. Myanmar Federal Democracy Context",
+          "bodyMy": "၁၉၄၇ ခုနှစ် [[panglong-heritage|ပင်လုံစာချုပ်]] မှစတင်၍ မြန်မာနိုင်ငံရှိ တိုင်းရင်းသားလူမျိုးပေါင်းစုံတို့၏ နိုင်ငံရေးဆွေးနွေးမှုများတွင် 'တန်းတူရေးနှင့် ကိုယ်ပိုင်ပြဋ္ဌာန်းခွင့်' ကို အာမခံသော ဖက်ဒရယ်ဒီမိုကရေစီပြည်ထောင်စု တည်ဆောက်ရေးသည် အဓိက ဗဟိုချက် ဖြစ်ခဲ့သည်။ ဘဏ္ဍာရေးခွဲဝေမှု (Fiscal Federalism) နှင့် ဘာသာစကားမူဝါဒ (Language Policy) တို့သည်လည်း အရေးကြီးသော ကဏ္ဍများ ဖြစ်ကြသည်။",
+          "bodyEn": "In Myanmar's constitutional debates dating back to the 1947 [[panglong-heritage|Panglong Agreement]], federalism is closely tied to multi-ethnic equality, fiscal revenue sharing, mother-tongue education, and durable peace within a [[democracy|federal democracy]]."
+        }
+      ],
+      "links": [
+        "democracy",
+        "human-rights",
+        "panglong-heritage",
+        "citizenship-civic"
+      ],
+      "citations": [
+        "Watts, R. L. (2008). Comparing Federal Systems (3rd ed.). McGill-Queen's University Press.",
+        "Elazar, D. J. (1987). Exploring Federalism. University of Alabama Press.",
+        "Forum of Federations — Constitutional Power-Sharing Comparative Handbook."
+      ],
+      "flashcards": [
+        {
+          "qMy": "ဖက်ဒရယ်စနစ်၏ အခြေခံဖော်မြူလာနှစ်ခုမှာ အဘယ်နည်း?",
+          "qEn": "What are the two twin pillars of Federalism according to Daniel Elazar?",
+          "aMy": "Self-Rule (ကိုယ်ပိုင်အုပ်ချုပ်ခွင့်) နှင့် Shared Rule (ပြည်ထောင်စုတွင် စုပေါင်းပါဝင်အုပ်ချုပ်ခွင့်) တို့ ဖြစ်သည်။",
+          "aEn": "Self-Rule (regional autonomy) combined with Shared Rule (equal participation in central union institutions)."
+        }
+      ]
+    },
+    {
+      "id": "gender",
+      "titleMy": "ဂျဲန်ဒါ (Gender)",
+      "titleEn": "Gender & Gender Identity",
+      "subtitleMy": "ဇီဝဗေဒလိင်နှင့် မတူဘဲ လူမှုယဉ်ကျေးမှုအရ သတ်မှတ်ထားသော အခန်းကဏ္ဍနှင့် ကိုယ်ပိုင်လက္ခဏာ",
+      "subtitleEn": "Socially constructed roles, behaviors, expressions, and internal sense of gender",
+      "category": "gender-feminism",
+      "readingMinutes": 5,
+      "difficulty": "Introductory & Academic",
+      "offlinePackId": "gender-equality",
+      "tags": [
+        "gender",
+        "sex",
+        "identity",
+        "expression",
+        "pronouns",
+        "ဂျဲန်ဒါ"
+      ],
+      "leadMy": "ဂျဲန်ဒါ (Gender) ဆိုသည်မှာ မွေးဖွားစဉ်က ဇီဝဗေဒလက္ခဏာ (Biological Sex) နှင့် မတူဘဲ လူ့အဖွဲ့အစည်းနှင့် ယဉ်ကျေးမှုက အမျိုးသား၊ အမျိုးသမီး သို့မဟုတ် အခြားလိင်သတ်မှတ်ချက်များအပေါ် မျှော်လင့်ထားသော အခန်းကဏ္ဍ၊ အပြုအမူနှင့် ပုဂ္ဂိုလ်ရေးဆိုင်ရာ ခံစားသိရှိမှု ဖြစ်သည်။",
+      "leadEn": "Gender encompasses the socially constructed characteristics, norms, roles, and identities associated with being women, men, or non-binary people—distinct from biological sex assigned at birth.",
+      "simpleMy": "'Sex' ဆိုတာ မွေးကတည်းက ပါလာတဲ့ ခန္ဓာကိုယ်ဇီဝလက္ခဏာဖြစ်ပြီး 'Gender' ဆိုတာကတော့ ဘယ်လိုဝတ်စားသင့်တယ်၊ ဘယ်လိုတာဝန်ယူသင့်တယ်လို့ လူ့အဖွဲ့အစည်းက သတ်မှတ်ထားတဲ့ အခန်းကဏ္ဍနဲ့ မိမိကိုယ်ကိုယ် ခံစားသိရှိမှု ဖြစ်ပါတယ်။",
+      "wiktionary": {
+        "term": "Gender",
+        "ipa": "/ˈdʒɛn.dər/",
+        "posMy": "နာမ် (Noun) · လူမှုဗေဒနှင့် ဘာသာဗေဒ",
+        "posEn": "Noun · Sociology & Grammar",
+        "rootLanguage": "Latin 'genus' (kind, sort, birth) → Old French 'gendre'",
+        "etymologyMy": "မူလက သဒ္ဒါဆိုင်ရာ နာမ်အမျိုးအစားခွဲခြားမှုအတွက် သုံးခဲ့သော်လည်း ၁၉၅၀-၁၉၇၀ ခုနှစ်များတွင် လူမှုဗေဒနှင့် စိတ်ပညာပညာရှင်များက ဇီဝလိင် (Sex) နှင့် ခွဲခြားသုံးနှုန်းလာခဲ့သည်။",
+        "etymologyEn": "Originally a grammatical classification from Latin 'genus' (type/origin); adopted in sociology and psychology in the mid-20th century to distinguish cultural norms from biological sex.",
+        "wordParts": [
+          {
+            "part": "gen- (genus)",
+            "meaningMy": "မျိုးရိုး / အမျိုးအစား",
+            "meaningEn": "origin, class, kind"
+          }
+        ],
+        "synonymsMy": "လူမှုလိင်ကဏ္ဍ · ဂျဲန်ဒါ",
+        "relatedTerms": [
+          "Feminism",
+          "LGBTQ+",
+          "Non-binary",
+          "Gender Equity"
+        ]
+      },
+      "sections": [
+        {
+          "headingMy": "၁။ ဇီဝလိင် (Sex) နှင့် လူမှုလိင် (Gender) ကွာခြားချက်",
+          "headingEn": "1. Sex Assigned at Birth vs. Gender",
+          "bodyMy": "ကမ္ဘာ့ကျန်းမာရေးအဖွဲ့ (WHO) ၏ ရှင်းလင်းချက်အရ Biological Sex သည် ခရိုမိုဆုမ်း၊ ဟော်မုန်းနှင့် ခန္ဓာဗေဒဆိုင်ရာ အချက်အလက်များကို ရည်ညွှန်းသည်။ [[feminism|ဖက်မနစ်ဝါဒ]] နှင့် လူမှုသိပ္ပံပညာရှင်များကမူ Gender သည် အချိန်နှင့်နေရာအလိုက် ပြောင်းလဲနိုင်သော လူမှုဖန်တီးမှုဖြစ်ကြောင်း ထောက်ပြကြသည်။ ဥပမာ- အချို့ယဉ်ကျေးမှုများတွင် အမျိုးသားများ ထမီ/လုံချည် ဝတ်ဆင်ခြင်းသည် ပုံမှန်ဖြစ်သော်လည်း အခြားဒေသတွင် မတူကွဲပြားနိုင်သည်။",
+          "bodyEn": "As defined by the World Health Organization, 'sex' refers to biological characteristics, whereas 'gender' describes expectations, power distribution, and identity shaped across societies and historical eras. For instance, occupational norms—who engineers, cooks, or wears a longyi/skirt—shift dramatically across regions and decades."
+        },
+        {
+          "headingMy": "၂။ ဂျဲန်ဒါမျှတမှု (Equity) နှင့် တန်းတူမှု (Equality)",
+          "headingEn": "2. Gender Equality vs. Gender Equity",
+          "bodyMy": "Gender Equality သည် လူတိုင်းကို တူညီသောအခွင့်အရေးပေးခြင်းဖြစ်ပြီး Gender Equity သည် နောက်ခံအခြေအနေ မတူညီမှုကြောင့် လိုအပ်ချက်ရှိသူများအတွက် သင့်လျော်သော ပံ့ပိုးမှုပေးကာ တန်းတူရလဒ်သို့ ရောက်ရှိစေခြင်း ဖြစ်သည်။ ယင်းသည် [[lgbtq-glossary|LGBTQ+ အသိုင်းအဝိုင်း]] နှင့် ကိုယ်ဝန်ဆောင်မိခင်များအတွက် မူဝါဒရေးဆွဲရာတွင် အထူးအရေးကြီးသည်။",
+          "bodyEn": "Equality grants identical rights and legal status; equity accounts for historical disadvantages and differing bodily or care needs (such as parental leave, menstrual health, or safety protections for [[lgbtq-glossary|LGBTQ+ individuals]]) so equal outcomes become genuinely attainable."
+        }
+      ],
+      "links": [
+        "feminism",
+        "lgbtq-glossary",
+        "intersectionality",
+        "human-rights"
+      ],
+      "citations": [
+        "World Health Organization (WHO). Gender and Health Overview.",
+        "Butler, J. (1990). Gender Trouble: Feminism and the Subversion of Identity."
+      ],
+      "flashcards": [
+        {
+          "qMy": "Biological Sex နှင့် Gender တို့၏ အဓိက ကွာခြားချက်မှာ အဘယ်နည်း?",
+          "qEn": "How does Gender differ from Biological Sex?",
+          "aMy": "Biological Sex သည် ဇီဝဗေဒ/ခန္ဓာဗေဒလက္ခဏာဖြစ်ပြီး Gender သည် လူမှုယဉ်ကျေးမှုသတ်မှတ်ချက်နှင့် ကိုယ်ပိုင်ခံစားသိရှိမှု ဖြစ်သည်။",
+          "aEn": "Sex refers to biological traits; gender refers to socially constructed roles, behaviors, and internal identity."
+        }
+      ]
+    },
+    {
+      "id": "human-rights",
+      "titleMy": "လူ့အခွင့်အရေး",
+      "titleEn": "Human Rights",
+      "subtitleMy": "လူသားတိုင်း မွေးရာပါ ရရှိထားသည့် မဖယ်ရှားနိုင်သော အခြေခံအခွင့်အရေးများ",
+      "subtitleEn": "Inherent, universal moral and legal entitlements belonging to every human being",
+      "category": "human-rights",
+      "readingMinutes": 6,
+      "difficulty": "Foundational Civic",
+      "offlinePackId": "civic-democracy",
+      "tags": [
+        "human rights",
+        "udhr",
+        "dignity",
+        "လူ့အခွင့်အရေး",
+        "justice",
+        "freedom"
+      ],
+      "leadMy": "လူ့အခွင့်အရေး (Human Rights) သည် လူသားတိုင်း လူမျိုး၊ ဘာသာ၊ ကျား-မ၊ အသားအရောင်၊ ဘာသာစကား သို့မဟုတ် နိုင်ငံရေးအယူအဆ မခွဲခြားဘဲ မွေးဖွားလာသည်နှင့် တစ်ပြိုင်နက် မွေးရာပါ ပိုင်ဆိုင်သော ဂုဏ်သိက္ခာနှင့် အခြေခံလွတ်လပ်ခွင့်များ ဖြစ်သည်။",
+      "leadEn": "Human rights are universal moral principles and legal guarantees inherent to all people regardless of nationality, ethnicity, language, religion, gender, disability, or political belief.",
+      "simpleMy": "လူတစ်ယောက်ဖြစ်နေရုံမျှဖြင့် ရထိုက်သော ဘေးကင်းလုံခြုံခွင့်၊ လွတ်လပ်စွာထုတ်ဖော်ပြောဆိုခွင့်၊ ပညာသင်ခွင့်နှင့် တရားမျှတစွာ ဆက်ဆံခံရခွင့်များကို အစိုးရ သို့မဟုတ် မည်သူကမှ မတရားသဖြင့် ရုပ်သိမ်း၍မရသော အခြေခံစည်းမျဉ်းများ ဖြစ်သည်။",
+      "wiktionary": {
+        "term": "Inalienable",
+        "ipa": "/ɪnˈeɪl.jə.nə.bəl/",
+        "posMy": "နာမဝိသေသန (Adjective) · ဥပဒေဝေါဟာရ",
+        "posEn": "Adjective · Legal & Moral Philosophy",
+        "rootLanguage": "Latin 'in-' (not) + 'alienus' (transferable to another)",
+        "etymologyMy": "လွှဲပြောင်း၍မရသော၊ ရုပ်သိမ်းဖယ်ရှား၍မရသော ဟု အဓိပ္ပာယ်ရပြီး ၁၉၄၈ UDHR ကြေညာစာတမ်းတွင် အဓိကဝေါဟာရအဖြစ် ပါဝင်သည်။",
+        "etymologyEn": "Unable to be taken away from or given away by the possessor; central to the 1948 Universal Declaration of Human Rights.",
+        "wordParts": [
+          {
+            "part": "in-",
+            "meaningMy": "မဟုတ် / မ",
+            "meaningEn": "not"
+          },
+          {
+            "part": "alienare",
+            "meaningMy": "လွှဲပြောင်းပေးအပ်ခြင်း",
+            "meaningEn": "to transfer away"
+          }
+        ],
+        "synonymsMy": "မွေးရာပါအခွင့်အရေး · ခွဲထုတ်မရသောအခွင့်အရေး",
+        "relatedTerms": [
+          "Dignity",
+          "UDHR",
+          "Due Process",
+          "Rule of Law"
+        ]
+      },
+      "sections": [
+        {
+          "headingMy": "၁။ အခြေခံလက္ခဏာ ၃ ရပ် (Universal, Inalienable, Indivisible)",
+          "headingEn": "1. Core Principles: Universal, Inalienable, Indivisible",
+          "bodyMy": "လူ့အခွင့်အရေးသည် နေရာဒေသမရွေး သက်ဆိုင်ခြင်း (Universal)၊ မည်သူကမှ မတရားရုပ်သိမ်း၍မရခြင်း (Inalienable) နှင့် နိုင်ငံသား/နိုင်ငံရေး အခွင့်အရေး (မဲပေးခွင့်၊ လွတ်လပ်စွာပြောဆိုခွင့်) ကို စီးပွားရေး/လူမှုရေး အခွင့်အရေး (ပညာရေး၊ ကျန်းမာရေး၊ အလုပ်အကိုင်) တို့နှင့် ခွဲခြား၍မရခြင်း (Indivisible) ဟူသော မူ ၃ ချက်အပေါ် အခြေခံသည်။",
+          "bodyEn": "Modern international law treats human rights as Universal (applying equally to everyone), Inalienable (not earned as privileges nor revoked arbitrarily), and Indivisible (civil and political liberties are inseparable from economic, social, and cultural well-being such as [[education-critical|education]] and healthcare)."
+        },
+        {
+          "headingMy": "၂။ ၁၉၄၈ ကုလသမဂ္ဂ ကြေညာစာတမ်း (UDHR)",
+          "headingEn": "2. The 1948 Universal Declaration",
+          "bodyMy": "ဒုတိယကမ္ဘာစစ်အပြီး ၁၉၄၈ ခုနှစ် ဒီဇင်ဘာ ၁၀ ရက်နေ့တွင် ကုလသမဂ္ဂအထွေထွေညီလာခံက အပိုဒ် ၃၀ ပါ အပြည်ပြည်ဆိုင်ရာ လူ့အခွင့်အရေးကြေညာစာတမ်း (UDHR) ကို အတည်ပြုခဲ့သည်။ မြန်မာနိုင်ငံသည် ထိုကြေညာစာတမ်းကို ထောက်ခံမဲပေးခဲ့သော အစောပိုင်းအဖွဲ့ဝင်နိုင်ငံများထဲမှ တစ်နိုင်ငံ ဖြစ်သည်။ ယနေ့ခေတ်တွင် [[offline-resilience|ဒီဂျစ်တယ်အခွင့်အရေးနှင့် အချက်အလက်ရရှိခွင့်]] ကိုပါ လူ့အခွင့်အရေးအဖြစ် ထည့်သွင်းရှုမြင်လာကြသည်။",
+          "bodyEn": "Adopted by the UN General Assembly on December 10, 1948, the 30-article UDHR (co-voted by newly independent Burma/Myanmar) laid the cornerstone for binding covenants on civil rights, children's protection, and [[feminism|women's equality]]. In the 21st century, [[offline-resilience|access to knowledge and digital privacy]] are increasingly recognized within rights frameworks."
+        }
+      ],
+      "links": [
+        "democracy",
+        "federalism",
+        "feminism",
+        "lgbtq-glossary",
+        "offline-resilience"
+      ],
+      "citations": [
+        "United Nations (1948). Universal Declaration of Human Rights (UDHR).",
+        "Donnelly, J. (2013). Universal Human Rights in Theory and Practice."
+      ],
+      "flashcards": [
+        {
+          "qMy": "UDHR ကြေညာစာတမ်းကို မည်သည့်နေ့တွင် အတည်ပြုခဲ့ပြီး အပိုဒ်မည်မျှပါဝင်သနည်း?",
+          "qEn": "When was the Universal Declaration of Human Rights adopted and how many articles does it contain?",
+          "aMy": "၁၉၄၈ ခုနှစ် ဒီဇင်ဘာ ၁၀ ရက်နေ့တွင် အတည်ပြုခဲ့ပြီး အပိုဒ် ၃၀ ပါဝင်သည်။",
+          "aEn": "December 10, 1948; it consists of 30 articles."
+        }
+      ]
+    },
+    {
+      "id": "democracy",
+      "titleMy": "ဒီမိုကရေစီ",
+      "titleEn": "Democracy",
+      "subtitleMy": "ပြည်သူ့အချုပ်အခြာအာဏာ၊ တာဝန်ခံမှုနှင့် အခြေခံဥပဒေဆိုင်ရာ အုပ်ချုပ်ရေးစနစ်",
+      "subtitleEn": "Popular sovereignty, accountable governance, and constitutional protection of minorities",
+      "category": "political-science",
+      "readingMinutes": 6,
+      "difficulty": "Academic & Civic",
+      "offlinePackId": "civic-democracy",
+      "tags": [
+        "democracy",
+        "ဒီမိုကရေစီ",
+        "elections",
+        "separation of powers",
+        "accountability"
+      ],
+      "leadMy": "ဒီမိုကရေစီ (Democracy) ဆိုသည်မှာ ပြည်သူလူထုက အချုပ်အခြာအာဏာ၏ မူလပိုင်ရှင်ဖြစ်ပြီး လွတ်လပ်တရားမျှတသော ရွေးကောက်ပွဲများ၊ တရားဥပဒေစိုးမိုးရေးနှင့် [[human-rights|လူ့အခွင့်အရေး]] ကာကွယ်မှုတို့မှတစ်ဆင့် အုပ်ချုပ်သော နိုင်ငံရေးစနစ် ဖြစ်သည်။",
+      "leadEn": "Democracy is a system of governance grounded in popular sovereignty, free and fair elections, peaceful transitions of power, independent courts, and constitutional protection for minority rights.",
+      "simpleMy": "ဒီမိုကရေစီဆိုတာ မဲအများစုရသူအုပ်ချုပ်ရုံသက်သက် မဟုတ်ပါဘူး။ အစိုးရကို ပြည်သူက ပြန်လည်ဝေဖန်မေးခွန်းထုတ်နိုင်ခြင်း၊ တရားရုံးတွေ လွတ်လပ်ခြင်းနဲ့ လူနည်းစုတွေရဲ့ အခွင့်အရေးပါ လုံခြုံခြင်းတို့ ပါဝင်မှ ပြည့်စုံတဲ့ ဒီမိုကရေစီ ဖြစ်ပါတယ်။",
+      "wiktionary": {
+        "term": "Democracy",
+        "ipa": "/dɪˈmɒk.rə.si/",
+        "posMy": "နာမ် (Noun) · နိုင်ငံရေးသိပ္ပံ",
+        "posEn": "Noun · Political Philosophy",
+        "rootLanguage": "Ancient Greek 'dēmokratía' (dêmos + krátos)",
+        "etymologyMy": "ရှေးဟောင်းဂရိဘာသာ 'dêmos' (ပြည်သူလူထု) နှင့် 'krátos' (အာဏာ/စွမ်းအား) တို့ ပေါင်းစပ်ထားပြီး 'ပြည်သူ့အာဏာ' ဟု အဓိပ္ပာယ်ရသည်။",
+        "etymologyEn": "From Greek 'dêmos' (the common people) + 'krátos' (power/rule), literally meaning rule by the people.",
+        "wordParts": [
+          {
+            "part": "dêmos",
+            "meaningMy": "ပြည်သူ / လူထု",
+            "meaningEn": "people / citizenry"
+          },
+          {
+            "part": "krátos",
+            "meaningMy": "အာဏာ / အုပ်ချုပ်စွမ်းအား",
+            "meaningEn": "power / strength / rule"
+          }
+        ],
+        "synonymsMy": "ပြည်သူ့အုပ်ချုပ်ရေးစနစ်",
+        "relatedTerms": [
+          "Separation of Powers",
+          "Checks and Balances",
+          "Federalism",
+          "Civil Society"
+        ]
+      },
+      "sections": [
+        {
+          "headingMy": "၁။ အာဏာသုံးရပ် ခွဲဝေထိန်းကျောင်းခြင်း (Checks & Balances)",
+          "headingEn": "1. Separation of Powers",
+          "bodyMy": "အစိုးရတစ်ရပ်တွင် အာဏာအလွန်အကျွံ စုပြုံမသွားစေရန် ဥပဒေပြုရေး (Legislature)၊ အုပ်ချုပ်ရေး (Executive) နှင့် တရားစီရင်ရေး (Judiciary) ဟူ၍ မဏ္ဍိုင် ၃ ရပ်ခွဲကာ အပြန်အလှန် ထိန်းကျောင်းစေသည်။ လွတ်လပ်သော စတုတ္ထမဏ္ဍိုင် (Independent Media & [[citizenship-civic|Civil Society]]) သည်လည်း ပွင့်လင်းမြင်သာမှုကို ထိန်းသိမ်းပေးသည်။",
+          "bodyEn": "Constitutional democracies distribute authority across legislative, executive, and judicial branches so each checks abuse by the others. Independent journalism and [[citizenship-civic|civic organizations]] form vital safeguards alongside elections."
+        },
+        {
+          "headingMy": "၂။ လစ်ဘရယ်ဒီမိုကရေစီနှင့် ဖက်ဒရယ်ပေါင်းစပ်မှု",
+          "headingEn": "2. Substantive Democracy & Minorities",
+          "bodyMy": "လူများစု၏ ဆန္ဒသက်သက်ဖြင့် လူနည်းစုကို ဖိနှိပ်ခြင်း (Tyranny of the Majority) မဖြစ်စေရန် အခြေခံဥပဒေဆိုင်ရာ အာမခံချက်များနှင့် [[federalism|ဖက်ဒရယ်အာဏာခွဲဝေမှု]] တို့ကို တွဲဖက်အသုံးပြုလေ့ရှိသည်။",
+          "bodyEn": "Substantive democracy prevents a 'tyranny of the majority' through judicial review, [[human-rights|fundamental rights charters]], and, in diverse nations, [[federalism|federal power-sharing]]."
+        }
+      ],
+      "links": [
+        "federalism",
+        "human-rights",
+        "citizenship-civic",
+        "media-literacy"
+      ],
+      "citations": [
+        "Dahl, R. A. (1998). On Democracy. Yale University Press.",
+        "Sen, A. (1999). Democracy as a Universal Value. Journal of Democracy."
+      ],
+      "flashcards": [
+        {
+          "qMy": "ဒီမိုကရေစီတွင် မဏ္ဍိုင်သုံးရပ်ဟူသည် အဘယ်နည်း?",
+          "qEn": "What are the three institutional branches under Separation of Powers?",
+          "aMy": "ဥပဒေပြုရေး (Legislative)၊ အုပ်ချုပ်ရေး (Executive) နှင့် တရားစီရင်ရေး (Judicial) တို့ ဖြစ်သည်။",
+          "aEn": "The Legislative, Executive, and Judicial branches."
+        }
+      ]
+    },
+    {
+      "id": "intersectionality",
+      "titleMy": "ဆုံချက်ပေါင်းစုံဝါဒ (Intersectionality)",
+      "titleEn": "Intersectionality",
+      "subtitleMy": "လူမျိုး၊ ဂျဲန်ဒါ၊ လူတန်းစား၊ ဘာသာစကားနှင့် မသန်စွမ်းမှုတို့ ထပ်တူဆုံဆည်းပုံကို ခွဲခြမ်းစိတ်ဖြာခြင်း",
+      "subtitleEn": "Analytical framework showing how overlapping social identities compound advantage or discrimination",
+      "category": "social-science",
+      "readingMinutes": 5,
+      "difficulty": "Academic",
+      "offlinePackId": "gender-equality",
+      "tags": [
+        "intersectionality",
+        "social science",
+        "crenshaw",
+        "equity",
+        "sociology"
+      ],
+      "leadMy": "Intersectionality ဆိုသည်မှာ လူတစ်ဦးချင်းစီ၏ ဂျဲန်ဒါ၊ တိုင်းရင်းသားလူမျိုး၊ လူမှုစီးပွားအဆင့်အတန်း၊ မသန်စွမ်းမှုနှင့် [[lgbtq-glossary|လိင်စိတ်တိမ်းညွတ်မှု]] ကဲ့သို့သော လူမှုလက္ခဏာပေါင်းစုံသည် သီးခြားစီမဟုတ်ဘဲ အချင်းချင်း ထပ်တူဆုံဆည်းကာ မတူညီသော အခွင့်အလမ်း သို့မဟုတ် ခွဲခြားခံရမှု အတွေ့အကြုံများ ဖြစ်ပေါ်စေပုံကို လေ့လာသည့် လူမှုသိပ္ပံနည်းလမ်း ဖြစ်သည်။",
+      "leadEn": "Coined by legal scholar Kimberlé Crenshaw in 1989, intersectionality examines how overlapping identities—such as gender, race/ethnicity, socioeconomic class, rural geography, disability, and language—combine to shape unique experiences of privilege and marginalization.",
+      "simpleMy": "လမ်းဆုံတစ်ခုမှာ လမ်းနှစ်ခုဖြတ်သန်းသွားသလိုပဲ။ ဥပမာ- ဝေးလံခေါင်ဖျားတဲ့ဒေသက မသန်စွမ်းအမျိုးသမီးတစ်ယောက် ကြုံရတဲ့ အခက်အခဲဟာ ဂျဲန်ဒါကြောင့်ချည်း မဟုတ်ဘဲ ဒေသနဲ့ မသန်စွမ်းအတားအဆီးတွေပါ ထပ်ဆင့်ပေါင်းစပ်နေတာကို နားလည်စေတဲ့ အမြင်ဖြစ်ပါတယ်။",
+      "wiktionary": {
+        "term": "Intersectionality",
+        "ipa": "/ˌɪn.tər.sɛk.ʃəˈnæl.ɪ.ti/",
+        "posMy": "နာမ် (Noun) · လူမှုဗေဒနှင့် ဥပဒေပညာ",
+        "posEn": "Noun · Critical Sociology & Law",
+        "rootLanguage": "Latin 'inter' (between) + 'secare' (to cut)",
+        "etymologyMy": "Kimberlé Crenshaw က ၁၉၈၉ ခုနှစ်တွင် တရားစီရင်ရေးဆိုင်ရာ စာတမ်း၌ လူမျိုးရေးနှင့် ကျား-မ ခွဲခြားမှု နှစ်ခုဆုံချက်ကို ရှင်းပြရန် မိတ်ဆက်ခဲ့သည်။",
+        "etymologyEn": "Introduced by Kimberlé Crenshaw in 1989 from 'intersection' (crossing paths) to explain compounded discrimination missed by single-axis law.",
+        "wordParts": [
+          {
+            "part": "inter- + sect",
+            "meaningMy": "အချင်းချင်း ဖြတ်သန်းဆုံဆည်းခြင်း",
+            "meaningEn": "cutting across / meeting point"
+          }
+        ],
+        "synonymsMy": "ထပ်ဆင့်ဆုံချက်ခွဲခြမ်းစိတ်ဖြာမှု",
+        "relatedTerms": [
+          "Feminism",
+          "Equity",
+          "Structural Inequality"
+        ]
+      },
+      "sections": [
+        {
+          "headingMy": "၁။ မူဝါဒနှင့် ပညာရေးတွင် အသုံးချပုံ",
+          "headingEn": "1. Applications in Policy and Public Research",
+          "bodyMy": "[[feminism|ဖက်မနစ်ဝါဒ]] နှင့် [[education-critical|ပညာရေး]] မူဝါဒများ ရေးဆွဲရာတွင် ယခင်က အမျိုးသမီးအားလုံး၏ လိုအပ်ချက်သည် တစ်ပုံစံတည်းဟု ယူဆလေ့ရှိခဲ့ကြသည်။ Intersectionality အမြင်အရမူ တိုင်းရင်းသားဘာသာစကားပြောသူ၊ စက်ရုံအလုပ်သမ၊ မသန်စွမ်းသူ စသည်ဖြင့် အခြေအနေအသီးသီးကို ထည့်သွင်းစဉ်းစားမှသာ တရားမျှတသော မူဝါဒ ဖြစ်လာမည်ဖြစ်သည်။",
+          "bodyEn": "Public health, [[education-critical|inclusive education]], and disaster relief programs use intersectional analysis to avoid 'one-size-fits-all' planning—recognizing, for example, how language barriers, rural poverty, and care duties interact."
+        }
+      ],
+      "links": [
+        "feminism",
+        "gender",
+        "lgbtq-glossary",
+        "social-contract"
+      ],
+      "citations": [
+        "Crenshaw, K. (1989). University of Chicago Legal Forum, 1989(1), Article 8.",
+        "Collins, P. H. (2019). Intersectionality as Critical Social Theory."
+      ],
+      "flashcards": [
+        {
+          "qMy": "Intersectionality ဝေါဟာရကို မည်သူက မည်သည့်ခုနှစ်တွင် စတင်မိတ်ဆက်ခဲ့သနည်း?",
+          "qEn": "Who coined the term Intersectionality and in what year?",
+          "aMy": "ဥပဒေပညာရှင် Kimberlé Crenshaw က ၁၉၈၉ ခုနှစ်တွင် စတင်မိတ်ဆက်ခဲ့သည်။",
+          "aEn": "Legal scholar Kimberlé Crenshaw in 1989."
+        }
+      ]
+    },
+    {
+      "id": "lgbtq-glossary",
+      "titleMy": "LGBTQ+ နှင့် ခေတ်ပြိုင်ဂျဲန်ဒါဝေါဟာရများ",
+      "titleEn": "LGBTQ+ & Inclusive Terminology",
+      "subtitleMy": "လိင်စိတ်တိမ်းညွတ်မှု၊ ဂျဲန်ဒါခံစားသိရှိမှုနှင့် လေးစားမှုရှိသော ဝေါဟာရလမ်းညွှန်",
+      "subtitleEn": "Scholarly and Wiktionary reference on sexual orientation, gender identity & inclusive Myanmar terms",
+      "category": "gender-feminism",
+      "readingMinutes": 6,
+      "difficulty": "Academic & Dictionary",
+      "offlinePackId": "gender-equality",
+      "tags": [
+        "lgbtq",
+        "queer",
+        "non-binary",
+        "pronouns",
+        "wiktionary",
+        "diversity"
+      ],
+      "leadMy": "LGBTQ+ ဆိုသည်မှာ Lesbian, Gay, Bisexual, Transgender နှင့် Queer/Questioning စသော လိင်စိတ်တိမ်းညွတ်မှု (Sexual Orientation) နှင့် ဂျဲန်ဒါခံစားသိရှိမှု (Gender Identity) ဆိုင်ရာ မတူကွဲပြားသော လူသားသဘာဝများကို စုပေါင်းရည်ညွှန်းသော ဝေါဟာရဖြစ်သည်။",
+      "leadEn": "LGBTQ+ is an umbrella acronym for Lesbian, Gay, Bisexual, Transgender, and Queer/Questioning—alongside non-binary, asexual, and intersex experiences across human diversity.",
+      "simpleMy": "လူတစ်ယောက် ဘယ်သူ့ကို ချစ်မြတ်နိုးသလဲ (Sexual Orientation) နဲ့ မိမိကိုယ်ကိုယ် ဘယ်ဂျဲန်ဒါအဖြစ် ခံစားသိရှိသလဲ (Gender Identity) ဆိုတဲ့ အချက်နှစ်ခုကို မခွဲခြားဘဲ လူသားချင်းစာနာမှုဖြင့် နားလည်လက်ခံနိုင်ရန် စုစည်းထားသော အသုံးအနှုန်းများ ဖြစ်ပါတယ်။",
+      "wiktionary": {
+        "term": "Sexual Orientation vs. Gender Identity (SOGIESC)",
+        "ipa": "/ˈɛl.dʒiː.biː.tiːˈkjuː/",
+        "posMy": "အတိုကောက်နာမ် · လူမှုဗေဒနှင့် လူ့အခွင့်အရေး",
+        "posEn": "Acronym / Bilingual Lexicon Entry",
+        "rootLanguage": "Late 20th-Century International Human Rights & Sociology",
+        "etymologyMy": "၁၉၉၀ ပြည့်နှစ်များမှစတင်၍ မူလ LGB မှ transgender (T) နှင့် queer (+) တို့ကို တိုးချဲ့ပေါင်းစပ်ကာ မတူကွဲပြားသော လူနည်းစုများအားလုံး ပါဝင်စေခဲ့သည်။",
+        "etymologyEn": "Evolved in the 1990s from LGB to include Transgender (T) and Queer (+), paired in UN frameworks with SOGIESC (Sexual Orientation, Gender Identity/Expression, and Sex Characteristics).",
+        "wordParts": [
+          {
+            "part": "SOGIESC",
+            "meaningMy": "လိင်စိတ်တိမ်းညွတ်မှု + ဂျဲန်ဒါလက္ခဏာ + ဇီဝလက္ခဏာ",
+            "meaningEn": "Orientation, Gender Identity, Expression & Sex Characteristics"
+          }
+        ],
+        "synonymsMy": "ဂျဲန်ဒါနှင့် လိင်စိတ်တိမ်းညွတ်မှု မတူကွဲပြားသူများ",
+        "relatedTerms": [
+          "Gender",
+          "Cisgender",
+          "Transgender",
+          "Non-binary",
+          "Allyship"
+        ]
+      },
+      "sections": [
+        {
+          "headingMy": "၁။ အဓိကဝေါဟာရများ (Bilingual Concept Lexicon)",
+          "headingEn": "1. Core Lexicon (EN ↔ MY)",
+          "bodyMy": "• Cisgender — မွေးစကသတ်မှတ်သည့် ဇီဝလိင်နှင့် ကိုယ်ပိုင်[[gender|ဂျဲန်ဒါ]] ကိုက်ညီသူ။\n• Transgender — မွေးစကသတ်မှတ်သည့် ဇီဝလိင်နှင့် ကိုယ်ပိုင်ဂျဲန်ဒါ မတူညီသူ။\n• Non-binary — ကျား/မ ဟူသော နှစ်မျိုးတည်းဘောင်အတွင်း အကျုံးမဝင်ဟု ခံစားသိရှိသူ။\n• Ally — မိမိကိုယ်တိုင် LGBTQ+ မဟုတ်သော်လည်း [[human-rights|တန်းတူအခွင့်အရေး]] ကို ထောက်ခံပံ့ပိုးသူ။",
+          "bodyEn": "• Cisgender: [[gender|Gender identity]] aligns with sex assigned at birth.\n• Transgender: Gender identity differs from sex assigned at birth.\n• Non-binary: Gender identity outside strictly male/female binaries.\n• Pronouns (e.g., they/them, he/him, she/her): Respecting how someone asks to be addressed fosters safety in classrooms and workplaces."
+        }
+      ],
+      "links": [
+        "gender",
+        "feminism",
+        "human-rights",
+        "intersectionality"
+      ],
+      "citations": [
+        "OHCHR United Nations Free & Equal — SOGIESC Glossary.",
+        "American Psychological Association (APA) Inclusive Language Guidelines."
+      ],
+      "flashcards": [
+        {
+          "qMy": "SOGIESC အတိုကောက်သည် မည်သည့်အချက်များကို ကိုယ်စားပြုသနည်း?",
+          "qEn": "What does the human-rights framework acronym SOGIESC stand for?",
+          "aMy": "Sexual Orientation, Gender Identity, Gender Expression, and Sex Characteristics ဖြစ်သည်။",
+          "aEn": "Sexual Orientation, Gender Identity, Gender Expression, and Sex Characteristics."
+        }
+      ]
+    },
+    {
+      "id": "myanmar-unicode-nms",
+      "titleMy": "မြန်မာယူနီကုဒ်နှင့် Neko Myanmar Standard",
+      "titleEn": "Myanmar Unicode & Neko Standard (NMS-1.0)",
+      "subtitleMy": "Unicode Consortium UTN #11 စံနှုန်း၊ Zawgyi-to-Unicode ပြောင်းလဲခြင်းနှင့် မှန်ကန်သော စာလုံးပေါင်းသတ်ပုံစနစ်",
+      "subtitleEn": "Logical phonetic encoding under UTN #11, kinzi/medial ordering, and NMS-1.0 clean normalization",
+      "category": "language-linguistics",
+      "readingMinutes": 6,
+      "difficulty": "Technical & Linguistic",
+      "offlinePackId": "myanmar-linguistics",
+      "tags": [
+        "unicode",
+        "myanmar",
+        "nms-1.0",
+        "zawgyi",
+        "utn11",
+        "neko keyboard",
+        "သတ်ပုံ"
+      ],
+      "leadMy": "မြန်မာယူနီကုဒ် (Myanmar Unicode) သည် အပြည်ပြည်ဆိုင်ရာ Unicode Consortium ၏ UTN #11 စံနှုန်းအတိုင်း ဗျည်း၊ ဗျည်းတွဲ၊ သရနှင့် အသတ်တို့ကို အသံထွက်စဉ် (Logical Phonetic Order) အတိုင်း သိမ်းဆည်းသော စနစ်ဖြစ်ပြီး Neko Myanmar Standard (NMS-1.0) သည် ယင်းစံကို မြန်မာ-ပါဠိ-တိုင်းရင်းသားစာလုံးများတွင် မပျက်စီးအောင် အလိုအလျောက် စစ်ဆေးပြုပြင်ပေးသည့် နည်းပညာစံ ဖြစ်သည်။",
+      "leadEn": "Myanmar Unicode encodes Burmese, Mon, Shan, Karen, and Pāḷi scripts in logical phonetic sequence (Consonant → Medials → E-Vowel → Other Vowels → Anusvara/Tone Marks) per Unicode Technical Note #11. Neko Myanmar Standard (NMS-1.0) enforces zero-loss normalization across NekoFolio, NekoKeyboard, and NekoWiki.",
+      "simpleMy": "ဇော်ဂျီခေတ်တုန်းက မြင်ကွင်းပုံစံအတိုင်း 'ေ' ကို အရင်ရိုက်ခဲ့ရပေမယ့် ယူနီကုဒ်မှာတော့ 'မ + ေ = မေ' လို အသံထွက်စဉ်အတိုင်း ရေးရပါတယ်။ Neko စနစ်က မတော်တဆ မှားစီမိတဲ့ ဗျည်းတွဲ ('မနြ်မာ' လိုဟာမျိုး) တွေကိုပါ 'မြန်မာ' လို့ အလိုအလျောက် စံမှန်အောင် ပြင်ပေးပါတယ်။",
+      "wiktionary": {
+        "term": "Unicode Technical Note #11 (UTN #11)",
+        "ipa": "/ˈjuː.nɪ.koʊd/",
+        "posMy": "နည်းပညာစံ · ဘာသာဗေဒနှင့် ကွန်ပျူတာသိပ္ပံ",
+        "posEn": "Technical Standard · Computational Linguistics",
+        "rootLanguage": "ISO/IEC 10646 Myanmar Block (U+1000–U+109F)",
+        "etymologyMy": "၁၉၉၉ ခုနှစ် Unicode 3.0 မှစတင်ပါဝင်ခဲ့ပြီး ၂၀၀၈ ခုနှစ် Unicode 5.1 တွင် ဗျည်းတွဲ ၄ ခု (ျ ြ ွ ှ) နှင့် ပါဠိ/တိုင်းရင်းသားအက္ခရာများ ပြည့်စုံစွာ ထည့်သွင်းသတ်မှတ်ခဲ့သည်။",
+        "etymologyEn": "First encoded in Unicode 3.0 (1999) and finalized for modern Myanmar, Mon, Shan, Karen, and Pāḷi canonical ordering in Unicode 5.1 (2008).",
+        "wordParts": [
+          {
+            "part": "U+1000–U+109F",
+            "meaningMy": "အခြေခံ မြန်မာယူနီကုဒ်ဇယား",
+            "meaningEn": "Base Myanmar Unicode block"
+          },
+          {
+            "part": "U+1039 (Virama)",
+            "meaningMy": "ပါဌ်ဆင့်ပြုလုပ်သော မမြင်ရသည့် ချိတ်ဆက်သင်္ကေတ",
+            "meaningEn": "Invisible subscript stacker"
+          }
+        ],
+        "synonymsMy": "မြန်မာစံယူနီကုဒ် · UTN #11",
+        "relatedTerms": [
+          "Virama U+1039",
+          "Kinzi",
+          "Zawgyi Migration",
+          "Myanglish Phonetic"
+        ]
+      },
+      "sections": [
+        {
+          "headingMy": "၁။ ဘာကြောင့် စံယူနီကုဒ်က Knowledge Search အတွက် အရေးကြီးသနည်း?",
+          "headingEn": "1. Why Canonical Ordering Matters for Search & AI",
+          "bodyMy": "စကားလုံးတစ်လုံးတည်းကိုပင် ် (U+103A) နှင့် ျ/ြ (U+103B/U+103C) အစီအစဉ် လွဲမှားရိုက်မိပါက မျက်စိဖြင့်မြင်ရပုံ တူသော်လည်း [[offline-resilience|Offline Dictionary]] နှင့် [[local-ai|Local AI]] တို့က ရှာမတွေ့တော့ပေ။ NMS-1.0 သည် ကင်းစီး (Kinzi: င+်+် -> င်္) နှင့် ဗျည်းတွဲအစီအစဉ် (ျ > ြ > ွ > ှ > ေ > ိ/ီ > ု/ူ > ဲ > ံ > ့ > း) တို့ကို စက္ကန့်ပိုင်းအတွင်း စံကိုက်ညှိပေးသည်။",
+          "bodyEn": "Visually identical syllables rendered out of canonical order break exact dictionary matching, sorting, and screen readers. NekoWiki applies NMS-1.0 normalization to every search query and user-authored article so 'မြန်မာ' is always stored canonically."
+        },
+        {
+          "headingMy": "၂။ မြန်မာစာလုံးအစီအစဉ် (Storage Order)",
+          "headingEn": "2. Syllable Storage Order",
+          "bodyMy": "၁) ဗျည်း (သို့မဟုတ် ပါဌ်ဆင့် U+1039+ဗျည်း)\n၂) အသတ် (Asat U+103A - လိုအပ်ပါက)\n၃) ဗျည်းတွဲများ (Medials: ျ ြ ွ ှ)\n၄) သရ 'ေ' (E-vowel U+1031)\n၅) အပေါ်သရ ိ/ီ နှင့် ဲ\n၆) အောက်သရ ု/ူ နှင့် ါ/ာ\n၇) အသေးတင် (ံ)၊ အောက်ကမြစ် (့)၊ ဝစ္စနှစ်လုံးပေါက် (း)",
+          "bodyEn": "Canonical storage order: Base Consonant (plus optional Virama stack) → Medials (ya, ra, wa, ha) → Vowel E (U+1031) → Upper/Lower Vowels → Anusvara / Dot Below / Visarga. See [[myanglish-phonetic|Myanglish Phonetic Input]] to type canonical Unicode intuitively from QWERTY."
+        }
+      ],
+      "links": [
+        "myanglish-phonetic",
+        "pali-etymology",
+        "bagan-inscriptions",
+        "offline-resilience",
+        "local-ai"
+      ],
+      "citations": [
+        "Unicode Technical Note #11: Representing Myanmar in Unicode (Hosken, M.).",
+        "Myanmar Unicode & NLP Research Center — Canonical Syllable Structure."
+      ],
+      "flashcards": [
+        {
+          "qMy": "မြန်မာယူနီကုဒ်တွင် ဗျည်းတွဲ ၄ ခု၏ စံသိမ်းဆည်းမှု အစီအစဉ်မှာ အဘယ်နည်း?",
+          "qEn": "What is the canonical storage order of Myanmar's 4 medial consonants?",
+          "aMy": "ျ (ya) → ြ (ra) → ွ (wa) → ှ (ha) ဖြစ်သည်။",
+          "aEn": "Medial Ya (ျ) → Medial Ra (ြ) → Medial Wa (ွ) → Medial Ha (ှ)."
+        }
+      ]
+    },
+    {
+      "id": "myanglish-phonetic",
+      "titleMy": "Myanglish နှင့် ဖုန်း/ကွန်ပျူတာ Phonetic စာရိုက်စနစ်",
+      "titleEn": "Myanglish & Phonetic Romanization",
+      "subtitleMy": "လက်တင်အက္ခရာအသံထွက်မှ မြန်မာစံယူနီကုဒ်သို့ တိကျစွာပြောင်းလဲနည်း ဘာသာဗေဒလေ့လာချက်",
+      "subtitleEn": "Linguistic mapping from colloquial Myanmar Romanization to canonical Burmese script",
+      "category": "language-linguistics",
+      "readingMinutes": 5,
+      "difficulty": "Practical & Linguistic",
+      "offlinePackId": "myanmar-linguistics",
+      "tags": [
+        "myanglish",
+        "phonetic",
+        "transliteration",
+        "neko keyboard",
+        "romanization"
+      ],
+      "leadMy": "Myanglish (Myanmar + English) သည် မြန်မာစကားသံများကို အင်္ဂလိပ်/လက်တင်အက္ခရာများဖြင့် ရေးသားသည့် လူသုံးများသော ဘာသာစကားဆက်သွယ်ရေးပုံစံ ဖြစ်ပြီး Neko Keyboard ၏ Phonetic Engine က ယင်းအသံထွက်များကို [[myanmar-unicode-nms|စံယူနီကုဒ်]] မြန်မာစာအဖြစ် အလိုအလျောက် ပြောင်းလဲပေးသည်။",
+      "leadEn": "Myanglish is the widespread informal Romanization of spoken Burmese used across messaging, social commerce, and diaspora communities. Phonetic IMEs bridge this intuitive Latin spelling back into standardized Myanmar Unicode text.",
+      "simpleMy": "'mingalaba' လို့ရိုက်ရင် 'မင်္ဂလာပါ'၊ 'nay kaung lar' လို့ရိုက်ရင် 'နေကောင်းလား' လို့ ပြန်ထွက်ပေးနိုင်ခြင်းဟာ အသံထွက်နဲ့ သဒ္ဒါပုံစံကို စနစ်တကျ တွဲစပ်ထားတဲ့ Phonetic Transliteration နည်းပညာကြောင့် ဖြစ်ပါတယ်။",
+      "wiktionary": {
+        "term": "Romanization / Transliteration",
+        "ipa": "/ˌroʊ.mə.naɪˈzeɪ.ʃən/",
+        "posMy": "နာမ် (Noun) · ဘာသာဗေဒ",
+        "posEn": "Noun · Orthography & Phonetics",
+        "rootLanguage": "MLC Transcription System vs. Colloquial Myanglish",
+        "etymologyMy": "မြန်မာစာအဖွဲ့ (MLC) ၏ စနစ်တကျ ဘာသာပြန်စနစ်နှင့် ဒီဂျစ်တယ်ခေတ် လူမှုကွန်ရက်သုံး Myanglish စနစ်တို့ ပေါင်းစပ်လေ့လာချက် ဖြစ်သည်။",
+        "etymologyEn": "Contrasts formal systems like the Myanmar Language Commission (MLC) transcription with organic digital-age Myanglish conventions.",
+        "wordParts": [
+          {
+            "part": "Roman + -ize",
+            "meaningMy": "လက်တင်အက္ခရာဖြင့် ဖလှယ်ခြင်း",
+            "meaningEn": "convert into Latin script"
+          }
+        ],
+        "synonymsMy": "အသံဖလှယ်စာရိုက်စနစ် · မြန်ဂလိပ်",
+        "relatedTerms": [
+          "MLC Transcription",
+          "Tone Marking",
+          "Aspiration (h)",
+          "UTN #11"
+        ]
+      },
+      "sections": [
+        {
+          "headingMy": "၁။ အသံသဘောတရားနှင့် အသံတက်/အသံနိမ့် (Tones)",
+          "headingEn": "1. Tonal Ambiguity Resolution",
+          "bodyMy": "မြန်မာစကားတွင် Creaky Tone (ေ-့)၊ Low Tone (ေ-) နှင့် Heavy Tone (ေ-း) ဟူ၍ အသံအနိမ့်အမြင့် ကွဲပြားသော်လည်း Myanglish တွင် 'sa' တစ်လုံးတည်းက စာ / စ / ဆ / စား ဟု အဓိပ္ပာယ် များစွာ ဖြစ်နိုင်သည်။ ထို့ကြောင့် စကားစုခန့်မှန်းစနစ် (Phrase Prediction) နှင့် [[offline-resilience|Offline Lexicon]] ကို တွဲဖက်အသုံးပြုရသည်။",
+          "bodyEn": "Because spoken Burmese distinguishes four tones (low, high, creaky, checked) while casual Myanglish omits tone diacritics, phonetic input engines score multi-syllable frequency models and context phrases—such as turning 'naynay' carefully without runaway duplication."
+        }
+      ],
+      "links": [
+        "myanmar-unicode-nms",
+        "pali-etymology",
+        "offline-resilience"
+      ],
+      "citations": [
+        "Watkins, J. (2003). Burmese (IPA Illustration). Journal of the International Phonetic Association."
+      ],
+      "flashcards": [
+        {
+          "qMy": "Myanglish မှ မြန်မာစာသို့ ပြောင်းရာတွင် အဘယ်ကြောင့် စကားလုံးရွေးချယ်မှုများစွာ ပေါ်ရသနည်း?",
+          "qEn": "Why does phonetic Myanglish require ranked word candidates?",
+          "aMy": "လက်တင်စာလုံးပေါင်းတွင် မြန်မာအသံအနိမ့်အမြင့် (Tones) နှင့် လေသံပြင်း/ပျော့ ကွာခြားမှုများ တူညီသွားတတ်သောကြောင့် ဖြစ်သည်။",
+          "aEn": "Because casual Latin spelling omits tonal markers and aspiration distinctions present in Burmese script."
+        }
+      ]
+    },
+    {
+      "id": "pali-etymology",
+      "titleMy": "ပါဠိဝေါဟာရဗေဒနှင့် တိပိဋက အဘိဓာန်",
+      "titleEn": "Pāḷi Etymology & Tipiṭaka Lexicon",
+      "subtitleMy": "မြန်မာစာပေနှင့် ဒဿနိကဗေဒအတွင်း ပါဠိစကားလုံးများ စီးဝင်ပုံနှင့် Wiktionary ရင်းမြစ်ခွဲခြမ်းစိတ်ဖြာမှု",
+      "subtitleEn": "Morphological roots of Pāḷi vocabulary in Burmese literature, ethics & philosophy",
+      "category": "language-linguistics",
+      "readingMinutes": 7,
+      "difficulty": "Academic",
+      "offlinePackId": "myanmar-linguistics",
+      "tags": [
+        "pali",
+        "ပါဠိ",
+        "tipitaka",
+        "etymology",
+        "wiktionary",
+        "literature"
+      ],
+      "leadMy": "မြန်မာဘာသာစကား၏ ပညာရပ်ဆိုင်ရာ၊ ဒဿနိကဗေဒဆိုင်ရာနှင့် ယဉ်ကျေးမှုဆိုင်ရာ ဝေါဟာရအများအပြားသည် အိန္ဒိယ-အာရိယန် ဘာသာစကားတစ်ခုဖြစ်သော ပါဠိ (Pāḷi) မှ မွေးစားသုံးစွဲထားခြင်း ဖြစ်သည်။",
+      "leadEn": "A vast share of Myanmar's scholarly, ethical, legal, and philosophical vocabulary derives from Pāḷi, the classical Indo-Aryan language of the Theravāda Tipiṭaka canon.",
+      "simpleMy": "'ပညာ'၊ 'သတိ'၊ 'မေတ္တာ'၊ 'ဒီမိုကရေစီကျင့်ဝတ်' ထဲက 'စေတနာ'၊ 'သမ္မာ' စတဲ့ နေ့စဉ်သုံး မြန်မာစကားလုံးတွေဟာ ပါဠိဝေါဟာရရင်းမြစ်ကနေ ပါဌ်ဆင့်တွေနဲ့အတူ ဝင်ရောက်လာတာ ဖြစ်ပါတယ်။",
+      "wiktionary": {
+        "term": "Pāḷi (पाळि / ပါဠိ)",
+        "ipa": "/ˈpɑː.li/",
+        "posMy": "ဂန္ထဝင်ဘာသာစကား · အင်ဒို-အာရိယန်",
+        "posEn": "Classical Language · Indo-Aryan",
+        "rootLanguage": "Middle Indo-Aryan (Prakrit)",
+        "etymologyMy": "မူလက 'စာတန်း/ကျမ်းဂန်စာသား (Text/Line)' ဟု အဓိပ္ပာယ်ရပြီး အဋ္ဌကထာခေတ်တွင် ဘုရားဟောတရားတော်ဘာသာစကားကို ရည်ညွှန်းလာသည်။",
+        "etymologyEn": "Originally meaning 'row, line, canonical text' in contrast to its commentaries (aṭṭhakathā), later naming the literary Prakrit itself.",
+        "wordParts": [
+          {
+            "part": "paññā (ပညာ)",
+            "meaningMy": "pa (အပြားအားဖြင့်) + ñā (သိခြင်း)",
+            "meaningEn": "discernment / wisdom"
+          },
+          {
+            "part": "karuṇā (ကရုဏာ)",
+            "meaningMy": "ကြင်နာသနားမှု",
+            "meaningEn": "compassion"
+          }
+        ],
+        "synonymsMy": "မာဂဓဘာသာ (Magadhan canonical idiom)",
+        "relatedTerms": [
+          "Tipiṭaka",
+          "Nissaya",
+          "Virama Stacking",
+          "Bagan Inscriptions"
+        ]
+      },
+      "sections": [
+        {
+          "headingMy": "၁။ နိဿယ (Nissaya) နှင့် မြန်မာစာပေ ကြွယ်ဝမှု",
+          "headingEn": "1. The Nissaya Translation Tradition",
+          "bodyMy": "[[bagan-inscriptions|ပုဂံခေတ်]] နှင့် အင်းဝခေတ် မြန်မာပညာရှိများသည် ပါဠိစာကြောင်းတစ်ခုချင်းစီကို မြန်မာဘာသာဖြင့် အနက်ဖွင့်ဆိုသော နိဿယစနစ်ကို ထူထောင်ခဲ့ကြသည်။ ထိုစနစ်ကြောင့် [[myanmar-unicode-nms|ပါဌ်ဆင့် (Virama Stacking)]] စာလုံးပေါင်းစနစ်နှင့် မြန်မာသဒ္ဒါအထားအသို ခိုင်မာလာခဲ့ပြီး NekoWiki တွင် built-in Pāḷi Dictionary Pack ဖြင့် တွဲဖက်ရှာဖွေနိုင်သည်။",
+          "bodyEn": "Starting in the [[bagan-inscriptions|Bagan period]], Burmese scholars developed Nissaya word-by-word glossing, preserving Pāḷi ligature stacks via Virama (`U+1039`) and enriching Burmese abstract nouns. NekoWiki bundles the 20,000+ entry Pāḷi offline lexicon directly into search."
+        }
+      ],
+      "links": [
+        "bagan-inscriptions",
+        "myanmar-unicode-nms",
+        "education-critical",
+        "offline-resilience"
+      ],
+      "citations": [
+        "Rhys Davids, T. W., & Stede, W. (1921). The Pali Text Society's Pali-English Dictionary.",
+        "Okell, J. (1965). Nissaya Burmese. Journal of the Burma Research Society."
+      ],
+      "flashcards": [
+        {
+          "qMy": "မြန်မာယူနီကုဒ်တွင် 'မင်္ဂလာ' သို့မဟုတ် 'ပညာ' ကဲ့သို့သော ပါဠိပါဌ်ဆင့်စာလုံးများကို မည်သည့်ကုဒ်ဖြင့် ချိတ်ဆက်သနည်း?",
+          "qEn": "Which Unicode character stacks Pāḷi conjunct consonants like ပညာ?",
+          "aMy": "မြန်မာ Virama (U+1039) ဖြင့် ဗျည်းနှစ်ခုကို အပေါ်အောက် ဆင့်ပေးသည်။",
+          "aEn": "The invisible Myanmar Sign Virama (U+1039)."
+        }
+      ]
+    },
+    {
+      "id": "panglong-heritage",
+      "titleMy": "ပင်လုံစာချုပ်နှင့် တိုင်းရင်းသားစည်းလုံးညီညွတ်ရေးသမိုင်း",
+      "titleEn": "Panglong Agreement (1947)",
+      "subtitleMy": "ပြည်ထောင်စုမြန်မာနိုင်ငံတော် ပေါ်ထွန်းရေးအတွက် အခြေခံသမိုင်းဝင် စာချုပ်",
+      "subtitleEn": "Foundational 1947 constitutional compact on frontier autonomy, equality, and federal union",
+      "category": "history-culture",
+      "readingMinutes": 6,
+      "difficulty": "Historical & Civic",
+      "offlinePackId": "history-ethics",
+      "tags": [
+        "panglong",
+        "1947",
+        "history",
+        "myanmar",
+        "federalism",
+        "ပင်လုံ"
+      ],
+      "leadMy": "၁၉၄၇ ခုနှစ် ဖေဖော်ဝါရီလ ၁၂ ရက်နေ့တွင် ရှမ်းပြည်နယ် ပင်လုံမြို့၌ ဗိုလ်ချုပ်အောင်ဆန်းနှင့် ရှမ်း၊ ကချင်၊ ချင်း တိုင်းရင်းသားခေါင်းဆောင် ၂၃ ဦးတို့ လက်မှတ်ရေးထိုးခဲ့သော ပင်လုံစာချုပ်သည် လွတ်လပ်သော ပြည်ထောင်စုမြန်မာနိုင်ငံ တည်ဆောက်ရေး၏ အခြေခံ သဘောတူညီချက် ဖြစ်သည်။",
+      "leadEn": "Signed on February 12, 1947 at Panglong in Shan State by Aung San and 22 Shan, Kachin, and Chin leaders, the Panglong Agreement committed the Ministerial Burma territory and Frontier Areas to unite toward independence under guaranteed regional autonomy.",
+      "simpleMy": "တောင်တန်းဒေသတွေနဲ့ ပြည်မတို့ အတူတကွ လွတ်လပ်ရေးယူပြီး 'တန်းတူအခွင့်အရေးနဲ့ ကိုယ်ပိုင်အုပ်ချုပ်ခွင့်' ရှိတဲ့ ပြည်ထောင်စုကြီး တည်ထောင်ကြမယ်လို့ သဘောတူလက်မှတ်ထိုးခဲ့တဲ့ နေ့ (ဖေဖော်ဝါရီ ၁၂) ကို ပြည်ထောင်စုနေ့အဖြစ် ဂုဏ်ပြုကြတာ ဖြစ်ပါတယ်။",
+      "wiktionary": {
+        "term": "Self-Determination (ကိုယ်ပိုင်ပြဋ္ဌာန်းခွင့်)",
+        "ipa": "/ˌsɛlf.dɪˌtɜːr.mɪˈneɪ.ʃən/",
+        "posMy": "နာမ် · နိုင်ငံတကာဥပဒေနှင့် သမိုင်း",
+        "posEn": "Noun · International Law & History",
+        "rootLanguage": "Panglong Clause 5 & 7",
+        "etymologyMy": "ပင်လုံစာချုပ် အပိုဒ် ၅ တွင် 'နယ်တွင်းအုပ်ချုပ်ရေးတွင် ကိုယ်ပိုင်အုပ်ချုပ်ခွင့် အပြည့်အဝရှိသည်' ဟူသော မူကို ဖော်ပြထားသည်။",
+        "etymologyEn": "Clause 5 explicitly guaranteed 'full autonomy in internal administration for the Frontier Areas', anchoring later [[federalism|federalist]] aspirations.",
+        "wordParts": [
+          {
+            "part": "Clause 5",
+            "meaningMy": "နယ်တွင်းအုပ်ချုပ်ရေး ကိုယ်ပိုင်အာဏာ",
+            "meaningEn": "full internal autonomy"
+          },
+          {
+            "part": "Clause 7",
+            "meaningMy": "ဒီမိုကရေစီနိုင်ငံသား အခွင့်အရေးများ",
+            "meaningEn": "democratic rights and privileges"
+          }
+        ],
+        "synonymsMy": "၁၉၄၇ ပင်လုံသဘောတူစာချုပ်",
+        "relatedTerms": [
+          "Federalism",
+          "Union Day",
+          "Frontier Areas",
+          "Social Contract"
+        ]
+      },
+      "sections": [
+        {
+          "headingMy": "၁။ စာချုပ်ပါ အချက်ကြီးများနှင့် သမိုင်းသင်ခန်းစာ",
+          "headingEn": "1. Core Clauses & Constitutional Legacy",
+          "bodyMy": "ပင်လုံစာချုပ်တွင် နယ်ခြားဒေသ ကိုယ်စားလှယ်တစ်ဦးကို ဘုရင်ခံ၏ အမှုဆောင်ကောင်စီ အတိုင်ပင်ခံဝန်ကြီးအဖြစ် ခန့်အပ်ရေး၊ နယ်တွင်းအုပ်ချုပ်ရေး အပြည့်အဝကိုယ်ပိုင်အာဏာ ရရှိရေး၊ ဘဏ္ဍာရေးအထောက်အပံ့ မဆုံးရှုံးစေရေးနှင့် [[democracy|ဒီမိုကရေစီနိုင်ငံသား အခြေခံအခွင့်အရေး]] များ ရရှိရေးတို့ ပါဝင်သည်။ နောက်ပိုင်းတွင် အဆိုပါ [[federalism|ဖက်ဒရယ်မူ]] များ အပြည့်အဝ အကောင်အထည်မဖော်နိုင်ခဲ့ခြင်းက ရေရှည်ပဋိပက္ခများ၏ အရင်းအမြစ်တစ်ခု ဖြစ်လာကြောင်း သမိုင်းပညာရှင်များက သုံးသပ်ကြသည်။",
+          "bodyEn": "Historiographers note that while Panglong established trust for rapid independence in 1948, subsequent constitutional compromises weakened true [[federalism|federal guarantees]]—making the 'Panglong Spirit' of voluntary equality and [[human-rights|mutual respect]] an enduring touchstone."
+        }
+      ],
+      "links": [
+        "federalism",
+        "democracy",
+        "social-contract",
+        "bagan-inscriptions"
+      ],
+      "citations": [
+        "Tinker, H. (1983). Burma: The Struggle for Independence 1944–1948 (Vol. II).",
+        "Walton, M. J. (2008). Ethnicity, Conflict, and History in Burma: The Myths of Panglong. Asian Survey."
+      ],
+      "flashcards": [
+        {
+          "qMy": "၁၉၄၇ ပင်လုံစာချုပ်ကို မည်သည့်နေ့တွင် လက်မှတ်ရေးထိုးခဲ့သနည်း?",
+          "qEn": "On what date was the Panglong Agreement signed?",
+          "aMy": "၁၉၄၇ ခုနှစ် ဖေဖော်ဝါရီလ ၁၂ ရက်နေ့ ဖြစ်သည်။",
+          "aEn": "February 12, 1947."
+        }
+      ]
+    },
+    {
+      "id": "bagan-inscriptions",
+      "titleMy": "ပုဂံကျောက်စာနှင့် မြန်မာ့စာပေအစ",
+      "titleEn": "Bagan Stone Inscriptions",
+      "subtitleMy": "ရာဇကုမာရ် (မြစေတီ) ကျောက်စာမှ ရှေးဟောင်းမြန်မာဘာသာစကား၊ သမိုင်းနှင့် ယဉ်ကျေးမှုအထောက်အထား",
+      "subtitleEn": "Epigraphy of the 1113 CE Myazedi Pillar and Old Burmese cultural history",
+      "category": "history-culture",
+      "readingMinutes": 5,
+      "difficulty": "History & Linguistics",
+      "offlinePackId": "history-ethics",
+      "tags": [
+        "bagan",
+        "myazedi",
+        "pyu",
+        "mon",
+        "history",
+        "ပုဂံ",
+        "ကျောက်စာ"
+      ],
+      "leadMy": "ခရစ်နှစ် ၁၁၁၃ ခုနှစ်တွင် ပုဂံမင်းသား ရာဇကုမာရ် ရေးထိုးခဲ့သော မြစေတီ (ရာဇကုမာရ်) ကျောက်စာသည် ပါဠိ၊ မွန်၊ မြန်မာနှင့် ပျူ ဘာသာစကား လေးမျိုးဖြင့် မှတ်တမ်းတင်ထားသော ယူနက်စကို ကမ္ဘာ့မှတ်တမ်းအမွေအနှစ် ဖြစ်သည်။",
+      "leadEn": "The 1113 CE Myazedi (Yazakumar) quadrilingual inscription in Bagan—carved in Pāḷi, Mon, Old Burmese, and Pyu—ranks among the earliest dated monuments of written Burmese and UNESCO Memory of the World heritage.",
+      "simpleMy": "နှစ်ပေါင်း ၉၀၀ ကျော်က ပုဂံခေတ်မှာ ဘာသာစကား ၄ မျိုးကို တစ်ပြိုင်တည်း ကျောက်တိုင်ပေါ် ရေးထိုးထားခဲ့တဲ့ မြစေတီကျောက်စာဟာ မြန်မာပြည်ရဲ့ ဘာသာစကားပေါင်းစုံ ယဉ်ကျေးမှုနဲ့ ရှေးမြန်မာစာ အစောဆုံးသက်သေ ဖြစ်ပါတယ်။",
+      "wiktionary": {
+        "term": "Epigraphy (ကျောက်စာပညာ)",
+        "ipa": "/ɪˈpɪɡ.rə.fi/",
+        "posMy": "နာမ် · သမိုင်းနှင့် ရှေးဟောင်းသုတေသန",
+        "posEn": "Noun · Archaeology & Linguistics",
+        "rootLanguage": "Greek 'epigraphē' (inscription)",
+        "etymologyMy": "ကျောက်ပြား၊ ကြေးပြားစသည့် မာကျောသော မျက်နှာပြင်ပေါ်တွင် ရေးထွင်းထားသည့် ရှေးဟောင်းစာများကို လေ့လာသော ပညာရပ်ဖြစ်သည်။",
+        "etymologyEn": "The scholarly study of ancient inscriptions carved into stone or metal pillars, deciphering historical phonology and grammar.",
+        "wordParts": [
+          {
+            "part": "epi- + graphein",
+            "meaningMy": "မျက်နှာပြင်ပေါ် ရေးသားခြင်း",
+            "meaningEn": "writing upon"
+          }
+        ],
+        "synonymsMy": "ရှေးဟောင်းမင်စာနှင့် ကျောက်စာလေ့လာမှု",
+        "relatedTerms": [
+          "Pyu Script",
+          "Mon Alphabet",
+          "Old Burmese",
+          "Pāḷi"
+        ]
+      },
+      "sections": [
+        {
+          "headingMy": "၁။ ဘာသာစကား ၄ မျိုး ပေါင်းစည်းမှု",
+          "headingEn": "1. Quadrilingual Rosetta Stone of Myanmar",
+          "bodyMy": "မွန်အက္ခရာ၊ [[pali-etymology|ပါဠိစာပေ]]၊ ပျူအက္ခရာနှင့် ရှေးမြန်မာစာတို့ကို တစ်နေရာတည်းတွင် ယှဉ်တွဲထားခြင်းကြောင့် ပျူဘာသာစကားကို ပြန်လည်ဖော်ထုတ်ရာတွင် 'မြန်မာ့ Rosetta Stone' ဟုပင် တင်စားခေါ်ဝေါ်ကြသည်။ ယင်းသည် မြန်မာ့[[myanmar-unicode-nms|စာရေးသားမှုစနစ်]] ၏ ရှည်လျားသော ဘာသာဗေဒသမိုင်းကို ဖော်ပြသည်။",
+          "bodyEn": "Just as the Rosetta Stone unlocked Egyptian hieroglyphs, the identical text across Pāḷi, Mon, Old Burmese, and Pyu enabled scholars to reconstruct the extinct Pyu script while anchoring early Burmese chronology."
+        }
+      ],
+      "links": [
+        "pali-etymology",
+        "myanmar-unicode-nms",
+        "panglong-heritage"
+      ],
+      "citations": [
+        "UNESCO Memory of the World Register: Myazedi Quadrilingual Stone Inscription (2015).",
+        "Luce, G. H. (1969). Old Burma — Early Pagán."
+      ],
+      "flashcards": [
+        {
+          "qMy": "မြစေတီ (ရာဇကုမာရ်) ကျောက်စာတွင် မည်သည့်ဘာသာစကား ၄ မျိုး ပါဝင်သနည်း?",
+          "qEn": "Which four languages appear on the 1113 CE Myazedi Inscription?",
+          "aMy": "ပါဠိ၊ မွန်၊ မြန်မာ နှင့် ပျူ ဘာသာစကား ၄ မျိုး ဖြစ်သည်။",
+          "aEn": "Pāḷi, Mon, Old Burmese, and Pyu."
+        }
+      ]
+    },
+    {
+      "id": "offline-resilience",
+      "titleMy": "Offline-First နည်းပညာနှင့် အင်တာနက်မဲ့ အသိပညာစနစ်",
+      "titleEn": "Offline-First Computing & Knowledge Resilience",
+      "subtitleMy": "အင်တာနက်ပြတ်တောက်ချိန်တွင်ပင် ပညာရေး၊ ဆက်သွယ်ရေးနှင့် စာကြည့်တိုက်များ ဆက်လက်လည်ပတ်နိုင်သည့် ဗိသုကာ",
+      "subtitleEn": "Software architecture for local storage, P2P sync & uninterrupted knowledge access",
+      "category": "science-tech",
+      "readingMinutes": 6,
+      "difficulty": "Engineering & Civic Tech",
+      "offlinePackId": "stem-digital-resilience",
+      "tags": [
+        "offline-first",
+        "pwa",
+        "indexeddb",
+        "sqlite",
+        "local-first",
+        "nekowiki",
+        "resilience"
+      ],
+      "leadMy": "Offline-First (သို့မဟုတ် Local-First Software) ဗိသုကာဆိုသည်မှာ အပလီကေးရှင်းတစ်ခု၏ အဓိကဒေတာ၊ အဘိဓာန်နှင့် ရှာဖွေရေးအင်ဂျင်များကို Cloud Server ပေါ်တွင်သာ မှီခိုမထားဘဲ အသုံးပြုသူ၏ ဖုန်း၊ တက်ဘလက်နှင့် ကွန်ပျူတာအတွင်း၌ တိုက်ရိုက်သိမ်းဆည်းလုပ်ဆောင်စေသည့် နည်းပညာဖြစ်သည်။",
+      "leadEn": "Offline-first (or local-first) architecture treats the user's own device as the primary source of truth—storing knowledge graphs, dictionaries, and documents in local databases (IndexedDB, SQLite, Service Workers) with zero mandatory cloud dependency.",
+      "simpleMy": "အင်တာနက်မရှိတဲ့ ကျေးလက်ဒေသ၊ လိုင်းပြတ်တောက်ချိန် သို့မဟုတ် ခရီးသွားနေချိန်မှာတောင် NekoWiki၊ အဘိဓာန်နဲ့ စာအုပ်တွေကို ကိုယ့်စက်ထဲမှာ လုံးဝအခမဲ့ မြန်မြန်ဆန်ဆန် ဖွင့်ဖတ်ရှာဖွေနိုင်တာဟာ Offline-First ဒီဇိုင်းကြောင့် ဖြစ်ပါတယ်။",
+      "wiktionary": {
+        "term": "Local-First Software",
+        "ipa": "/ˈloʊ.kəl fɜːrst/",
+        "posMy": "နည်းပညာဝေါဟာရ · ဆော့ဖ်ဝဲဗိသုကာ",
+        "posEn": "Compound Noun · Distributed Systems",
+        "rootLanguage": "Ink & Switch Research Manifesto (2019)",
+        "etymologyMy": "၂၀၁၉ ခုနှစ် Ink & Switch သုတေသနအဖွဲ့၏ 'Local-First Software: You Own Your Data, in spite of the Cloud' စာတမ်းမှ စတင်လူသိများလာသည်။",
+        "etymologyEn": "Popularized by Kleppmann et al. (2019), advocating 7 ideals: fast local reads, multi-device sync, offline work, long-term ownership, security, and freedom from SaaS lock-in.",
+        "wordParts": [
+          {
+            "part": "IndexedDB / SQLite",
+            "meaningMy": "စက်တွင်းဒေတာဘေ့စ်",
+            "meaningEn": "persistent client storage"
+          },
+          {
+            "part": "Service Worker",
+            "meaningMy": "Browser Offline Cache ယန္တရား",
+            "meaningEn": "offline network proxy"
+          }
+        ],
+        "synonymsMy": "အင်တာနက်မဲ့ အခြေပြုနည်းပညာ · စက်တွင်းဦးစားပေးစနစ်",
+        "relatedTerms": [
+          "PWA",
+          "Mesh Sync",
+          "Kiwix ZIM",
+          "Data Sovereignty"
+        ]
+      },
+      "sections": [
+        {
+          "headingMy": "၁။ Neko Ecosystem ၏ Offline Stack",
+          "headingEn": "1. How Neko Builds Zero-Latency Offline Access",
+          "bodyMy": "NekoWiki သည် [[myanmar-unicode-nms|Neko Myanmar Standard]] နှင့် ပေါင်းစပ်၍ Compressed Dictionary (`.tsv.gz`), Full-Text Search Index, Wiki-Links Backlinks Graph နှင့် PWA Service Worker တို့ကို အသုံးပြုသည်။ ထို့အပြင် [[local-ai|Local AI]] နှင့် Neko Connect (LAN/WebRTC) မှတစ်ဆင့် အင်တာနက်မရှိဘဲ ဖုန်းမှ တက်ဘလက်/ကွန်ပျူတာသို့ Knowledge Pack များ မျှဝေနိုင်သည်။",
+          "bodyEn": "In NekoWiki, every encyclopedia pack, Wiktionary entry, and user-authored article is indexed locally—delivering instant search across phones, tablets, laptops, and desktops, with `.nekowiki.json` pack export for classroom USB or LAN sharing."
+        }
+      ],
+      "links": [
+        "local-ai",
+        "digital-privacy",
+        "human-rights",
+        "myanmar-unicode-nms"
+      ],
+      "citations": [
+        "Kleppmann, M. et al. (2019). Local-First Software: You Own Your Data, in spite of the Cloud."
+      ],
+      "flashcards": [
+        {
+          "qMy": "Local-First Software ၏ အဓိက အကျိုးကျေးဇူး ၃ ချက်မှာ အဘယ်နည်း?",
+          "qEn": "Name three core advantages of Local-First Software architecture.",
+          "aMy": "၁) အင်တာနက်မလိုဘဲ လုပ်ဆောင်နိုင်ခြင်း၊ ၂) အချက်အလက်ကို အသုံးပြုသူက အပြည့်အဝ ပိုင်ဆိုင်ခြင်း၊ ၃) Server ကြောင့် စောင့်ဆိုင်းရမှု မရှိဘဲ မြန်ဆန်ခြင်း။",
+          "aEn": "1) Full offline availability, 2) True user data ownership/privacy, 3) Instant local latency without server round-trips."
+        }
+      ]
+    },
+    {
+      "id": "local-ai",
+      "titleMy": "Local AI နှင့် On-Device အသိပညာရှာဖွေခြင်း",
+      "titleEn": "Local AI & On-Device Knowledge Retrieval",
+      "subtitleMy": "ကိုယ်ရေးကိုယ်တာလုံခြုံရေး မပျက်စီးဘဲ စက်တွင်း၌ပင် ဆောင်းပါးအနှစ်ချုပ်ခြင်းနှင့် ရှင်းလင်းခြင်း",
+      "subtitleEn": "Privacy-preserving summarization, RAG search, and quantized inference inside user devices",
+      "category": "science-tech",
+      "readingMinutes": 6,
+      "difficulty": "Intermediate & Technical",
+      "offlinePackId": "stem-digital-resilience",
+      "tags": [
+        "local ai",
+        "rag",
+        "on-device",
+        "privacy",
+        "summarization",
+        "search"
+      ],
+      "leadMy": "Local AI ဆိုသည်မှာ အချက်အလက်များကို ပြင်ပ Cloud Server သို့ ပေးပို့ရန်မလိုဘဲ အသုံးပြုသူ၏ ဖုန်း သို့မဟုတ် ကွန်ပျူတာအတွင်းရှိ CPU/NPU/GPU ကိုသာ အသုံးပြု၍ စာသားအနှစ်ချုပ်ခြင်း၊ ဘာသာပြန်ကူညီခြင်းနှင့် အသိပညာရှာဖွေပေးခြင်း ဖြစ်သည်။",
+      "leadEn": "Local AI performs text retrieval, extractive summarization, concept Q&A, and language normalization directly on the user's device—eliminating telemetry leaks, subscription fees, and internet dependence.",
+      "simpleMy": "ကိုယ်ဖတ်နေတဲ့ ဆောင်းပါးကို Server ကြီးတွေဆီ ပို့မနေဘဲ ကိုယ့်စက်ထဲမှာတင် 'အနှစ်ချုပ်ပြပါ' သို့မဟုတ် 'မြန်မာလို ရိုးရိုးရှင်းရှင်း ရှင်းပြပါ' လို့ လုပ်ပေးနိုင်တာဟာ Local AI ဖြစ်ပါတယ်။",
+      "wiktionary": {
+        "term": "Retrieval-Augmented Generation (RAG)",
+        "ipa": "/rɪˈtriː.vəl ˈɔːɡ.mɛn.tɪd/",
+        "posMy": "နည်းပညာအခေါ်အဝေါ် · ဉာဏ်ရည်တု",
+        "posEn": "Compound Noun · Applied AI",
+        "rootLanguage": "Computer Science (2020 Lewis et al.)",
+        "etymologyMy": "ဉာဏ်ရည်တုစနစ်က စိတ်ကူးဖြင့် မှားယွင်းဖြေဆိုခြင်း (Hallucination) မဖြစ်စေရန် ယုံကြည်စိတ်ချရသော [[offline-resilience|Offline Knowledge Vault]] ထဲမှ အချက်အလက်အစစ်ကို အရင်ရှာပြီးမှ ဖြေကြားစေသည့် နည်းပညာ ဖြစ်သည်။",
+        "etymologyEn": "A grounding technique where queries first retrieve verified paragraphs and citations from a trusted local encyclopedia before synthesizing answers—reducing hallucinations.",
+        "wordParts": [
+          {
+            "part": "Retrieval",
+            "meaningMy": "ကျမ်းကိုးအစစ်မှ ရှာဖွေထုတ်ယူခြင်း",
+            "meaningEn": "fetching verified source passages"
+          },
+          {
+            "part": "Extractive Summary",
+            "meaningMy": "မူရင်းစာသားမှ အဓိကဝါကျများ ရွေးထုတ်ခြင်း",
+            "meaningEn": "zero-hallucination sentence distillation"
+          }
+        ],
+        "synonymsMy": "စက်တွင်းဉာဏ်ရည်တု · On-Device AI",
+        "relatedTerms": [
+          "RAG",
+          "Hallucination Prevention",
+          "Data Privacy",
+          "Quantization"
+        ]
+      },
+      "sections": [
+        {
+          "headingMy": "၁။ NekoWiki ၏ Hallucination-Free Assistant",
+          "headingEn": "1. Grounded Citations & Extractive Explanation",
+          "bodyMy": "ပညာရပ်ဆိုင်ရာ ဆောင်းပါးများတွင် စိတ်ကူးယဉ် မှားယွင်းသော အဖြေများ မထွက်စေရန် NekoWiki သည် Offline BM25/TF-IDF Scoring နှင့် Extractive Summarizer ကို အသုံးပြုကာ ဆောင်းပါးအနှစ်ချုပ်၊ Simple Myanmar Version နှင့် Flashcards မေးခွန်းများကို [[digital-privacy|100% စက်တွင်းမှာပင်]] ထုတ်ပေးသည်။",
+          "bodyEn": "Because encyclopedias require verifiable accuracy, NekoWiki's built-in assistant uses deterministic extractive ranking paired with each entry's authored `simpleMy` summary and research citations—ensuring every answer stays anchored to documented sources."
+        }
+      ],
+      "links": [
+        "offline-resilience",
+        "digital-privacy",
+        "media-literacy"
+      ],
+      "citations": [
+        "Lewis, P. et al. (2020). Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks."
+      ],
+      "flashcards": [
+        {
+          "qMy": "RAG (Retrieval-Augmented Generation) စနစ်ကို အဘယ်ကြောင့် စွယ်စုံကျမ်းများတွင် သုံးသင့်သနည်း?",
+          "qEn": "Why is RAG important for encyclopedia and educational AI tools?",
+          "aMy": "မမှန်မကန် စိတ်ကူးယဉ်ဖြေဆိုမှု (Hallucination) လျော့နည်းစေပြီး မူရင်းကိုးကားချက်အစစ်အပေါ် အခြေခံဖြေဆိုနိုင်သောကြောင့် ဖြစ်သည်။",
+          "aEn": "It grounds responses in verified local knowledge entries and citations rather than ungrounded model guesses."
+        }
+      ]
+    },
+    {
+      "id": "media-literacy",
+      "titleMy": "သတင်းအချက်အလက်တတ်မြောက်မှုနှင့် ဝေဖန်ပိုင်းခြားတွေးခေါ်ခြင်း",
+      "titleEn": "Media Literacy & Critical Thinking",
+      "subtitleMy": "သတင်းမှား (Misinformation) ခွဲခြားစိစစ်နည်း၊ Lateral Reading နှင့် ယုံကြည်စိတ်ချရသော ရင်းမြစ်စစ်ဆေးမှု",
+      "subtitleEn": "Evaluating sources, lateral reading, and distinguishing fact, opinion, and disinformation",
+      "category": "education",
+      "readingMinutes": 5,
+      "difficulty": "Foundational Education",
+      "offlinePackId": "civic-democracy",
+      "tags": [
+        "media literacy",
+        "critical thinking",
+        "fact-check",
+        "misinformation",
+        "ပညာရေး"
+      ],
+      "leadMy": "သတင်းအချက်အလက်တတ်မြောက်မှု (Media & Information Literacy) ဆိုသည်မှာ ရုပ်မြင်သံကြား၊ လူမှုကွန်ရက်နှင့် စာအုပ်စာပေများမှ ရရှိသော အချက်အလက်များကို မျက်စိမှိတ်မယုံကြည်ဘဲ မူရင်းရင်းမြစ်၊ ရည်ရွယ်ချက်နှင့် အထောက်အထားခိုင်လုံမှုတို့ကို ဝေဖန်စိစစ်နိုင်စွမ်း ဖြစ်သည်။",
+      "leadEn": "Media and information literacy (MIL) empowers citizens to access, analyze, evaluate, and verify information across news, social feeds, and AI-generated media—distinguishing evidence-backed reporting from rumor or manipulation.",
+      "simpleMy": "ဖေ့စ်ဘွတ်ခ် သို့မဟုတ် တယ်လီဂရမ်မှာ မြင်တဲ့ သတင်းတစ်ခုကို Share မလုပ်ခင် 'ဘယ်သူက ရေးတာလဲ? အခြားယုံကြည်ရတဲ့ ရင်းမြစ်တွေမှာရော ပါရဲ့လား? ဓာတ်ပုံက အဟောင်းကြီးလား?' လို့ စစ်ဆေးတဲ့ အလေ့အကျင့် ဖြစ်ပါတယ်။",
+      "wiktionary": {
+        "term": "Misinformation vs. Disinformation",
+        "ipa": "/ˌmɪs.ɪn.fərˈmeɪ.ʃən/",
+        "posMy": "နာမ် · ပညာရေးနှင့် ဆက်သွယ်ရေး",
+        "posEn": "Nouns · Information Studies",
+        "rootLanguage": "UNESCO MIL Curriculum",
+        "etymologyMy": "Misinformation သည် မသိနားမလည်ဘဲ မှားယွင်းမျှဝေမိသော သတင်းမှားဖြစ်ပြီး Disinformation သည် လူထုကို လှည့်ဖြားရန် ရည်ရွယ်ချက်ရှိရှိ ဖန်တီးဖြန့်ဝေသော သတင်းတု ဖြစ်သည်။",
+        "etymologyEn": "'Misinformation' is false content shared unintentionally, whereas 'Disinformation' is fabricated or manipulated with deliberate intent to deceive.",
+        "wordParts": [
+          {
+            "part": "Lateral Reading",
+            "meaningMy": "ရင်းမြစ်တစ်ခုတည်းမကြည့်ဘဲ အခြားရင်းမြစ်များနှင့် ယှဉ်ဖတ်ခြင်း",
+            "meaningEn": "cross-checking external sources simultaneously"
+          }
+        ],
+        "synonymsMy": "သတင်းစိစစ်တတ်မြောက်မှု · ဝေဖန်စဉ်းစားဉာဏ်",
+        "relatedTerms": [
+          "Confirmation Bias",
+          "Lateral Reading",
+          "Primary Source",
+          "Peer Review"
+        ]
+      },
+      "sections": [
+        {
+          "headingMy": "၁။ CRAAP နှင့် SIFT စစ်ဆေးနည်းလမ်းညွှန်",
+          "headingEn": "1. Practical Verification (SIFT Method)",
+          "bodyMy": "Mike Caulfield ၏ SIFT နည်းလမ်းအရ သံသယဖြစ်ဖွယ် သတင်းတစ်ပုဒ်တွေ့လျှင်—\n• S (Stop): ချက်ချင်းမယုံဘဲ ခဏရပ်ပါ။\n• I (Investigate the source): ထုတ်ပြန်သူက မည်သူနည်း။\n• F (Find better coverage): အခြား ယုံကြည်ရသော [[education-critical|သုတေသန/သတင်းရင်းမြစ်]] များတွင် စစ်ဆေးပါ။\n• T (Trace claims): မူရင်းကိုးကားချက် အစစ်သို့ ပြန်လည်ခြေရာခံပါ။",
+          "bodyEn": "Using the SIFT method (Stop, Investigate the source, Find better coverage, Trace claims back to context) protects readers from Confirmation Bias and builds civic resilience alongside [[democracy|informed democratic participation]]."
+        }
+      ],
+      "links": [
+        "education-critical",
+        "democracy",
+        "academic-citation",
+        "local-ai"
+      ],
+      "citations": [
+        "UNESCO (2021). Media and Information Literate Citizens: Think Critically, Click Wisely.",
+        "Wineburg, S., & McGrew, S. (2019). Lateral Reading and the Nature of Expertise."
+      ],
+      "flashcards": [
+        {
+          "qMy": "Misinformation နှင့် Disinformation တို့၏ ကွာခြားချက်မှာ အဘယ်နည်း?",
+          "qEn": "How does Misinformation differ from Disinformation?",
+          "aMy": "Misinformation သည် မရည်ရွယ်ဘဲ မှားယွင်းမျှဝေမိခြင်းဖြစ်ပြီး Disinformation သည် ရည်ရွယ်ချက်ရှိရှိ လှည့်ဖြားဖန်တီးခြင်း ဖြစ်သည်။",
+          "aEn": "Misinformation is accidental falsehood; Disinformation is deliberately deceptive."
+        }
+      ]
+    },
+    {
+      "id": "education-critical",
+      "titleMy": "ဝေဖန်ပိုင်းခြားတွေးခေါ်မှုနှင့် ခေတ်သစ်ပညာရေးစနစ်",
+      "titleEn": "Critical Pedagogy & Active Learning",
+      "subtitleMy": "အလွတ်ကျက်ပညာရေးမှ မေးခွန်းထုတ်စူးစမ်းသော ပညာရေးစနစ်သို့ ပြောင်းလဲခြင်း",
+      "subtitleEn": "Moving beyond rote memorization toward inquiry, dialogue & Bloom's taxonomy",
+      "category": "education",
+      "readingMinutes": 5,
+      "difficulty": "Academic Education",
+      "offlinePackId": "civic-democracy",
+      "tags": [
+        "education",
+        "pedagogy",
+        "paulo freire",
+        "critical thinking",
+        "bloom",
+        "ပညာရေး"
+      ],
+      "leadMy": "Critical Pedagogy (ဝေဖန်ဆန်းစစ်ပညာရေး) သည် ကျောင်းသားများအား ဗလာအိုးထဲသို့ အချက်အလက်လောင်းထည့်သကဲ့သို့ အလွတ်ကျက်မှတ်စေသည့် 'Banking Model' ကို ငြင်းပယ်ကာ ဆရာ-ကျောင်းသား အပြန်အလှန်ဆွေးနွေးမေးခွန်းထုတ်ရင်း ကိုယ်တိုင်တွေးတောတီထွင်နိုင်စွမ်းကို မြှင့်တင်ပေးသည့် ပညာရေးဒဿန ဖြစ်သည်။",
+      "leadEn": "Critical pedagogy and active learning reject passive rote memorization (which Paulo Freire termed the 'banking model of education'), framing learners as co-investigators who question evidence, solve real problems, and connect theory to society.",
+      "simpleMy": "စာအုပ်ထဲက စာကို နားမလည်ဘဲ အလွတ်ကျက်ပြီး စာမေးပွဲဖြေတာမျိုးမဟုတ်ဘဲ 'ဘာကြောင့် ဒီလိုဖြစ်ရတာလဲ? လက်တွေ့ဘဝမှာ ဘယ်လိုအသုံးချမလဲ?' လို့ တွေးတတ်အောင် သင်ကြားပေးတဲ့ ပညာရေးပုံစံ ဖြစ်ပါတယ်။",
+      "wiktionary": {
+        "term": "Pedagogy (သင်ကြားရေးပညာ)",
+        "ipa": "/ˈpɛd.ə.ɡɒdʒ.i/",
+        "posMy": "နာမ် (Noun) · ပညာရေးသိပ္ပံ",
+        "posEn": "Noun · Educational Science",
+        "rootLanguage": "Greek 'paidagōgía'",
+        "etymologyMy": "သင်ကြားပြသမှု အတတ်ပညာနှင့် နည်းစနစ်ဆိုင်ရာ သီအိုရီကို ဆိုလိုသည်။",
+        "etymologyEn": "The theory, philosophy, and science of teaching and instructional design.",
+        "wordParts": [
+          {
+            "part": "Bloom's Taxonomy",
+            "meaningMy": "မှတ်မိခြင်း → နားလည် → အသုံးချ → ခွဲခြမ်းစိတ်ဖြာ → ဖန်တီး",
+            "meaningEn": "Remember → Understand → Apply → Analyze → Create"
+          }
+        ],
+        "synonymsMy": "စူးစမ်းတွေးခေါ်မှုအခြေပြု ပညာရေး",
+        "relatedTerms": [
+          "Inquiry Learning",
+          "Bloom's Taxonomy",
+          "Open Educational Resources (OER)"
+        ]
+      },
+      "sections": [
+        {
+          "headingMy": "၁။ Open Knowledge & Bilingual Equity",
+          "headingEn": "1. Bilingual Open Educational Resources",
+          "bodyMy": "မိခင်ဘာသာစကားဖြင့် ခေတ်မီပညာရပ်ဆိုင်ရာ ဝေါဟာရများ ရှားပါးနေခြင်းသည် ပညာရေးကွာဟချက်ကြီးတစ်ခု ဖြစ်သည်။ [[offline-resilience|NekoWiki နှင့် NekoReader]] တို့ကဲ့သို့ [[media-literacy|သတင်းစိစစ်တတ်မြောက်မှု]] နှင့် မိခင်ဘာသာ-အင်္ဂလိပ် နှစ်ဘာသာတွဲ စွယ်စုံကျမ်းများ ဖန်တီးခြင်းသည် ကျောင်းသားတိုင်းအတွက် တန်းတူသင်ယူခွင့်ကို ဖွင့်လှစ်ပေးသည်။",
+          "bodyEn": "Bridging complex university terminology into clear mother-tongue explanations alongside the original English terms (dual-coding) accelerates comprehension without isolating learners from global research."
+        }
+      ],
+      "links": [
+        "media-literacy",
+        "academic-citation",
+        "offline-resilience",
+        "pali-etymology"
+      ],
+      "citations": [
+        "Freire, P. (1970). Pedagogy of the Oppressed.",
+        "UNESCO (2019). Recommendation on Open Educational Resources (OER)."
+      ],
+      "flashcards": [
+        {
+          "qMy": "Paulo Freire က ဝေဖန်ခဲ့သော 'Banking Model' ဆိုသည်မှာ အဘယ်နည်း?",
+          "qEn": "What did Paulo Freire mean by the 'Banking Model' of education?",
+          "aMy": "ကျောင်းသားများအား စဉ်းစားမေးခွန်းထုတ်ခွင့် မပေးဘဲ ဗလာအိုးထဲသို့ အချက်အလက်များ ထည့်သွင်းသကဲ့သို့ တစ်ဖက်သတ် အလွတ်ကျက်စေသော စနစ် ဖြစ်သည်။",
+          "aEn": "Treating students as passive receptacles in which teachers merely deposit memorized facts without dialogue or inquiry."
+        }
+      ]
+    },
+    {
+      "id": "academic-citation",
+      "titleMy": "သုတေသနနည်းစနစ်နှင့် ကျမ်းကိုးစနစ် (Citations)",
+      "titleEn": "Research Methods & Academic Citation",
+      "subtitleMy": "APA, MLA, Chicago ကျမ်းကိုးစနစ်များ၊ Plagiarism ကင်းရှင်းရေးနှင့် စာတမ်းရေးသားနည်း",
+      "subtitleEn": "Scholarly integrity, APA/MLA citations, primary vs. secondary sources & peer review",
+      "category": "education",
+      "readingMinutes": 5,
+      "difficulty": "University Prep",
+      "offlinePackId": "civic-democracy",
+      "tags": [
+        "citation",
+        "apa",
+        "mla",
+        "research",
+        "plagiarism",
+        "သုတေသန",
+        "nekopress"
+      ],
+      "leadMy": "သုတေသနနှင့် စွယ်စုံကျမ်းရေးသားရာတွင် မိမိတင်ပြသော အချက်အလက်များ မည်သည့်မူရင်းစာအုပ်၊ စာတမ်း သို့မဟုတ် ကွင်းဆင်းလေ့လာချက်မှ လာကြောင်း စနစ်တကျ ဖော်ပြခြင်း (Citation) သည် ပညာရပ်ဆိုင်ရာ ရိုးသားမှုနှင့် စာဖတ်သူ ယုံကြည်စိတ်ချမှုအတွက် မရှိမဖြစ် လိုအပ်သည်။",
+      "leadEn": "Academic citation credits original researchers, enables independent verification of claims, prevents plagiarism, and distinguishes empirical evidence from speculation.",
+      "simpleMy": "ဆောင်းပါးတစ်ပုဒ် ရေးတဲ့အခါ သူများရဲ့ သုတေသနကို ကူးချပြီး ကိုယ့်ဟာလို လုပ်မယ့်အစား 'ဘယ်စာအုပ်၊ ဘယ်စာရေးသူဆီက ကိုးကားထားတယ်' လို့ ရှင်းရှင်းလင်းလင်း ထည့်ရေးခြင်းအားဖြင့် ကိုယ့်စာရဲ့ တန်ဖိုး ပိုမြင့်မားစေပါတယ်။",
+      "wiktionary": {
+        "term": "Peer Review (ပညာရှင်အချင်းချင်း စိစစ်ခြင်း)",
+        "ipa": "/ˈpɪər rɪˌvjuː/",
+        "posMy": "နာမ် · သုတေသနသိပ္ပံ",
+        "posEn": "Noun · Scholarly Publishing",
+        "rootLanguage": "Academic Publishing Standard",
+        "etymologyMy": "သုတေသနစာတမ်းတစ်စောင် မထုတ်ဝေမီ တူညီသောပညာရပ်နယ်ပယ်မှ အခြားကျွမ်းကျင်ပညာရှင်များက နည်းစနစ်နှင့် အချက်အလက်မှန်ကန်မှုကို စစ်ဆေးခြင်း ဖြစ်သည်။",
+        "etymologyEn": "Evaluation of scientific or scholarly work by independent specialists in the same field prior to publication.",
+        "wordParts": [
+          {
+            "part": "Primary Source",
+            "meaningMy": "မူရင်းသက်သေ (ကျောက်စာ၊ စစ်တမ်းဒေတာ)",
+            "meaningEn": "original firsthand record"
+          },
+          {
+            "part": "Secondary Source",
+            "meaningMy": "မူရင်းအပေါ် သုံးသပ်ရေးသားချက်",
+            "meaningEn": "interpretation or synthesis"
+          }
+        ],
+        "synonymsMy": "ကျမ်းကိုးစာရင်းပြုစုခြင်း · စာပေခိုးယူမှုကင်းရှင်းရေး",
+        "relatedTerms": [
+          "APA Style",
+          "Wikipedia Verifiability",
+          "Plagiarism",
+          "NekoPress"
+        ]
+      },
+      "sections": [
+        {
+          "headingMy": "၁။ [[Wiki-Links]] နှင့် NekoFolio / NekoPress တွဲဖက်သုံးစွဲခြင်း",
+          "headingEn": "1. NekoWiki Authoring + Citation Workflow",
+          "bodyMy": "NekoWiki တွင် ကိုယ်ပိုင်ဆောင်းပါးများ ပြုစုသည့်အခါ ကျမ်းကိုးစာရင်း (Citations) နှင့် `[[Wiki-Links]]` များကို တစ်ပါတည်း ထည့်သွင်းနိုင်ပြီး NekoFolio နှင့် NekoPress သို့ ၁-ချက်နှိပ် ပေးပို့ကာ စာတမ်း/စာအုပ်အဖြစ် ပုံနှိပ်ထုတ်ဝေနိုင်သည်။",
+          "bodyEn": "Every article authored inside NekoWiki supports explicit structured citations and cross-linked concepts, exporting cleanly into NekoFolio manuscripts and NekoPress typeset books."
+        }
+      ],
+      "links": [
+        "education-critical",
+        "media-literacy",
+        "offline-resilience"
+      ],
+      "citations": [
+        "American Psychological Association (2020). Publication Manual (7th ed.).",
+        "Booth, W. C. et al. (2016). The Craft of Research."
+      ],
+      "flashcards": [
+        {
+          "qMy": "Primary Source နှင့် Secondary Source မည်သို့ကွာခြားသနည်း?",
+          "qEn": "How do Primary Sources differ from Secondary Sources?",
+          "aMy": "Primary Source သည် မူရင်းအထောက်အထား/အင်တာဗျူး/ကျောက်စာ အစစ်ဖြစ်ပြီး Secondary Source သည် ယင်းမူရင်းကို ပြန်လည်သုံးသပ် ရှင်းလင်းထားသော စာအုပ်/ဆောင်းပါး ဖြစ်သည်။",
+          "aEn": "Primary sources are firsthand original data/documents; secondary sources analyze or synthesize primary materials."
+        }
+      ]
+    },
+    {
+      "id": "digital-privacy",
+      "titleMy": "ဒီဂျစ်တယ်လုံခြုံရေးနှင့် ကိုယ်ရေးအချက်အလက်ကာကွယ်မှု",
+      "titleEn": "Digital Privacy & End-to-End Encryption",
+      "subtitleMy": "E2EE, Zero-Knowledge Architecture, Threat Modeling နှင့် လုံခြုံသော စာကြည့်တိုက်အသုံးပြုမှု",
+      "subtitleEn": "Understanding E2EE, metadata risks, strong passphrases & threat modeling",
+      "category": "science-tech",
+      "readingMinutes": 6,
+      "difficulty": "Practical Security",
+      "offlinePackId": "stem-digital-resilience",
+      "tags": [
+        "privacy",
+        "encryption",
+        "e2ee",
+        "security",
+        "metadata",
+        "လုံခြုံရေး"
+      ],
+      "leadMy": "ဒီဂျစ်တယ်ကိုယ်ရေးလုံခြုံရေး (Digital Privacy) ဆိုသည်မှာ မိမိဖတ်ရှုသည့်စာအုပ်၊ ရှာဖွေသည့်အကြောင်းအရာ၊ စကားပြောဆိုမှုနှင့် ကိုယ်ပိုင်မှတ်စုများကို ကြားဖြတ်စောင့်ကြည့်ခြင်း (Surveillance) နှင့် ခွင့်ပြုချက်မဲ့ အမြတ်ထုတ်ခြင်းတို့မှ နည်းပညာဖြင့် ကာကွယ်ထိန်းသိမ်းခြင်း ဖြစ်သည်။",
+      "leadEn": "Digital privacy safeguards individuals' reading history, personal notes, and communications from unauthorized surveillance, data brokers, and censorship through cryptography and minimal data collection.",
+      "simpleMy": "သင်ဘာတွေရှာဖတ်နေသလဲ ဆိုတာကို ကြော်ငြာကုမ္ပဏီတွေ ဒါမှမဟုတ် တတိယလူတွေ ခိုးကြည့်လို့မရအောင် စက်ထဲမှာပဲ သိမ်းထားခြင်း (Offline) နဲ့ သော့ခတ်ကုဒ်ပြောင်းခြင်း (Encryption) ကို သုံးစွဲခြင်း ဖြစ်ပါတယ်။",
+      "wiktionary": {
+        "term": "End-to-End Encryption (E2EE)",
+        "ipa": "/ɛnd tuː ɛnd ɪnˈkrɪp.ʃən/",
+        "posMy": "နည်းပညာ · ဆိုက်ဘာလုံခြုံရေး",
+        "posEn": "Noun · Cryptography",
+        "rootLanguage": "Applied Cryptography",
+        "etymologyMy": "ပေးပို့သူနှင့် လက်ခံသူ နှစ်ဦးသာ စာသားကို ဖတ်နိုင်သော သော့ (Key) ရှိပြီး ကြားခံ Server ပိုင်ရှင်ပင် ဖတ်၍မရသော လုံခြုံရေးစနစ် ဖြစ်သည်။",
+        "etymologyEn": "Cryptographic communication where only the communicating endpoints hold decryption keys; intermediaries cannot read message plaintext.",
+        "wordParts": [
+          {
+            "part": "Metadata",
+            "meaningMy": "ဘယ်သူနဲ့ ဘယ်အချိန် စကားပြောသလဲ ဆိုတဲ့ ဆက်စပ်ဒေတာ",
+            "meaningEn": "who/when/where data even if content is encrypted"
+          }
+        ],
+        "synonymsMy": "အဆုံးမှအဆုံး ကုဒ်ဝှက်စနစ်",
+        "relatedTerms": [
+          "Zero-Knowledge",
+          "AES-GCM",
+          "PBKDF2",
+          "Threat Model"
+        ]
+      },
+      "sections": [
+        {
+          "headingMy": "၁။ Neko Connect နှင့် [[offline-resilience|NekoWiki]] ၏ Zero-Tracking မူဝါဒ",
+          "headingEn": "1. Zero-Telemetry Research",
+          "bodyMy": "NekoWiki သည် အသုံးပြုသူ ရှာဖွေဖတ်ရှုသမျှကို မည်သည့် Analytics Server သို့မျှ မပို့ဘဲ စက်တွင်း၌သာ သိမ်းဆည်းသည်။ ထို့ပြင် Neko Connect သည် Web Crypto (AES-256-GCM + PBKDF2) ဖြင့် [[local-ai|စက်တွင်းဒေတာ]] များကို ဖုန်းနှင့် ကွန်ပျူတာအကြား လုံခြုံစွာ ကူးပြောင်းပေးသည်။",
+          "bodyEn": "Commercial encyclopedias and ad-supported reading apps often profile user curiosity. NekoWiki runs with zero trackers, keeping every search, bookmark, and authored draft strictly on device."
+        }
+      ],
+      "links": [
+        "offline-resilience",
+        "local-ai",
+        "human-rights"
+      ],
+      "citations": [
+        "Electronic Frontier Foundation (EFF). Surveillance Self-Defense Guide."
+      ],
+      "flashcards": [
+        {
+          "qMy": "E2EE ဖွင့်ထားသော်လည်း အဘယ်ကြောင့် Metadata ကို သတိထားရသနည်း?",
+          "qEn": "Why does Metadata still matter even when End-to-End Encryption is enabled?",
+          "aMy": "စာသားအကြောင်းအရာကို ကုဒ်ဝှက်ထားသော်လည်း မည်သူနှင့် မည်သည့်အချိန်တွင် ဆက်သွယ်သည်ဟူသော Metadata ကို ကြားခံကွန်ရက်က မြင်နိုင်သောကြောင့် ဖြစ်သည်။",
+          "aEn": "Metadata can still expose who spoke to whom, when, and how often, even when message bodies remain encrypted."
+        }
+      ]
+    },
+    {
+      "id": "climate-ecology",
+      "titleMy": "ရာသီဥတုပြောင်းလဲမှုနှင့် မြန်မာ့ဂေဟစနစ်",
+      "titleEn": "Climate Science & Myanmar Ecology",
+      "subtitleMy": "ဖန်လုံအိမ်အာနိသင်၊ မြစ်ဝကျွန်းပေါ်ဒေသနှင့် ရာသီဥတုဒဏ်ခံနိုင်ရည်ရှိမှု",
+      "subtitleEn": "Greenhouse physics, monsoon shifts, Irrawaddy delta resilience & renewable transition",
+      "category": "science-tech",
+      "readingMinutes": 6,
+      "difficulty": "Environmental Science",
+      "offlinePackId": "stem-digital-resilience",
+      "tags": [
+        "climate",
+        "ecology",
+        "monsoon",
+        "sustainability",
+        "solar",
+        "ရာသီဥတု"
+      ],
+      "leadMy": "ရာသီဥတုပြောင်းလဲမှု (Climate Change) သည် လူသားတို့၏ ကျောက်မီးသွေး၊ ရေနံနှင့် သဘာဝဓာတ်ငွေ့ လောင်ကျွမ်းမှုများနှင့် သစ်တောပြုန်းတီးမှုတို့ကြောင့် ကမ္ဘာ့လေထုအတွင်း ကာဗွန်ဒိုင်အောက်ဆိုဒ်နှင့် မီသိန်းဓာတ်ငွေ့များ စုပုံကာ ပျမ်းမျှအပူချိန် မြင့်တက်လာသည့် သိပ္ပံဖြစ်စဉ် ဖြစ်သည်။",
+      "leadEn": "Anthropogenic climate change describes long-term shifts in global temperatures, precipitation extremes, and sea levels driven primarily by fossil fuel greenhouse emissions and deforestation.",
+      "simpleMy": "ကမ္ဘာမြေပေါ်မှာ အပူချိန်ကို လှောင်ထားပေးတဲ့ ဖန်လုံအိမ်ဓာတ်ငွေ့တွေ များလာတဲ့အခါ အပူလှိုင်းတွေ ပိုပြင်းလာပြီး မုန်တိုင်းနဲ့ ရေကြီး/မိုးခေါင်မှုတွေ ပိုစိတ်လာတာဟာ ရာသီဥတုပြောင်းလဲမှု ဖြစ်ပါတယ်။",
+      "wiktionary": {
+        "term": "Biodiversity (ဇီဝမျိုးစုံမျိုးကွဲ)",
+        "ipa": "/ˌbaɪ.oʊ.daɪˈvɜːr.sɪ.ti/",
+        "posMy": "နာမ် · ဂေဟဗေဒနှင့် သိပ္ပံ",
+        "posEn": "Noun · Ecology",
+        "rootLanguage": "Greek 'bios' (life) + Latin 'diversitas'",
+        "etymologyMy": "သက်ရှိမျိုးစိတ်အားလုံး၊ မျိုးရိုးဗီဇနှင့် ၎င်းတို့ မှီတင်းနေထိုင်ရာ သဘာဝဂေဟစနစ်များ စုံလင်ကွဲပြားမှုကို ဆိုလိုသည်။",
+        "etymologyEn": "The variety of life across genes, species, and interconnected ecosystems such as mangroves, dry-zone forests, and mountain watersheds.",
+        "wordParts": [
+          {
+            "part": "bio-",
+            "meaningMy": "သက်ရှိဇီဝ",
+            "meaningEn": "life"
+          },
+          {
+            "part": "diversity",
+            "meaningMy": "မတူစုံလင်ကွဲပြားမှု",
+            "meaningEn": "variety / richness"
+          }
+        ],
+        "synonymsMy": "သဘာဝဂေဟစနစ် စုံလင်မှု",
+        "relatedTerms": [
+          "Greenhouse Effect",
+          "Mangrove Conservation",
+          "Solar Microgrid",
+          "IPCC"
+        ]
+      },
+      "sections": [
+        {
+          "headingMy": "၁။ မြန်မာနိုင်ငံအပေါ် သက်ရောက်မှုနှင့် ဖြေရှင်းချက်များ",
+          "headingEn": "1. Regional Vulnerability & Community Solar",
+          "bodyMy": "ကမ္ဘာ့ရာသီဥတုအန္တရာယ်ညွှန်းကိန်း (Global Climate Risk Index) အရ မြန်မာနိုင်ငံသည် ထိခိုက်လွယ်ဆုံးနိုင်ငံများတွင် ပါဝင်သည်။ ဧရာဝတီမြစ်ဝကျွန်းပေါ်ရှိ လမုတော (Mangroves) များကို ထိန်းသိမ်းခြင်း၊ အညာဒေသတွင် နေရောင်ခြည်စွမ်းအင် (Solar Microgrids) အသုံးပြုခြင်းနှင့် [[offline-resilience|အင်တာနက်မဲ့ စွမ်းအင်ချွေတာသည့် ကိရိယာများ]] သုံးစွဲခြင်းတို့သည် ရပ်ရွာအခြေပြု ခံနိုင်ရည်စွမ်းကို မြှင့်တင်ပေးသည်။",
+          "bodyEn": "Restoring coastal mangroves buffers storm surges in the Ayeyarwady Delta, while decentralized solar microgrids pair naturally with [[offline-resilience|low-power offline digital libraries]] for rural schools."
+        }
+      ],
+      "links": [
+        "offline-resilience",
+        "human-rights",
+        "social-contract"
+      ],
+      "citations": [
+        "IPCC Sixth Assessment Report (AR6): Impacts, Adaptation and Vulnerability."
+      ],
+      "flashcards": [
+        {
+          "qMy": "ကမ်းရိုးတန်းဒေသများတွင် မုန်တိုင်းနှင့် ဒီရေဒဏ်ကို သဘာဝအတိုင်း ကာကွယ်ပေးသော ဂေဟစနစ်မှာ အဘယ်နည်း?",
+          "qEn": "Which coastal ecosystem naturally buffers tropical cyclones and tidal erosion?",
+          "aMy": "လမုတော (Mangrove Forests) များ ဖြစ်သည်။",
+          "aEn": "Coastal mangrove forests."
+        }
+      ]
+    },
+    {
+      "id": "social-contract",
+      "titleMy": "လူမှုပဋိညာဉ်သီအိုရီ (Social Contract Theory)",
+      "titleEn": "Social Contract Theory",
+      "subtitleMy": "နိုင်ငံသားများနှင့် အစိုးရအကြား အခွင့်အရေး၊ တာဝန်နှင့် တရားဝင်အုပ်ချုပ်ခွင့်ဆိုင်ရာ ဒဿန",
+      "subtitleEn": "Political philosophy of mutual consent, civic duties & legitimate state authority",
+      "category": "social-science",
+      "readingMinutes": 5,
+      "difficulty": "Academic Philosophy",
+      "offlinePackId": "civic-democracy",
+      "tags": [
+        "social contract",
+        "locke",
+        "rousseau",
+        "political philosophy",
+        "citizenship"
+      ],
+      "leadMy": "Social Contract Theory (လူမှုပဋိညာဉ်သီအိုရီ) သည် အစိုးရတစ်ရပ်၏ အုပ်ချုပ်ပိုင်ခွင့်သည် ဘုရားသခင်ပေးသောအာဏာ သို့မဟုတ် အင်အားကြီးနိုင်ငယ်ညှဉ်းအပေါ် မတည်ဘဲ ပြည်သူလူထု၏ သဘောတူညီချက်နှင့် အပြန်အလှန် တာဝန်ယူမှု (Mutual Consent) အပေါ်တွင်သာ အခြေခံကြောင်း ရှင်းပြသော ဒဿန ဖြစ်သည်။",
+      "leadEn": "Social contract theory holds that political legitimacy derives neither from divine right nor brute coercion, but from an explicit or implicit constitutional agreement among citizens to protect mutual rights and security.",
+      "simpleMy": "အစိုးရဆိုတာ ပြည်သူတွေရဲ့ အခွင့်အရေးနဲ့ ဘေးကင်းလုံခြုံရေးကို ကာကွယ်ပေးဖို့ ပြည်သူက အာဏာအပ်နှင်းထားတဲ့ ကိုယ်စားလှယ်သာ ဖြစ်ပြီး အစိုးရက တာဝန်ပျက်ကွက်ရင် ပြည်သူက ငြိမ်းချမ်းစွာ ပြန်လည်ပြောင်းလဲပိုင်ခွင့် ရှိတယ်ဆိုတဲ့ အယူအဆ ဖြစ်ပါတယ်။",
+      "wiktionary": {
+        "term": "Consent of the Governed",
+        "ipa": "/kənˈsɛnt əv ðə ˈɡʌv.ərnd/",
+        "posMy": "စကားစု · နိုင်ငံရေးဒဿန",
+        "posEn": "Noun Phrase · Constitutionalism",
+        "rootLanguage": "Enlightenment Philosophy (Locke, Rousseau)",
+        "etymologyMy": "John Locke (၁၆၈၉) နှင့် Jean-Jacques Rousseau (၁၇၆၂) တို့က ပြည်သူ့သဘောတူညီချက် မပါဘဲ မည်သည့်ဥပဒေမျှ တရားမဝင်ကြောင်း ရေးသားခဲ့ကြသည်။",
+        "etymologyEn": "Formulated by John Locke (1689) and Jean-Jacques Rousseau (1762): legitimate authority exists only with citizens' ongoing consent.",
+        "wordParts": [
+          {
+            "part": "Legitimacy",
+            "meaningMy": "တရားဝင်လက်ခံနိုင်မှု",
+            "meaningEn": "recognized rightful authority"
+          }
+        ],
+        "synonymsMy": "ပြည်သူ့သဘောတူပဋိညာဉ်",
+        "relatedTerms": [
+          "Democracy",
+          "Rule of Law",
+          "Citizenship",
+          "Federalism"
+        ]
+      },
+      "sections": [
+        {
+          "headingMy": "၁။ ခေတ်သစ် [[federalism|ဖက်ဒရယ်စနစ်]] နှင့် ဆက်စပ်မှု",
+          "headingEn": "1. Connection to Federalism & Inclusion",
+          "bodyMy": "မတူကွဲပြားသော လူမျိုးစုများ နေထိုင်သည့် နိုင်ငံတစ်ခုတွင် [[panglong-heritage|ပင်လုံကဲ့သို့သော သဘောတူစာချုပ်]] နှင့် [[intersectionality|လူမှုမတူကွဲပြားမှု]] ကို လေးစားသည့် ဖွဲ့စည်းပုံအခြေခံဥပဒေသည်သာ စစ်မှန်သော လူမှုပဋိညာဉ် (Social Contract) ကို တည်ဆောက်နိုင်သည်။",
+          "bodyEn": "Contemporary theorists such as Charles Mills and Carole Pateman also highlighted how historical contracts often excluded marginalized groups—making [[feminism|feminist]] and [[federalism|multi-ethnic inclusion]] vital to renewing any democratic compact."
+        }
+      ],
+      "links": [
+        "democracy",
+        "federalism",
+        "human-rights",
+        "citizenship-civic",
+        "panglong-heritage"
+      ],
+      "citations": [
+        "Locke, J. (1689). Two Treatises of Government.",
+        "Rousseau, J.-J. (1762). The Social Contract."
+      ],
+      "flashcards": [
+        {
+          "qMy": "John Locke ၏ အဆိုအရ အစိုးရ၏ အဓိကတာဝန်မှာ အဘယ်အရာသုံးခုကို ကာကွယ်ရန်နည်း?",
+          "qEn": "According to John Locke, what three natural rights must government protect?",
+          "aMy": "အသက်ရှင်ခွင့် (Life)၊ လွတ်လပ်ခွင့် (Liberty) နှင့် ပိုင်ဆိုင်ခွင့် (Property) တို့ ဖြစ်သည်။",
+          "aEn": "Life, Liberty, and Property."
+        }
+      ]
+    },
+    {
+      "id": "citizenship-civic",
+      "titleMy": "နိုင်ငံသားကျင့်ဝတ်နှင့် အရပ်ဘက်လူ့အဖွဲ့အစည်း",
+      "titleEn": "Civic Participation & Civil Society",
+      "subtitleMy": "အစိုးရမဟုတ်သော လူမှုအဖွဲ့အစည်းများ၊ ပရဟိတကွန်ရက်နှင့် တက်ကြွသော နိုင်ငံသားကဏ္ဍ",
+      "subtitleEn": "Grassroots associations, community libraries, volunteerism & democratic accountability",
+      "category": "social-science",
+      "readingMinutes": 5,
+      "difficulty": "Civic Education",
+      "offlinePackId": "civic-democracy",
+      "tags": [
+        "civil society",
+        "cso",
+        "civic",
+        "community",
+        "မြန်မာလူမှုအဖွဲ့အစည်း"
+      ],
+      "leadMy": "အရပ်ဘက်လူ့အဖွဲ့အစည်း (Civil Society) ဆိုသည်မှာ အစိုးရဌာနများနှင့် စီးပွားရေးလုပ်ငန်းကြီးများ ပြင်ပတွင် တည်ရှိပြီး အများပြည်သူအကျိုး၊ ပညာရေး၊ ပရဟိတနှင့် [[human-rights|အခွင့်အရေးကာကွယ်မှု]] တို့အတွက် နိုင်ငံသားများ ကိုယ်တိုင်စုပေါင်းဖွဲ့စည်းထားသော လူမှုအသိုင်းအဝိုင်းကဏ္ဍ ဖြစ်သည်။",
+      "leadEn": "Civil society encompasses independent community organizations, neighborhood libraries, mutual-aid networks, trade unions, and educational collectives operating outside state control and for-profit commerce.",
+      "simpleMy": "ရပ်ကွက်/ကျေးရွာ စာကြည့်တိုက်လေးတွေ၊ ပရဟိတအသင်းတွေ၊ ပညာဒါနသင်တန်းတွေနဲ့ သဘာဝပတ်ဝန်းကျင်ထိန်းသိမ်းရေးအဖွဲ့တွေဟာ အရပ်ဘက်လူ့အဖွဲ့အစည်းရဲ့ အသက်သွေးကြောတွေ ဖြစ်ပါတယ်။",
+      "wiktionary": {
+        "term": "Mutual Aid (အပြန်အလှန် ကူညီရိုင်းပင်းမှု)",
+        "ipa": "/ˈmjuː.tʃu.əl eɪd/",
+        "posMy": "နာမ်စု · လူမှုဗေဒ",
+        "posEn": "Noun · Civic Sociology",
+        "rootLanguage": "Community Solidarity Traditions",
+        "etymologyMy": "တစ်ဦးအပေါ်တစ်ဦး သနားကယ်တင်ခြင်း (Charity) ထက် တန်းတူညီမျှသော ရပ်ရွာအချင်းချင်း အခက်အခဲကို မျှဝေဖြေရှင်းခြင်း ဖြစ်သည်။",
+        "etymologyEn": "Voluntary reciprocal exchange of resources, education, and care within communities based on solidarity rather than hierarchy.",
+        "wordParts": [
+          {
+            "part": "ပရဟိတ (Parahita)",
+            "meaningMy": "ပါဠိ: para (သူတစ်ပါး) + hita (အကျိုးစီးပွား)",
+            "meaningEn": "welfare of others / civic altruism"
+          }
+        ],
+        "synonymsMy": "ပရဟိတလူမှုအဖွဲ့အစည်း · အရပ်ဘက်ကဏ္ဍ",
+        "relatedTerms": [
+          "Democracy",
+          "Volunteerism",
+          "Parahita",
+          "Community Library"
+        ]
+      },
+      "sections": [
+        {
+          "headingMy": "၁။ Community Knowledge Sharing & NekoWiki Packs",
+          "headingEn": "1. Grassroots Knowledge Libraries",
+          "bodyMy": "မြန်မာ့လူ့အဖွဲ့အစည်းတွင် ရပ်ရွာစာကြည့်တိုက်များနှင့် ပညာဒါနအဖွဲ့များသည် ခေတ်အဆက်ဆက် အရေးပါခဲ့သည်။ NekoWiki ၏ Offline Knowledge Packs နှင့် ကိုယ်ပိုင်ဆောင်းပါးပြုစုခွင့်စနစ်သည် ထိုရပ်ရွာဆရာ/ဆရာမများနှင့် စာကြည့်တိုက်မှူးများ မိမိတို့ဒေသနှင့် ကိုက်ညီသော သင်ရိုးများ တည်ဆောက်မျှဝေနိုင်စေရန် ရည်ရွယ်သည်။",
+          "bodyEn": "Inspired by Myanmar's enduring community library and *parahita* traditions, NekoWiki lets educators author, translate, and bundle local study guides cleanly without hosting bills."
+        }
+      ],
+      "links": [
+        "democracy",
+        "human-rights",
+        "education-critical",
+        "offline-resilience"
+      ],
+      "citations": [
+        "Edwards, M. (2020). Civil Society (4th ed.). Polity Press."
+      ],
+      "flashcards": [
+        {
+          "qMy": "ပါဠိဘာသာ 'ပရဟိတ (Parahita)' ၏ စာလုံးပိုင်းခြား အဓိပ္ပာယ်မှာ အဘယ်နည်း?",
+          "qEn": "What is the Pāḷi etymology of 'Parahita' in Myanmar civic culture?",
+          "aMy": "para (သူတစ်ပါး / အများ) + hita (ကောင်းကျိုးချမ်းသာ) ဖြစ်သည်။",
+          "aEn": "From 'para' (others) + 'hita' (benefit/welfare)."
+        }
+      ]
+    },
+    {
+      "id": "scientific-method",
+      "titleMy": "သိပ္ပံနည်းကျ စူးစမ်းလေ့လာမှု (Scientific Method)",
+      "titleEn": "The Scientific Method & Peer Verification",
+      "subtitleMy": "လေ့လာစူးစမ်းခြင်း၊ အဆိုပြုချက် (Hypothesis)၊ စမ်းသပ်ခြင်းနှင့် အထောက်အထားအခြေပြု ကောက်ချက်ချခြင်း",
+      "subtitleEn": "Observation, falsifiable hypotheses, controlled testing & self-correcting knowledge",
+      "category": "science-tech",
+      "readingMinutes": 5,
+      "difficulty": "STEM Foundations",
+      "offlinePackId": "stem-digital-resilience",
+      "tags": [
+        "science",
+        "hypothesis",
+        "experiment",
+        "evidence",
+        "သိပ္ပံနည်းလမ်း"
+      ],
+      "leadMy": "သိပ္ပံနည်းကျစနစ် (Scientific Method) ဆိုသည်မှာ သဘာဝဖြစ်စဉ်များကို စနစ်တကျ လေ့လာခြင်း၊ တိုင်းတာစမ်းသပ်၍ ရနိုင်သော မှန်းဆချက် (Hypothesis) ထုတ်ခြင်း၊ ထပ်ခါတလဲလဲ စမ်းသပ်စစ်ဆေးခြင်းနှင့် အထောက်အထားအပေါ် အခြေခံ၍ သီအိုရီတည်ဆောက်ခြင်း ဖြစ်သည်။",
+      "leadEn": "The scientific method is an empirical cycle of systematic observation, formulating testable and falsifiable hypotheses, running controlled experiments, analyzing data, and welcoming peer replication.",
+      "simpleMy": "'ငါထင်တာပဲ' ဆိုပြီး အတင်းငြင်းမယ့်အစား လက်တွေ့စမ်းသပ်ချက်နဲ့ သက်သေပြပြီး အချက်အလက်အသစ် တွေ့ရင် မိမိအယူအဆကို ပြင်ဆင်နိုင်တာဟာ သိပ္ပံပညာရဲ့ အားသာချက် ဖြစ်ပါတယ်။",
+      "wiktionary": {
+        "term": "Falsifiability (မှားယွင်းကြောင်း စမ်းသပ်နိုင်စွမ်း)",
+        "ipa": "/ˌfɔːl.sɪ.faɪ.əˈbɪl.ɪ.ti/",
+        "posMy": "နာမ် · သိပ္ပံဒဿန",
+        "posEn": "Noun · Philosophy of Science",
+        "rootLanguage": "Karl Popper (1934)",
+        "etymologyMy": "သိပ္ပံအဆိုတစ်ခု ဖြစ်လာရန် 'မည်သည့်စမ်းသပ်ချက်ရလဒ်မျိုး ထွက်လာလျှင် ထိုအဆိုမှားကြောင်း သက်သေပြနိုင်သနည်း' ဟူသော စံနှုန်း ရှိရမည်။",
+        "etymologyEn": "Karl Popper's criterion distinguishing empirical science from dogma: a claim must allow conceivable observations that could prove it wrong.",
+        "wordParts": [
+          {
+            "part": "Hypothesis → Theory",
+            "meaningMy": "စမ်းသပ်ဆဲ အဆိုကြမ်း မှ အကြိမ်ကြိမ်အောင်မြင်ပြီး သီအိုရီသို့",
+            "meaningEn": "initial prediction to well-substantiated framework"
+          }
+        ],
+        "synonymsMy": "သက်သေအခြေပြု စမ်းသပ်နည်းလမ်း",
+        "relatedTerms": [
+          "Peer Review",
+          "Control Group",
+          "Correlation vs Causation"
+        ]
+      },
+      "sections": [
+        {
+          "headingMy": "၁။ Correlation နှင့် Causation မရောထွေးရန်",
+          "headingEn": "1. Correlation Does Not Imply Causation",
+          "bodyMy": "ဖြစ်ရပ်နှစ်ခု တစ်ပြိုင်နက် ဖြစ်ပေါ်တိုင်း တစ်ခုက အခြားတစ်ခုကို ဖြစ်စေသည်ဟု မဆိုနိုင်ပေ။ [[media-literacy|သတင်းစိစစ်တတ်မြောက်မှု]] နှင့် [[climate-ecology|ရာသီဥတုသိပ္ပံ]] တို့တွင် Controlled Data များဖြင့် ခွဲခြမ်းစိတ်ဖြာမှသာ တိကျသော အဖြေရရှိသည်။",
+          "bodyEn": "Rigorous inquiry checks for confounding variables before claiming cause and effect—an essential habit in both laboratory research and everyday [[media-literacy|fact-checking]]."
+        }
+      ],
+      "links": [
+        "media-literacy",
+        "academic-citation",
+        "climate-ecology"
+      ],
+      "citations": [
+        "Popper, K. (1959). The Logic of Scientific Discovery."
+      ],
+      "flashcards": [
+        {
+          "qMy": "သိပ္ပံပညာတွင် 'Theory' ဆိုသည်မှာ 'ခန့်မှန်းချက်သက်သက်' ဟု အဓိပ္ပာယ်ရပါသလား?",
+          "qEn": "In science, does 'Theory' mean a mere unsupported guess?",
+          "aMy": "မဟုတ်ပါ။ သိပ္ပံသီအိုရီဆိုသည်မှာ စမ်းသပ်မှုပေါင်းများစွာနှင့် အထောက်အထားခိုင်လုံစွာ အတည်ပြုထားပြီးသော ရှင်းလင်းချက်စနစ် ဖြစ်သည်။",
+          "aEn": "No—a scientific theory is a comprehensive explanation backed by repeated testing and convergent evidence."
+        }
+      ]
+    },
+    {
+      "id": "open-source-commons",
+      "titleMy": "Open Source နှင့် လူ့အဖွဲ့အစည်း အသိပညာဘုံပစ္စည်း",
+      "titleEn": "Open Source & Knowledge Commons",
+      "subtitleMy": "Free Knowledge ယဉ်ကျေးမှု၊ Creative Commons လိုင်စင်နှင့် Neko Wiki Philosophy",
+      "subtitleEn": "Free knowledge stewardship, Creative Commons licensing & transparent community software",
+      "category": "science-tech",
+      "readingMinutes": 5,
+      "difficulty": "Open Culture",
+      "offlinePackId": "stem-digital-resilience",
+      "tags": [
+        "open source",
+        "creative commons",
+        "free knowledge",
+        "nekowiki",
+        "github"
+      ],
+      "leadMy": "Open Source နှင့် Knowledge Commons ဆိုသည်မှာ ဆော့ဖ်ဝဲကုဒ်၊ စွယ်စုံကျမ်း၊ အဘိဓာန်နှင့် ပညာရေးစာအုပ်များကို လူတိုင်း အခမဲ့ လေ့လာနိုင်၊ ပြန်လည်မျှဝေနိုင်၊ ပိုမိုကောင်းမွန်အောင် ဝိုင်းဝန်းပြင်ဆင်နိုင်သည့် ပူးပေါင်းဆောင်ရွက်မှု ယဉ်ကျေးမှု ဖြစ်သည်။",
+      "leadEn": "The Knowledge Commons philosophy—exemplified by Wikipedia, Wiktionary, Creative Commons (CC BY-SA), and open-source software like Neko Ecosystem—treats human learning as a shared heritage rather than gated property.",
+      "simpleMy": "ကုဒ်နဲ့ စာပေတွေကို ပိတ်ဆို့မထားဘဲ လူတိုင်း အခမဲ့ ဖတ်နိုင်၊ ပြန်သုံးနိုင်၊ အမှားတွေရှိရင် ဝိုင်းပြင်ပေးနိုင်ခြင်းဖြင့် အသိပညာတွေ ပိုမိုကြီးထွားလာစေတဲ့ စနစ် ဖြစ်ပါတယ်။",
+      "wiktionary": {
+        "term": "Copyleft / CC BY-SA",
+        "ipa": "/ˈkɒp.i.lɛft/",
+        "posMy": "နာမ် · မူပိုင်ခွင့်နှင့် ဥပဒေ",
+        "posEn": "Noun · Open Licensing",
+        "rootLanguage": "Free Software & Creative Commons",
+        "etymologyMy": "မူရင်းဖန်တီးသူကို အသိအမှတ်ပြု (Attribution - BY) ပြီး တူညီသောလွတ်လပ်ခွင့်လိုင်စင်ဖြင့် ပြန်လည်မျှဝေရမည် (ShareAlike - SA) ဟူသော မူ ဖြစ်သည်။",
+        "etymologyEn": "Licensing (such as CC BY-SA 4.0) that guarantees anyone may copy, translate, and improve works provided credit is preserved and adaptations stay equally open.",
+        "wordParts": [
+          {
+            "part": "BY (Attribution)",
+            "meaningMy": "မူရင်းရေးသားသူအမည် ဖော်ပြခြင်း",
+            "meaningEn": "credit the author"
+          },
+          {
+            "part": "SA (ShareAlike)",
+            "meaningMy": "ဆင့်ပွားဖန်တီးမှုကိုလည်း အခမဲ့မျှဝေခြင်း",
+            "meaningEn": "keep derivatives open"
+          }
+        ],
+        "synonymsMy": "လွတ်လပ်သော အသိပညာဘုံ",
+        "relatedTerms": [
+          "Creative Commons",
+          "Apache-2.0",
+          "Offline Pack",
+          "Public Domain"
+        ]
+      },
+      "sections": [
+        {
+          "headingMy": "၁။ Neko Ecosystem Architecture & Community Contribution",
+          "headingEn": "1. Building NekoWiki Together",
+          "bodyMy": "NekoWiki သည် အရာအားလုံးကို သုညမှ ပြန်ရေးထားခြင်းမဟုတ်ဘဲ ရှိပြီးသား [[offline-resilience|Offline Dictionary]], [[myanmar-unicode-nms|Neko Myanmar Standard]], NekoReader, NekoFolio, NekoNote Wiki-Links နှင့် [[local-ai|Local AI]] တို့ကို တစ်စုတစ်စည်းတည်း ပေါင်းစပ်ထားသည်။ ကျောင်းသား၊ ဆရာနှင့် Developer တိုင်း မိမိတို့၏ ဆောင်းပါးနှင့် Knowledge Pack များကို ထည့်သွင်းမျှဝေနိုင်သည်။",
+          "bodyEn": "Because NekoWiki builds directly on existing Neko engines (Offline Dictionary, NMS-1.0, NekoFolio composer, Wiki-Links & Backlinks graph, NekoPress books, Neko Hub packs), anyone can contribute bilingual concept articles immediately."
+        }
+      ],
+      "links": [
+        "offline-resilience",
+        "education-critical",
+        "academic-citation",
+        "myanmar-unicode-nms"
+      ],
+      "citations": [
+        "Creative Commons — About The Licenses (CC BY-SA 4.0).",
+        "Raymond, E. S. (1999). The Cathedral and the Bazaar."
+      ],
+      "flashcards": [
+        {
+          "qMy": "CC BY-SA လိုင်စင်တွင် 'BY' နှင့် 'SA' တို့က မည်သည့်အရာကို ဆိုလိုသနည်း?",
+          "qEn": "What do 'BY' and 'SA' stand for in a CC BY-SA open knowledge license?",
+          "aMy": "BY သည် Attribution (မူရင်းဖန်တီးသူကို ညွှန်းဆိုခြင်း) ဖြစ်ပြီး SA သည် ShareAlike (ဆင့်ပွားဖန်တီးမှုကို တူညီစွာ မျှဝေခြင်း) ဖြစ်သည်။",
+          "aEn": "Attribution (credit the author) and ShareAlike (share adaptations under the same open terms)."
+        }
+      ]
+    }
+  ],
+  "comparison": [
+    {
+      "dimensionMy": "စာကြည့်တိုက် အမျိုးအစား",
+      "dimensionEn": "Knowledge Scope",
+      "wikipedia": "General Encyclopedia + Separate Wiktionary",
+      "nekowikiMy": "စွယ်စုံကျမ်း + Wiktionary + ပညာရပ်ဆိုင်ရာ အဘိဓာန် + Flashcards တစ်နေရာတည်း",
+      "nekowikiEn": "Encyclopedia + Wiktionary + Academic Concepts + Study Flashcards unified"
+    },
+    {
+      "dimensionMy": "အင်တာနက်မဲ့ အသုံးပြုနိုင်မှု",
+      "dimensionEn": "Offline Accessibility",
+      "wikipedia": "Requires Internet or large third-party Kiwix archives",
+      "nekowikiMy": "Built-in Offline Vault + Compressed Dictionaries + Neko Hub Packs (၁၀၀% Offline)",
+      "nekowikiEn": "100% Native Offline Engine on Web PWA, Android Phone/Tablet & Desktop"
+    },
+    {
+      "dimensionMy": "မြန်မာဘာသာနှင့် စံစနစ်",
+      "dimensionEn": "Myanmar Script & Concepts",
+      "wikipedia": "Limited Myanmar academic concepts & occasional broken encoding",
+      "nekowikiMy": "Neko Myanmar Standard (NMS-1.0) + မြန်မာ-အင်္ဂလိပ် နှစ်ဘာသာတွဲ + Simple Mode",
+      "nekowikiEn": "NMS-1.0 Unicode normalization + deep bilingual academic prose + Simple Mode"
+    },
+    {
+      "dimensionMy": "ကိုယ်ပိုင်ဆောင်းပါး & Notes",
+      "dimensionEn": "Personal & Community Authoring",
+      "wikipedia": "Cloud account + strict Wiki markup needed",
+      "nekowikiMy": "စက်တွင်း ကိုယ်ပိုင်ဆောင်းပါး ချက်ချင်းပြုစုနိုင် + [[Wiki-Links]] + Backlinks + NekoFolio/Press",
+      "nekowikiEn": "Instant local Wiki Composer, auto Backlinks, `.nekowiki.json` Packs & NekoFolio export"
+    }
+  ],
+  "ecosystemStack": [
+    {
+      "tech": "Offline Dictionary",
+      "roleMy": "ဝေါဟာရနှင့် အဓိပ္ပာယ်ရှင်းလင်းချက်များ (Ornagai · OEWN · Pāḷi)",
+      "roleEn": "Definitions & EN/MY/Pāḷi Lexicons"
+    },
+    {
+      "tech": "Neko Myanmar Standard",
+      "roleMy": "မြန်မာစာ မှန်ကန်စွာ ကိုင်တွယ်စစ်ဆေးခြင်း (NMS-1.0 / UTN #11)",
+      "roleEn": "Canonical Unicode normalization & spell safety"
+    },
+    {
+      "tech": "NekoReader",
+      "roleMy": "ဆောင်းပါးနှင့် စာအုပ်များ သက်တောင့်သက်သာ ဖတ်ရှုခြင်း",
+      "roleEn": "Distraction-free book & article reading mode"
+    },
+    {
+      "tech": "NekoFolio",
+      "roleMy": "ဆောင်းပါးရေးသားခြင်းနှင့် တည်းဖြတ်ခြင်း (.docx/.md)",
+      "roleEn": "Rich authoring, manuscript editing & DOCX export"
+    },
+    {
+      "tech": "NekoNote",
+      "roleMy": "Wiki Links [[...]] နှင့် အလိုအလျောက် Backlinks ချိတ်ဆက်မှု",
+      "roleEn": "Knowledge graph, bi-directional Wiki links & notes"
+    },
+    {
+      "tech": "NekoPress",
+      "roleMy": "အသိပညာစာအုပ်များ ပုံနှိပ်/EPUB ထုတ်ဝေခြင်း",
+      "roleEn": "Typeset PDF print & EPUB 3.3 book publishing"
+    },
+    {
+      "tech": "Local AI",
+      "roleMy": "အကြောင်းအရာ ရှာဖွေခြင်း၊ အနှစ်ချုပ်ခြင်းနှင့် ရိုးရှင်းရှင်းလင်းခြင်း",
+      "roleEn": "Extractive Q&A, Simple Myanmar summaries & flashcards"
+    },
+    {
+      "tech": "Neko Hub",
+      "roleMy": "Offline Knowledge Packs များ ဖြန့်ချိခြင်းနှင့် ဗားရှင်းစီမံခြင်း",
+      "roleEn": "Offline Knowledge Pack distribution & multi-OS builds"
+    }
+  ],
+  "offlinePacks": [
+    {
+      "id": "gender-equality",
+      "titleMy": "ဂျဲန်ဒါ၊ ဖက်မနစ်ဝါဒနှင့် LGBTQ+ ပညာရပ်အထုပ်",
+      "titleEn": "Gender Studies, Feminism & LGBTQ+ Academic Pack",
+      "sizeLabel": "1.2 MB Pack · Bilingual",
+      "articleIds": [
+        "feminism",
+        "gender",
+        "intersectionality",
+        "lgbtq-glossary"
+      ],
+      "descMy": "မြန်မာလို လေ့လာရန်ခက်ခဲသေးသော Gender, Intersectionality နှင့် ခေတ်ပြိုင်လူမှုဝေါဟာရများ စုစည်းမှု။"
+    },
+    {
+      "id": "civic-democracy",
+      "titleMy": "ဖက်ဒရယ်၊ ဒီမိုကရေစီနှင့် လူ့အခွင့်အရေး အထုပ်",
+      "titleEn": "Federalism, Human Rights & Civic Education Pack",
+      "sizeLabel": "1.6 MB Pack · Bilingual",
+      "articleIds": [
+        "federalism",
+        "democracy",
+        "human-rights",
+        "social-contract",
+        "citizenship-civic",
+        "media-literacy",
+        "education-critical",
+        "academic-citation"
+      ],
+      "descMy": "နိုင်ငံရေးသိပ္ပံ၊ အခြေခံဥပဒေ၊ သတင်းစိစစ်တတ်မြောက်မှုနှင့် သုတေသနလမ်းညွှန်များ။"
+    },
+    {
+      "id": "myanmar-linguistics",
+      "titleMy": "မြန်မာယူနီကုဒ်၊ Myanglish နှင့် ပါဠိဝေါဟာရဗေဒ အထုပ်",
+      "titleEn": "Myanmar Unicode, Phonetic & Pāḷi Lexicon Pack",
+      "sizeLabel": "0.9 MB + 8 MB Dict Bridge",
+      "articleIds": [
+        "myanmar-unicode-nms",
+        "myanglish-phonetic",
+        "pali-etymology"
+      ],
+      "descMy": "UTN #11, NMS-1.0, Myanglish စာရိုက်သီအိုရီနှင့် တိပိဋက ပါဠိအဘိဓာန် ချိတ်ဆက်မှု။"
+    },
+    {
+      "id": "stem-digital-resilience",
+      "titleMy": "Offline-First နည်းပညာ၊ Local AI နှင့် ရာသီဥတုသိပ္ပံ အထုပ်",
+      "titleEn": "Offline Tech, Local AI, Privacy & Climate Pack",
+      "sizeLabel": "1.1 MB Pack · Bilingual",
+      "articleIds": [
+        "offline-resilience",
+        "local-ai",
+        "digital-privacy",
+        "climate-ecology",
+        "scientific-method",
+        "open-source-commons"
+      ],
+      "descMy": "အင်တာနက်မဲ့ အသိပညာစနစ်များ၊ ဒီဂျစ်တယ်လုံခြုံရေးနှင့် သိပ္ပံနည်းကျ တွေးခေါ်မှု။"
+    },
+    {
+      "id": "history-ethics",
+      "titleMy": "မြန်မာ့သမိုင်း၊ ပင်လုံနှင့် ပုဂံကျောက်စာ အထုပ်",
+      "titleEn": "Myanmar History, Bagan Epigraphy & Panglong Pack",
+      "sizeLabel": "0.8 MB Pack · Bilingual",
+      "articleIds": [
+        "panglong-heritage",
+        "bagan-inscriptions"
+      ],
+      "descMy": "သမိုင်းဝင် ကျောက်စာနှင့် စာချုပ်အထောက်အထားများ လေ့လာရန်။"
+    }
+  ]
+}

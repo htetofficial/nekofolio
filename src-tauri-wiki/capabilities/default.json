@@ -1,0 +1,8 @@
+{
+  "identifier": "default",
+  "description": "Default capability for NekoWiki Offline Knowledge Library",
+  "windows": ["main"],
+  "permissions": [
+    "core:default"
+  ]
+}

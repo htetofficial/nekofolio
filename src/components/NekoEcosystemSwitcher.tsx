@@ -15,7 +15,7 @@ import {
   getNekoAppMeta,
   type NekoAppId,
 } from "../services/nekoEcosystem";
-import { getNekoConnectUrl } from "../services/nekoConnectSdk";
+import { getNekoConnectUrl, getNekoWikiUrl } from "../services/nekoConnectSdk";
 
 interface NekoEcosystemSwitcherProps {
   activeApp: NekoAppId;
@@ -157,7 +157,27 @@ export function NekoEcosystemSwitcher({
                 );
               })}
             </div>
-            <div style={{ marginTop: 8, paddingTop: 8, borderTop: "1px solid rgba(148,163,184,0.22)", display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
+            <div style={{ marginTop: 8, paddingTop: 8, borderTop: "1px solid rgba(148,163,184,0.22)", display: "flex", flexDirection: "column", gap: 6 }}>
+              <a
+                href={getNekoWikiUrl()}
+                onClick={() => setOpenApps(false)}
+                style={{
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: 6,
+                  fontSize: 12,
+                  fontWeight: 700,
+                  textDecoration: "none",
+                  color: "#1d4ed8",
+                  background: "rgba(37, 99, 235, 0.1)",
+                  padding: "6px 10px",
+                  borderRadius: 8,
+                  width: "100%",
+                  justifyContent: "center",
+                }}
+              >
+                📚 NekoWiki · Offline Encyclopedia, Wiktionary &amp; Packs ↗
+              </a>
               <a
                 href={getNekoConnectUrl()}
                 onClick={() => setOpenApps(false)}

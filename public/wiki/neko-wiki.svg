@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-label="NekoWiki Logo">
+  <defs>
+    <linearGradient id="wikiBg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#1E1B4B"/>
+      <stop offset="52%" stop-color="#0F766E"/>
+      <stop offset="100%" stop-color="#14B8A6"/>
+    </linearGradient>
+    <linearGradient id="wikiGloss" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.28"/>
+      <stop offset="55%" stop-color="#FFFFFF" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="pageGlow" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#FEFCE8"/>
+      <stop offset="100%" stop-color="#BAE6FD"/>
+    </linearGradient>
+    <filter id="softShadow" x="-15%" y="-15%" width="130%" height="130%">
+      <feDropShadow dx="0" dy="8" stdDeviation="8" flood-color="#0B132B" flood-opacity="0.32"/>
+    </filter>
+  </defs>
+  <rect x="8" y="8" width="240" height="240" rx="60" fill="url(#wikiBg)"/>
+  <rect x="8" y="8" width="240" height="240" rx="60" fill="url(#wikiGloss)"/>
+  <rect x="12" y="12" width="232" height="232" rx="56" fill="none" stroke="#FFFFFF" stroke-opacity="0.24" stroke-width="4"/>
+
+  <!-- Knowledge Sparkle Star -->
+  <g transform="translate(206 50) scale(0.82)">
+    <path d="M0 -24 L6.5 -6.5 L24 0 L6.5 6.5 L0 24 L-6.5 6.5 L-24 0 L-6.5 -6.5 Z" fill="#FBBF24"/>
+    <circle cx="0" cy="0" r="5.5" fill="#FEF3C7"/>
+  </g>
+  <circle cx="62" cy="64" r="5" fill="#5EEAD4" fill-opacity="0.75"/>
+  <circle cx="204" cy="116" r="4" fill="#FDE68A" fill-opacity="0.8"/>
+
+  <!-- Cute Neko Scholar Head -->
+  <g filter="url(#softShadow)">
+    <path d="M84 96 L78 58 L110 75 C115.8 73 121.8 72 128 72 C134.2 72 140.2 73 146 75 L178 58 L172 96 C176.2 103 178.5 110.5 178.5 118.5 C178.5 144 156 161 128 161 C100 161 77.5 144 77.5 118.5 C77.5 110.5 79.8 103 84 96 Z" fill="#FFFFFF"/>
+    <path d="M89 88 L85 69 L103 79 Z" fill="#F9A8D4"/>
+    <path d="M167 88 L171 69 L153 79 Z" fill="#F9A8D4"/>
+    <!-- Eyes & Blush -->
+    <circle cx="109" cy="113" r="6.5" fill="#0F172A"/>
+    <circle cx="147" cy="113" r="6.5" fill="#0F172A"/>
+    <circle cx="106.8" cy="110.8" r="2.2" fill="#FFFFFF"/>
+    <circle cx="144.8" cy="110.8" r="2.2" fill="#FFFFFF"/>
+    <ellipse cx="94" cy="125" rx="8" ry="4.5" fill="#F472B6" fill-opacity="0.5"/>
+    <ellipse cx="162" cy="125" rx="8" ry="4.5" fill="#F472B6" fill-opacity="0.5"/>
+    <path d="M120 124 Q124 130 128 125 Q132 130 136 124" fill="none" stroke="#0F172A" stroke-width="4" stroke-linecap="round"/>
+
+    <!-- Open Encyclopedia Book -->
+    <path d="M48 162 C78 148 106 151 128 166 C150 151 178 148 208 162 L208 204 C178 190 150 193 128 208 C106 193 78 190 48 204 Z" fill="url(#pageGlow)" stroke="#FFFFFF" stroke-width="5" stroke-linejoin="round"/>
+    <line x1="128" y1="166" x2="128" y2="208" stroke="#0F766E" stroke-width="4" stroke-linecap="round"/>
+    <!-- Subtle book text lines -->
+    <line x1="68" y1="173" x2="108" y2="177" stroke="#0F766E" stroke-opacity="0.45" stroke-width="4" stroke-linecap="round"/>
+    <line x1="68" y1="185" x2="104" y2="189" stroke="#0F766E" stroke-opacity="0.35" stroke-width="4" stroke-linecap="round"/>
+    <line x1="148" y1="177" x2="188" y2="173" stroke="#0F766E" stroke-opacity="0.45" stroke-width="4" stroke-linecap="round"/>
+    <line x1="152" y1="189" x2="188" y2="185" stroke="#0F766E" stroke-opacity="0.35" stroke-width="4" stroke-linecap="round"/>
+  </g>
+</svg>

@@ -1,0 +1,267 @@
+name: Build NekoWiki (macOS · Windows · Linux · Android Phone & Tablet)
+
+on:
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: "GitHub Release tag for NekoWiki"
+        required: true
+        default: "v0.1.0-nightly-neko-wiki"
+  push:
+    tags:
+      - "v*-neko-wiki*"
+
+permissions:
+  contents: write
+
+jobs:
+  macos-dmg:
+    name: macOS Apple Silicon (Sealed .app + .dmg)
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-darwin
+      - name: Install JS dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Build macOS .app bundle
+        working-directory: src-tauri-wiki
+        run: |
+          ../node_modules/.bin/tauri icon icons/icon.png
+          ../node_modules/.bin/tauri build --bundles app --target aarch64-apple-darwin
+      - name: Deep Ad-Hoc Codesign & Create Clean DMG
+        run: |
+          APP_BUNDLE=$(find src-tauri-wiki/target -name "NekoWiki.app" -type d | head -n 1)
+          test -n "$APP_BUNDLE"
+          xattr -cr "$APP_BUNDLE" || true
+          codesign --force --deep --sign - "$APP_BUNDLE"
+          codesign --verify --deep --strict --verbose=2 "$APP_BUNDLE"
+
+          mkdir -p release-assets /tmp/neko-wiki-dmg
+          cp -R "$APP_BUNDLE" "/tmp/neko-wiki-dmg/NekoWiki.app"
+          ln -s /Applications "/tmp/neko-wiki-dmg/Applications"
+          hdiutil create -volname "NekoWiki" -srcfolder /tmp/neko-wiki-dmg -ov -format UDZO \
+            "release-assets/Neko-Wiki_0.1.0-nightly_macOS_aarch64.dmg"
+          ls -lh release-assets/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wiki-macos-dmg
+          path: release-assets/*.dmg
+
+  windows-exe:
+    name: Windows x64 (.exe & .msi)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-pc-windows-msvc
+      - name: Install JS dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Build NekoWiki Windows installers
+        working-directory: src-tauri-wiki
+        run: |
+          ..\node_modules\.bin\tauri icon icons/icon.png
+          ..\node_modules\.bin\tauri build --bundles "nsis,msi"
+      - name: Collect Windows installers
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path release-assets | Out-Null
+          $exe = Get-ChildItem -Path "src-tauri-wiki/target/release/bundle/nsis" -Filter "*.exe" -ErrorAction SilentlyContinue | Select-Object -First 1
+          $msi = Get-ChildItem -Path "src-tauri-wiki/target/release/bundle/msi" -Filter "*.msi" -ErrorAction SilentlyContinue | Select-Object -First 1
+          if ($exe) { Copy-Item $exe.FullName "release-assets/Neko-Wiki_0.1.0-nightly_Windows_x64-setup.exe" }
+          if ($msi) { Copy-Item $msi.FullName "release-assets/Neko-Wiki_0.1.0-nightly_Windows_x64.msi" }
+          if (-not $exe -and -not $msi) { throw "No Windows installer produced" }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wiki-windows-exe
+          path: release-assets/*
+
+  linux-appimage-deb:
+    name: Linux x64 (.AppImage & .deb)
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Linux Tauri v2 dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev build-essential curl wget file libxdo-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev patchelf
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Install JS dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Build NekoWiki Linux .AppImage & .deb
+        working-directory: src-tauri-wiki
+        env:
+          APPIMAGE_EXTRACT_AND_RUN: "1"
+          NO_STRIP: "true"
+        run: |
+          ../node_modules/.bin/tauri icon icons/icon.png
+          ../node_modules/.bin/tauri build --bundles deb,appimage
+      - name: Collect Linux packages
+        run: |
+          mkdir -p release-assets
+          APPIMG=$(find src-tauri-wiki/target/release/bundle -name "*.AppImage" | head -n 1 || true)
+          DEB=$(find src-tauri-wiki/target/release/bundle -name "*.deb" | head -n 1 || true)
+          if [ -n "$APPIMG" ]; then cp "$APPIMG" "release-assets/Neko-Wiki_0.1.0-nightly_Linux_x86_64.AppImage"; fi
+          if [ -n "$DEB" ]; then cp "$DEB" "release-assets/Neko-Wiki_0.1.0-nightly_Linux_amd64.deb"; fi
+          test -n "$APPIMG" -o -n "$DEB"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wiki-linux-packages
+          path: release-assets/*
+
+  android-phone-apk:
+    name: Native Android Phone APK
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.10.2"
+      - name: Configure Android SDK 35
+        run: |
+          SDK_DIR="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
+          echo "ANDROID_HOME=$SDK_DIR" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$SDK_DIR" >> "$GITHUB_ENV"
+          yes | "$SDK_DIR/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null 2>&1 || true
+          "$SDK_DIR/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0"
+      - name: Build NekoWiki Phone APK
+        working-directory: android-neko-wiki
+        run: gradle assemblePhoneRelease --no-daemon --stacktrace
+      - name: Zipalign & Sign Phone APK
+        run: |
+          mkdir -p release-assets
+          RAW_APK=$(find android-neko-wiki/app/build/outputs/apk/phone/release -name "*.apk" | sort | head -n 1)
+          test -n "$RAW_APK"
+          BT="$ANDROID_HOME/build-tools/35.0.0"
+          keytool -genkeypair -v -keystore /tmp/neko-wiki-phone.jks -storepass nekowiki2026 -keypass nekowiki2026 \
+            -alias nekowiki -keyalg RSA -keysize 2048 -validity 10000 \
+            -dname "CN=NekoWiki, OU=NekoEcosystem, O=NekoFolio, L=Yangon, C=MM"
+          "$BT/zipalign" -f -p 4 "$RAW_APK" /tmp/neko-wiki-phone-aligned.apk
+          "$BT/apksigner" sign --ks /tmp/neko-wiki-phone.jks --ks-key-alias nekowiki \
+            --ks-pass pass:nekowiki2026 --key-pass pass:nekowiki2026 \
+            --out "release-assets/Neko-Wiki_0.1.0-nightly_Android_Phone.apk" /tmp/neko-wiki-phone-aligned.apk
+          "$BT/apksigner" verify --verbose "release-assets/Neko-Wiki_0.1.0-nightly_Android_Phone.apk"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wiki-android-phone-apk
+          path: release-assets/*.apk
+
+  android-tablet-apk:
+    name: Native Android Tablet Split APK
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.10.2"
+      - name: Configure Android SDK 35
+        run: |
+          SDK_DIR="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
+          echo "ANDROID_HOME=$SDK_DIR" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$SDK_DIR" >> "$GITHUB_ENV"
+          yes | "$SDK_DIR/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null 2>&1 || true
+          "$SDK_DIR/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0"
+      - name: Build NekoWiki Tablet APK
+        working-directory: android-neko-wiki
+        run: gradle assembleTabletRelease --no-daemon --stacktrace
+      - name: Zipalign & Sign Tablet APK
+        run: |
+          mkdir -p release-assets
+          RAW_APK=$(find android-neko-wiki/app/build/outputs/apk/tablet/release -name "*.apk" | sort | head -n 1)
+          test -n "$RAW_APK"
+          BT="$ANDROID_HOME/build-tools/35.0.0"
+          keytool -genkeypair -v -keystore /tmp/neko-wiki-tablet.jks -storepass nekowiki2026 -keypass nekowiki2026 \
+            -alias nekowikitablet -keyalg RSA -keysize 2048 -validity 10000 \
+            -dname "CN=NekoWiki Tablet, OU=NekoEcosystem, O=NekoFolio, L=Yangon, C=MM"
+          "$BT/zipalign" -f -p 4 "$RAW_APK" /tmp/neko-wiki-tablet-aligned.apk
+          "$BT/apksigner" sign --ks /tmp/neko-wiki-tablet.jks --ks-key-alias nekowikitablet \
+            --ks-pass pass:nekowiki2026 --key-pass pass:nekowiki2026 \
+            --out "release-assets/Neko-Wiki_0.1.0-nightly_Android_Tablet.apk" /tmp/neko-wiki-tablet-aligned.apk
+          "$BT/apksigner" verify --verbose "release-assets/Neko-Wiki_0.1.0-nightly_Android_Tablet.apk"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wiki-android-tablet-apk
+          path: release-assets/*.apk
+
+  publish-release:
+    name: Publish NekoWiki v0.1.0 Alpha Nightly Release
+    runs-on: ubuntu-latest
+    needs: [macos-dmg, windows-exe, linux-appimage-deb, android-phone-apk, android-tablet-apk]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: all-artifacts
+      - name: Collect artifacts & generate SHA256SUMS.txt
+        run: |
+          mkdir -p final-release
+          find all-artifacts -type f \( -name "*.dmg" -o -name "*.exe" -o -name "*.msi" -o -name "*.AppImage" -o -name "*.deb" -o -name "*.apk" \) -exec cp {} final-release/ \;
+          cd final-release
+          sha256sum * > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+      - name: Create / Update NekoWiki Alpha Nightly Pre-Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ inputs.release_tag || github.ref_name }}
+        run: |
+          node <<'NODE_EOF'
+          const fs = require("fs");
+          const sums = fs.readFileSync("final-release/SHA256SUMS.txt", "utf8").trim();
+          const notes = [
+            "## 📚 NekoWiki `v0.1.0-nightly` — Free Knowledge. For Everyone.",
+            "",
+            "NekoWiki unites **Wikipedia + Wiktionary + Academic Concept Dictionary + Offline Knowledge Library + Custom Article Composer** across Web PWA, Android Phone, Tri-Pane Android Tablet, macOS, Windows, and Linux.",
+            "",
+            "### ✨ Included Features",
+            "- **🌐 Bilingual Academic Encyclopedia (23 Curated Deep Concepts):** Gender & Feminism, LGBTQ+, Federalism, Democracy, Human Rights, Myanmar Unicode (NMS-1.0), Myanglish Phonetics, Pāḷi Etymology, Bagan Epigraphy, Panglong Agreement, Offline-First Tech, Local AI & Climate Science.",
+            "- **🔤 Integrated Wiktionary & Etymology:** IPA pronunciation, Latin/Greek/Pāḷi root breakdown tables, synonyms & Text-to-Speech read aloud.",
+            "- **✍️ Author & Remix Custom Articles:** Built-in Wiki Composer with NMS-1.0 Unicode normalization, clickable `[[Wiki-Links]]`, automatic Backlinks graph, local persistent Vault & `.nekowiki.json` / `.md` Offline Pack import/export.",
+            "- **📱 Multi-Platform:** Web PWA (https://htetofficial.github.io/nekofolio/wiki/), Android Phone APK, Tri-Pane Android Tablet APK & Native Desktop (macOS/Windows/Linux).",
+            "",
+            "### 🔒 SHA-256 Checksums",
+            "```",
+            sums,
+            "```"
+          ].join("\n");
+          fs.writeFileSync("/tmp/neko-wiki-notes.md", notes);
+          NODE_EOF
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" final-release/* --clobber
+            gh release edit "$TAG" --prerelease --notes-file /tmp/neko-wiki-notes.md
+          else
+            gh release create "$TAG" final-release/* \
+              --prerelease \
+              --title "📚 NekoWiki v0.1.0-nightly — Offline Encyclopedia, Wiktionary & Custom Wiki" \
+              --notes-file /tmp/neko-wiki-notes.md
+          fi
