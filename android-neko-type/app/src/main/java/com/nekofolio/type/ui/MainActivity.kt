@@ -33,6 +33,7 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
+import com.nekofolio.type.BuildConfig
 import com.nekofolio.type.model.HardwareOsProfile
 import com.nekofolio.type.model.LessonVocabItem
 import com.nekofolio.type.model.TypeCurriculum
@@ -218,10 +219,18 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
 
     private fun dp(v: Int): Int = (v * resources.displayMetrics.density).toInt()
 
+    private fun isTabletEditionOrScreen(): Boolean =
+        BuildConfig.IS_TABLET_EDITION || resources.configuration.smallestScreenWidthDp >= 580
+
+    private fun isWideTabletWorkspace(): Boolean =
+        BuildConfig.IS_TABLET_EDITION && resources.configuration.screenWidthDp >= 640 ||
+            resources.configuration.screenWidthDp >= 720
+
     private fun loadPersistedStats() {
         layoutId = prefs.getString("layoutId", "flow-en") ?: "flow-en"
         lessonId = prefs.getString("lessonId", "flow-home-1") ?: "flow-home-1"
-        deviceProfile = prefs.getString("deviceProfile", "tablet") ?: "tablet"
+        val defaultDev = if (isTabletEditionOrScreen()) "tablet" else "laptop"
+        deviceProfile = prefs.getString("deviceProfile", defaultDev) ?: defaultDev
         osRegion = prefs.getString("osRegion", "win-us") ?: "win-us"
         sceneTheme = prefs.getString("sceneTheme", "liquid-glass") ?: "liquid-glass"
         accentColorHex = prefs.getString("accentColorHex", "#6366F1") ?: "#6366F1"
@@ -298,7 +307,7 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
             setPadding(dp(14), dp(12), dp(14), dp(8))
         }
         val titleTv = TextView(this).apply {
-            text = "🌊 NekoType · Keyboard & English Coach"
+            text = if (BuildConfig.IS_TABLET_EDITION) "📱 NekoType Tablet · Dual-Pane Coach" else "🌊 NekoType · Keyboard & English Coach"
             textSize = 18f
             setTypeface(null, Typeface.BOLD)
             setTextColor(Color.parseColor("#0F172A"))
@@ -575,7 +584,6 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
 
         val stageLp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
         stageLp.bottomMargin = dp(8)
-        panelPractice.addView(stageCard, stageLp)
 
         // Interactive On-Screen Finger-Zone Keyboard (Directly below Prompt & Input!)
         val kbdCard = LinearLayout(this).apply {
@@ -607,7 +615,6 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         kbdCard.addView(fnRow)
         val kbdLp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
         kbdLp.bottomMargin = dp(8)
-        panelPractice.addView(kbdCard, kbdLp)
 
         // Collapsible Keyboard Hardware, Region & Scene Customizer (Below Keyboard)
         val custRow = LinearLayout(this).apply {
@@ -734,7 +741,6 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         custRow.addView(custToggleRow)
         val custLp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
         custLp.bottomMargin = dp(8)
-        panelPractice.addView(custRow, custLp)
 
         // Writing Coach & Auto-Dict Search Card (Below Keyboard)
         val detailCard = LinearLayout(this).apply {
@@ -764,7 +770,30 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         detailCard.addView(autoDictQueryEt)
         detailCard.addView(coachTipTv)
         detailCard.addView(coachExampleTv)
-        panelPractice.addView(detailCard)
+
+        if (isWideTabletWorkspace()) {
+            val topSplit = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                isBaselineAligned = false
+            }
+            val splitStageLp = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1.35f).apply {
+                marginEnd = dp(8)
+            }
+            val splitDetailLp = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1.0f)
+            topSplit.addView(stageCard, splitStageLp)
+            topSplit.addView(detailCard, splitDetailLp)
+            val splitRowLp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+                bottomMargin = dp(8)
+            }
+            panelPractice.addView(topSplit, splitRowLp)
+            panelPractice.addView(kbdCard, kbdLp)
+            panelPractice.addView(custRow, custLp)
+        } else {
+            panelPractice.addView(stageCard, stageLp)
+            panelPractice.addView(kbdCard, kbdLp)
+            panelPractice.addView(custRow, custLp)
+            panelPractice.addView(detailCard)
+        }
         applyAndroidSceneTheme()
     }
 

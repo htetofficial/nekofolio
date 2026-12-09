@@ -39,6 +39,7 @@ function classifyAppId(tag) {
   if (low.endsWith("-hub")) return "__hub__";
   if (low.includes("neko-mobile")) return "neko-mobile";
   if (low.includes("neko-keyboard")) return "neko-keyboard";
+  if (low.includes("neko-type")) return "neko-type";
   if (low.includes("neko-connect")) return "neko-connect";
   if (low.includes("neko-note")) return "nekonote";
   if (low.includes("-lite")) return "neko-lite";

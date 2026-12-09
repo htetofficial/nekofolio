@@ -1565,19 +1565,24 @@
           "version": "1.0.0",
           "tag": "v1.0.0-neko-type",
           "date": "2026-12-09",
-          "size": "Web PWA · Android Source/APK",
-          "notesEn": "🎉 NekoType v1.0.0 Launch: Practice Neko Flow Duo, QWERTY & Myanmar layouts while mastering English writing & pronunciation.",
-          "notesMy": "🎉 NekoType v1.0.0: Neko Flow Duo လက်ကွက်လေ့ကျင့်မှုနှင့် အင်္ဂလိပ်စာရေးနည်း/အသံထွက် သင်ကြားရေး App အသစ်။",
+          "size": "Web · Android Phone & Tablet APK",
+          "notesEn": "🎉 NekoType v1.0.0 Launch: Practice Neko Flow Duo, QWERTY & Myanmar layouts with 8 Scene Themes on Web (type.htet.uk), Android Phone & Tablet.",
+          "notesMy": "🎉 NekoType v1.0.0: Neko Flow Duo လက်ကွက်လေ့ကျင့်မှုနှင့် အင်္ဂလိပ်စာရေး/အသံထွက် Web (type.htet.uk), Android Phone & Tablet APK များ။",
           "downloads": {
             "web": {
-              "file": "Launch NekoType Web",
+              "file": "Launch NekoType Web (type.htet.uk)",
               "url": "../type/",
               "size": "Instant"
             },
             "android-phone": {
-              "file": "NekoType_1.0.0_Android.apk",
-              "url": "https://github.com/htetofficial/nekofolio/releases/download/v1.0.0-neko-type/NekoType_1.0.0_Android.apk",
-              "size": "Android APK"
+              "file": "NekoType_1.0.0_Android_Phone.apk",
+              "url": "https://github.com/htetofficial/nekofolio/releases/download/v1.0.0-neko-type/NekoType_1.0.0_Android_Phone.apk",
+              "size": "Phone APK"
+            },
+            "android-tablet": {
+              "file": "NekoType_1.0.0_Android_Tablet.apk",
+              "url": "https://github.com/htetofficial/nekofolio/releases/download/v1.0.0-neko-type/NekoType_1.0.0_Android_Tablet.apk",
+              "size": "Tablet Split APK"
             }
           }
         },
@@ -1585,19 +1590,24 @@
           "version": "1.0.0",
           "tag": "v1.0.0-neko-type",
           "date": "2026-12-09",
-          "size": "Web PWA · Android APK",
+          "size": "Web · Phone & Tablet APK",
           "notesEn": "NekoType v1.0.0 Beta.",
           "notesMy": "NekoType v1.0.0 ကြိုတင်ဗားရှင်း။",
           "downloads": {
             "web": {
-              "file": "Launch NekoType Web",
+              "file": "Launch NekoType Web (type.htet.uk)",
               "url": "../type/",
               "size": "Instant"
             },
             "android-phone": {
-              "file": "NekoType_1.0.0_Android.apk",
-              "url": "https://github.com/htetofficial/nekofolio/releases/download/v1.0.0-neko-type/NekoType_1.0.0_Android.apk",
-              "size": "Android APK"
+              "file": "NekoType_1.0.0_Android_Phone.apk",
+              "url": "https://github.com/htetofficial/nekofolio/releases/download/v1.0.0-neko-type/NekoType_1.0.0_Android_Phone.apk",
+              "size": "Phone APK"
+            },
+            "android-tablet": {
+              "file": "NekoType_1.0.0_Android_Tablet.apk",
+              "url": "https://github.com/htetofficial/nekofolio/releases/download/v1.0.0-neko-type/NekoType_1.0.0_Android_Tablet.apk",
+              "size": "Tablet Split APK"
             }
           }
         },
@@ -1605,19 +1615,24 @@
           "version": "1.0.0",
           "tag": "v1.0.0-neko-type",
           "date": "2026-12-09",
-          "size": "Web PWA · Android APK",
+          "size": "Web · Phone & Tablet APK",
           "notesEn": "NekoType v1.0.0 Nightly.",
           "notesMy": "NekoType v1.0.0 Nightly။",
           "downloads": {
             "web": {
-              "file": "Launch NekoType Web",
+              "file": "Launch NekoType Web (type.htet.uk)",
               "url": "../type/",
               "size": "Instant"
             },
             "android-phone": {
-              "file": "NekoType_1.0.0_Android.apk",
-              "url": "https://github.com/htetofficial/nekofolio/releases/download/v1.0.0-neko-type/NekoType_1.0.0_Android.apk",
-              "size": "Android APK"
+              "file": "NekoType_1.0.0_Android_Phone.apk",
+              "url": "https://github.com/htetofficial/nekofolio/releases/download/v1.0.0-neko-type/NekoType_1.0.0_Android_Phone.apk",
+              "size": "Phone APK"
+            },
+            "android-tablet": {
+              "file": "NekoType_1.0.0_Android_Tablet.apk",
+              "url": "https://github.com/htetofficial/nekofolio/releases/download/v1.0.0-neko-type/NekoType_1.0.0_Android_Tablet.apk",
+              "size": "Tablet Split APK"
             }
           }
         }

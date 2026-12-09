@@ -15,6 +15,28 @@ android {
         versionName = "1.0.0"
     }
 
+    flavorDimensions += "device"
+    productFlavors {
+        create("phone") {
+            dimension = "device"
+            applicationId = "com.nekofolio.type"
+            versionNameSuffix = "-phone"
+            buildConfigField("boolean", "IS_TABLET_EDITION", "false")
+            resValue("string", "app_name", "NekoType")
+        }
+        create("tablet") {
+            dimension = "device"
+            applicationId = "com.nekofolio.type.tablet"
+            versionNameSuffix = "-tablet"
+            buildConfigField("boolean", "IS_TABLET_EDITION", "true")
+            resValue("string", "app_name", "NekoType Tablet")
+        }
+    }
+
+    buildFeatures {
+        buildConfig = true
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = false
@@ -33,6 +55,10 @@ android {
 
     kotlinOptions {
         jvmTarget = "17"
+    }
+
+    androidResources {
+        noCompress += listOf("gz", "tsv", "json", "ttf")
     }
 }
 

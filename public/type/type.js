@@ -1128,5 +1128,10 @@ renderWritingCoachTab();
 renderPhonicsTab();
 renderMasteryTab();
 wireEvents();
+if (window.location.hostname === "type.htet.uk") {
+  document.querySelectorAll('a[href="../"]').forEach((a) => {
+    a.setAttribute("href", "https://htet.uk/");
+  });
+}
 initSceneFx(el("ntSceneCanvas"), state.sceneTheme || "liquid-glass", el("ntOverlayFxCanvas"));
 loadAutoDictionary();
