@@ -1153,6 +1153,42 @@ export function AppShowcaseScreen({
 
           <div className="sc-webapp-links-grid">
             <a
+              href="https://nekofolio.htet.uk"
+              target="_blank"
+              rel="noreferrer"
+              className="sc-webapp-link-card vercel"
+            >
+              <div className="sc-webapp-link-top">
+                <Globe size={17} />
+                <span className="sc-webapp-badge sc-webapp-badge-primary">🌟 Official Domain · htet.uk</span>
+              </div>
+              <strong>nekofolio.htet.uk</strong>
+              <span>
+                {lang === "my"
+                  ? "ကိုယ်ပိုင် Domain (htet.uk · type.htet.uk · wiki.htet.uk · hub.htet.uk)"
+                  : "Official Custom Domain (Htet Official: htet.uk · NekoType: type.htet.uk)"}
+              </span>
+            </a>
+
+            <a
+              href="https://htet.uk"
+              target="_blank"
+              rel="noreferrer"
+              className="sc-webapp-link-card"
+            >
+              <div className="sc-webapp-link-top">
+                <Sparkles size={17} />
+                <span className="sc-webapp-badge">Personal Website</span>
+              </div>
+              <strong>htet.uk</strong>
+              <span>
+                {lang === "my"
+                  ? "Htet Official ကိုယ်ပိုင် သုတေသနနှင့် စာပေ Website"
+                  : "Htet Official Research Archive & Personal Website"}
+              </span>
+            </a>
+
+            <a
               href="https://inkwell-studio-ten.vercel.app"
               target="_blank"
               rel="noreferrer"

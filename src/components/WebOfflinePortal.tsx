@@ -38,6 +38,7 @@ interface BeforeInstallPromptEvent extends Event {
   userChoice: Promise<{ outcome: "accepted" | "dismissed" }>;
 }
 
+const HTET_UK_URL = "https://nekofolio.htet.uk";
 const VERCEL_URL = "https://inkwell-studio-ten.vercel.app";
 const GITHUB_REPO_URL = "https://github.com/htetofficial/nekofolio";
 const GITHUB_RELEASE_URL = "https://github.com/htetofficial/nekofolio/releases/latest";
@@ -467,8 +468,8 @@ const FAQ_ITEMS: FaqItem[] = [
     badgeMy: "VPN မလို",
     qEn: "How can Myanmar users open NekoFolio without a VPN?",
     qMy: "မြန်မာနိုင်ငံမှ VPN မပါဘဲ ဘယ် Link နဲ့ တိုက်ရိုက်ဝင်သုံးနိုင်မလဲ?",
-    aEn: "Use our primary Vercel domain: inkwell-studio-ten.vercel.app — it loads directly in Myanmar with no VPN needed! Once the 0% → 100% offline cache finishes (or after downloading Neko Desktop Lite), you can turn off mobile data or Wi-Fi completely. Cloudflare Pages (nekofolio.pages.dev) and GitHub Pages (htetofficial.github.io/nekofolio) remain available as global mirrors.",
-    aMy: "မြန်မာနိုင်ငံမှ VPN မလိုဘဲ တိုက်ရိုက်ဝင်သုံးရန် inkwell-studio-ten.vercel.app (Vercel) ကို အသုံးပြုပါ။ ပထမအကြိမ် 0% → 100% ဒေါင်းပြီးသည်နှင့် (သို့မဟုတ် Neko Desktop Lite ထည့်ထားပါက) နောက်ပိုင်းတွင် အင်တာနက်လုံးဝမဖွင့်ဘဲ Offline သုံးနိုင်ပါသည်။ Cloudflare Pages နှင့် GitHub Pages တို့ကိုမူ နိုင်ငံတကာ Mirror များအဖြစ် ထားရှိပေးထားပါသည်။",
+    aEn: `Use our official custom domain ${HTET_UK_URL} (or ${VERCEL_URL}) — both work directly in Myanmar with no VPN needed! Personal archive: htet.uk · NekoType: type.htet.uk. Once the 0% → 100% offline cache finishes (or after downloading Neko Desktop Lite), you can turn off mobile data or Wi-Fi completely. Cloudflare Pages (nekofolio.pages.dev) and GitHub Pages (htetofficial.github.io/nekofolio) remain available as global mirrors.`,
+    aMy: `မြန်မာနိုင်ငံမှ VPN မလိုဘဲ တိုက်ရိုက်ဝင်သုံးရန် Official Custom Domain (${HTET_UK_URL} သို့မဟုတ် ${VERCEL_URL}) ကို အသုံးပြုပါ။ ကိုယ်ပိုင် Website: htet.uk · NekoType: type.htet.uk။ ပထမအကြိမ် 0% → 100% ဒေါင်းပြီးသည်နှင့် နောက်ပိုင်းတွင် အင်တာနက်လုံးဝမဖွင့်ဘဲ Offline သုံးနိုင်ပါသည်။`,
   },
   {
     category: "myanmar",
