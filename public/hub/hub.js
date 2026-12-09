@@ -590,7 +590,10 @@ async function refreshRemoteCatalog() {
       if (res.ok) {
         const remote = await res.json();
         if (remote && Array.isArray(remote.apps) && remote.apps.length > 0) {
-          state.catalog = remote;
+          const prevApps = state.catalog?.apps || [];
+          const remoteIds = new Set(remote.apps.map((a) => a.id));
+          const localExtras = prevApps.filter((a) => a?.id && !remoteIds.has(a.id));
+          state.catalog = { ...remote, apps: [...remote.apps, ...localExtras] };
           return true;
         }
       }
@@ -1315,7 +1318,7 @@ async function boot() {
   await initTauriRuntime();
 
   try {
-    const res = await fetch("./channels.json", { cache: "no-cache" });
+    const res = await fetch(`./channels.json?_cb=${Date.now()}`, { cache: "no-store" });
     state.catalog = await res.json();
   } catch (err) {
     console.error("Failed to load channels.json", err);

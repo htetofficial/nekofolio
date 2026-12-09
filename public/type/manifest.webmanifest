@@ -1,0 +1,17 @@
+{
+  "name": "NekoType — Keyboard Layout & English Mastery",
+  "short_name": "NekoType",
+  "description": "Practice Neko Flow Duo, QWERTY, Myanmar3 & Myanglish while mastering English vocabulary, writing & pronunciation.",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#0f172a",
+  "theme_color": "#6366f1",
+  "icons": [
+    {
+      "src": "../hub/app-icons/neko-type.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

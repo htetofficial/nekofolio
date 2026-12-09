@@ -1,0 +1,354 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>NekoType — Neko Flow Duo Keyboard Trainer &amp; English Coach</title>
+  <meta name="description" content="Practice Neko Flow Duo, QWERTY &amp; Myanmar layouts while learning English vocabulary, sentence writing, IPA &amp; Burmese pronunciation — 100% offline." />
+  <meta name="theme-color" content="#6366f1" />
+  <link rel="icon" type="image/svg+xml" href="../hub/app-icons/neko-type.svg" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="stylesheet" href="./type.css?v=8" />
+</head>
+<body>
+  <div class="nt-shell theme-liquid-glass" id="ntShell">
+    <div class="nt-ambient-bg" aria-hidden="true">
+      <div class="nt-orb nt-orb-1"></div>
+      <div class="nt-orb nt-orb-2"></div>
+      <div class="nt-orb nt-orb-3"></div>
+      <div class="nt-water-grid"></div>
+      <div class="nt-sunbeams"></div>
+      <!-- Farmland Scene SVG: Hills, Barn, Wind-Swaying Crops & Clouds -->
+      <svg class="nt-scene-svg nt-scene-farmland" viewBox="0 0 1440 320" preserveAspectRatio="xMidYMax slice">
+        <g class="nt-cloud-drift" fill="rgba(255,255,255,0.65)">
+          <ellipse cx="220" cy="70" rx="58" ry="20"/><ellipse cx="255" cy="64" rx="42" ry="22"/>
+          <ellipse cx="1060" cy="54" rx="70" ry="22"/><ellipse cx="1105" cy="48" rx="46" ry="24"/>
+        </g>
+        <path fill="rgba(163, 230, 53, 0.34)" d="M0,220 C240,165 460,235 740,190 C1020,145 1240,215 1440,175 L1440,320 L0,320 Z"/>
+        <path fill="rgba(234, 179, 8, 0.32)" d="M0,255 C320,210 620,270 960,225 C1180,195 1340,235 1440,225 L1440,320 L0,320 Z"/>
+        <g transform="translate(1150,152)">
+          <rect x="0" y="18" width="44" height="32" rx="2" fill="rgba(220,38,38,0.52)"/>
+          <polygon points="-5,19 22,-2 49,19" fill="rgba(153,27,27,0.62)"/>
+          <rect x="16" y="30" width="12" height="20" fill="rgba(254,243,199,0.75)"/>
+        </g>
+        <g class="nt-crop-sway" stroke="rgba(217, 119, 6, 0.55)" stroke-width="2.5" stroke-linecap="round">
+          <path d="M80,318 Q86,275 94,250 M120,318 Q126,278 134,255 M160,318 Q166,272 174,248 M240,318 Q246,276 254,252 M310,318 Q316,270 324,245 M410,318 Q418,274 426,250 M520,318 Q528,274 536,248 M660,318 Q668,276 676,252 M810,318 Q818,274 826,250 M930,318 Q938,276 946,252 M1270,318 Q1278,276 1286,250 M1350,318 Q1358,278 1366,254"/>
+        </g>
+      </svg>
+      <!-- Forest Scene SVG: Misty Canopy Hills & Pine Trees -->
+      <svg class="nt-scene-svg nt-scene-forest" viewBox="0 0 1440 320" preserveAspectRatio="xMidYMax slice">
+        <path fill="rgba(16, 185, 129, 0.22)" d="M0,210 Q360,130 720,200 T1440,185 L1440,320 L0,320 Z"/>
+        <path fill="rgba(5, 150, 105, 0.30)" d="M0,250 Q420,190 880,245 T1440,220 L1440,320 L0,320 Z"/>
+        <g class="nt-tree-sway" fill="rgba(4, 120, 87, 0.42)">
+          <polygon points="90,280 120,175 150,280"/><polygon points="165,290 198,165 231,290"/>
+          <polygon points="310,295 340,195 370,295"/><polygon points="1160,285 1196,158 1232,285"/>
+          <polygon points="1245,295 1282,175 1319,295"/><polygon points="1335,288 1365,190 1395,288"/>
+        </g>
+      </svg>
+      <!-- 3D Water Ocean Parallax Waves -->
+      <svg class="nt-scene-svg nt-scene-water3d" viewBox="0 0 1440 280" preserveAspectRatio="xMidYMax slice">
+        <path class="nt-wave nt-wave-1" fill="rgba(14, 165, 233, 0.20)" d="M0,160 C240,105 480,215 720,160 C960,105 1200,215 1440,160 L1440,280 L0,280 Z"/>
+        <path class="nt-wave nt-wave-2" fill="rgba(56, 189, 248, 0.24)" d="M0,195 C300,145 600,245 900,195 C1160,152 1310,220 1440,195 L1440,280 L0,280 Z"/>
+        <path class="nt-wave nt-wave-3" fill="rgba(2, 132, 199, 0.22)" d="M0,232 C360,190 720,268 1080,222 C1260,200 1370,240 1440,228 L1440,280 L0,280 Z"/>
+      </svg>
+      <!-- Japan Vibe SVG: Mt. Fuji + Sun/Moon + Torii Gate -->
+      <svg class="nt-scene-svg nt-scene-japan" viewBox="0 0 1440 320" preserveAspectRatio="xMidYMax slice">
+        <circle cx="1120" cy="115" r="46" fill="rgba(225, 29, 72, 0.24)"/>
+        <path fill="rgba(71, 85, 105, 0.22)" d="M220,320 L540,130 L640,130 L960,320 Z"/>
+        <path fill="rgba(255, 255, 255, 0.52)" d="M540,130 L640,130 L678,176 L638,162 L592,182 L548,164 L502,178 Z"/>
+        <g transform="translate(1150, 178)" fill="rgba(225, 29, 72, 0.52)">
+          <rect x="0" y="18" width="96" height="10" rx="3"/>
+          <rect x="10" y="34" width="76" height="7" rx="2"/>
+          <rect x="20" y="28" width="11" height="86"/><rect x="65" y="28" width="11" height="86"/>
+        </g>
+      </svg>
+      <!-- Anime Vibe SVG: Pastel Twilight Hills -->
+      <svg class="nt-scene-svg nt-scene-anime" viewBox="0 0 1440 300" preserveAspectRatio="xMidYMax slice">
+        <circle cx="240" cy="105" r="52" fill="rgba(244, 114, 182, 0.28)"/>
+        <path fill="rgba(168, 85, 247, 0.22)" d="M0,210 Q320,120 740,205 T1440,170 L1440,300 L0,300 Z"/>
+        <path fill="rgba(236, 72, 153, 0.20)" d="M0,248 Q480,190 960,245 T1440,215 L1440,300 L0,300 Z"/>
+      </svg>
+      <canvas id="ntSceneCanvas" class="nt-scene-canvas"></canvas>
+    </div>
+    <header class="nt-topbar">
+      <div class="nt-brand">
+        <img src="../hub/app-icons/neko-type.svg" alt="NekoType" class="nt-logo" />
+        <div>
+          <div class="nt-title-row">
+            <h1>NekoType</h1>
+            <span class="nt-badge">Flow Duo + English</span>
+          </div>
+          <p class="nt-sub">Keyboard Training · English Writing · Pronunciation Coach</p>
+        </div>
+      </div>
+
+      <nav class="nt-tabs" role="tablist" aria-label="NekoType Sections">
+        <button type="button" class="nt-tab active" data-tab="practice" role="tab" aria-selected="true">⌨️ Practice</button>
+        <button type="button" class="nt-tab" data-tab="writing" role="tab" aria-selected="false">✍️ Writing Coach</button>
+        <button type="button" class="nt-tab" data-tab="phonics" role="tab" aria-selected="false">🔊 Pronunciation Lab</button>
+        <button type="button" class="nt-tab" data-tab="mastery" role="tab" aria-selected="false">📊 Vocab &amp; Heatmap</button>
+      </nav>
+
+      <div class="nt-top-actions">
+        <select id="ntSceneThemeSelect" class="nt-select nt-theme-select" aria-label="Theme Vibe">
+          <option value="liquid-glass">🫧 Liquid Glass</option>
+          <option value="water">💧 Crystal Water</option>
+          <option value="water-3d">🌊 3D Water</option>
+          <option value="forest">🌲 Forest</option>
+          <option value="farmland">🌾 Farmland</option>
+          <option value="anime">🌸 Anime Vibe</option>
+          <option value="japan">⛩️ Japan Vibe</option>
+          <option value="minimal"> Clean Apple</option>
+        </select>
+        <div class="nt-color-dots" id="ntColorPalette" role="group" aria-label="Accent Colors"></div>
+        <button type="button" class="nt-pill-btn" id="ntThemeBtn" title="Toggle Dark/Light">🌓</button>
+        <a href="../" class="nt-pill-btn" title="Open NekoFolio">✍️ NekoFolio</a>
+      </div>
+    </header>
+
+    <main class="nt-main">
+      <!-- TAB 1: PRACTICE & LEARN -->
+      <section class="nt-panel active" id="panel-practice">
+        <div class="nt-controls-bar">
+          <div class="nt-layout-pills" id="ntLayoutPills" role="group" aria-label="Keyboard Layout"></div>
+
+          <div class="nt-control-group">
+            <select id="ntLessonSelect" class="nt-select" aria-label="Choose Practice Lesson"></select>
+            <select id="ntTimerSelect" class="nt-select" aria-label="Speed Test Timer">
+              <option value="0">⏱️ Untimed</option>
+              <option value="60">⏱️ 1 Min Test</option>
+              <option value="180">⏱️ 3 Min Test</option>
+              <option value="300">⏱️ 5 Min Test</option>
+            </select>
+            <label class="nt-toggle" title="Remap physical QWERTY keys to the selected layout while practicing">
+              <input type="checkbox" id="ntRemapToggle" checked />
+              <span>Physical Remap</span>
+            </label>
+            <label class="nt-toggle" title="Automatically speak each English word cleanly after completing it">
+              <input type="checkbox" id="ntAutoVoiceToggle" checked />
+              <span>Auto-Voice</span>
+            </label>
+            <button type="button" class="nt-pill-btn" id="ntAccentBtn" title="Switch English Pronunciation Accent">🇺🇸 US</button>
+            <button type="button" class="nt-pill-btn" id="ntSpeedBtn" title="Switch Voice Speed">1.0×</button>
+          </div>
+        </div>
+
+        <div class="nt-stats-strip">
+          <div class="nt-stat"><span class="nt-stat-lbl">Speed</span><strong id="statWpm">0 WPM</strong></div>
+          <div class="nt-stat"><span class="nt-stat-lbl">Accuracy (Goal 95%+)</span><strong id="statAcc">100%</strong></div>
+          <div class="nt-stat"><span class="nt-stat-lbl">Timer</span><strong id="statTimer">Untimed</strong></div>
+          <div class="nt-stat"><span class="nt-stat-lbl">Streak</span><strong id="statStreak">0 🔥</strong></div>
+          <div class="nt-stat"><span class="nt-stat-lbl">Words Learned</span><strong id="statLearned">0</strong></div>
+          <div class="nt-stat nt-stat-inline-meaning"><span class="nt-stat-lbl">Quick Meaning · IPA</span><strong id="ntInlineCoachLine">—</strong></div>
+        </div>
+        <div class="nt-timer-result" id="ntTimerResult" hidden></div>
+
+        <!-- Prompt & Live Typing Stage (Compact so Prompt + Keyboard stay visible together) -->
+        <div class="nt-stage-card">
+          <div class="nt-item-head">
+            <span class="nt-pos-badge" id="itemPosBadge">noun</span>
+            <span class="nt-progress-txt" id="itemProgressTxt">1 / 9</span>
+            <div class="nt-audio-btns">
+              <button type="button" class="nt-speak-btn primary" id="btnSpeakWord">🔊 Listen</button>
+              <button type="button" class="nt-speak-btn" id="btnSpeakSlow">🐢 Slow</button>
+              <button type="button" class="nt-speak-btn" id="btnNextItem">Next →</button>
+            </div>
+          </div>
+
+          <div class="nt-typing-display" id="ntTypingDisplay" tabindex="0" aria-label="Typing area - start typing or tap keys below"></div>
+
+          <input
+            type="text"
+            id="ntHiddenInput"
+            class="nt-direct-input"
+            autocomplete="off"
+            autocorrect="off"
+            autocapitalize="off"
+            spellcheck="false"
+            placeholder="ဒီနေရာကို နှိပ်ပြီး (သို့) Physical/On-screen Keyboard နဲ့ ရိုက်လေ့ကျင့်ပါ…"
+          />
+
+          <div class="nt-bridge-strip" id="ntBridgeStrip">
+            <span id="ntBridgeHint">⌨️ QWERTY Anchors: <strong>F</strong> &amp; <strong>J</strong> bumps · <code>Tab</code> Speak · <code>Esc</code> Reset</span>
+            <span class="nt-caps-badge" id="ntCapsWarning" hidden>⚠️ CapsLock ON</span>
+          </div>
+        </div>
+
+        <!-- Interactive Finger-Color Visual Keyboard (Visible together with Prompt & Input!) -->
+        <div class="nt-kbd-card" id="ntKbdCard">
+          <div class="nt-kbd-head">
+            <span id="kbdNextHint">Next key: —</span>
+            <div class="nt-kbd-head-right">
+              <div class="nt-finger-legend">
+                <span style="--fc:#ec4899">L-Pinky</span>
+                <span style="--fc:#8b5cf6">L-Ring</span>
+                <span style="--fc:#3b82f6">L-Mid</span>
+                <span style="--fc:#10b981">L-Index</span>
+                <span style="--fc:#14b8a6">R-Index</span>
+                <span style="--fc:#0ea5e9">R-Mid</span>
+                <span style="--fc:#f59e0b">R-Ring</span>
+                <span style="--fc:#f43f5e">R-Pinky</span>
+              </div>
+              <button type="button" class="nt-pill-btn nt-cust-toggle" id="btnToggleKbdCustomize" aria-expanded="false">⚙️ Customize ▾</button>
+            </div>
+          </div>
+          <div class="nt-kbd-customizer" id="ntKbdCustomizer" aria-label="Customize Keyboard Hardware & Region" hidden>
+            <label class="nt-cust-field">
+              <span>Device</span>
+              <select id="ntDeviceSelect" class="nt-select">
+                <option value="desktop">🖥️ Desktop</option>
+                <option value="laptop">💻 Laptop</option>
+                <option value="tablet">📱 Tablet / Touch</option>
+              </select>
+            </label>
+            <label class="nt-cust-field">
+              <span>OS / Region</span>
+              <select id="ntOsSelect" class="nt-select">
+                <option value="win-us">🪟 Windows · US ANSI</option>
+                <option value="mac-us">🍎 Mac · US ANSI</option>
+                <option value="uk-iso">🇬🇧 UK / EU · ISO</option>
+                <option value="jp-jis">🇯🇵 Japan · JIS</option>
+                <option value="generic-ime">🌐 OS Native IME</option>
+              </select>
+            </label>
+            <label class="nt-cust-field">
+              <span>Key Size</span>
+              <select id="ntKeySizeSelect" class="nt-select">
+                <option value="compact">Compact</option>
+                <option value="medium" selected>Medium</option>
+                <option value="large">Large</option>
+              </select>
+            </label>
+            <label class="nt-cust-field">
+              <span>Style</span>
+              <select id="ntKeyStyleSelect" class="nt-select">
+                <option value="classic">Classic</option>
+                <option value="glass">Soft Glass</option>
+                <option value="contrast">High Contrast</option>
+              </select>
+            </label>
+            <label class="nt-toggle" title="Show 1-0 / ၁-၀ number row on the visual keyboard">
+              <input type="checkbox" id="ntNumberRowToggle" checked />
+              <span>Numbers (1–0)</span>
+            </label>
+            <label class="nt-toggle" title="Show physical QWERTY/JIS keycap legends on keys">
+              <input type="checkbox" id="ntPhysHintsToggle" checked />
+              <span>Key Legends</span>
+            </label>
+            <div class="nt-os-note" id="ntOsNote"></div>
+          </div>
+          <div class="nt-kbd-rows" id="ntKbdRows"></div>
+          <div class="nt-kbd-bottom-row" id="ntKbdBottomRow">
+            <div class="nt-os-mod-group" id="ntOsLeftMods"></div>
+            <button type="button" class="nt-key-space" id="btnKbdSpace">Space · နေရာခြား</button>
+            <div class="nt-os-mod-group" id="ntOsRightMods"></div>
+          </div>
+        </div>
+
+        <!-- Detailed Auto-Dictionary Search, Writing Guide & Layout Tip (Below Keyboard) -->
+        <div class="nt-coach-grid nt-coach-below">
+          <div class="nt-coach-box">
+            <div class="nt-coach-head-row">
+              <span class="nt-coach-kicker">📖 Auto-Dictionary &amp; Pronunciation</span>
+              <span class="nt-dict-badge" id="ntAutoDictStatus">⏳ Loading Auto-Dict…</span>
+            </div>
+            <div class="nt-meaning-main" id="coachMeaning">—</div>
+            <div class="nt-pron-row">
+              <code class="nt-ipa" id="coachIpa">/—/</code>
+              <span class="nt-mm-pron" id="coachMmPron">—</span>
+            </div>
+            <div class="nt-dict-lookup-row">
+              <input type="text" id="ntAutoDictQuery" class="nt-dict-input" placeholder="🔍 Auto-Dict: စကားလုံးတစ်လုံး ရှာကြည့်ရန်…" />
+            </div>
+          </div>
+          <div class="nt-coach-box">
+            <div class="nt-coach-kicker">✍️ How to Write &amp; Use It · Layout Tip</div>
+            <div class="nt-writing-tip" id="coachWritingTip">—</div>
+            <div class="nt-example-row">
+              <span id="coachExampleEn">—</span>
+              <button type="button" class="nt-mini-speak" id="btnSpeakExample" title="Hear full sentence">🔊</button>
+            </div>
+            <div class="nt-example-my" id="coachExampleMy">—</div>
+            <div class="nt-layout-tip-note">💡 <span id="statLayoutTip">—</span></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 2: ENGLISH WRITING & GRAMMAR COACH -->
+      <section class="nt-panel" id="panel-writing">
+        <div class="nt-section-head">
+          <div>
+            <h2>✍️ English Sentence Writing Coach (အင်္ဂလိပ်စာရေးနည်း လမ်းညွှန်)</h2>
+            <p class="nt-muted">မြန်မာ (SOV) နှင့် အင်္ဂလိပ် (SVO) ဝါကျတည်ဆောက်ပုံ ကွာခြားချက်များကို နားလည်ပြီး စာကြောင်းမှန်အောင် လက်တွေ့ရေးကြည့်ပါ။</p>
+          </div>
+        </div>
+
+        <div class="nt-rules-grid" id="ntWritingRulesGrid"></div>
+
+        <div class="nt-composer-card">
+          <h3>🧪 Guided Sentence Writing Drill (ဝါကျအမှန် ရိုက်ကြည့်ရန်)</h3>
+          <p class="nt-muted" id="writingDrillPromptMy">မြန်မာအဓိပ္ပာယ်: —</p>
+          <div class="nt-composer-target" id="writingDrillHints"></div>
+          <div class="nt-composer-row">
+            <input type="text" id="writingComposerInput" class="nt-composer-input" placeholder="Write the English sentence here…" />
+            <button type="button" class="nt-speak-btn primary" id="btnCheckSentence">✓ Check &amp; Pronounce</button>
+            <button type="button" class="nt-speak-btn" id="btnNextSentence">Next Drill →</button>
+          </div>
+          <div class="nt-composer-feedback" id="writingComposerFeedback"></div>
+        </div>
+      </section>
+
+      <!-- TAB 3: PRONUNCIATION & PHONICS LAB -->
+      <section class="nt-panel" id="panel-phonics">
+        <div class="nt-section-head">
+          <div>
+            <h2>🔊 English Pronunciation &amp; Phonics Lab (အသံထွက် သင်ခန်းစာ)</h2>
+            <p class="nt-muted">မြန်မာစာပြောသူများ အခက်တွေ့တတ်သော `th`, `v/w`, `r/l`, `-ed` အသံများကို IPA + မြန်မာလမ်းညွှန် + တိုက်ရိုက်အသံထွက်ဖြင့် နားထောင်လေ့ကျင့်ပါ။</p>
+          </div>
+        </div>
+        <div class="nt-phonics-grid" id="ntPhonicsGrid"></div>
+
+        <div class="nt-composer-card" style="margin-top:16px">
+          <h3>🎙️ Custom English Word / Sentence Pronouncer</h3>
+          <p class="nt-muted">မိမိအသံထွက်သိချင်တဲ့ မည်သည့်အင်္ဂလိပ်စာလုံး (သို့) စာကြောင်းမဆို ထည့်ပြီး US/UK အသံနဲ့ နှေး/မြန် နားထောင်ပါ။</p>
+          <div class="nt-composer-row">
+            <input type="text" id="customPronInput" class="nt-composer-input" value="Pronunciation takes regular practice." />
+            <button type="button" class="nt-speak-btn primary" id="btnPronounceCustom">🔊 Speak Normal</button>
+            <button type="button" class="nt-speak-btn" id="btnPronounceCustomSlow">🐢 Speak Slow</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 4: VOCABULARY & WEAK KEYS MASTERY -->
+      <section class="nt-panel" id="panel-mastery">
+        <div class="nt-section-head" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+          <div>
+            <h2>📊 Key Accuracy Heatmap &amp; Learned English Vault</h2>
+            <p class="nt-muted">စာရိုက်မှားတတ်သော Key များနှင့် သင်ယူပြီးသော အင်္ဂလိပ်စကားလုံးများကို တစ်နေရာတည်း ကြည့်ရှုပြန်နွှေးနိုင်ပါသည်။</p>
+          </div>
+          <button type="button" class="nt-pill-btn" id="btnResetProgress">↺ Reset Stats</button>
+        </div>
+
+        <div class="nt-mastery-grid">
+          <div class="nt-coach-box">
+            <div class="nt-coach-kicker">🔥 Weak Keys (အမှားများသော ခလုတ်များ)</div>
+            <div class="nt-weak-keys" id="ntWeakKeysList">No mistakes recorded yet — start practicing!</div>
+          </div>
+          <div class="nt-coach-box">
+            <div class="nt-coach-kicker">🏆 Practice Summary</div>
+            <div id="ntSummaryStats" class="nt-summary-stats"></div>
+          </div>
+        </div>
+
+        <div class="nt-vocab-card">
+          <h3>📚 Learned Words &amp; Sentences (tap 🔊 to review pronunciation)</h3>
+          <div class="nt-vocab-list" id="ntVocabVault"></div>
+        </div>
+      </section>
+    </main>
+    <canvas id="ntOverlayFxCanvas" class="nt-overlay-fx-canvas" aria-hidden="true"></canvas>
+  </div>
+
+  <script type="module" src="./type.js?v=8"></script>
+</body>
+</html>

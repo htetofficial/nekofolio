@@ -1533,6 +1533,106 @@
           "summary": "🎉 NekoWiki Launch: Offline Bilingual Encyclopedia, Wiktionary Etymology, Academic Concept Lexicon & Custom Wiki Composer"
         }
       ]
+    },
+    {
+      "id": "neko-type",
+      "name": "NekoType",
+      "taglineEn": "Neko Flow Duo & Keyboard Layout Trainer + English Writing & Pronunciation Coach",
+      "taglineMy": "Neko Flow Duo + Keyboard Layout လေ့ကျင့်စက် · အင်္ဂလိပ်စာရေးနည်းနှင့် အသံထွက် သင်ခန်းစာ (Web + Android)",
+      "category": "Typing Trainer & English Mastery",
+      "logo": "./app-icons/neko-type.svg",
+      "accent": "#6366F1",
+      "platforms": [
+        "web",
+        "android-phone",
+        "android-tablet"
+      ],
+      "primaryAndroidMode": "phone",
+      "tagPattern": "neko-type",
+      "webLaunchUrl": "../type/",
+      "features": [
+        "Practice Neko Flow Duo (EN EAISHRNOT & Myanmar ကငသပစရနမတ), QWERTY & Myanmar3/Gboard with finger-zone colors, Weak-Keys heatmap & hardware key remapping",
+        "Learn English Vocabulary, SVO Sentence Writing Rules & Silent Letters while typing",
+        "IPA + Burmese Phonetic Pronunciation + Live US/UK Audio Speed Control + Phonics Minimal-Pairs Lab"
+      ],
+      "featuresMy": [
+        "Neko Flow Duo (EN + မြန်မာ), QWERTY, Myanmar3 လက်ကွက်များကို လက်ချောင်းအရောင်လမ်းညွှန်နှင့်တကွ လေ့ကျင့်နိုင်",
+        "စာရိုက်ရင်း အင်္ဂလိပ်စကားလုံး (CEFR)၊ မြန်မာအဓိပ္ပာယ်နှင့် ဝါကျတည်ဆောက်ရေးနည်း (SVO) တစ်ပါတည်း သင်ယူနိုင်",
+        "IPA အသံထွက် + မြန်မာလိုအသံထွက် + US/UK အသံထွက်အစစ် + Phonics သင်ခန်းစာများ အပြည့်အစုံ ပါဝင်"
+      ],
+      "channels": {
+        "alpha-stable": {
+          "version": "1.0.0",
+          "tag": "v1.0.0-neko-type",
+          "date": "2026-12-09",
+          "size": "Web PWA · Android Source/APK",
+          "notesEn": "🎉 NekoType v1.0.0 Launch: Practice Neko Flow Duo, QWERTY & Myanmar layouts while mastering English writing & pronunciation.",
+          "notesMy": "🎉 NekoType v1.0.0: Neko Flow Duo လက်ကွက်လေ့ကျင့်မှုနှင့် အင်္ဂလိပ်စာရေးနည်း/အသံထွက် သင်ကြားရေး App အသစ်။",
+          "downloads": {
+            "web": {
+              "file": "Launch NekoType Web",
+              "url": "../type/",
+              "size": "Instant"
+            },
+            "android-phone": {
+              "file": "NekoType_1.0.0_Android.apk",
+              "url": "https://github.com/htetofficial/nekofolio/releases/download/v1.0.0-neko-type/NekoType_1.0.0_Android.apk",
+              "size": "Android APK"
+            }
+          }
+        },
+        "alpha-beta": {
+          "version": "1.0.0",
+          "tag": "v1.0.0-neko-type",
+          "date": "2026-12-09",
+          "size": "Web PWA · Android APK",
+          "notesEn": "NekoType v1.0.0 Beta.",
+          "notesMy": "NekoType v1.0.0 ကြိုတင်ဗားရှင်း။",
+          "downloads": {
+            "web": {
+              "file": "Launch NekoType Web",
+              "url": "../type/",
+              "size": "Instant"
+            },
+            "android-phone": {
+              "file": "NekoType_1.0.0_Android.apk",
+              "url": "https://github.com/htetofficial/nekofolio/releases/download/v1.0.0-neko-type/NekoType_1.0.0_Android.apk",
+              "size": "Android APK"
+            }
+          }
+        },
+        "alpha-nightly": {
+          "version": "1.0.0",
+          "tag": "v1.0.0-neko-type",
+          "date": "2026-12-09",
+          "size": "Web PWA · Android APK",
+          "notesEn": "NekoType v1.0.0 Nightly.",
+          "notesMy": "NekoType v1.0.0 Nightly။",
+          "downloads": {
+            "web": {
+              "file": "Launch NekoType Web",
+              "url": "../type/",
+              "size": "Instant"
+            },
+            "android-phone": {
+              "file": "NekoType_1.0.0_Android.apk",
+              "url": "https://github.com/htetofficial/nekofolio/releases/download/v1.0.0-neko-type/NekoType_1.0.0_Android.apk",
+              "size": "Android APK"
+            }
+          }
+        }
+      },
+      "history": [
+        {
+          "version": "1.0.0",
+          "tag": "v1.0.0-neko-type",
+          "channel": "alpha-stable",
+          "date": "2026-12-09",
+          "size": "Web · Android",
+          "url": "https://github.com/htetofficial/nekofolio/releases/tag/v1.0.0-neko-type",
+          "summary": "🎉 NekoType v1.0.0 Launch: Neko Flow Duo Layout Trainer + English Writing & Pronunciation Coach"
+        }
+      ]
     }
   ]
 }

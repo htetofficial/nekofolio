@@ -10,7 +10,7 @@
  *    first install or client sends SKIP_WAITING; never caches 404/HTML error responses for JS/CSS chunks.
  * 4. Preserves single persistent Smart Delta cache (nekofolio-smart-assets-v2) & never touches IndexedDB.
  */
-const SW_VERSION = "2.4.2";
+const SW_VERSION = "2.5.0";
 const BASE = new URL("./", self.location.href).pathname;
 const SMART_CACHE = "nekofolio-smart-assets-v2";
 const LEGACY_NEKO_PREFIX = "nekofolio-offline-";
@@ -296,10 +296,10 @@ self.addEventListener("fetch", (event) => {
   }
 
   // 3. Navigation requests (SPA index.html & standalone sub-apps):
-  //    Sub-apps (/hub/, /connect/, /neko-note/, /partnership/, /keyboard/, /wiki/) cache against their own URLs so they
+  //    Sub-apps (/hub/, /connect/, /neko-note/, /partnership/, /keyboard/, /wiki/, /type/) cache against their own URLs so they
   //    never overwrite the root NekoFolio SPA shell!
   if (req.mode === "navigate") {
-    const isSubApp = /^\/(?:[^/]+\/)?(?:hub|connect|neko-note|partnership|keyboard|wiki)(?:\/|$)/i.test(url.pathname);
+    const isSubApp = /^\/(?:[^/]+\/)?(?:hub|connect|neko-note|partnership|keyboard|wiki|type)(?:\/|$)/i.test(url.pathname);
     event.respondWith(
       (async () => {
         const indexReq = new Request(isSubApp ? url.href.split("?")[0] : `${BASE}index.html`);
@@ -370,8 +370,8 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // 3c. Unhashed /wiki/ sub-app CSS/JS/JSON assets: ALWAYS Network-First so UI HTML, CSS & JS never mismatch!
-  if (/\/wiki\/(?:[^/]+\.(?:css|js|json|html|svg))?$/i.test(url.pathname)) {
+  // 3c. Unhashed sub-app CSS/JS/JSON assets (/wiki/, /type/, /hub/, etc.): ALWAYS Network-First so UI HTML, CSS & JS never mismatch!
+  if (/\/(?:wiki|type|hub|keyboard|neko-note|connect)\/(?:[^/]+\.(?:css|js|json|html|svg|webmanifest))?$/i.test(url.pathname)) {
     event.respondWith(
       (async () => {
         try {
