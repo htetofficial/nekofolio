@@ -6,7 +6,7 @@ on:
       release_tag:
         description: "GitHub Release tag for iPad Neko Keyboard IPA"
         required: true
-        default: "v1.0.0-neko-keyboard-ipad"
+        default: "v1.0.1-neko-keyboard-ipad"
   push:
     tags:
       - "v*-neko-keyboard-ipad"
@@ -99,19 +99,22 @@ jobs:
         run: |
           node <<'NODE_EOF'
           const fs = require("fs");
+          const tag = process.env.TAG || "v1.0.1-neko-keyboard-ipad";
+          const ver = tag.replace(/^v/, "").replace(/-neko-keyboard-ipad$/, "") || "1.0.1";
+          const ipaName = `Neko-Keyboard-iPad_${ver}.ipa`;
           const sums = fs.readFileSync("release-assets/SHA256SUMS.txt", "utf8").trim();
           const notes = [
-            "## 🐱⌨️ iPad Neko Keyboard (`v1.0.0`) — Native iPadOS Hybrid Keyboard (.ipa)",
+            `## 🐱⌨️ iPad Neko Keyboard (\`v${ver}\`) — Neko Myanmar Tablet (Myanmar3 SIL) & English (.ipa)`,
             "",
-            "Built on MIT-licensed Swift core from `eimg/mboard` + full Neko Keyboard Myanmar, Ethnic Scripts, Office Editing Toolbar & Adaptive iPadOS Layout Engine:",
+            "Built on MIT-licensed Swift core from `eimg/mboard` + Neko Keyboard Myanmar3 SIL v1.7.5 Tablet Layout, Extended Quick Row, Office Editing Toolbar & Strict Selected-Language Switcher:",
             "",
-            "- **🖥 Hybrid iPad / Desktop Layout (`6` Adaptive Width Breakpoints):** `<480` Phone/Floating Compact · `480–767` Expanded · `768–1023` Tablet Standard · `1024–1279` Tablet Extended (without Numpad) · `≥1280` Desktop Style · **Hardware Keyboard Compact Assistant Mode** + **Floating Mode**.",
-            "- **💼 Office Editing Toolbar:** `Undo`, `Redo`, `Cut`, `Copy`, `Paste`, `Select`, `Bold`, `Italic`, `Underline` (Unicode & Markdown), `Find`, `Translate`, `Dictionary`, `Clipboard`, `Seller Mode`, plus `Word/Line/Paragraph` cursor navigation & 4 Arrow Keys + `Tab`/`Esc`/`Ctrl`/`Cmd`/`Home`/`End`/`Delete`.",
-            "- **⚡ Key Flicks & Dual Language Keys:** Swipe up/down for secondary symbols/medials/vowels; dedicated Language Switcher both **above Left Shift** AND at bottom-left **`fn 🌐`** + Myanmar **Layer Lock** (`Caps` replacement).",
-            "- **🌏 Multilingual Neko Engines:** `102k` Context Predictions · Myanglish Phonetic · `1–0 ↔ ၁–၀` Numerals Toggle · Unicode Character Reordering & Boundary Guard · Pāḷi Extended Layer (`pali-words.tsv.gz`) · Shan · Mon · Sgaw Karen · Bilingual Offline Dictionary (`18,000` EN↔MY) · Online Shop Seller Mode.",
+            "- **🇲🇲 Neko Myanmar — Tablet (Exact Myanmar3 SIL v1.7.5 + Extended Quick Row):** Pure non-mixed Myanmar labels, `◌` Dotted Circle guide with clean Unicode output (no U+25CC), dedicated `Tab`, `Lock`, Dual `⇧ Shift`, `M → ◌ာ` comfort reach, flush 15-unit desktop stagger, plus Extended Quick Row (`#+=`, `ရ ယ ဝ ဉ ဥ ဦ ◌ဲ ◌ွ ◌ှ ◌ံ ◌္ ၊ ။ ◌ီ`).",
+            "- **⌫ Upgraded Delete Key:** Tap for clean delete (auto-removes dangling ZWNJ placeholders), Hold for continuous rapid auto-repeat (accelerating to word deletion), or Swipe Left across `⌫` to delete an entire word.",
+            "- **🌐 Strict Default Languages:** Strictly **English** and **Neko Myanmar Unicode (Tablet)** out of the box — extra specialty layouts (Pāḷi, Myanglish, Flow, Shan, Mon, Sgaw Karen) remain off and never appear on 🌐 unless explicitly enabled in settings.",
+            "- **🖥 Adaptive iPadOS Engine & Office Toolbar:** `<480` Floating Compact · `480–767` Expanded · `768–1023` Tablet Standard · `1024–1279` Tablet Extended · `≥1280` Desktop Style · Hardware Keyboard Compact Assistant Mode + Undo/Redo/Cut/Copy/Paste/Select/B/I/U/Find/Translate/Dict/Clipboard/Seller Mode.",
             "",
             "### 📲 Install on Your iPad",
-            "1. Download `Neko-Keyboard-iPad_1.0.0.ipa` and sideload with **SideStore / AltStore / Sideloadly / TrollStore**.",
+            `1. Download \`${ipaName}\` and sideload with **SideStore / AltStore / Sideloadly / TrollStore**.`,
             "2. Open **Neko Keyboard iPad** → tap **Open iPadOS Settings** → Enable **Neko Keyboard** and toggle **Allow Full Access**.",
             "",
             "### 🔒 SHA-256",

@@ -59,6 +59,7 @@ final class KeyboardViewController: UIInputViewController {
     private var isShifted = false
     private var isLayerLocked = false
     private var isCtrlActive = false
+    private var isAltActive = false
     private var isCmdActive = false
     private var activePanel: NekoActivePanel = .none
     private var lastWidth: CGFloat = 0
@@ -146,7 +147,7 @@ final class KeyboardViewController: UIInputViewController {
             hardwareKeyboardAttached: hasHardwareKeyboard,
             floatingMode: prefs.enableFloatingMode,
             compactAssistantForced: prefs.forceCompactAssistant,
-            extraMyanmarRow: activeLanguage == .burmeseFlow
+            extraMyanmarRow: activeLanguage == .burmeseTablet || activeLanguage == .burmeseFlow
         )
     }
 
@@ -370,7 +371,7 @@ final class KeyboardViewController: UIInputViewController {
             topToolbarStack.addArrangedSubview(b)
         }
 
-        // Rightmost active language switcher pill (also shows current Adaptive Breakpoint tooltip on long tap!)
+        // Bottom language badge strictly cycles selected/enabled languages
         let langBadge = makeToolbarBtn("🌐 \(activeLanguage.shortBadge)", accent: true, palette: palette) { [weak self] in
             guard let self else { return }
             self.cycleLanguage()
@@ -422,6 +423,7 @@ final class KeyboardViewController: UIInputViewController {
                 if spec.kind == .shift { btn.isActiveToggle = isShifted }
                 if spec.kind == .layerLock { btn.isActiveToggle = isLayerLocked }
                 if spec.kind == .ctrl { btn.isActiveToggle = isCtrlActive }
+                if spec.kind == .alt { btn.isActiveToggle = isAltActive }
                 if spec.kind == .cmd { btn.isActiveToggle = isCmdActive }
                 if spec.kind == .numeralToggle { btn.isActiveToggle = prefs.useMyanmarDigits }
 
@@ -465,13 +467,26 @@ final class KeyboardViewController: UIInputViewController {
     // MARK: - Key Input, Dual Language Keys, Myanmar Reorder & Modifiers
 
     private func handleKeyOutput(_ out: NekoKeyPressOutput) {
-        triggerClickFeedback()
         switch out {
         case .flickUp(let txt), .flickDown(let txt), .altChoice(let txt):
+            triggerClickFeedback()
             handleCharacterCommit(txt)
         case .spaceGlide(let steps):
             SpacebarCursorDrag.move(steps, document: hostAdapter.context.document ?? UUID(), in: hostAdapter)
+        case .deleteRepeatTick(let forward):
+            if forward {
+                handleForwardDelete()
+            } else {
+                handleBackspace()
+            }
+        case .deleteWordSwipe:
+            triggerClickFeedback()
+            handleDeleteWordBackward()
+        case .langLongPress:
+            triggerClickFeedback()
+            advanceToNextInputMode()
         case .tap(let spec):
+            triggerClickFeedback()
             handleKeyTap(spec)
         }
     }
@@ -531,11 +546,7 @@ final class KeyboardViewController: UIInputViewController {
             handleBackspace()
 
         case .deleteForward:
-            if let after = textDocumentProxy.documentContextAfterInput, !after.isEmpty {
-                textDocumentProxy.adjustTextPosition(byCharacterOffset: 1)
-                textDocumentProxy.deleteBackward()
-                refreshPredictions()
-            }
+            handleForwardDelete()
 
         case .enter:
             insertCommitted("\n", trackUndo: true)
@@ -566,6 +577,10 @@ final class KeyboardViewController: UIInputViewController {
             isCtrlActive.toggle()
             refreshModifierHighlights()
 
+        case .alt:
+            isAltActive.toggle()
+            refreshModifierHighlights()
+
         case .cmd:
             isCmdActive.toggle()
             refreshModifierHighlights()
@@ -592,7 +607,9 @@ final class KeyboardViewController: UIInputViewController {
         }
     }
 
-    private func handleCharacterCommit(_ ch: String) {
+    private func handleCharacterCommit(_ rawChar: String) {
+        let ch = rawChar.replacingOccurrences(of: "\u{25CC}", with: "")
+        guard !ch.isEmpty else { return }
         if activeLanguage == .romanPali {
             let before = textDocumentProxy.documentContextBeforeInput ?? ""
             let combo = String(before.suffix(1)) + ch
@@ -630,6 +647,40 @@ final class KeyboardViewController: UIInputViewController {
             undoRedo.push(.delete(String(last)))
         }
         textDocumentProxy.deleteBackward()
+        // Remove dangling ZWNJ placeholder left behind if user deleted pre-base ◌ေ/◌ြ
+        if let remaining = textDocumentProxy.documentContextBeforeInput, remaining.hasSuffix("\u{200C}") {
+            textDocumentProxy.deleteBackward()
+        }
+        refreshPredictions()
+    }
+
+    private func handleForwardDelete() {
+        if let after = textDocumentProxy.documentContextAfterInput, !after.isEmpty {
+            textDocumentProxy.adjustTextPosition(byCharacterOffset: 1)
+            textDocumentProxy.deleteBackward()
+            refreshPredictions()
+        }
+    }
+
+    private func handleDeleteWordBackward() {
+        let before = textDocumentProxy.documentContextBeforeInput ?? ""
+        guard !before.isEmpty else {
+            textDocumentProxy.deleteBackward()
+            return
+        }
+        var idx = before.endIndex
+        while idx > before.startIndex && before[before.index(before: idx)].isWhitespace {
+            idx = before.index(before: idx)
+        }
+        while idx > before.startIndex && !before[before.index(before: idx)].isWhitespace {
+            idx = before.index(before: idx)
+        }
+        let slice = String(before[idx...])
+        let delCount = slice.isEmpty ? 1 : slice.count
+        if !slice.isEmpty { undoRedo.push(.delete(slice)) }
+        for _ in 0..<delCount {
+            textDocumentProxy.deleteBackward()
+        }
         refreshPredictions()
     }
 
@@ -865,6 +916,7 @@ final class KeyboardViewController: UIInputViewController {
             case .shift: btn.isActiveToggle = isShifted
             case .layerLock: btn.isActiveToggle = isLayerLocked
             case .ctrl: btn.isActiveToggle = isCtrlActive
+            case .alt: btn.isActiveToggle = isAltActive
             case .cmd: btn.isActiveToggle = isCmdActive
             default: break
             }

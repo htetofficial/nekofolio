@@ -414,7 +414,7 @@ final class NekoIntelligenceEngine {
                 push(item.0, commit: item.1, replaceLen: item.2)
             }
 
-        case .burmeseSmart, .burmeseGboard, .burmeseFlow:
+        case .burmeseTablet, .burmeseSmart, .burmeseGboard, .burmeseFlow:
             // Longest Context Match from 102k Records first!
             let tailTrim = beforeCursor.trimmingCharacters(in: CharacterSet(charactersIn: "\n"))
             let lastSpaceTrim = tailTrim.trimmingCharacters(in: .whitespaces)

@@ -5,8 +5,8 @@ enum NekoKeyKind: Equatable {
     case character
     case shift
     case layerLock         // Myanmar: Layer Lock (uppercase-free); English: Caps Lock
-    case aboveShiftLang    // Dual Language Key #1: positioned right above Left Shift
-    case fnLang            // Dual Language Key #2: positioned at bottom-left fn / Globe slot
+    case aboveShiftLang    // Optional legacy compact lang key
+    case fnLang            // Language Switch Key (🌐) at bottom-left
     case tab
     case esc
     case backspace
@@ -19,6 +19,7 @@ enum NekoKeyKind: Equatable {
     case emoji
     case numeralToggle     // Fast switch: 1 2 3 ... 0 <-> ၁ ၂ ၃ ... ၀
     case ctrl
+    case alt
     case cmd
     case arrowLeft
     case arrowDown
@@ -75,8 +76,9 @@ enum NekoKeyLayer {
     case symbolsExtra
 }
 
-/// Complete iPad Hybrid + Desktop + Compact Layout Matrix with Key Flicks, Dual Language Keys,
-/// Myanmar/English Numerals, Pāḷi Extended Layer, Shan, Mon, and Sgaw Karen.
+/// Complete iPad Hybrid + Desktop + Neko Myanmar Tablet (Myanmar3 SIL v1.7.5 + Extended Row)
+/// with clean non-mixed script labels, Dotted Circle display (◌) -> pure Unicode output,
+/// Key Flicks, Long-Press alternates, and flush 15-unit row balance.
 enum NekoKeyboardLayouts {
 
     static func numberRow(
@@ -85,7 +87,61 @@ enum NekoKeyboardLayouts {
         breakpoint: AdaptiveBreakpoint
     ) -> [NekoKeySpec] {
         let isMM = (language.isMyanmarScript || myanmarDigits) && !language.usesUpperCase ? true : myanmarDigits
-        let enNums = [
+
+        // Tablet / Desktop: Exact 15-unit Myanmar3 SIL v1.7.5 Number Row (` 1..0 - = ⌫)
+        if breakpoint.showsSideModifiersAndArrows {
+            if language == .burmeseTablet || language == .burmeseSmart || language == .burmeseGboard || language == .paliMonastic {
+                let digitKeys: [NekoKeySpec] = isMM ? [
+                    NekoKeySpec("၁", shift: "ဍ", up: "ဍ", down: "1", alts: ["1", "ဍ", "ဎ"]),
+                    NekoKeySpec("၂", shift: "ၒ", up: "ၒ", down: "2", alts: ["2", "ၒ", "ဏ"]),
+                    NekoKeySpec("၃", shift: "ဋ", up: "ဋ", down: "3", alts: ["3", "ဋ", "ဌ"]),
+                    NekoKeySpec("၄", shift: "ၓ", up: "ၓ", down: "4", alts: ["4", "ၓ", "ကျပ်"]),
+                    NekoKeySpec("၅", shift: "ၔ", up: "ၔ", down: "5", alts: ["5", "ၔ"]),
+                    NekoKeySpec("၆", shift: "ၕ", up: "ၕ", down: "6", alts: ["6", "ၕ"]),
+                    NekoKeySpec("၇", shift: "ရ", up: "ရ", down: "7", alts: ["7", "ရ"]),
+                    NekoKeySpec("၈", shift: "*", up: "*", down: "8", alts: ["8", "*"]),
+                    NekoKeySpec("၉", shift: "(", up: "(", down: "9", alts: ["9", "(", "«"]),
+                    NekoKeySpec("၀", shift: ")", up: ")", down: "0", alts: ["0", ")", "»"]),
+                ] : [
+                    NekoKeySpec("1", shift: "ဍ", up: "ဍ", down: "၁", alts: ["၁", "!", "ဍ"]),
+                    NekoKeySpec("2", shift: "ၒ", up: "ၒ", down: "၂", alts: ["၂", "@", "ၒ"]),
+                    NekoKeySpec("3", shift: "ဋ", up: "ဋ", down: "၃", alts: ["၃", "#", "ဋ"]),
+                    NekoKeySpec("4", shift: "ၓ", up: "ၓ", down: "၄", alts: ["၄", "$", "ကျပ်"]),
+                    NekoKeySpec("5", shift: "ၔ", up: "ၔ", down: "၅", alts: ["၅", "%", "ၔ"]),
+                    NekoKeySpec("6", shift: "ၕ", up: "ၕ", down: "၆", alts: ["၆", "^", "ၕ"]),
+                    NekoKeySpec("7", shift: "ရ", up: "ရ", down: "၇", alts: ["၇", "&", "ရ"]),
+                    NekoKeySpec("8", shift: "*", up: "*", down: "၈", alts: ["၈", "*"]),
+                    NekoKeySpec("9", shift: "(", up: "(", down: "၉", alts: ["၉", "("]),
+                    NekoKeySpec("0", shift: ")", up: ")", down: "၀", alts: ["၀", ")"]),
+                ]
+                var row: [NekoKeySpec] = [
+                    NekoKeySpec("ၐ", shift: "ဎ", up: "ဎ", alts: ["ဎ", "`", "~"])
+                ]
+                row.append(contentsOf: digitKeys)
+                row.append(NekoKeySpec("-", shift: "_", up: "_", down: "—", alts: ["—", "_"]))
+                row.append(NekoKeySpec("=", shift: "+", up: "+", down: "≠", alts: ["+", "≠", "≈"]))
+                row.append(NekoKeySpec("⌫", out: "", w: 2.0, kind: .backspace))
+                return row
+            }
+
+            // English / Other Tablet Number Row (exact 15 units)
+            let digits = isMM ? myanmarCompactDigits() : englishCompactDigits()
+            var row: [NekoKeySpec] = [
+                NekoKeySpec("`", shift: "~", up: "~", alts: ["~"])
+            ]
+            row.append(contentsOf: digits)
+            row.append(NekoKeySpec("-", shift: "_", up: "_", down: "—", alts: ["—", "_"]))
+            row.append(NekoKeySpec("=", shift: "+", up: "+", down: "≠", alts: ["+", "≠"]))
+            row.append(NekoKeySpec("⌫", out: "", w: 2.0, kind: .backspace))
+            return row
+        }
+
+        // Compact / Floating (< 768pt): pure 10 digits without cramped side extras
+        return isMM ? myanmarCompactDigits() : englishCompactDigits()
+    }
+
+    private static func englishCompactDigits() -> [NekoKeySpec] {
+        [
             NekoKeySpec("1", shift: "!", up: "!", down: "၁", alts: ["၁", "¹", "½"]),
             NekoKeySpec("2", shift: "@", up: "@", down: "၂", alts: ["၂", "²", "⅔"]),
             NekoKeySpec("3", shift: "#", up: "#", down: "၃", alts: ["၃", "³", "¾"]),
@@ -97,37 +153,21 @@ enum NekoKeyboardLayouts {
             NekoKeySpec("9", shift: "(", up: "(", down: "၉", alts: ["၉", "«", "“"]),
             NekoKeySpec("0", shift: ")", up: ")", down: "၀", alts: ["၀", "»", "”", "°"]),
         ]
-        let mmNums = [
+    }
+
+    private static func myanmarCompactDigits() -> [NekoKeySpec] {
+        [
             NekoKeySpec("၁", shift: "!", up: "1", down: "ဍ", alts: ["1", "!", "ဍ", "ဎ"]),
-            NekoKeySpec("၂", shift: "@", up: "2", down: "ဎ", alts: ["2", "@", "ဎ", "ဏ"]),
+            NekoKeySpec("၂", shift: "@", up: "2", down: "ၒ", alts: ["2", "@", "ၒ", "ဎ"]),
             NekoKeySpec("၃", shift: "#", up: "3", down: "ဋ", alts: ["3", "#", "ဋ", "ဌ"]),
-            NekoKeySpec("၄", shift: "ကျပ်", up: "4", down: "$", alts: ["4", "ကျပ်", "$", "€"]),
-            NekoKeySpec("၅", shift: "ဣ", up: "5", down: "%", alts: ["5", "ဣ", "ဤ", "%"]),
-            NekoKeySpec("၆", shift: "၌", up: "6", down: "^", alts: ["6", "၌", "၍", "၎", "၏"]),
-            NekoKeySpec("၇", shift: "ရ", up: "7", down: "&", alts: ["7", "ရ", "ဩ", "ဪ"]),
-            NekoKeySpec("၈", shift: "၎", up: "8", down: "*", alts: ["8", "၎", "၎င်း"]),
-            NekoKeySpec("၉", shift: "(", up: "9", down: "«", alts: ["9", "(", "«", "“"]),
-            NekoKeySpec("၀", shift: ")", up: "0", down: "»", alts: ["0", ")", "»", "”"]),
+            NekoKeySpec("၄", shift: "$", up: "4", down: "ၓ", alts: ["4", "ကျပ်", "$"]),
+            NekoKeySpec("၅", shift: "%", up: "5", down: "ၔ", alts: ["5", "ဣ", "%"]),
+            NekoKeySpec("၆", shift: "^", up: "6", down: "ၕ", alts: ["6", "၌", "^"]),
+            NekoKeySpec("၇", shift: "&", up: "7", down: "ရ", alts: ["7", "ရ", "&"]),
+            NekoKeySpec("၈", shift: "*", up: "8", down: "၎", alts: ["8", "*", "၎"]),
+            NekoKeySpec("၉", shift: "(", up: "9", down: "«", alts: ["9", "(", "«"]),
+            NekoKeySpec("၀", shift: ")", up: "0", down: "»", alts: ["0", ")", "»"]),
         ]
-
-        let digits = isMM ? mmNums : enNums
-        if !breakpoint.showsSideModifiersAndArrows {
-            return digits
-        }
-
-        var row: [NekoKeySpec] = []
-        row.append(NekoKeySpec("Esc", out: "", w: 1.05, kind: .esc))
-        row.append(contentsOf: digits)
-        if breakpoint.showsFullDesktopExtras {
-            row.append(NekoKeySpec("-", shift: "_", up: "_", down: "—", alts: ["—", "–", "•"]))
-            row.append(NekoKeySpec("=", shift: "+", up: "+", down: "≠", alts: ["+", "≠", "≈", "±"]))
-        }
-        row.append(NekoKeySpec(isMM ? "1/၁" : "၁/1", out: "", w: 0.9, kind: .numeralToggle))
-        row.append(NekoKeySpec("⌫", out: "", w: breakpoint.showsFullDesktopExtras ? 1.55 : 1.25, kind: .backspace))
-        if breakpoint == .desktopStyle || breakpoint == .tabletExtended {
-            row.append(NekoKeySpec("⌦", out: "", w: 1.05, kind: .deleteForward))
-        }
-        return row
     }
 
     static func rows(
@@ -137,14 +177,211 @@ enum NekoKeyboardLayouts {
         myanmarDigits: Bool,
         showNumberRow: Bool
     ) -> [[NekoKeySpec]] {
-        var result: [[NekoKeySpec]] = []
-
         if layer == .symbols {
             return symbolRows(language: language, breakpoint: breakpoint, myanmarDigits: myanmarDigits)
         }
         if layer == .symbolsExtra {
             return symbolExtraRows(language: language, breakpoint: breakpoint, myanmarDigits: myanmarDigits)
         }
+
+        // Tablet / Desktop Hybrid (portrait >= 768pt, landscape, desktop pro)
+        if breakpoint.showsSideModifiersAndArrows {
+            switch language {
+            case .burmeseTablet:
+                return burmeseTabletRows(breakpoint: breakpoint, myanmarDigits: myanmarDigits, showNumberRow: showNumberRow)
+            case .english:
+                return englishTabletRows(language: .english, myanmarDigits: myanmarDigits, showNumberRow: showNumberRow, flow: false)
+            case .englishFlow:
+                return englishTabletRows(language: .englishFlow, myanmarDigits: myanmarDigits, showNumberRow: showNumberRow, flow: true)
+            case .myanglish:
+                return englishTabletRows(language: .myanglish, myanmarDigits: myanmarDigits, showNumberRow: showNumberRow, flow: false)
+            default:
+                break
+            }
+        }
+
+        return legacyOrCompactRows(
+            language: language,
+            breakpoint: breakpoint,
+            myanmarDigits: myanmarDigits,
+            showNumberRow: showNumberRow
+        )
+    }
+
+    // MARK: - Neko Myanmar — Tablet (Exact Myanmar3 SIL v1.7.5 + Extended Quick Row)
+
+    private static func burmeseTabletRows(
+        breakpoint: AdaptiveBreakpoint,
+        myanmarDigits: Bool,
+        showNumberRow: Bool
+    ) -> [[NekoKeySpec]] {
+        var result: [[NekoKeySpec]] = []
+
+        if showNumberRow {
+            result.append(numberRow(language: .burmeseTablet, myanmarDigits: myanmarDigits, breakpoint: breakpoint))
+        }
+
+        // Row 1: Tab + 13 Top Row Myanmar3 SIL keys (Pure Myanmar labels, NO English QWERTY overlays)
+        var r1: [NekoKeySpec] = [NekoKeySpec("⇥ Tab", out: "\t", w: 1.74, kind: .tab)]
+        let top13 = [
+            NekoKeySpec("ဆ", shift: "ဈ", up: "ဈ", alts: ["ဈ", "္ဆ", "စ"], w: 1.02),
+            NekoKeySpec("တ", shift: "ဝ", up: "ဝ", alts: ["ဝ", "ဋ", "္တ"], w: 1.02),
+            NekoKeySpec("န", shift: "ဣ", up: "ဣ", alts: ["ဣ", "ဏ", "္န"], w: 1.02),
+            NekoKeySpec("မ", shift: "၎", up: "၎", alts: ["၎", "၎င်း", "မှ"], w: 1.02),
+            NekoKeySpec("အ", shift: "ဤ", up: "ဤ", alts: ["ဤ", "ဥ", "ဦ"], w: 1.02),
+            NekoKeySpec("ပ", shift: "၌", up: "၌", alts: ["၌", "္ပ", "ဍ"], w: 1.02),
+            NekoKeySpec("က", shift: "ဥ", up: "ဥ", alts: ["ဥ", "ဂ", "္က"], w: 1.02),
+            NekoKeySpec("င", shift: "၍", up: "၍", alts: ["၍", "င်္", "ဎ"], w: 1.02),
+            NekoKeySpec("သ", shift: "ဿ", up: "ဿ", alts: ["ဿ", "ဩ"], w: 1.02),
+            NekoKeySpec("စ", shift: "ဏ", up: "ဏ", alts: ["ဏ", "ဇ", "္စ"], w: 1.02),
+            NekoKeySpec("ဟ", shift: "ဧ", up: "ဧ", alts: ["ဧ", "ဠ", "ဟှ"], w: 1.02),
+            NekoKeySpec("ဩ", shift: "ဪ", up: "ဪ", alts: ["ဪ", "ဪ"], w: 1.02),
+        ]
+        r1.append(contentsOf: top13)
+        if !showNumberRow {
+            // Keep Delete accessible if number row hidden
+            r1.append(NekoKeySpec("⌫", out: "", w: 1.02, kind: .backspace))
+        } else {
+            r1.append(NekoKeySpec("၏", shift: "ၑ", up: "ၑ", alts: ["ၑ", "၏"], w: 1.02))
+        }
+        result.append(r1)
+
+        // Row 2: Layer Lock ONLY on left (no duplicate 🌐 squeezing home row!) + 11 Home Row Myanmar3 keys + Return
+        let r2: [NekoKeySpec] = [
+            NekoKeySpec("⇪ Lock", out: "", w: 1.96, kind: .layerLock),
+            NekoKeySpec("◌ေ", out: "ေ", shift: "ဗ", shiftOut: "ဗ", up: "ဗ", alts: ["ဗ", "ော", "ော်"], w: 1.02),
+            NekoKeySpec("◌ျ", out: "ျ", shift: "◌ှ", shiftOut: "ှ", up: "◌ှ", down: "ှ", alts: ["ှ", "ျွ"], w: 1.02),
+            NekoKeySpec("◌ိ", out: "ိ", shift: "◌ီ", shiftOut: "ီ", up: "◌ီ", alts: ["ီ", "ို", "ိုး"], w: 1.02),
+            NekoKeySpec("◌်", out: "်", shift: "◌္", shiftOut: "္", up: "◌္", alts: ["္", "င်္", "့်"], w: 1.02),
+            NekoKeySpec("◌ါ", out: "ါ", shift: "◌ွ", shiftOut: "ွ", up: "◌ွ", alts: ["ွ", "ါး", "ာ"], w: 1.02),
+            NekoKeySpec("◌့", out: "့", shift: "◌ံ", shiftOut: "ံ", up: "◌ံ", alts: ["ံ", "ုံး", "ုံ့"], w: 1.02),
+            NekoKeySpec("◌ြ", out: "ြ", shift: "◌ဲ", shiftOut: "ဲ", up: "◌ဲ", alts: ["ဲ", "ြွ", "ြှ"], w: 1.02),
+            NekoKeySpec("◌ု", out: "ု", shift: "ဒ", shiftOut: "ဒ", up: "ဒ", alts: ["ဒ", "ူ", "ု"], w: 1.02),
+            NekoKeySpec("◌ူ", out: "ူ", shift: "ဓ", shiftOut: "ဓ", up: "ဓ", alts: ["ဓ", "ူး"], w: 1.02),
+            NekoKeySpec("◌း", out: "း", shift: "ဂ", shiftOut: "ဂ", up: "ဂ", alts: ["ဂ", "၏"], w: 1.02),
+            NekoKeySpec("'", out: "'", shift: "\"", shiftOut: "\"", up: "\"", alts: ["\"", "’", "‘"], w: 1.02),
+            NekoKeySpec("↵", out: "\n", w: 1.82, kind: .enter, accent: true),
+        ]
+        result.append(r2)
+
+        // Row 3: Left Shift + 10 Bottom Row Myanmar3 keys (including ◌ာ in comfortable M position) + Right Shift
+        let r3: [NekoKeySpec] = [
+            NekoKeySpec("⇧", out: "", w: 2.40, kind: .shift),
+            NekoKeySpec("ဖ", shift: "ဇ", up: "ဇ", alts: ["ဇ", "ဗ"], w: 1.02),
+            NekoKeySpec("ထ", shift: "ဌ", up: "ဌ", alts: ["ဌ", "ဒ", "ဓ"], w: 1.02),
+            NekoKeySpec("ခ", shift: "ဃ", up: "ဃ", alts: ["ဃ", "္ခ"], w: 1.02),
+            NekoKeySpec("လ", shift: "ဠ", up: "ဠ", alts: ["ဠ", "လှ"], w: 1.02),
+            NekoKeySpec("ဘ", shift: "ယ", up: "ယ", alts: ["ယ", "္ဘ"], w: 1.02),
+            NekoKeySpec("ည", shift: "ဉ", up: "ဉ", alts: ["ဉ", "ညှ", "ဉ်"], w: 1.02),
+            NekoKeySpec("◌ာ", out: "ာ", shift: "ဦ", shiftOut: "ဦ", up: "ဦ", alts: ["ဦ", "ား", "ါ"], w: 1.02),
+            NekoKeySpec(",", shift: "၊", up: "၊", alts: ["၊"], w: 1.02),
+            NekoKeySpec(".", shift: "။", up: "။", alts: ["။"], w: 1.02),
+            NekoKeySpec("/", shift: "?", up: "?", alts: ["?", "\\"], w: 1.02),
+            NekoKeySpec("⇧", out: "", w: 2.40, kind: .shift),
+        ]
+        result.append(r3)
+
+        // Row 4: Neko iPad Extended Quick Row (#+= + 14 shiftless quick-access characters)
+        let r4: [NekoKeySpec] = [
+            NekoKeySpec("#+=", out: "", w: 1.56, kind: .symbolsExtra),
+            NekoKeySpec("ရ", w: 0.96),
+            NekoKeySpec("ယ", w: 0.96),
+            NekoKeySpec("ဝ", w: 0.96),
+            NekoKeySpec("ဉ", w: 0.96),
+            NekoKeySpec("ဥ", w: 0.96),
+            NekoKeySpec("ဦ", w: 0.96),
+            NekoKeySpec("◌ဲ", out: "ဲ", w: 0.96),
+            NekoKeySpec("◌ွ", out: "ွ", w: 0.96),
+            NekoKeySpec("◌ှ", out: "ှ", w: 0.96),
+            NekoKeySpec("◌ံ", out: "ံ", w: 0.96),
+            NekoKeySpec("◌္", out: "္", w: 0.96),
+            NekoKeySpec("၊", w: 0.96),
+            NekoKeySpec("။", w: 0.96),
+            NekoKeySpec("◌ီ", out: "ီ", w: 0.96),
+        ]
+        result.append(r4)
+
+        // Row 5: Bottom Bar (🌐, 123, Ctrl, Alt, မြန်မာ Spacebar, ← ↑ ↓ →, ⌄)
+        result.append(tabletBottomRow(language: .burmeseTablet))
+        return result
+    }
+
+    // MARK: - Clean English Tablet Layout (15-unit flush symmetry matching Neko Myanmar Tablet)
+
+    private static func englishTabletRows(
+        language: NekoLanguageMode,
+        myanmarDigits: Bool,
+        showNumberRow: Bool,
+        flow: Bool
+    ) -> [[NekoKeySpec]] {
+        var result: [[NekoKeySpec]] = []
+
+        if showNumberRow {
+            result.append(numberRow(language: language, myanmarDigits: myanmarDigits, breakpoint: .tabletStandard))
+        }
+
+        let lettersCore = flow ? englishFlowCore() : englishQwertyCore(isMyanglish: language == .myanglish)
+
+        var r1: [NekoKeySpec] = [NekoKeySpec("⇥ Tab", out: "\t", w: 1.74, kind: .tab)]
+        for k in lettersCore[0] {
+            r1.append(NekoKeySpec(k.primary, out: k.output, shift: k.shifted, shiftOut: k.shiftedOutput, up: k.flickUp, down: k.flickDown, alts: k.alts, w: 1.02))
+        }
+        r1.append(NekoKeySpec("[", shift: "{", up: "{", alts: ["{", "«"], w: 1.02))
+        r1.append(NekoKeySpec("]", shift: "}", up: "}", alts: ["}", "»"], w: 1.02))
+        if !showNumberRow {
+            r1.append(NekoKeySpec("⌫", out: "", w: 1.02, kind: .backspace))
+        } else {
+            r1.append(NekoKeySpec("\\", shift: "|", up: "|", w: 1.02))
+        }
+        result.append(r1)
+
+        var r2: [NekoKeySpec] = [NekoKeySpec("⇪ Caps", out: "", w: 1.96, kind: .layerLock)]
+        for k in lettersCore[1] {
+            r2.append(NekoKeySpec(k.primary, out: k.output, shift: k.shifted, shiftOut: k.shiftedOutput, up: k.flickUp, down: k.flickDown, alts: k.alts, w: 1.02))
+        }
+        r2.append(NekoKeySpec(";", shift: ":", up: ":", alts: [":"], w: 1.02))
+        r2.append(NekoKeySpec("'", shift: "\"", up: "\"", alts: ["\"", "’", "‘"], w: 1.02))
+        r2.append(NekoKeySpec("↵", out: "\n", w: 1.82, kind: .enter, accent: true))
+        result.append(r2)
+
+        var r3: [NekoKeySpec] = [NekoKeySpec("⇧", out: "", w: 2.40, kind: .shift)]
+        for k in lettersCore[2] {
+            r3.append(NekoKeySpec(k.primary, out: k.output, shift: k.shifted, shiftOut: k.shiftedOutput, up: k.flickUp, down: k.flickDown, alts: k.alts, w: 1.02))
+        }
+        r3.append(NekoKeySpec(",", shift: "<", up: "<", alts: ["<", "«"], w: 1.02))
+        r3.append(NekoKeySpec(".", shift: ">", up: ">", alts: [">", "…"], w: 1.02))
+        r3.append(NekoKeySpec("/", shift: "?", up: "?", alts: ["?", "\\"], w: 1.02))
+        r3.append(NekoKeySpec("⇧", out: "", w: 2.40, kind: .shift))
+        result.append(r3)
+
+        result.append(tabletBottomRow(language: language))
+        return result
+    }
+
+    private static func tabletBottomRow(language: NekoLanguageMode) -> [NekoKeySpec] {
+        [
+            NekoKeySpec("🌐", out: "", w: 1.15, kind: .fnLang),
+            NekoKeySpec(language.isMyanmarScript ? "၁၂၃" : "123", out: "", w: 1.15, kind: .symbols),
+            NekoKeySpec("Ctrl", out: "", w: 1.15, kind: .ctrl),
+            NekoKeySpec("Alt", out: "", w: 1.15, kind: .alt),
+            NekoKeySpec(language.shortBadge, out: " ", w: 5.40, kind: .space),
+            NekoKeySpec("←", out: "", w: 1.0, kind: .arrowLeft),
+            NekoKeySpec("↑", out: "", w: 1.0, kind: .arrowUp),
+            NekoKeySpec("↓", out: "", w: 1.0, kind: .arrowDown),
+            NekoKeySpec("→", out: "", w: 1.0, kind: .arrowRight),
+            NekoKeySpec("⌄", out: "", w: 1.0, kind: .dismissOrFloat),
+        ]
+    }
+
+    // MARK: - Compact / Ethnic / Legacy Fallback Rows
+
+    private static func legacyOrCompactRows(
+        language: NekoLanguageMode,
+        breakpoint: AdaptiveBreakpoint,
+        myanmarDigits: Bool,
+        showNumberRow: Bool
+    ) -> [[NekoKeySpec]] {
+        var result: [[NekoKeySpec]] = []
 
         if showNumberRow && breakpoint != .compactAssistant {
             result.append(numberRow(language: language, myanmarDigits: myanmarDigits, breakpoint: breakpoint))
@@ -156,7 +393,7 @@ enum NekoKeyboardLayouts {
             coreRows = englishQwertyCore(isMyanglish: language == .myanglish)
         case .englishFlow:
             coreRows = englishFlowCore()
-        case .burmeseSmart:
+        case .burmeseTablet, .burmeseSmart:
             coreRows = burmeseSmartCore()
         case .burmeseGboard:
             coreRows = burmeseStandardCore()
@@ -175,126 +412,71 @@ enum NekoKeyboardLayouts {
         }
 
         let isTablet = breakpoint.showsSideModifiersAndArrows
-        let isDesktop = breakpoint.showsFullDesktopExtras
 
-        // Assemble balanced Hybrid Desktop rows around the core keys
         if coreRows.count == 3 {
-            // Row 1 (Tab + upper letters + [ ])
-            var r1 = [NekoKeySpec]()
+            var r1: [NekoKeySpec] = []
             if isTablet { r1.append(NekoKeySpec("⇥ Tab", out: "\t", w: 1.45, kind: .tab)) }
             r1.append(contentsOf: coreRows[0])
-            if isDesktop {
-                r1.append(NekoKeySpec("[", shift: "{", up: "{", down: "«"))
-                r1.append(NekoKeySpec("]", shift: "}", up: "}", down: "»"))
-            } else if !showNumberRow {
-                // Keep quick backspace accessible if number row hidden
-            }
             result.append(r1)
 
-            // Row 2 (Dual Lang Switch #1 RIGHT ABOVE Left Shift + Layer Lock / Caps + home letters + ; ' + Return)
-            var r2 = [NekoKeySpec]()
-            if isTablet {
-                r2.append(NekoKeySpec("🌐", out: "", w: 0.92, kind: .aboveShiftLang))
-                r2.append(NekoKeySpec(language.isMyanmarScript ? "⇪ Lock" : "⇪ Caps", out: "", w: 1.18, kind: .layerLock))
-            }
+            var r2: [NekoKeySpec] = []
+            if isTablet { r2.append(NekoKeySpec("⇪ Lock", out: "", w: 1.55, kind: .layerLock)) }
             r2.append(contentsOf: coreRows[1])
-            if isDesktop {
-                r2.append(NekoKeySpec(";", shift: ":", up: ":", alts: [":", "၊"]))
-                r2.append(NekoKeySpec("'", shift: "\"", up: "\"", alts: ["\"", "’", "‘"]))
-            }
-            if isTablet {
-                r2.append(NekoKeySpec("↵ Return", out: "\n", w: 1.65, kind: .enter, accent: true))
-            }
+            if isTablet { r2.append(NekoKeySpec("↵", out: "\n", w: 1.55, kind: .enter, accent: true)) }
             result.append(r2)
 
-            // Row 3 (Left Shift + lower letters + Right Shift)
-            var r3 = [NekoKeySpec]()
-            r3.append(NekoKeySpec("⇧ Shift", out: "", w: isTablet ? 1.85 : 1.45, kind: .shift))
-            if !isTablet {
-                // On phone/narrow compact, keep quick lang toggle right beside/above bottom corner too
-            }
+            var r3: [NekoKeySpec] = [NekoKeySpec("⇧", out: "", w: 1.45, kind: .shift)]
             r3.append(contentsOf: coreRows[2])
-            if isDesktop {
-                r3.append(NekoKeySpec(language.isMyanmarScript ? "၊" : ",", shift: "<", up: "?"))
-                r3.append(NekoKeySpec(language.isMyanmarScript ? "။" : ".", shift: ">", up: "!"))
-                r3.append(NekoKeySpec("/", shift: "?", up: "?", down: "\\"))
-            }
             if isTablet {
-                r3.append(NekoKeySpec("⇧ Shift", out: "", w: 1.85, kind: .shift))
+                r3.append(NekoKeySpec("⇧", out: "", w: 1.65, kind: .shift))
             } else {
                 r3.append(NekoKeySpec("⌫", out: "", w: 1.45, kind: .backspace))
             }
             result.append(r3)
         } else {
-            // 4-Row Myanmar Flow Duo / Extended Layout
-            var r1 = [NekoKeySpec]()
-            if isTablet { r1.append(NekoKeySpec("⇥", out: "\t", w: 1.25, kind: .tab)) }
+            // 4-Row Flow Duo
+            var r1: [NekoKeySpec] = []
+            if isTablet { r1.append(NekoKeySpec("⇥", out: "\t", w: 1.35, kind: .tab)) }
             r1.append(contentsOf: coreRows[0])
             result.append(r1)
 
-            var r2 = [NekoKeySpec]()
-            if isTablet {
-                r2.append(NekoKeySpec("🌐", out: "", w: 0.9, kind: .aboveShiftLang))
-                r2.append(NekoKeySpec("⇪ Lock", out: "", w: 1.15, kind: .layerLock))
-            }
+            var r2: [NekoKeySpec] = []
+            if isTablet { r2.append(NekoKeySpec("⇪ Lock", out: "", w: 1.50, kind: .layerLock)) }
             r2.append(contentsOf: coreRows[1])
-            if isTablet { r2.append(NekoKeySpec("↵", out: "\n", w: 1.5, kind: .enter, accent: true)) }
+            if isTablet { r2.append(NekoKeySpec("↵", out: "\n", w: 1.50, kind: .enter, accent: true)) }
             result.append(r2)
 
-            var r3 = [NekoKeySpec]()
-            r3.append(NekoKeySpec("⇧", out: "", w: isTablet ? 1.55 : 1.25, kind: .shift))
+            var r3: [NekoKeySpec] = [NekoKeySpec("⇧", out: "", w: 1.35, kind: .shift)]
             r3.append(contentsOf: coreRows[2])
-            r3.append(NekoKeySpec(isTablet ? "⇧" : "⌫", out: "", w: isTablet ? 1.55 : 1.3, kind: isTablet ? .shift : .backspace))
+            r3.append(NekoKeySpec(isTablet ? "⇧" : "⌫", out: "", w: 1.35, kind: isTablet ? .shift : .backspace))
             result.append(r3)
 
-            // Vowel/Medial Layer 4 (for Flow Duo)
             result.append(coreRows[3])
         }
 
-        // Bottom Row (fn 🌐 Language Key #2 + Ctrl/Cmd + 123 + Emoji + Space + Arrows + Float/Dismiss)
-        result.append(bottomRow(language: language, breakpoint: breakpoint))
+        result.append(compactBottomRow(language: language, breakpoint: breakpoint))
         return result
     }
 
-    static func bottomRow(language: NekoLanguageMode, breakpoint: AdaptiveBreakpoint) -> [NekoKeySpec] {
-        var b: [NekoKeySpec] = []
-        // Language Switch #2 at the bottom-left fn position
-        b.append(NekoKeySpec("fn 🌐", out: "", w: breakpoint.showsSideModifiersAndArrows ? 1.15 : 1.05, kind: .fnLang))
-        if breakpoint.showsFullDesktopExtras {
-            b.append(NekoKeySpec("⌃ Ctrl", out: "", w: 1.0, kind: .ctrl))
-            b.append(NekoKeySpec("⌘ Cmd", out: "", w: 1.0, kind: .cmd))
-        }
-        b.append(NekoKeySpec(language.isMyanmarScript ? "၁၂၃" : "123", out: "", w: 1.15, kind: .symbols))
-        b.append(NekoKeySpec("😊", out: "", w: 0.95, kind: .emoji))
-
-        if !breakpoint.showsSideModifiersAndArrows {
-            b.append(NekoKeySpec(language.isMyanmarScript ? "၊" : ",", out: language.isMyanmarScript ? "၊" : ",", shift: "?", up: "?", w: 0.85, fn: true))
-        }
-
-        b.append(NekoKeySpec("🐱 \(language.shortBadge) · Space", out: " ", w: breakpoint.showsFullDesktopExtras ? 4.4 : 3.8, kind: .space))
-
-        if breakpoint.showsFullDesktopExtras {
-            b.append(NekoKeySpec("Home", out: "", w: 0.95, kind: .home))
-            b.append(NekoKeySpec("End", out: "", w: 0.9, kind: .end))
-        }
+    private static func compactBottomRow(language: NekoLanguageMode, breakpoint: AdaptiveBreakpoint) -> [NekoKeySpec] {
         if breakpoint.showsSideModifiersAndArrows {
-            b.append(NekoKeySpec("←", out: "", w: 0.88, kind: .arrowLeft))
-            b.append(NekoKeySpec("↓", out: "", w: 0.88, kind: .arrowDown))
-            b.append(NekoKeySpec("↑", out: "", w: 0.88, kind: .arrowUp))
-            b.append(NekoKeySpec("→", out: "", w: 0.88, kind: .arrowRight))
-            b.append(NekoKeySpec("⌨⌄", out: "", w: 0.95, kind: .dismissOrFloat))
-        } else {
-            b.append(NekoKeySpec(language.isMyanmarScript ? "။" : ".", out: language.isMyanmarScript ? "။" : ".", shift: "!", up: "!", w: 0.85, fn: true))
-            b.append(NekoKeySpec("↵", out: "", w: 1.45, kind: .enter, accent: true))
+            return tabletBottomRow(language: language)
         }
-        return b
+        return [
+            NekoKeySpec("🌐", out: "", w: 1.05, kind: .fnLang),
+            NekoKeySpec(language.isMyanmarScript ? "၁၂၃" : "123", out: "", w: 1.15, kind: .symbols),
+            NekoKeySpec("😊", out: "", w: 0.95, kind: .emoji),
+            NekoKeySpec(language.isMyanmarScript ? "၊" : ",", out: language.isMyanmarScript ? "၊" : ",", shift: "?", up: "?", w: 0.85, fn: true),
+            NekoKeySpec(language.shortBadge, out: " ", w: 3.6, kind: .space),
+            NekoKeySpec(language.isMyanmarScript ? "။" : ".", out: language.isMyanmarScript ? "။" : ".", shift: "!", up: "!", w: 0.85, fn: true),
+            NekoKeySpec("↵", out: "\n", w: 1.45, kind: .enter, accent: true),
+        ]
     }
 
     // MARK: - Core Alphabet & Ethnic Matrices
 
     private static func englishQwertyCore(isMyanglish: Bool) -> [[NekoKeySpec]] {
-        let suffix = isMyanglish ? " (Ph)" : ""
-        _ = suffix
+        _ = isMyanglish
         return [
             [
                 NekoKeySpec("q", shift: "Q", up: "1", alts: ["1"]),
@@ -368,84 +550,48 @@ enum NekoKeyboardLayouts {
         ]
     }
 
+    /// Compact 10-column Myanmar3-compatible layout for Floating / Phone (< 768pt)
     private static func burmeseSmartCore() -> [[NekoKeySpec]] {
         [
             [
-                NekoKeySpec("ဆ", shift: "ဈ", up: "ဈ", down: "္ဆ", alts: ["ဈ", "္ဆ", "ဇ", "စ"]),
-                NekoKeySpec("တ", shift: "ဋ", up: "ဋ", down: "္တ", alts: ["ဋ", "ဌ", "္တ", "တ္တ"]),
-                NekoKeySpec("န", shift: "ဏ", up: "ဏ", down: "္န", alts: ["ဏ", "နှ", "္န", "န္ဒ"]),
-                NekoKeySpec("မ", shift: "ဌ", up: "ဌ", down: "မှ", alts: ["ဌ", "၎", "၎င်း", "မှ", "မ္မ"]),
-                NekoKeySpec("အ", shift: "ဥ", up: "ဥ", down: "ဤ", alts: ["ဥ", "ဦ", "ဣ", "ဤ", "ဧ", "ဩ", "ဪ"]),
-                NekoKeySpec("ပ", shift: "ဍ", up: "ဍ", down: "္ပ", alts: ["ဍ", "၌", "္ပ", "ပ္ပ"]),
-                NekoKeySpec("က", shift: "ဂ", up: "ဂ", down: "္က", alts: ["ဂ", "ဃ", "္က", "က္က", "ကျ", "ကြ"]),
-                NekoKeySpec("င", shift: "ဎ", up: "ဎ", down: "င်္", alts: ["ဎ", "င်္", "၍", "ငှ"]),
-                NekoKeySpec("သ", shift: "ဿ", up: "ဿ", down: "ဩ", alts: ["ဿ", "ဩ", "ဪ", "သွ"]),
-                NekoKeySpec("စ", shift: "ဇ", up: "ဇ", down: "္စ", alts: ["ဇ", "ဈ", "္စ", "စ္စ"]),
+                NekoKeySpec("ဆ", shift: "ဈ", up: "ဈ", alts: ["ဈ", "္ဆ", "စ"]),
+                NekoKeySpec("တ", shift: "ဝ", up: "ဝ", alts: ["ဝ", "ဋ", "္တ"]),
+                NekoKeySpec("န", shift: "ဣ", up: "ဣ", alts: ["ဣ", "ဏ", "္န"]),
+                NekoKeySpec("မ", shift: "၎", up: "၎", alts: ["၎", "၎င်း", "မှ"]),
+                NekoKeySpec("အ", shift: "ဤ", up: "ဤ", alts: ["ဤ", "ဥ", "ဦ"]),
+                NekoKeySpec("ပ", shift: "၌", up: "၌", alts: ["၌", "ဍ", "္ပ"]),
+                NekoKeySpec("က", shift: "ဥ", up: "ဥ", alts: ["ဥ", "ဂ", "္က"]),
+                NekoKeySpec("င", shift: "၍", up: "၍", alts: ["၍", "င်္", "ဎ"]),
+                NekoKeySpec("သ", shift: "ဿ", up: "ဿ", alts: ["ဿ", "ဩ", "ဪ"]),
+                NekoKeySpec("စ", shift: "ဏ", up: "ဏ", alts: ["ဏ", "ဇ", "္စ"]),
             ],
             [
-                NekoKeySpec("ေ", shift: "ဲ", up: "ဲ", down: "ော", alts: ["ဲ", "ော", "ေါ", "ော်"]),
-                NekoKeySpec("ျ", shift: "ှ", up: "ှ", down: "ျွ", alts: ["ှ", "ျွ", "ျှ"]),
-                NekoKeySpec("ိ", shift: "ီ", up: "ီ", down: "ို", alts: ["ီ", "ို", "ို့", "ိုး"]),
-                NekoKeySpec("်", shift: "္", up: "္", down: "င်္", alts: ["္", "င်္", "့်", "်း"]),
-                NekoKeySpec("ာ", shift: "ါ", up: "ါ", down: "ား", alts: ["ါ", "ား", "ါး", "ါ်"]),
-                NekoKeySpec("့", shift: "ံ", up: "ံ", down: "ုံး", alts: ["ံ", "ုံး", "ုံ့"]),
-                NekoKeySpec("ြ", shift: "ွ", up: "ွ", down: "ြွ", alts: ["ွ", "ြွ", "ြှ", "ွှ"]),
-                NekoKeySpec("ု", shift: "ူ", up: "ူ", down: "ူး", alts: ["ူ", "ူး"]),
-                NekoKeySpec("း", shift: "၏", up: "၏", down: "၌", alts: ["၏", "၌", "၍", "၎", "၎င်း"]),
-                NekoKeySpec("ဟ", shift: "ဠ", up: "ဠ", down: "ဟှ", alts: ["ဠ", "ဟုတ်", "ဟာ"]),
+                NekoKeySpec("◌ေ", out: "ေ", shift: "ဗ", shiftOut: "ဗ", up: "ဗ", alts: ["ဗ", "ော", "ော်"]),
+                NekoKeySpec("◌ျ", out: "ျ", shift: "◌ှ", shiftOut: "ှ", up: "◌ှ", alts: ["ှ", "ျွ"]),
+                NekoKeySpec("◌ိ", out: "ိ", shift: "◌ီ", shiftOut: "ီ", up: "◌ီ", alts: ["ီ", "ို", "ိုး"]),
+                NekoKeySpec("◌်", out: "်", shift: "◌္", shiftOut: "္", up: "◌္", alts: ["္", "င်္", "့်"]),
+                NekoKeySpec("◌ါ", out: "ါ", shift: "◌ွ", shiftOut: "ွ", up: "◌ွ", alts: ["ွ", "ါး"]),
+                NekoKeySpec("◌့", out: "့", shift: "◌ံ", shiftOut: "ံ", up: "◌ံ", alts: ["ံ", "ုံး"]),
+                NekoKeySpec("◌ြ", out: "ြ", shift: "◌ဲ", shiftOut: "ဲ", up: "◌ဲ", alts: ["ဲ", "ြွ"]),
+                NekoKeySpec("◌ု", out: "ု", shift: "ဒ", shiftOut: "ဒ", up: "ဒ", alts: ["ဒ", "ူ"]),
+                NekoKeySpec("◌ူ", out: "ူ", shift: "ဓ", shiftOut: "ဓ", up: "ဓ", alts: ["ဓ", "ူး"]),
+                NekoKeySpec("◌း", out: "း", shift: "ဂ", shiftOut: "ဂ", up: "ဂ", alts: ["ဂ", "ဟ", "၏"]),
             ],
             [
-                NekoKeySpec("ဖ", shift: "ဗ", up: "ဗ", alts: ["ဗ", "္ဖ", "ဘ"]),
-                NekoKeySpec("ထ", shift: "ဒ", up: "ဒ", alts: ["ဒ", "ဓ", "္ထ", "္ဒ"]),
+                NekoKeySpec("ဖ", shift: "ဇ", up: "ဇ", alts: ["ဇ", "ဗ"]),
+                NekoKeySpec("ထ", shift: "ဌ", up: "ဌ", alts: ["ဌ", "ဒ"]),
                 NekoKeySpec("ခ", shift: "ဃ", up: "ဃ", alts: ["ဃ", "္ခ"]),
-                NekoKeySpec("လ", shift: "ဓ", up: "ဓ", alts: ["ဓ", "ဠ", "လှ", "္လ"]),
-                NekoKeySpec("ဘ", shift: "ဦ", up: "ဦ", alts: ["ဦ", "ဥ", "္ဘ"]),
-                NekoKeySpec("ည", shift: "ဉ", up: "ဉ", alts: ["ဉ", "ညှ", "ဉ်"]),
-                NekoKeySpec("ရ", shift: "ဣ", up: "ဣ", alts: ["ဣ", "ဤ", "ရွှေ", "ရှ"]),
-                NekoKeySpec("ယ", shift: "ဤ", up: "ဤ", alts: ["ဤ", "ဣ", "ယူ"]),
-                NekoKeySpec("ဝ", shift: "ဧ", up: "ဧ", alts: ["ဧ", "ဝယ်", "၌"]),
+                NekoKeySpec("လ", shift: "ဠ", up: "ဠ", alts: ["ဠ", "လှ"]),
+                NekoKeySpec("ဘ", shift: "ယ", up: "ယ", alts: ["ယ", "ရ"]),
+                NekoKeySpec("ည", shift: "ဉ", up: "ဉ", alts: ["ဉ", "ညှ"]),
+                NekoKeySpec("◌ာ", out: "ာ", shift: "ဦ", shiftOut: "ဦ", up: "ဦ", alts: ["ဦ", "ား", "ဟ", "ရ"]),
+                NekoKeySpec("ရ", shift: "ဧ", up: "ဧ", alts: ["ဧ", "ဟ", "ဝ", "ဩ"]),
             ],
         ]
     }
 
     private static func burmeseStandardCore() -> [[NekoKeySpec]] {
-        [
-            [
-                NekoKeySpec("ဆ", shift: "ဈ", up: "ဈ"),
-                NekoKeySpec("တ", shift: "ဝ", up: "ဝ"),
-                NekoKeySpec("န", shift: "ဋ", up: "ဋ"),
-                NekoKeySpec("မ", shift: "ဍ", up: "ဍ"),
-                NekoKeySpec("အ", shift: "ဤ", up: "ဤ"),
-                NekoKeySpec("ပ", shift: "ဎ", up: "ဎ"),
-                NekoKeySpec("က", shift: "ဥ", up: "ဥ"),
-                NekoKeySpec("င", shift: "၍", up: "၍"),
-                NekoKeySpec("သ", shift: "ဿ", up: "ဿ"),
-                NekoKeySpec("စ", shift: "ဏ", up: "ဏ"),
-                NekoKeySpec("ဟ", shift: "ဩ", up: "ဩ"),
-            ],
-            [
-                NekoKeySpec("ေ", shift: "ဗ", up: "ဗ"),
-                NekoKeySpec("ျ", shift: "ှ", up: "ှ"),
-                NekoKeySpec("ိ", shift: "ီ", up: "ီ"),
-                NekoKeySpec("်", shift: "္", up: "္"),
-                NekoKeySpec("ါ", shift: "ွ", up: "ွ"),
-                NekoKeySpec("့", shift: "ံ", up: "ံ"),
-                NekoKeySpec("ြ", shift: "ဲ", up: "ဲ"),
-                NekoKeySpec("ု", shift: "ဒ", up: "ဒ"),
-                NekoKeySpec("ူ", shift: "ဓ", up: "ဓ"),
-                NekoKeySpec("း", shift: "ဂ", up: "ဂ"),
-            ],
-            [
-                NekoKeySpec("ဖ", shift: "ဇ", up: "ဇ"),
-                NekoKeySpec("ထ", shift: "ဌ", up: "ဌ"),
-                NekoKeySpec("ခ", shift: "ဃ", up: "ဃ"),
-                NekoKeySpec("လ", shift: "ဠ", up: "ဠ"),
-                NekoKeySpec("ဘ", shift: "ယ", up: "ယ"),
-                NekoKeySpec("ည", shift: "ဉ", up: "ဉ"),
-                NekoKeySpec("ာ", shift: "ဦ", up: "ဦ"),
-                NekoKeySpec("ရ", shift: "၏", up: "၏"),
-            ],
-        ]
+        burmeseSmartCore()
     }
 
     private static func burmeseFlowDuoCore() -> [[NekoKeySpec]] {
@@ -483,16 +629,16 @@ enum NekoKeyboardLayouts {
                 NekoKeySpec("ဏ", shift: "ဿ", up: "ဿ"),
             ],
             [
-                NekoKeySpec("ေ", shift: "ဲ", up: "ဲ"),
-                NekoKeySpec("ာ", shift: "ါ", up: "ါ"),
-                NekoKeySpec("ိ", shift: "ီ", up: "ီ"),
-                NekoKeySpec("ု", shift: "ူ", up: "ူ"),
-                NekoKeySpec("်", shift: "္", up: "္"),
-                NekoKeySpec("း", shift: "ံ", up: "ံ"),
-                NekoKeySpec("ျ", shift: "့", up: "့"),
-                NekoKeySpec("ြ", shift: "၊", up: "၊"),
-                NekoKeySpec("ွ", shift: "။", up: "။"),
-                NekoKeySpec("ှ", shift: "၌", up: "၌"),
+                NekoKeySpec("◌ေ", out: "ေ", shift: "◌ဲ", shiftOut: "ဲ", up: "◌ဲ"),
+                NekoKeySpec("◌ာ", out: "ာ", shift: "◌ါ", shiftOut: "ါ", up: "◌ါ"),
+                NekoKeySpec("◌ိ", out: "ိ", shift: "◌ီ", shiftOut: "ီ", up: "◌ီ"),
+                NekoKeySpec("◌ု", out: "ု", shift: "◌ူ", shiftOut: "ူ", up: "◌ူ"),
+                NekoKeySpec("◌်", out: "်", shift: "◌္", shiftOut: "္", up: "◌္"),
+                NekoKeySpec("◌း", out: "း", shift: "◌ံ", shiftOut: "ံ", up: "◌ံ"),
+                NekoKeySpec("◌ျ", out: "ျ", shift: "◌့", shiftOut: "့", up: "◌့"),
+                NekoKeySpec("◌ြ", out: "ြ", shift: "၊", shiftOut: "၊", up: "၊"),
+                NekoKeySpec("◌ွ", out: "ွ", shift: "။", shiftOut: "။", up: "။"),
+                NekoKeySpec("◌ှ", out: "ှ", shift: "၌", shiftOut: "၌", up: "၌"),
             ],
         ]
     }
@@ -513,16 +659,16 @@ enum NekoKeyboardLayouts {
                 NekoKeySpec("ဟ", shift: "ဠ", up: "ဠ", alts: ["ဠ", "ဟ္မ", "ဟ္န"]),
             ],
             [
-                NekoKeySpec("ေ", shift: "ဲ", up: "ဲ"),
-                NekoKeySpec("ျ", shift: "ှ", up: "ှ"),
-                NekoKeySpec("ိ", shift: "ီ", up: "ီ"),
-                NekoKeySpec("်", shift: "္", up: "္"),
+                NekoKeySpec("◌ေ", out: "ေ", shift: "◌ဲ", shiftOut: "ဲ", up: "◌ဲ"),
+                NekoKeySpec("◌ျ", out: "ျ", shift: "◌ှ", shiftOut: "ှ", up: "◌ှ"),
+                NekoKeySpec("◌ိ", out: "ိ", shift: "◌ီ", shiftOut: "ီ", up: "◌ီ"),
+                NekoKeySpec("◌်", out: "်", shift: "◌္", shiftOut: "္", up: "◌္"),
                 NekoKeySpec("◌္", out: "္", shift: "င်္", shiftOut: "င်္", up: "င်္", alts: ["င်္", "္တ", "္ထ", "္ဒ", "္ဓ", "္န", "္ပ", "္ဗ"]),
-                NekoKeySpec("ါ", shift: "ာ", up: "ာ"),
-                NekoKeySpec("့", shift: "ံ", up: "ံ"),
-                NekoKeySpec("ြ", shift: "ွ", up: "ွ"),
-                NekoKeySpec("ု", shift: "ူ", up: "ူ"),
-                NekoKeySpec("း", shift: "၏", up: "၏"),
+                NekoKeySpec("◌ါ", out: "ါ", shift: "◌ာ", shiftOut: "ာ", up: "◌ာ"),
+                NekoKeySpec("◌့", out: "့", shift: "◌ံ", shiftOut: "ံ", up: "◌ံ"),
+                NekoKeySpec("◌ြ", out: "ြ", shift: "◌ွ", shiftOut: "ွ", up: "◌ွ"),
+                NekoKeySpec("◌ု", out: "ု", shift: "◌ူ", shiftOut: "ူ", up: "◌ူ"),
+                NekoKeySpec("◌း", out: "း", shift: "၏", shiftOut: "၏", up: "၏"),
             ],
             [
                 NekoKeySpec("ဖ", shift: "ဗ", up: "ဗ", alts: ["ဗ", "ဗ္ဗ", "ဗ္ဘ"]),
@@ -589,16 +735,16 @@ enum NekoKeyboardLayouts {
                 NekoKeySpec("ႁ", shift: "ၿ", up: "ၿ"),
             ],
             [
-                NekoKeySpec("ေ", shift: "ႄ", up: "ႄ"),
-                NekoKeySpec("ျ", shift: "ႅ", up: "ႅ"),
-                NekoKeySpec("ိ", shift: "ီ", up: "ီ"),
-                NekoKeySpec("်", shift: "ႆ", up: "ႆ"),
-                NekoKeySpec("ႃ", shift: "ႂ", up: "ႂ"),
-                NekoKeySpec("ႇ", shift: "ႈ", up: "ႈ"),
-                NekoKeySpec("ႉ", shift: "ႊ", up: "ႊ"),
-                NekoKeySpec("ု", shift: "ူ", up: "ူ"),
-                NekoKeySpec("ံ", shift: "ႋ", up: "ႋ"),
-                NekoKeySpec("ြ", shift: "ႍ", up: "ႍ"),
+                NekoKeySpec("◌ေ", out: "ေ", shift: "◌ႄ", shiftOut: "ႄ", up: "◌ႄ"),
+                NekoKeySpec("◌ျ", out: "ျ", shift: "◌ႅ", shiftOut: "ႅ", up: "◌ႅ"),
+                NekoKeySpec("◌ိ", out: "ိ", shift: "◌ီ", shiftOut: "ီ", up: "◌ီ"),
+                NekoKeySpec("◌်", out: "်", shift: "◌ႆ", shiftOut: "ႆ", up: "◌ႆ"),
+                NekoKeySpec("◌ႃ", out: "ႃ", shift: "◌ႂ", shiftOut: "ႂ", up: "◌ႂ"),
+                NekoKeySpec("◌ႇ", out: "ႇ", shift: "◌ႈ", shiftOut: "ႈ", up: "◌ႈ"),
+                NekoKeySpec("◌ႉ", out: "ႉ", shift: "◌ႊ", shiftOut: "ႊ", up: "◌ႊ"),
+                NekoKeySpec("◌ု", out: "ု", shift: "◌ူ", shiftOut: "ူ", up: "◌ူ"),
+                NekoKeySpec("◌ံ", out: "ံ", shift: "ႋ", shiftOut: "ႋ", up: "ႋ"),
+                NekoKeySpec("◌ြ", out: "ြ", shift: "ႍ", shiftOut: "ႍ", up: "ႍ"),
             ],
             [
                 NekoKeySpec("ၽ", shift: "ၾ", up: "ၾ"),
@@ -627,15 +773,15 @@ enum NekoKeyboardLayouts {
                 NekoKeySpec("စ", shift: "ဇ", up: "ဇ"),
             ],
             [
-                NekoKeySpec("ေ", shift: "ဵ", up: "ဵ"),
-                NekoKeySpec("ျ", shift: "ှ", up: "ှ"),
-                NekoKeySpec("ိ", shift: "ဳ", up: "ဳ"),
-                NekoKeySpec("်", shift: "္", up: "္"),
-                NekoKeySpec("ာ", shift: "ါ", up: "ါ"),
-                NekoKeySpec("့", shift: "ံ", up: "ံ"),
-                NekoKeySpec("ြ", shift: "ွ", up: "ွ"),
-                NekoKeySpec("ု", shift: "ူ", up: "ူ"),
-                NekoKeySpec("ဴ", shift: "ီ", up: "ီ"),
+                NekoKeySpec("◌ေ", out: "ေ", shift: "◌ဵ", shiftOut: "ဵ", up: "◌ဵ"),
+                NekoKeySpec("◌ျ", out: "ျ", shift: "◌ှ", shiftOut: "ှ", up: "◌ှ"),
+                NekoKeySpec("◌ိ", out: "ိ", shift: "◌ဳ", shiftOut: "ဳ", up: "◌ဳ"),
+                NekoKeySpec("◌်", out: "်", shift: "◌္", shiftOut: "္", up: "◌္"),
+                NekoKeySpec("◌ာ", out: "ာ", shift: "◌ါ", shiftOut: "ါ", up: "◌ါ"),
+                NekoKeySpec("◌့", out: "့", shift: "◌ံ", shiftOut: "ံ", up: "◌ံ"),
+                NekoKeySpec("◌ြ", out: "ြ", shift: "◌ွ", shiftOut: "ွ", up: "◌ွ"),
+                NekoKeySpec("◌ု", out: "ု", shift: "◌ူ", shiftOut: "ူ", up: "◌ူ"),
+                NekoKeySpec("◌ဴ", out: "ဴ", shift: "◌ီ", shiftOut: "ီ", up: "◌ီ"),
                 NekoKeySpec("ဟ", shift: "ဠ", up: "ဠ"),
             ],
             [
@@ -666,16 +812,16 @@ enum NekoKeyboardLayouts {
                 NekoKeySpec("ဟ", shift: "ဃ", up: "ဃ"),
             ],
             [
-                NekoKeySpec("ေ", shift: "ဲ", up: "ဲ"),
-                NekoKeySpec("ျ", shift: "ှ", up: "ှ"),
-                NekoKeySpec("ိ", shift: "ီ", up: "ီ"),
-                NekoKeySpec("်", shift: "ၢ", up: "ၢ"),
-                NekoKeySpec("ါ", shift: "ာ", up: "ာ"),
-                NekoKeySpec("ၣ", shift: "ၤ", up: "ၤ"),
-                NekoKeySpec("ြ", shift: "ွ", up: "ွ"),
-                NekoKeySpec("ု", shift: "ူ", up: "ူ"),
-                NekoKeySpec("့", shift: "ံ", up: "ံ"),
-                NekoKeySpec("း", shift: "၏", up: "၏"),
+                NekoKeySpec("◌ေ", out: "ေ", shift: "◌ဲ", shiftOut: "ဲ", up: "◌ဲ"),
+                NekoKeySpec("◌ျ", out: "ျ", shift: "◌ှ", shiftOut: "ှ", up: "◌ှ"),
+                NekoKeySpec("◌ိ", out: "ိ", shift: "◌ီ", shiftOut: "ီ", up: "◌ီ"),
+                NekoKeySpec("◌်", out: "်", shift: "◌ၢ", shiftOut: "ၢ", up: "◌ၢ"),
+                NekoKeySpec("◌ါ", out: "ါ", shift: "◌ာ", shiftOut: "ာ", up: "◌ာ"),
+                NekoKeySpec("◌ၣ", out: "ၣ", shift: "◌ၤ", shiftOut: "ၤ", up: "◌ၤ"),
+                NekoKeySpec("◌ြ", out: "ြ", shift: "◌ွ", shiftOut: "ွ", up: "◌ွ"),
+                NekoKeySpec("◌ု", out: "ု", shift: "◌ူ", shiftOut: "ူ", up: "◌ူ"),
+                NekoKeySpec("◌့", out: "့", shift: "◌ံ", shiftOut: "ံ", up: "◌ံ"),
+                NekoKeySpec("◌း", out: "း", shift: "၏", shiftOut: "၏", up: "၏"),
             ],
             [
                 NekoKeySpec("ဖ", shift: "ဗ", up: "ဗ"),
@@ -707,7 +853,7 @@ enum NekoKeyboardLayouts {
         ]
         var bot: [NekoKeySpec] = [
             NekoKeySpec(isMM ? "ကခ" : "ABC", out: "", w: 1.35, kind: .letters),
-            NekoKeySpec("fn 🌐", out: "", w: 1.1, kind: .fnLang),
+            NekoKeySpec("🌐", out: "", w: 1.1, kind: .fnLang),
             NekoKeySpec("♡", alts: ["♥", "💖", "✨", "🎀", "🌸"], w: 0.9, fn: true),
             NekoKeySpec("Space", out: " ", w: 3.8, kind: .space),
             NekoKeySpec(isMM ? "။" : ".", w: 0.9, fn: true),
@@ -738,7 +884,7 @@ enum NekoKeyboardLayouts {
             ],
             [
                 NekoKeySpec(isMM ? "ကခ" : "ABC", out: "", w: 1.35, kind: .letters),
-                NekoKeySpec("fn 🌐", out: "", w: 1.1, kind: .fnLang),
+                NekoKeySpec("🌐", out: "", w: 1.1, kind: .fnLang),
                 NekoKeySpec("☸", alts: ["🪷", "🙏", "✿", "✦"], w: 0.9, fn: true),
                 NekoKeySpec("Space", out: " ", w: 3.8, kind: .space),
                 NekoKeySpec("ကျပ်", w: 1.0, fn: true),

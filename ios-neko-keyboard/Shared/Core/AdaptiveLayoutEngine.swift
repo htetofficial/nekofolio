@@ -104,7 +104,7 @@ struct AdaptiveMetrics {
             bp = .desktopStyle
         }
 
-        let rowTrim: CGFloat = extraMyanmarRow ? 5.5 : 0
+        let rowTrim: CGFloat = extraMyanmarRow ? 2.5 : 0
         switch bp {
         case .compactAssistant:
             return AdaptiveMetrics(
@@ -112,53 +112,53 @@ struct AdaptiveMetrics {
                 toolbarHeight: 36, predictionBarHeight: 36,
                 numberRowHeight: 0, keyRowHeight: 0, bottomRowHeight: 0,
                 rowSpacing: 4, colSpacing: 4,
-                horizontalInset: 10, verticalInset: 6,
+                horizontalInset: 8, verticalInset: 6,
                 keyCornerRadius: 7, primaryFontSize: 15, flickFontSize: 9, functionFontSize: 12
             )
         case .phoneCompact:
             return AdaptiveMetrics(
                 breakpoint: bp, effectiveWidth: effectiveWidth,
                 toolbarHeight: 34, predictionBarHeight: 32,
-                numberRowHeight: 34, keyRowHeight: max(39, 46 - rowTrim), bottomRowHeight: 42,
+                numberRowHeight: 34, keyRowHeight: max(39, 45 - rowTrim), bottomRowHeight: 42,
                 rowSpacing: 5, colSpacing: 4,
-                horizontalInset: 4, verticalInset: 6,
-                keyCornerRadius: 6, primaryFontSize: 18, flickFontSize: 9, functionFontSize: 12
+                horizontalInset: 4, verticalInset: 5,
+                keyCornerRadius: 6, primaryFontSize: 18, flickFontSize: 9.5, functionFontSize: 12
             )
         case .expandedCompact:
             return AdaptiveMetrics(
                 breakpoint: bp, effectiveWidth: effectiveWidth,
-                toolbarHeight: 34, predictionBarHeight: 34,
-                numberRowHeight: 38, keyRowHeight: max(42, 48 - rowTrim), bottomRowHeight: 44,
+                toolbarHeight: 34, predictionBarHeight: 32,
+                numberRowHeight: 38, keyRowHeight: max(42, 47 - rowTrim), bottomRowHeight: 44,
                 rowSpacing: 5, colSpacing: 5,
-                horizontalInset: 8, verticalInset: 6,
+                horizontalInset: 6, verticalInset: 5,
                 keyCornerRadius: 7, primaryFontSize: 19, flickFontSize: 10, functionFontSize: 12.5
             )
         case .tabletStandard:
             return AdaptiveMetrics(
                 breakpoint: bp, effectiveWidth: effectiveWidth,
-                toolbarHeight: 38, predictionBarHeight: 34,
-                numberRowHeight: 44, keyRowHeight: max(46, 54 - rowTrim), bottomRowHeight: 48,
-                rowSpacing: 6, colSpacing: 6,
-                horizontalInset: 14, verticalInset: 8,
+                toolbarHeight: 36, predictionBarHeight: 32,
+                numberRowHeight: 42, keyRowHeight: max(44, 48 - rowTrim), bottomRowHeight: 46,
+                rowSpacing: 5, colSpacing: 5,
+                horizontalInset: 10, verticalInset: 6,
                 keyCornerRadius: 8, primaryFontSize: 20, flickFontSize: 10.5, functionFontSize: 13
             )
         case .tabletExtended:
             return AdaptiveMetrics(
                 breakpoint: bp, effectiveWidth: effectiveWidth,
-                toolbarHeight: 40, predictionBarHeight: 34,
-                numberRowHeight: 46, keyRowHeight: max(48, 56 - rowTrim), bottomRowHeight: 50,
-                rowSpacing: 7, colSpacing: 7,
-                horizontalInset: 18, verticalInset: 8,
+                toolbarHeight: 38, predictionBarHeight: 34,
+                numberRowHeight: 45, keyRowHeight: max(47, 51 - rowTrim), bottomRowHeight: 48,
+                rowSpacing: 6, colSpacing: 6,
+                horizontalInset: 12, verticalInset: 7,
                 keyCornerRadius: 9, primaryFontSize: 21, flickFontSize: 11, functionFontSize: 13.5
             )
         case .desktopStyle:
             return AdaptiveMetrics(
                 breakpoint: bp, effectiveWidth: effectiveWidth,
-                toolbarHeight: 40, predictionBarHeight: 36,
-                numberRowHeight: 48, keyRowHeight: max(50, 58 - rowTrim), bottomRowHeight: 52,
-                rowSpacing: 7, colSpacing: 8,
-                horizontalInset: 28, verticalInset: 10,
-                keyCornerRadius: 9, primaryFontSize: 22, flickFontSize: 11, functionFontSize: 14
+                toolbarHeight: 38, predictionBarHeight: 34,
+                numberRowHeight: 46, keyRowHeight: max(48, 52 - rowTrim), bottomRowHeight: 50,
+                rowSpacing: 6, colSpacing: 6,
+                horizontalInset: 16, verticalInset: 8,
+                keyCornerRadius: 9, primaryFontSize: 22, flickFontSize: 11.5, functionFontSize: 14
             )
         }
     }

@@ -95,23 +95,27 @@ struct ContentView: View {
     private var languagesAndLayoutTab: some View {
         NavigationStack {
             Form {
-                Section("Active & Quick-Switch Languages") {
-                    Picker("Default Keyboard", selection: $store.activeLanguage) {
-                        ForEach(NekoLanguageMode.allCases) { mode in
+                Section("Selected Switcher Keyboards (Default: English & Neko Myanmar)") {
+                    Picker("Startup Keyboard", selection: $store.activeLanguage) {
+                        ForEach(store.enabledLanguages) { mode in
                             Text(mode.displayName).tag(mode)
                         }
                     }
-                    ForEach(NekoLanguageMode.allCases) { mode in
-                        Toggle(mode.displayName, isOn: Binding(
-                            get: { store.enabledLanguages.contains(mode) },
-                            set: { enabled in
-                                if enabled {
-                                    if !store.enabledLanguages.contains(mode) { store.enabledLanguages.append(mode) }
-                                } else if store.enabledLanguages.count > 1 {
-                                    store.enabledLanguages.removeAll { $0 == mode }
-                                }
-                            }
-                        ))
+                    ForEach([NekoLanguageMode.english, NekoLanguageMode.burmeseTablet]) { mode in
+                        languageToggleRow(for: mode)
+                    }
+                    Button("Reset to Strict Default (English + Neko Myanmar Only)") {
+                        store.enabledLanguages = NekoPreferences.defaultEnabledLanguages
+                        if !store.enabledLanguages.contains(store.activeLanguage) {
+                            store.activeLanguage = .burmeseTablet
+                        }
+                    }
+                    .font(.subheadline)
+                }
+
+                Section("Optional Keyboards (Hidden from 🌐 unless toggled ON)") {
+                    ForEach(NekoLanguageMode.allCases.filter { $0 != .english && $0 != .burmeseTablet }) { mode in
+                        languageToggleRow(for: mode)
                     }
                 }
 
@@ -133,6 +137,22 @@ struct ContentView: View {
             }
             .navigationTitle("Languages & Layout")
         }
+    }
+
+    private func languageToggleRow(for mode: NekoLanguageMode) -> some View {
+        Toggle(mode.displayName, isOn: Binding(
+            get: { store.enabledLanguages.contains(mode) },
+            set: { enabled in
+                if enabled {
+                    if !store.enabledLanguages.contains(mode) { store.enabledLanguages.append(mode) }
+                } else if store.enabledLanguages.count > 1 {
+                    store.enabledLanguages.removeAll { $0 == mode }
+                    if store.activeLanguage == mode {
+                        store.activeLanguage = store.enabledLanguages.first ?? .english
+                    }
+                }
+            }
+        ))
     }
 
     private var snippetsAndOfficeTab: some View {

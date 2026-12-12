@@ -3,6 +3,7 @@ import UIKit
 
 enum NekoLanguageMode: String, CaseIterable, Codable, Identifiable {
     case english = "en_qwerty"
+    case burmeseTablet = "my_tablet"
     case englishFlow = "en_flow"
     case burmeseSmart = "my_smart"
     case burmeseGboard = "my_gboard"
@@ -18,7 +19,8 @@ enum NekoLanguageMode: String, CaseIterable, Codable, Identifiable {
 
     var shortBadge: String {
         switch self {
-        case .english: return "EN"
+        case .english: return "English"
+        case .burmeseTablet: return "မြန်မာ"
         case .englishFlow: return "EN·Flow"
         case .burmeseSmart: return "မြန်·Smart"
         case .burmeseGboard: return "မြန်·Std"
@@ -34,9 +36,10 @@ enum NekoLanguageMode: String, CaseIterable, Codable, Identifiable {
 
     var displayName: String {
         switch self {
-        case .english: return "English (QWERTY Hybrid)"
+        case .english: return "English"
+        case .burmeseTablet: return "Neko Myanmar Unicode (Tablet)"
         case .englishFlow: return "English (Neko Flow · EAISHRNOT)"
-        case .burmeseSmart: return "မြန်မာ (Neko Smart)"
+        case .burmeseSmart: return "မြန်မာ (Neko Smart Compact)"
         case .burmeseGboard: return "မြန်မာ (Standard Unicode)"
         case .burmeseFlow: return "မြန်မာ (Neko Flow Duo)"
         case .myanglish: return "Myanglish (အသံထွက်မြန်မာ)"
@@ -124,22 +127,33 @@ final class NekoPreferences {
     var activeLanguage: NekoLanguageMode {
         get {
             let raw = suite.string(forKey: "neko_lang") ?? UserDefaults.standard.string(forKey: "neko_lang") ?? ""
-            return NekoLanguageMode(rawValue: raw) ?? .english
+            let parsed = NekoLanguageMode(rawValue: raw) ?? .burmeseTablet
+            let enabled = enabledLanguages
+            return enabled.contains(parsed) ? parsed : (enabled.first ?? .english)
         }
         set { mirrorSet(newValue.rawValue, forKey: "neko_lang") }
     }
 
+    static let defaultEnabledLanguages: [NekoLanguageMode] = [.english, .burmeseTablet]
+
     var enabledLanguages: [NekoLanguageMode] {
         get {
-            let saved = suite.stringArray(forKey: "neko_enabled_langs")
-                ?? UserDefaults.standard.stringArray(forKey: "neko_enabled_langs")
-            if let saved {
-                let parsed = saved.compactMap(NekoLanguageMode.init(rawValue:))
-                if !parsed.isEmpty { return parsed }
+            // Reset legacy 8-language default to strictly [English, Neko Myanmar Unicode]
+            if suite.bool(forKey: "neko_langs_strict_v2") {
+                let saved = suite.stringArray(forKey: "neko_enabled_langs")
+                    ?? UserDefaults.standard.stringArray(forKey: "neko_enabled_langs")
+                if let saved {
+                    let parsed = saved.compactMap(NekoLanguageMode.init(rawValue:))
+                    if !parsed.isEmpty { return parsed }
+                }
             }
-            return [.english, .burmeseSmart, .myanglish, .paliMonastic, .shan, .mon, .karen, .burmeseFlow]
+            return Self.defaultEnabledLanguages
         }
-        set { mirrorSet(newValue.map(\.rawValue), forKey: "neko_enabled_langs") }
+        set {
+            let cleaned = newValue.isEmpty ? Self.defaultEnabledLanguages : newValue
+            mirrorSet(true, forKey: "neko_langs_strict_v2")
+            mirrorSet(cleaned.map(\.rawValue), forKey: "neko_enabled_langs")
+        }
     }
 
     var useMyanmarDigits: Bool {

@@ -381,9 +381,10 @@ final class NekoDrawerPanelsView: UIView {
 
     private func renderSettingsPanel() {
         let prefs = NekoPreferences.shared
-        contentStack.addArrangedSubview(makeHeader(title: "⚙️ iPad Neko Settings, Languages & Adaptive Layout"))
+        contentStack.addArrangedSubview(makeHeader(title: "⚙️ iPad Neko Settings, Active Languages & Layout"))
 
-        let langBtns = NekoLanguageMode.allCases.map { mode in
+        let enabledOnly = prefs.enabledLanguages
+        let langBtns = enabledOnly.map { mode in
             makePillButton(mode.displayName, accent: prefs.activeLanguage == mode) { [weak self] in
                 guard let self else { return }
                 self.onSelectLanguage?(mode)

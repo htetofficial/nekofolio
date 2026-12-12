@@ -34,9 +34,13 @@ enum NekoKeyPressOutput {
     case flickDown(String)
     case altChoice(String)
     case spaceGlide(Int)
+    case deleteRepeatTick(forward: Bool)
+    case deleteWordSwipe
+    case langLongPress
 }
 
-/// Interactive iPad Keycap supporting Key Flicks (swipe up/down), Long-Press Alt Strip, and Spacebar Cursor Glide.
+/// Interactive iPad Keycap supporting Key Flicks (swipe up/down), Long-Press Alt Strip,
+/// Hold-to-Repeat Delete, Swipe-Left Word Delete, and Spacebar Cursor Glide.
 final class NekoKeyButton: UIControl {
     let spec: NekoKeySpec
     private let primaryLabel = UILabel()
@@ -50,6 +54,8 @@ final class NekoKeyButton: UIControl {
     private var isLongPressingAlts = false
     private var activeFlickOutput: (text: String, isUp: Bool)?
     private var longPressWork: DispatchWorkItem?
+    private var repeatTimer: Timer?
+    private var didConsumeHoldOrSwipe = false
 
     var palette: NekoPalette = NekoPalette.resolve(preset: .adaptiveDark, interfaceStyle: .dark) {
         didSet { applyAppearance() }
@@ -161,9 +167,29 @@ final class NekoKeyButton: UIControl {
         touchStartPoint = pt
         activeFlickOutput = nil
         isLongPressingAlts = false
+        didConsumeHoldOrSwipe = false
+        stopRepeatTimer()
         isHighlighted = true
 
-        if spec.kind == .space, let docId = onSpaceBegin?() {
+        if spec.kind == .backspace || spec.kind == .deleteForward {
+            let isForward = (spec.kind == .deleteForward)
+            let work = DispatchWorkItem { [weak self] in
+                guard let self, self.isHighlighted, !self.didConsumeHoldOrSwipe else { return }
+                self.didConsumeHoldOrSwipe = true
+                self.onOutput?(.deleteRepeatTick(forward: isForward))
+                self.startRepeatTimer(forward: isForward)
+            }
+            longPressWork = work
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.34, execute: work)
+        } else if spec.kind == .fnLang || spec.kind == .aboveShiftLang {
+            let work = DispatchWorkItem { [weak self] in
+                guard let self, self.isHighlighted else { return }
+                self.didConsumeHoldOrSwipe = true
+                self.onOutput?(.langLongPress)
+            }
+            longPressWork = work
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.55, execute: work)
+        } else if spec.kind == .space, let docId = onSpaceBegin?() {
             spaceDrag = SpacebarCursorDrag(document: docId, point: touch.location(in: superview))
         } else if spec.kind == .character && (!spec.alts.isEmpty || spec.flickUp != nil) {
             let work = DispatchWorkItem { [weak self] in
@@ -185,6 +211,17 @@ final class NekoKeyButton: UIControl {
     }
 
     override func continueTracking(_ touch: UITouch, with event: UIEvent?) -> Bool {
+        if spec.kind == .backspace, let start = touchStartPoint, !didConsumeHoldOrSwipe {
+            let dx = touch.location(in: self).x - start.x
+            if dx <= -30 {
+                longPressWork?.cancel()
+                stopRepeatTimer()
+                didConsumeHoldOrSwipe = true
+                onOutput?(.deleteWordSwipe)
+                return true
+            }
+        }
+
         if spec.kind == .space, var drag = spaceDrag {
             let steps = drag.steps(to: touch.location(in: superview))
             spaceDrag = drag
@@ -208,14 +245,15 @@ final class NekoKeyButton: UIControl {
         let dy = now.y - start.y
         if dy <= -16 {
             let candidate = spec.flickUp ?? spec.shifted
-            if !candidate.isEmpty {
+            let candidateOut = (candidate == spec.shifted && !spec.shiftedOutput.isEmpty) ? spec.shiftedOutput : candidate.replacingOccurrences(of: "\u{25CC}", with: "")
+            if !candidateOut.isEmpty {
                 longPressWork?.cancel()
-                activeFlickOutput = (candidate, true)
+                activeFlickOutput = (candidateOut, true)
                 onVisualPreview?(self, "↑ \(candidate)")
             }
         } else if dy >= 16, let down = spec.flickDown, !down.isEmpty {
             longPressWork?.cancel()
-            activeFlickOutput = (down, false)
+            activeFlickOutput = (down.replacingOccurrences(of: "\u{25CC}", with: ""), false)
             onVisualPreview?(self, "↓ \(down)")
         } else if abs(dy) < 10 {
             activeFlickOutput = nil
@@ -227,8 +265,14 @@ final class NekoKeyButton: UIControl {
     override func endTracking(_ touch: UITouch?, with event: UIEvent?) {
         longPressWork?.cancel()
         longPressWork = nil
+        stopRepeatTimer()
         isHighlighted = false
         onVisualPreview?(self, nil)
+
+        if didConsumeHoldOrSwipe {
+            didConsumeHoldOrSwipe = false
+            return
+        }
 
         if isLongPressingAlts {
             isLongPressingAlts = false
@@ -236,7 +280,7 @@ final class NekoKeyButton: UIControl {
             let picked = onAltPopup?(self, choices, touch?.location(in: window))
             onTriggerAltHighlight?(self, choices, false)
             if let picked {
-                onOutput?(.altChoice(picked))
+                onOutput?(.altChoice(picked.replacingOccurrences(of: "\u{25CC}", with: "")))
             }
             return
         }
@@ -259,12 +303,40 @@ final class NekoKeyButton: UIControl {
     override func cancelTracking(with event: UIEvent?) {
         longPressWork?.cancel()
         longPressWork = nil
+        stopRepeatTimer()
         isHighlighted = false
         isLongPressingAlts = false
+        didConsumeHoldOrSwipe = false
         activeFlickOutput = nil
         spaceDrag = nil
         onVisualPreview?(self, nil)
         onTriggerAltHighlight?(self, [], false)
+    }
+
+    private func startRepeatTimer(forward: Bool) {
+        stopRepeatTimer()
+        var ticks = 0
+        repeatTimer = Timer.scheduledTimer(withTimeInterval: 0.068, repeats: true) { [weak self] _ in
+            ticks += 1
+            let shouldWordDelete = (ticks > 18 && ticks % 2 == 0)
+            Task { @MainActor [weak self] in
+                guard let self else { return }
+                guard self.isHighlighted else {
+                    self.stopRepeatTimer()
+                    return
+                }
+                if shouldWordDelete {
+                    self.onOutput?(.deleteWordSwipe)
+                } else {
+                    self.onOutput?(.deleteRepeatTick(forward: forward))
+                }
+            }
+        }
+    }
+
+    private func stopRepeatTimer() {
+        repeatTimer?.invalidate()
+        repeatTimer = nil
     }
 
     private func buildLongPressChoices() -> [String] {
