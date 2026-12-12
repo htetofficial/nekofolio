@@ -1,0 +1,112 @@
+name: Build iPad Neko Keyboard (.ipa)
+
+on:
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: "GitHub Release tag for iPad Neko Keyboard IPA"
+        required: true
+        default: "v1.0.0-ipad-neko-keyboard"
+  push:
+    tags:
+      - "v*-ipad-neko-keyboard"
+
+permissions:
+  contents: write
+
+jobs:
+  build-ipad-ipa:
+    name: Build Neko Keyboard iPadOS (.ipa + Keyboard Extension)
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate Xcode Project (App + AppExtension)
+        working-directory: ios-neko-keyboard
+        run: xcodegen generate
+
+      - name: Build Neko Keyboard iPad App & Extension
+        run: |
+          mkdir -p "$GITHUB_WORKSPACE/build-ipad-out"
+          xcodebuild \
+            -project ios-neko-keyboard/NekoKeyboard.xcodeproj \
+            -scheme NekoKeyboardApp \
+            -configuration Release \
+            -destination 'generic/platform=iOS' \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CONFIGURATION_BUILD_DIR="$GITHUB_WORKSPACE/build-ipad-out" \
+            build
+
+      - name: Package Signed/Ad-Hoc Ready iPad .ipa
+        env:
+          TAG: ${{ inputs.release_tag || github.ref_name }}
+        run: |
+          VER="${TAG#v}"
+          VER="${VER%-ipad-neko-keyboard}"
+          test -n "$VER" || VER="1.0.0"
+          IPA_NAME="Neko-Keyboard-iPad_${VER}.ipa"
+
+          mkdir -p release-assets /tmp/neko-ipad-stage/Payload
+          APP_BUNDLE=$(find "$GITHUB_WORKSPACE/build-ipad-out" -maxdepth 2 -name "*.app" -type d | head -n 1)
+          echo "Built App Bundle: $APP_BUNDLE"
+          test -d "$APP_BUNDLE"
+          ls -la "$APP_BUNDLE/PlugIns" || true
+          test -d "$APP_BUNDLE/PlugIns/NekoKeyboardExtension.appex"
+
+          cp -R "$APP_BUNDLE" /tmp/neko-ipad-stage/Payload/
+          STAGED_APP="/tmp/neko-ipad-stage/Payload/$(basename "$APP_BUNDLE")"
+          codesign --force --sign - "$STAGED_APP/PlugIns/NekoKeyboardExtension.appex" || true
+          codesign --force --sign - "$STAGED_APP" || true
+
+          (cd /tmp/neko-ipad-stage && zip -qry "$GITHUB_WORKSPACE/release-assets/$IPA_NAME" Payload)
+          cd release-assets
+          shasum -a 256 "$IPA_NAME" > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+          unzip -l "$IPA_NAME" | head -n 35
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: neko-keyboard-ipad-ipa
+          path: release-assets/*
+
+      - name: Publish iPad Neko Keyboard GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ inputs.release_tag || github.ref_name }}
+        run: |
+          node <<'NODE_EOF'
+          const fs = require("fs");
+          const sums = fs.readFileSync("release-assets/SHA256SUMS.txt", "utf8").trim();
+          const notes = [
+            "## 🐱⌨️ iPad Neko Keyboard (`v1.0.0`) — Native iPadOS Hybrid Keyboard (.ipa)",
+            "",
+            "Built on MIT-licensed Swift core from `eimg/mboard` + full Neko Keyboard Myanmar, Ethnic Scripts, Office Editing Toolbar & Adaptive iPadOS Layout Engine:",
+            "",
+            "- **🖥 Hybrid iPad / Desktop Layout (`6` Adaptive Width Breakpoints):** `<480` Phone/Floating Compact · `480–767` Expanded · `768–1023` Tablet Standard · `1024–1279` Tablet Extended (without Numpad) · `≥1280` Desktop Style · **Hardware Keyboard Compact Assistant Mode** + **Floating Mode**.",
+            "- **💼 Office Editing Toolbar:** `Undo`, `Redo`, `Cut`, `Copy`, `Paste`, `Select`, `Bold`, `Italic`, `Underline` (Unicode & Markdown), `Find`, `Translate`, `Dictionary`, `Clipboard`, `Seller Mode`, plus `Word/Line/Paragraph` cursor navigation & 4 Arrow Keys + `Tab`/`Esc`/`Ctrl`/`Cmd`/`Home`/`End`/`Delete`.",
+            "- **⚡ Key Flicks & Dual Language Keys:** Swipe up/down for secondary symbols/medials/vowels; dedicated Language Switcher both **above Left Shift** AND at bottom-left **`fn 🌐`** + Myanmar **Layer Lock** (`Caps` replacement).",
+            "- **🌏 Multilingual Neko Engines:** `102k` Context Predictions · Myanglish Phonetic · `1–0 ↔ ၁–၀` Numerals Toggle · Unicode Character Reordering & Boundary Guard · Pāḷi Extended Layer (`pali-words.tsv.gz`) · Shan · Mon · Sgaw Karen · Bilingual Offline Dictionary (`18,000` EN↔MY) · Online Shop Seller Mode.",
+            "",
+            "### 📲 Install on Your iPad",
+            "1. Download `Neko-Keyboard-iPad_1.0.0.ipa` and sideload with **SideStore / AltStore / Sideloadly / TrollStore**.",
+            "2. Open **Neko Keyboard iPad** → tap **Open iPadOS Settings** → Enable **Neko Keyboard** and toggle **Allow Full Access**.",
+            "",
+            "### 🔒 SHA-256",
+            "```",
+            sums,
+            "```"
+          ].join("\n");
+          fs.writeFileSync("/tmp/neko-ipad-notes.md", notes);
+          NODE_EOF
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" release-assets/* --clobber
+            gh release edit "$TAG" --title "Neko Keyboard iPad (${TAG}) — Hybrid Desktop/iPadOS .ipa" --notes-file /tmp/neko-ipad-notes.md
+          else
+            gh release create "$TAG" release-assets/* \
+              --title "Neko Keyboard iPad (${TAG}) — Hybrid Desktop/iPadOS .ipa" \
+              --notes-file /tmp/neko-ipad-notes.md
+          fi

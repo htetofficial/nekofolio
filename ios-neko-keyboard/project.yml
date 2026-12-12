@@ -1,0 +1,65 @@
+name: NekoKeyboard
+options:
+  bundleIdPrefix: com.nekofolio.keyboard
+  deploymentTarget:
+    iOS: "16.0"
+  xcodeVersion: "16.0"
+
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    TARGETED_DEVICE_FAMILY: "1,2"
+    MARKETING_VERSION: "1.0.0"
+    CURRENT_PROJECT_VERSION: "1"
+    GENERATE_INFOPLIST_FILE: NO
+    ENABLE_BITCODE: NO
+
+targets:
+  NekoKeyboardApp:
+    type: application
+    platform: iOS
+    deploymentTarget: "16.0"
+    sources:
+      - path: App
+        excludes:
+          - "*.plist"
+          - "*.entitlements"
+      - path: Shared/Core
+    settings:
+      base:
+        PRODUCT_NAME: "Neko Keyboard iPad"
+        PRODUCT_BUNDLE_IDENTIFIER: com.nekofolio.keyboard.ipad
+        INFOPLIST_FILE: App/Info.plist
+        CODE_SIGN_ENTITLEMENTS: App/App.entitlements
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        LD_RUNPATH_SEARCH_PATHS: "$(inherited) @executable_path/Frameworks"
+    dependencies:
+      - target: NekoKeyboardExtension
+        embed: true
+      - sdk: Compression.framework
+      - sdk: GameController.framework
+
+  NekoKeyboardExtension:
+    type: app-extension
+    platform: iOS
+    deploymentTarget: "16.0"
+    sources:
+      - path: KeyboardExtension
+        excludes:
+          - "*.plist"
+          - "*.entitlements"
+      - path: Shared/Core
+      - path: Shared/Resources
+        buildPhase: resources
+    settings:
+      base:
+        PRODUCT_NAME: "NekoKeyboardExtension"
+        PRODUCT_BUNDLE_IDENTIFIER: com.nekofolio.keyboard.ipad.extension
+        INFOPLIST_FILE: KeyboardExtension/Info.plist
+        CODE_SIGN_ENTITLEMENTS: KeyboardExtension/KeyboardExtension.entitlements
+        SKIP_INSTALL: YES
+        LD_RUNPATH_SEARCH_PATHS: "$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks"
+    dependencies:
+      - sdk: Compression.framework
+      - sdk: GameController.framework
+      - sdk: UIKit.framework
