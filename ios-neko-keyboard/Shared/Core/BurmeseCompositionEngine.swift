@@ -202,7 +202,6 @@ struct BurmeseComposition {
     static func autoOrderTail(_ beforeCursor: String, incoming: String, mode: MyanmarInputOrderMode) -> (deleteCount: Int, commitText: String, usesPlaceholder: Bool) {
         // Explicit Visual/CLDR Pre-Base Filler protects "မြန်မာက" + "ေ" + "လ" -> "မြန်မာကလေ"
         if incoming == "ေ" || incoming == "ြ" {
-            let trimmed = beforeCursor.trimmingCharacters(in: .whitespacesAndNewlines)
             let endsWithFillerE = beforeCursor.hasSuffix("\u{200C}ေ") || beforeCursor.hasSuffix("◌ေ")
             if !endsWithFillerE && (mode == .visualCLDR || (mode == .hybrid && shouldHoldPreBase(beforeCursor, incoming: incoming))) {
                 return (0, incoming == "ေ" ? "\u{200C}ေ" : "\u{200C}ြ", true)
@@ -251,7 +250,7 @@ struct BurmeseComposition {
 
     private static func extractActiveSyllable(from text: String) -> String? {
         guard !text.isEmpty else { return nil }
-        var scalars = Array(text.unicodeScalars)
+        let scalars = Array(text.unicodeScalars)
         var start = scalars.count
         while start > 0 {
             let sc = scalars[start - 1]

@@ -221,7 +221,7 @@ final class NekoDrawerPanelsView: UIView {
     // MARK: - Dictionary Panel
 
     private func renderDictionaryPanel() {
-        let ctx = onCurrentContextText?() ?? ("", "", "")
+        let ctx = onCurrentContextText?() ?? (before: "", selection: "", after: "")
         let activeWord = ctx.selection.isEmpty ? lastWord(in: ctx.before) : ctx.selection
         contentStack.addArrangedSubview(makeHeader(title: "📖 Dictionary & Glossary (EN ↔ MY · 18,000+ Offline)"))
 
@@ -271,7 +271,7 @@ final class NekoDrawerPanelsView: UIView {
     // MARK: - Translate Panel
 
     private func renderTranslatePanel() {
-        let ctx = onCurrentContextText?() ?? ("", "", "")
+        let ctx = onCurrentContextText?() ?? (before: "", selection: "", after: "")
         let source = !ctx.selection.isEmpty ? ctx.selection : lastClause(in: ctx.before)
         let translated = source.isEmpty
             ? "စာသားတစ်ခုခု Select လုပ်ထားပါ (သို့) ရိုက်ထားပြီး Translate နှိပ်ပါ။"
@@ -326,7 +326,7 @@ final class NekoDrawerPanelsView: UIView {
         ]
         contentStack.addArrangedSubview(makeHorizontalRow(navRow))
 
-        let ctx = onCurrentContextText?() ?? ("", "", "")
+        let ctx = onCurrentContextText?() ?? (before: "", selection: "", after: "")
         let preview = UILabel()
         let beforeSnippet = String(ctx.before.suffix(80))
         let afterSnippet = String(ctx.after.prefix(80))

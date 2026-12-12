@@ -121,14 +121,12 @@ final class KeyboardViewController: UIInputViewController {
         NotificationCenter.default.addObserver(
             forName: NSNotification.Name.GCKeyboardDidConnect, object: nil, queue: .main
         ) { [weak self] _ in
-            guard let self else { return }
-            self.rebuildKeyboard()
+            Task { @MainActor [weak self] in self?.rebuildKeyboard() }
         }
         NotificationCenter.default.addObserver(
             forName: NSNotification.Name.GCKeyboardDidDisconnect, object: nil, queue: .main
         ) { [weak self] _ in
-            guard let self else { return }
-            self.rebuildKeyboard()
+            Task { @MainActor [weak self] in self?.rebuildKeyboard() }
         }
     }
 

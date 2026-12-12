@@ -28,22 +28,36 @@ jobs:
         working-directory: ios-neko-keyboard
         run: xcodegen generate
 
-      - name: Build Neko Keyboard iPad App & Extension
+      - name: Build Neko Keyboard iPad App & Extension (.xcarchive)
         run: |
-          mkdir -p "$GITHUB_WORKSPACE/build-ipad-out"
+          set -o pipefail
           xcodebuild \
             -project ios-neko-keyboard/NekoKeyboard.xcodeproj \
             -scheme NekoKeyboardApp \
             -configuration Release \
             -sdk iphoneos \
             -destination 'generic/platform=iOS' \
+            -archivePath "$GITHUB_WORKSPACE/NekoKeyboard.xcarchive" \
             ONLY_ACTIVE_ARCH=NO \
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGNING_REQUIRED=NO \
             DEVELOPMENT_TEAM="" \
             CODE_SIGN_IDENTITY="" \
-            CONFIGURATION_BUILD_DIR="$GITHUB_WORKSPACE/build-ipad-out" \
-            build
+            archive 2>&1 | tee "$GITHUB_WORKSPACE/xcodebuild.log"
+
+      - name: Emit XcodeBuild Errors on Failure
+        if: failure()
+        run: |
+          python3 - <<'PY'
+          import pathlib
+          lines = pathlib.Path("xcodebuild.log").read_text(errors="ignore").splitlines()
+          errs = [l for l in lines if "error:" in l or "fatal error:" in l or "ARCHIVE FAILED" in l]
+          if not errs:
+              errs = lines[-40:]
+          for l in errs[:25]:
+              msg = l.replace("%", "%25").replace("\r", "").replace("\n", " ")
+              print(f"::error::{msg}")
+          PY
 
       - name: Package Signed/Ad-Hoc Ready iPad .ipa
         env:
@@ -55,11 +69,12 @@ jobs:
           IPA_NAME="Neko-Keyboard-iPad_${VER}.ipa"
 
           mkdir -p release-assets /tmp/neko-ipad-stage/Payload
-          APP_BUNDLE=$(find "$GITHUB_WORKSPACE/build-ipad-out" -maxdepth 2 -name "*.app" -type d | head -n 1)
+          APP_BUNDLE=$(find "$GITHUB_WORKSPACE/NekoKeyboard.xcarchive/Products/Applications" -maxdepth 1 -name "*.app" -type d | head -n 1)
           echo "Built App Bundle: $APP_BUNDLE"
           test -d "$APP_BUNDLE"
           ls -la "$APP_BUNDLE/PlugIns" || true
           test -d "$APP_BUNDLE/PlugIns/NekoKeyboardExtension.appex"
+          test -f "$APP_BUNDLE/PlugIns/NekoKeyboardExtension.appex/myanmar_context_102k.json.gz"
 
           cp -R "$APP_BUNDLE" /tmp/neko-ipad-stage/Payload/
           STAGED_APP="/tmp/neko-ipad-stage/Payload/$(basename "$APP_BUNDLE")"

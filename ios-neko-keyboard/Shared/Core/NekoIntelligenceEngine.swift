@@ -448,6 +448,9 @@ final class NekoIntelligenceEngine {
                     push(w, commit: w, replaceLen: 0)
                 }
             }
+
+        case .myanglish:
+            break
         }
 
         return results

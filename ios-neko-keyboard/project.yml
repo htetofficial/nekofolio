@@ -24,10 +24,13 @@ targets:
         excludes:
           - "*.plist"
           - "*.entitlements"
+          - "**/.DS_Store"
       - path: Shared/Core
+        excludes:
+          - "**/.DS_Store"
     settings:
       base:
-        PRODUCT_NAME: "Neko Keyboard iPad"
+        PRODUCT_NAME: NekoKeyboardApp
         PRODUCT_BUNDLE_IDENTIFIER: com.nekofolio.keyboard.ipad
         INFOPLIST_FILE: App/Info.plist
         CODE_SIGN_ENTITLEMENTS: App/App.entitlements
@@ -47,9 +50,14 @@ targets:
         excludes:
           - "*.plist"
           - "*.entitlements"
+          - "**/.DS_Store"
       - path: Shared/Core
+        excludes:
+          - "**/.DS_Store"
       - path: Shared/Resources
         buildPhase: resources
+        excludes:
+          - "**/.DS_Store"
     settings:
       base:
         PRODUCT_NAME: "NekoKeyboardExtension"
