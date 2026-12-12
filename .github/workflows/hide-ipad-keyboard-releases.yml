@@ -1,0 +1,44 @@
+name: Hide Experimental iPad Keyboard Releases
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - ".github/workflows/hide-ipad-keyboard-releases.yml"
+
+permissions:
+  contents: write
+
+jobs:
+  hide-wip-releases:
+    name: Mark WIP iPad Keyboard Releases as Private Drafts with Notice
+    runs-on: ubuntu-latest
+    steps:
+      - name: Convert experimental iPad keyboard releases to Draft with Do-Not-Use notice
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+        run: |
+          cat > /tmp/wip-notice.md <<'EOF'
+          > [!CAUTION]
+          > **⚠️ မသုံးကြပါရန် / DO NOT USE (Experimental Work-in-Progress)**
+          >
+          > ယခု iPad Neko Keyboard (`.ipa`) သည် စာရိုက်အဆင်ပြေမှု စမ်းသပ်ပြင်ဆင်နေဆဲဖြစ်ပြီး အဆင်မပြေသေးပါသဖြင့် **ခေတ္တ မသုံးကြပါရန်** နှင့် အများမြင်သာသည့် နေရာများမှ ဖယ်ရှားထားပါသည်။
+          >
+          > This experimental iPad build is temporarily unpublished / draft-only while typing ergonomics are reworked.
+          EOF
+
+          for TAG in v1.0.1-neko-keyboard-ipad v1.0.0-neko-keyboard-ipad v1.0.0-ipad-neko-keyboard; do
+            echo "Checking release: $TAG"
+            if gh release view "$TAG" --repo "$REPO" >/dev/null 2>&1; then
+              gh release edit "$TAG" --repo "$REPO" \
+                --draft \
+                --title "[WIP / DO NOT USE] $TAG (Temporarily Hidden)" \
+                --notes-file /tmp/wip-notice.md
+              echo "Converted $TAG to Draft."
+            else
+              echo "Skipping $TAG (not published or already hidden)."
+            fi
+          done

@@ -136,8 +136,7 @@
       "accent": "#F43F5E",
       "platforms": [
         "android-phone",
-        "android-tablet",
-        "ipad"
+        "android-tablet"
       ],
       "primaryAndroidMode": "phone",
       "tagPattern": "neko-mobile",
@@ -227,8 +226,7 @@
       "accent": "#EC4899",
       "platforms": [
         "android-phone",
-        "android-tablet",
-        "ipad"
+        "android-tablet"
       ],
       "primaryAndroidMode": "phone",
       "tagPattern": "neko-keyboard",
@@ -261,12 +259,6 @@
               "file": "Neko-Keyboard_1.9.0_Android.apk",
               "url": "https://github.com/htetofficial/nekofolio/releases/download/v1.9.0-neko-keyboard/Neko-Keyboard_1.9.0_Android.apk",
               "size": "21.61 MiB"
-            },
-            "ipad": {
-              "file": "Neko-Keyboard-iPad_1.0.1.ipa",
-              "url": "https://github.com/htetofficial/nekofolio/releases/download/v1.0.1-neko-keyboard-ipad/Neko-Keyboard-iPad_1.0.1.ipa",
-              "size": "5.07 MiB",
-              "sha256": "6ec6b24242e3cf2070095ae12d2f2219f451f6050efef8eef3956edb6c8e625d"
             }
           }
         },
@@ -287,12 +279,6 @@
               "file": "Neko-Keyboard_1.9.0_Android.apk",
               "url": "https://github.com/htetofficial/nekofolio/releases/download/v1.9.0-neko-keyboard/Neko-Keyboard_1.9.0_Android.apk",
               "size": "21.61 MiB"
-            },
-            "ipad": {
-              "file": "Neko-Keyboard-iPad_1.0.1.ipa",
-              "url": "https://github.com/htetofficial/nekofolio/releases/download/v1.0.1-neko-keyboard-ipad/Neko-Keyboard-iPad_1.0.1.ipa",
-              "size": "5.07 MiB",
-              "sha256": "6ec6b24242e3cf2070095ae12d2f2219f451f6050efef8eef3956edb6c8e625d"
             }
           }
         },
@@ -308,35 +294,11 @@
               "file": "Neko-Keyboard_1.9.0_Android.apk",
               "url": "https://github.com/htetofficial/nekofolio/releases/download/v1.9.0-neko-keyboard/Neko-Keyboard_1.9.0_Android.apk",
               "size": "21.61 MiB"
-            },
-            "ipad": {
-              "file": "Neko-Keyboard-iPad_1.0.1.ipa",
-              "url": "https://github.com/htetofficial/nekofolio/releases/download/v1.0.1-neko-keyboard-ipad/Neko-Keyboard-iPad_1.0.1.ipa",
-              "size": "5.07 MiB",
-              "sha256": "6ec6b24242e3cf2070095ae12d2f2219f451f6050efef8eef3956edb6c8e625d"
             }
           }
         }
       },
       "history": [
-        {
-          "version": "1.0.1-ipad",
-          "tag": "v1.0.1-neko-keyboard-ipad",
-          "channel": "alpha-stable",
-          "date": "2026-12-12",
-          "size": "5.07 MiB",
-          "url": "https://github.com/htetofficial/nekofolio/releases/download/v1.0.1-neko-keyboard-ipad/Neko-Keyboard-iPad_1.0.1.ipa",
-          "summary": "Neko Myanmar Tablet (Myanmar3 SIL v1.7.5 + Extended Quick Row), Pro Hold/Swipe Delete, Flush 15-Unit Alignment, Strict Default Languages (English + Neko Myanmar Unicode only)"
-        },
-        {
-          "version": "1.0.0-ipad",
-          "tag": "v1.0.0-neko-keyboard-ipad",
-          "channel": "alpha-stable",
-          "date": "2026-12-12",
-          "size": "5.06 MiB",
-          "url": "https://github.com/htetofficial/nekofolio/releases/download/v1.0.0-neko-keyboard-ipad/Neko-Keyboard-iPad_1.0.0.ipa",
-          "summary": "Dedicated iPadOS Hybrid Desktop Keyboard (.ipa + App Extension): Key Flicks, Dual Lang Keys, Layer Lock, 6 Adaptive Breakpoints, Office Toolbar, 102k Myanmar/Myanglish/Pali/Shan/Mon/Karen/Seller/Dict"
-        },
         {
           "version": "1.9.0",
           "tag": "v1.9.0-neko-keyboard",

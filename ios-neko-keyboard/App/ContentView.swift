@@ -34,6 +34,14 @@ struct ContentView: View {
             List {
                 Section {
                     VStack(alignment: .leading, spacing: 10) {
+                        Text("⚠️ Experimental Work-in-Progress — ယခု iPad ဗားရှင်းသည် စာရိုက်အဆင်ပြေမှု ပြင်ဆင်ဆဲဖြစ်ပါသဖြင့် အများပြည်သူ မသုံးကြပါရန် (Internal Testing Only)")
+                            .font(.footnote.bold())
+                            .foregroundStyle(.orange)
+                            .padding(10)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .background(Color.orange.opacity(0.14))
+                            .clipShape(RoundedRectangle(cornerRadius: 10))
+
                         HStack(spacing: 12) {
                             Text("🐱⌨️")
                                 .font(.system(size: 38))

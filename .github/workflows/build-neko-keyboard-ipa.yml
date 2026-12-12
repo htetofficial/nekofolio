@@ -126,9 +126,10 @@ jobs:
           NODE_EOF
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" release-assets/* --clobber
-            gh release edit "$TAG" --title "Neko Keyboard iPad (${TAG}) — Hybrid Desktop/iPadOS .ipa" --notes-file /tmp/neko-ipad-notes.md
+            gh release edit "$TAG" --draft --title "[WIP / DO NOT USE] Neko Keyboard iPad (${TAG}) — Private Testing Only" --notes-file /tmp/neko-ipad-notes.md
           else
             gh release create "$TAG" release-assets/* \
-              --title "Neko Keyboard iPad (${TAG}) — Hybrid Desktop/iPadOS .ipa" \
+              --draft \
+              --title "[WIP / DO NOT USE] Neko Keyboard iPad (${TAG}) — Private Testing Only" \
               --notes-file /tmp/neko-ipad-notes.md
           fi
