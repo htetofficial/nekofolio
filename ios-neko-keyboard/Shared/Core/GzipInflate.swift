@@ -1,15 +1,13 @@
-import Compression
 import Foundation
 
-/// Lightweight, zero-dependency RFC 1952 Gzip decompressor using Apple's Compression framework.
+/// Lightweight RFC 1952 Gzip decompressor using Apple Foundation's native zlib stream decoder.
 enum GzipInflate {
     static func gunzip(_ data: Data) -> Data? {
         guard data.count >= 18 else { return nil }
-        // Verify Gzip magic bytes (1F 8B) and deflate method (08)
+        // If not gzip magic bytes (1F 8B 08), return plain data as-is
         guard data[data.startIndex] == 0x1F,
               data[data.startIndex + 1] == 0x8B,
               data[data.startIndex + 2] == 0x08 else {
-            // If already plain UTF-8 text/JSON, return as-is safely
             return data
         }
 
@@ -43,39 +41,7 @@ enum GzipInflate {
         let trailerEnd = data.endIndex - 8
         guard offset < trailerEnd else { return nil }
 
-        let rawDeflate = data[offset..<trailerEnd]
-        return rawDeflate.withUnsafeBytes { (srcPtr: UnsafeRawBufferPointer) -> Data? in
-            guard let baseAddress = srcPtr.bindMemory(to: UInt8.self).baseAddress else { return nil }
-            let dstCapacity = max(65_536, min(rawDeflate.count * 10, 16 * 1024 * 1024))
-            var stream = UnsafeMutablePointer<compression_stream>.allocate(capacity: 1).pointee
-            var status = compression_stream_init(&stream, COMPRESSION_STREAM_DECODE, COMPRESSION_ZLIB)
-            guard status != COMPRESSION_STATUS_ERROR else { return nil }
-            defer { compression_stream_destroy(&stream) }
-
-            stream.src_ptr = baseAddress
-            stream.src_size = rawDeflate.count
-
-            let chunkSize = 65_536
-            let dstBuffer = UnsafeMutablePointer<UInt8>.allocate(capacity: chunkSize)
-            defer { dstBuffer.deallocate() }
-
-            var output = Data()
-            output.reserveCapacity(dstCapacity)
-
-            repeat {
-                stream.dst_ptr = dstBuffer
-                stream.dst_size = chunkSize
-                status = compression_stream_process(&stream, 0)
-                switch status {
-                case COMPRESSION_STATUS_OK, COMPRESSION_STATUS_END:
-                    let produced = chunkSize - stream.dst_size
-                    if produced > 0 { output.append(dstBuffer, count: produced) }
-                default:
-                    return nil
-                }
-            } while status == COMPRESSION_STATUS_OK
-
-            return output
-        }
+        let rawDeflate = Data(data[offset..<trailerEnd])
+        return try? (rawDeflate as NSData).decompressed(using: .zlib) as Data
     }
 }

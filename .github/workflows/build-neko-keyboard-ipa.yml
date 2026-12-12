@@ -6,10 +6,10 @@ on:
       release_tag:
         description: "GitHub Release tag for iPad Neko Keyboard IPA"
         required: true
-        default: "v1.0.0-ipad-neko-keyboard"
+        default: "v1.0.0-neko-keyboard-ipad"
   push:
     tags:
-      - "v*-ipad-neko-keyboard"
+      - "v*-neko-keyboard-ipad"
 
 permissions:
   contents: write
@@ -35,9 +35,13 @@ jobs:
             -project ios-neko-keyboard/NekoKeyboard.xcodeproj \
             -scheme NekoKeyboardApp \
             -configuration Release \
+            -sdk iphoneos \
             -destination 'generic/platform=iOS' \
+            ONLY_ACTIVE_ARCH=NO \
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGNING_REQUIRED=NO \
+            DEVELOPMENT_TEAM="" \
+            CODE_SIGN_IDENTITY="" \
             CONFIGURATION_BUILD_DIR="$GITHUB_WORKSPACE/build-ipad-out" \
             build
 
@@ -46,7 +50,7 @@ jobs:
           TAG: ${{ inputs.release_tag || github.ref_name }}
         run: |
           VER="${TAG#v}"
-          VER="${VER%-ipad-neko-keyboard}"
+          VER="${VER%-neko-keyboard-ipad}"
           test -n "$VER" || VER="1.0.0"
           IPA_NAME="Neko-Keyboard-iPad_${VER}.ipa"
 

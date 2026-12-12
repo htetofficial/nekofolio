@@ -121,12 +121,14 @@ final class KeyboardViewController: UIInputViewController {
         NotificationCenter.default.addObserver(
             forName: NSNotification.Name.GCKeyboardDidConnect, object: nil, queue: .main
         ) { [weak self] _ in
-            self?.rebuildKeyboard()
+            guard let self else { return }
+            self.rebuildKeyboard()
         }
         NotificationCenter.default.addObserver(
             forName: NSNotification.Name.GCKeyboardDidDisconnect, object: nil, queue: .main
         ) { [weak self] _ in
-            self?.rebuildKeyboard()
+            guard let self else { return }
+            self.rebuildKeyboard()
         }
     }
 
@@ -224,7 +226,8 @@ final class KeyboardViewController: UIInputViewController {
             self?.rebuildKeyboard()
         }
         drawerPanel.onInsertText = { [weak self] text in
-            self?.insertCommitted(text, trackUndo: true)
+            guard let self else { return }
+            self.insertCommitted(text, trackUndo: true)
         }
         drawerPanel.onReplaceCurrentContext = { [weak self] old, repl in
             guard let self else { return }
@@ -238,10 +241,12 @@ final class KeyboardViewController: UIInputViewController {
             }
         }
         drawerPanel.onNavigate = { [weak self] action in
-            self?.handleCursorNavigation(action)
+            guard let self else { return }
+            self.handleCursorNavigation(action)
         }
         drawerPanel.onApplyThemeAndReload = { [weak self] in
-            self?.rebuildKeyboard()
+            guard let self else { return }
+            self.rebuildKeyboard()
         }
         drawerPanel.onSelectLanguage = { [weak self] mode in
             self?.switchLanguage(to: mode)
@@ -337,27 +342,28 @@ final class KeyboardViewController: UIInputViewController {
         topToolbarStack.arrangedSubviews.forEach { $0.removeFromSuperview() }
 
         let nekoPill = makeToolbarBtn("NEKO", accent: true, palette: palette) { [weak self] in
-            self?.togglePanel(.settings)
+            guard let self else { return }
+            self.togglePanel(.settings)
         }
         topToolbarStack.addArrangedSubview(nekoPill)
 
         // Core Office Editing Toolbar: Undo, Redo, Cut, Copy, Paste, Select, B, I, U, Find, Translate, Dictionary
         let officeActions: [(String, NekoActivePanel?, () -> Void)] = [
-            ("↶", nil, { [weak self] in self?.performUndo() }),
-            ("↷", nil, { [weak self] in self?.performRedo() }),
-            ("✂ Cut", nil, { [weak self] in self?.performCut() }),
-            ("⎘ Copy", nil, { [weak self] in self?.performCopy() }),
-            ("📋 Paste", nil, { [weak self] in self?.performPaste() }),
-            ("⬚ Select", nil, { [weak self] in self?.handleCursorNavigation("selectWord") }),
-            ("B", nil, { [weak self] in self?.applyRichFormat(.bold) }),
-            ("I", nil, { [weak self] in self?.applyRichFormat(.italic) }),
-            ("U̲", nil, { [weak self] in self?.applyRichFormat(.underline) }),
-            ("🔍 Find", .findNavigate, { [weak self] in self?.togglePanel(.findNavigate) }),
-            ("🌐 Trans", .translate, { [weak self] in self?.togglePanel(.translate) }),
-            ("📖 Dict", .dictionary, { [weak self] in self?.togglePanel(.dictionary) }),
-            ("📋 Clip", .clipboard, { [weak self] in self?.togglePanel(.clipboard) }),
-            ("🛍 Shop", .seller, { [weak self] in self?.togglePanel(.seller) }),
-            ("⚙️", .settings, { [weak self] in self?.togglePanel(.settings) }),
+            ("↶", nil, { [weak self] in guard let self else { return }; self.performUndo() }),
+            ("↷", nil, { [weak self] in guard let self else { return }; self.performRedo() }),
+            ("✂ Cut", nil, { [weak self] in guard let self else { return }; self.performCut() }),
+            ("⎘ Copy", nil, { [weak self] in guard let self else { return }; self.performCopy() }),
+            ("📋 Paste", nil, { [weak self] in guard let self else { return }; self.performPaste() }),
+            ("⬚ Select", nil, { [weak self] in guard let self else { return }; self.handleCursorNavigation("selectWord") }),
+            ("B", nil, { [weak self] in guard let self else { return }; self.applyRichFormat(.bold) }),
+            ("I", nil, { [weak self] in guard let self else { return }; self.applyRichFormat(.italic) }),
+            ("U̲", nil, { [weak self] in guard let self else { return }; self.applyRichFormat(.underline) }),
+            ("🔍 Find", .findNavigate, { [weak self] in guard let self else { return }; self.togglePanel(.findNavigate) }),
+            ("🌐 Trans", .translate, { [weak self] in guard let self else { return }; self.togglePanel(.translate) }),
+            ("📖 Dict", .dictionary, { [weak self] in guard let self else { return }; self.togglePanel(.dictionary) }),
+            ("📋 Clip", .clipboard, { [weak self] in guard let self else { return }; self.togglePanel(.clipboard) }),
+            ("🛍 Shop", .seller, { [weak self] in guard let self else { return }; self.togglePanel(.seller) }),
+            ("⚙️", .settings, { [weak self] in guard let self else { return }; self.togglePanel(.settings) }),
         ]
 
         for (label, panelTag, action) in officeActions {
@@ -368,7 +374,8 @@ final class KeyboardViewController: UIInputViewController {
 
         // Rightmost active language switcher pill (also shows current Adaptive Breakpoint tooltip on long tap!)
         let langBadge = makeToolbarBtn("🌐 \(activeLanguage.shortBadge)", accent: true, palette: palette) { [weak self] in
-            self?.cycleLanguage()
+            guard let self else { return }
+            self.cycleLanguage()
         }
         topToolbarStack.addArrangedSubview(langBadge)
     }
@@ -421,19 +428,23 @@ final class KeyboardViewController: UIInputViewController {
                 if spec.kind == .numeralToggle { btn.isActiveToggle = prefs.useMyanmarDigits }
 
                 btn.onOutput = { [weak self] out in
-                    self?.handleKeyOutput(out)
+                    guard let self else { return }
+                    self.handleKeyOutput(out)
                 }
                 btn.onSpaceBegin = { [weak self] in
                     self?.hostAdapter.context.document ?? UUID()
                 }
                 btn.onVisualPreview = { [weak self] sourceBtn, txt in
-                    self?.showPreviewBubble(over: sourceBtn, text: txt, palette: palette)
+                    guard let self else { return }
+                    self.showPreviewBubble(over: sourceBtn, text: txt, palette: palette)
                 }
                 btn.onTriggerAltHighlight = { [weak self] sourceBtn, choices, visible in
-                    self?.toggleAltStrip(over: sourceBtn, choices: choices, visible: visible, palette: palette)
+                    guard let self else { return }
+                    self.toggleAltStrip(over: sourceBtn, choices: choices, visible: visible, palette: palette)
                 }
                 btn.onAltPopup = { [weak self] _, _, windowPt in
-                    self?.highlightedAltChoice(at: windowPt)
+                    guard let self else { return nil }
+                    return self.highlightedAltChoice(at: windowPt)
                 }
 
                 rowStack.addArrangedSubview(btn)
@@ -697,7 +708,8 @@ final class KeyboardViewController: UIInputViewController {
             btn.layer.cornerRadius = 8
             btn.contentEdgeInsets = UIEdgeInsets(top: 5, left: 11, bottom: 5, right: 11)
             btn.addAction(UIAction { [weak self] _ in
-                self?.commitCandidate(cand)
+                guard let self else { return }
+                self.commitCandidate(cand)
             }, for: .touchUpInside)
             predictionStack.addArrangedSubview(btn)
         }

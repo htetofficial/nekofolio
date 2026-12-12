@@ -84,7 +84,8 @@ final class NekoDrawerPanelsView: UIView {
         for v in extraRight { row.addArrangedSubview(v) }
 
         let closeBtn = makePillButton("✕ Back", accent: true) { [weak self] in
-            self?.onClose?()
+            guard let self else { return }
+            self.onClose?()
         }
         row.addArrangedSubview(closeBtn)
         return row
@@ -160,7 +161,8 @@ final class NekoDrawerPanelsView: UIView {
             b.layer.cornerRadius = 8
             b.heightAnchor.constraint(greaterThanOrEqualToConstant: 40).isActive = true
             b.addAction(UIAction { [weak self] _ in
-                self?.onInsertText?(glyph)
+                guard let self else { return }
+                self.onInsertText?(glyph)
             }, for: .touchUpInside)
             rowStack.addArrangedSubview(b)
         }
@@ -179,7 +181,8 @@ final class NekoDrawerPanelsView: UIView {
         let pasteNowBtn = makePillButton("📋 System Paste", accent: true) { [weak self] in
             if let str = UIPasteboard.general.string, !str.isEmpty {
                 NekoPreferences.shared.recordClipboard(str)
-                self?.onInsertText?(str)
+                guard let self else { return }
+                self.onInsertText?(str)
             }
         }
         contentStack.addArrangedSubview(makeHeader(title: "📋 Clipboard Manager (Privacy Guard)", extraRight: [pasteNowBtn, clearBtn]))
@@ -207,7 +210,8 @@ final class NekoDrawerPanelsView: UIView {
                 b.layer.cornerRadius = 8
                 b.contentEdgeInsets = UIEdgeInsets(top: 8, left: 10, bottom: 8, right: 10)
                 b.addAction(UIAction { [weak self] _ in
-                    self?.onInsertText?(item)
+                    guard let self else { return }
+                    self.onInsertText?(item)
                 }, for: .touchUpInside)
                 contentStack.addArrangedSubview(b)
             }
@@ -257,7 +261,8 @@ final class NekoDrawerPanelsView: UIView {
             card.layer.cornerRadius = 8
             card.contentEdgeInsets = UIEdgeInsets(top: 8, left: 10, bottom: 8, right: 10)
             card.addAction(UIAction { [weak self] _ in
-                self?.onInsertText?(e.meaning)
+                guard let self else { return }
+                self.onInsertText?(e.meaning)
             }, for: .touchUpInside)
             contentStack.addArrangedSubview(card)
         }
@@ -291,10 +296,12 @@ final class NekoDrawerPanelsView: UIView {
         if !source.isEmpty {
             let btns = UIStackView(arrangedSubviews: [
                 makePillButton("➕ Append Translation", accent: true) { [weak self] in
-                    self?.onInsertText?(" " + translated)
+                    guard let self else { return }
+                    self.onInsertText?(" " + translated)
                 },
                 makePillButton("🔁 Replace Source") { [weak self] in
-                    self?.onReplaceCurrentContext?(source, translated)
+                    guard let self else { return }
+                    self.onReplaceCurrentContext?(source, translated)
                 },
             ])
             btns.axis = .horizontal
@@ -309,13 +316,13 @@ final class NekoDrawerPanelsView: UIView {
         contentStack.addArrangedSubview(makeHeader(title: "🧭 Office Cursor Navigation & Context Find"))
 
         let navRow = [
-            makePillButton("⏮ ¶ Start") { [weak self] in self?.onNavigate?("paraStart") },
-            makePillButton("◀ Word") { [weak self] in self?.onNavigate?("wordPrev") },
-            makePillButton("Word ▶") { [weak self] in self?.onNavigate?("wordNext") },
-            makePillButton("▲ Line") { [weak self] in self?.onNavigate?("lineUp") },
-            makePillButton("▼ Line") { [weak self] in self?.onNavigate?("lineDown") },
-            makePillButton("¶ End ⏭") { [weak self] in self?.onNavigate?("paraEnd") },
-            makePillButton("⬚ Select Word", accent: true) { [weak self] in self?.onNavigate?("selectWord") },
+            makePillButton("⏮ ¶ Start") { [weak self] in guard let self else { return }; self.onNavigate?("paraStart") },
+            makePillButton("◀ Word") { [weak self] in guard let self else { return }; self.onNavigate?("wordPrev") },
+            makePillButton("Word ▶") { [weak self] in guard let self else { return }; self.onNavigate?("wordNext") },
+            makePillButton("▲ Line") { [weak self] in guard let self else { return }; self.onNavigate?("lineUp") },
+            makePillButton("▼ Line") { [weak self] in guard let self else { return }; self.onNavigate?("lineDown") },
+            makePillButton("¶ End ⏭") { [weak self] in guard let self else { return }; self.onNavigate?("paraEnd") },
+            makePillButton("⬚ Select Word", accent: true) { [weak self] in guard let self else { return }; self.onNavigate?("selectWord") },
         ]
         contentStack.addArrangedSubview(makeHorizontalRow(navRow))
 
@@ -363,7 +370,8 @@ final class NekoDrawerPanelsView: UIView {
             b.layer.cornerRadius = 8
             b.contentEdgeInsets = UIEdgeInsets(top: 7, left: 10, bottom: 7, right: 10)
             b.addAction(UIAction { [weak self] _ in
-                self?.onInsertText?(txt)
+                guard let self else { return }
+                self.onInsertText?(txt)
             }, for: .touchUpInside)
             contentStack.addArrangedSubview(b)
         }
@@ -377,7 +385,8 @@ final class NekoDrawerPanelsView: UIView {
 
         let langBtns = NekoLanguageMode.allCases.map { mode in
             makePillButton(mode.displayName, accent: prefs.activeLanguage == mode) { [weak self] in
-                self?.onSelectLanguage?(mode)
+                guard let self else { return }
+                self.onSelectLanguage?(mode)
             }
         }
         contentStack.addArrangedSubview(makeHorizontalRow(langBtns))
