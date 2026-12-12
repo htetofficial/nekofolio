@@ -263,10 +263,10 @@
               "size": "21.61 MiB"
             },
             "ipad": {
-              "file": "Neko-Keyboard-iPad_1.0.0.ipa",
-              "url": "https://github.com/htetofficial/nekofolio/releases/download/v1.0.0-neko-keyboard-ipad/Neko-Keyboard-iPad_1.0.0.ipa",
-              "size": "5.06 MiB",
-              "sha256": "6c49bbb254fe851e62b3104c418650aa46f1158f70aa347c9ebb3393c6ee9b58"
+              "file": "Neko-Keyboard-iPad_1.0.1.ipa",
+              "url": "https://github.com/htetofficial/nekofolio/releases/download/v1.0.1-neko-keyboard-ipad/Neko-Keyboard-iPad_1.0.1.ipa",
+              "size": "5.07 MiB",
+              "sha256": "6ec6b24242e3cf2070095ae12d2f2219f451f6050efef8eef3956edb6c8e625d"
             }
           }
         },
@@ -289,10 +289,10 @@
               "size": "21.61 MiB"
             },
             "ipad": {
-              "file": "Neko-Keyboard-iPad_1.0.0.ipa",
-              "url": "https://github.com/htetofficial/nekofolio/releases/download/v1.0.0-neko-keyboard-ipad/Neko-Keyboard-iPad_1.0.0.ipa",
-              "size": "5.06 MiB",
-              "sha256": "6c49bbb254fe851e62b3104c418650aa46f1158f70aa347c9ebb3393c6ee9b58"
+              "file": "Neko-Keyboard-iPad_1.0.1.ipa",
+              "url": "https://github.com/htetofficial/nekofolio/releases/download/v1.0.1-neko-keyboard-ipad/Neko-Keyboard-iPad_1.0.1.ipa",
+              "size": "5.07 MiB",
+              "sha256": "6ec6b24242e3cf2070095ae12d2f2219f451f6050efef8eef3956edb6c8e625d"
             }
           }
         },
@@ -310,15 +310,24 @@
               "size": "21.61 MiB"
             },
             "ipad": {
-              "file": "Neko-Keyboard-iPad_1.0.0.ipa",
-              "url": "https://github.com/htetofficial/nekofolio/releases/download/v1.0.0-neko-keyboard-ipad/Neko-Keyboard-iPad_1.0.0.ipa",
-              "size": "5.06 MiB",
-              "sha256": "6c49bbb254fe851e62b3104c418650aa46f1158f70aa347c9ebb3393c6ee9b58"
+              "file": "Neko-Keyboard-iPad_1.0.1.ipa",
+              "url": "https://github.com/htetofficial/nekofolio/releases/download/v1.0.1-neko-keyboard-ipad/Neko-Keyboard-iPad_1.0.1.ipa",
+              "size": "5.07 MiB",
+              "sha256": "6ec6b24242e3cf2070095ae12d2f2219f451f6050efef8eef3956edb6c8e625d"
             }
           }
         }
       },
       "history": [
+        {
+          "version": "1.0.1-ipad",
+          "tag": "v1.0.1-neko-keyboard-ipad",
+          "channel": "alpha-stable",
+          "date": "2026-12-12",
+          "size": "5.07 MiB",
+          "url": "https://github.com/htetofficial/nekofolio/releases/download/v1.0.1-neko-keyboard-ipad/Neko-Keyboard-iPad_1.0.1.ipa",
+          "summary": "Neko Myanmar Tablet (Myanmar3 SIL v1.7.5 + Extended Quick Row), Pro Hold/Swipe Delete, Flush 15-Unit Alignment, Strict Default Languages (English + Neko Myanmar Unicode only)"
+        },
         {
           "version": "1.0.0-ipad",
           "tag": "v1.0.0-neko-keyboard-ipad",
