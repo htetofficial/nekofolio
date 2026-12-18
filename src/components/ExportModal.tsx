@@ -435,7 +435,10 @@ export function ExportModal({
               <div className="exp-card">
                 <div className="exp-card-head">
                   <strong>
-                    <FileCheck2 size={14} /> What to Export (မဆိုင်သော Doc များ မရောစေရန် ရွေးချယ်ပါ)
+                    <FileCheck2 size={14} />{" "}
+                    {settings?.uiLanguage === "my" || settings?.uiLanguage === "bilingual"
+                      ? "What to Export (မဆိုင်သော Doc များ မရောစေရန် ရွေးချယ်ပါ)"
+                      : "What to Export (Select Document Scope)"}
                   </strong>
                   <span className="exp-count-badge">
                     {bundle.docs.length} doc{bundle.docs.length === 1 ? "" : "s"} ·{" "}

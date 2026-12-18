@@ -71,22 +71,35 @@ function paperDimensionsTwip(layout: Partial<PageLayoutConfig>): {
 } {
   switch (layout.paperSize) {
     case "letter":
+    case "us-letter":
       return {
         width: convertInchesToTwip(8.5),
         height: convertInchesToTwip(11),
       };
+    case "us-legal":
+      return {
+        width: convertInchesToTwip(8.5),
+        height: convertInchesToTwip(14),
+      };
     case "a5":
+    case "iso-a5":
       return {
         width: convertInchesToTwip(5.83),
         height: convertInchesToTwip(8.27),
       };
+    case "iso-b5":
+      return {
+        width: convertInchesToTwip(6.93),
+        height: convertInchesToTwip(9.84),
+      };
     case "book6x9":
+    case "trade-6x9":
       return {
         width: convertInchesToTwip(6),
         height: convertInchesToTwip(9),
       };
     default:
-      // A4: 210mm x 297mm = 8.27in x 11.69in
+      // ISO A4: 210mm x 297mm = 8.27in x 11.69in
       return {
         width: convertInchesToTwip(8.27),
         height: convertInchesToTwip(11.69),
@@ -99,8 +112,10 @@ export async function buildDocxBytesFromMarkdown(
   title: string,
   author: string,
   layout: Partial<PageLayoutConfig>,
-  fontFamily = "Padauk"
+  fontFamilyInput?: string
 ): Promise<Uint8Array> {
+  const hasMyanmar = /[\u1000-\u109F\uAA60-\uAA7F]/.test(markdown);
+  const fontFamily = fontFamilyInput || (hasMyanmar ? "Pyidaungsu" : "Calibri");
   const lines = markdown.replace(/\r\n/g, "\n").split("\n");
   const children: (Paragraph | Table)[] = [];
 

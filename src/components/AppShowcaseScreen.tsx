@@ -847,7 +847,9 @@ export function AppShowcaseScreen({
   onStartWriting,
   onApplyTheme,
 }: AppShowcaseScreenProps) {
-  const [lang, setLang] = useState<ShowcaseLang>(uiLanguage);
+  const [lang, setLang] = useState<ShowcaseLang>(
+    uiLanguage === "my" || uiLanguage === "bilingual" ? uiLanguage : "en"
+  );
   const [activeUiZone, setActiveUiZone] = useState<UiZoneId>("canvas");
   const [pillarFilter, setPillarFilter] = useState<PillarCategory>("all");
   const [cmpFilter, setCmpFilter] = useState<CompareCategory>("all");

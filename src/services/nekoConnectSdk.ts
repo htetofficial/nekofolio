@@ -114,14 +114,65 @@ export function startNekoConnectBridge(
   return () => ch.removeEventListener("message", onMsg);
 }
 
-export function getNekoConnectUrl(): string {
+export function getNekoAppBaseUrl(): string {
   const rawBase = (import.meta as { env?: { BASE_URL?: string } })?.env?.BASE_URL || "/";
-  const normalized = rawBase.endsWith("/") ? rawBase : `${rawBase}/`;
-  return `${normalized}connect/`;
+  return rawBase.endsWith("/") ? rawBase : `${rawBase}/`;
 }
 
-export function getNekoWikiUrl(): string {
-  const rawBase = (import.meta as { env?: { BASE_URL?: string } })?.env?.BASE_URL || "/";
-  const normalized = rawBase.endsWith("/") ? rawBase : `${rawBase}/`;
-  return `${normalized}wiki/`;
+function appendEcosystemQuery(path: string, opts?: { lang?: string; dark?: boolean }): string {
+  const base = `${getNekoAppBaseUrl()}${path}`;
+  if (!opts?.lang && opts?.dark === undefined) return base;
+  const params = new URLSearchParams();
+  if (opts.lang) params.set("lang", opts.lang);
+  if (opts.dark !== undefined) params.set("theme", opts.dark ? "dark" : "light");
+  return `${base}?${params.toString()}`;
+}
+
+export function getNekoConnectUrl(opts?: { lang?: string; dark?: boolean }): string {
+  return appendEcosystemQuery("connect/", opts);
+}
+
+export function getNekoWikiUrl(opts?: { lang?: string; dark?: boolean }): string {
+  return appendEcosystemQuery("wiki/", opts);
+}
+
+export function getNekoHubUrl(opts?: { lang?: string; dark?: boolean }): string {
+  return appendEcosystemQuery("hub/", opts);
+}
+
+export function getNekoKeyboardUrl(opts?: { lang?: string; dark?: boolean }): string {
+  return appendEcosystemQuery("keyboard/", opts);
+}
+
+export function getNekoTypeUrl(opts?: { lang?: string; dark?: boolean }): string {
+  return appendEcosystemQuery("type/", opts);
+}
+
+export interface SharedEcosystemPrefs {
+  uiLanguage?: string;
+  dark?: boolean;
+  themeMode?: "light" | "dark" | "system";
+  themeAccent?: string;
+  updatedAt?: number;
+}
+
+export const SHARED_ECOSYSTEM_PREFS_KEY = "neko_ecosystem_prefs_v1";
+
+export function syncEcosystemPreferences(prefs: SharedEcosystemPrefs): void {
+  if (typeof window === "undefined") return;
+  const payload: SharedEcosystemPrefs = { ...prefs, updatedAt: Date.now() };
+  try {
+    localStorage.setItem(SHARED_ECOSYSTEM_PREFS_KEY, JSON.stringify(payload));
+  } catch {
+    // ignore storage quota errors
+  }
+  try {
+    getChannel()?.postMessage({
+      kind: "prefs-sync",
+      fromDeviceId: "nekofolio-studio",
+      ...payload,
+    });
+  } catch {
+    // ignore channel errors
+  }
 }

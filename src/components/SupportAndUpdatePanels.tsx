@@ -26,7 +26,9 @@ import {
 } from "../services/updateChecker";
 import { isTauriRuntime } from "../services/runtime";
 
-export type PanelLang = "en" | "my" | "bilingual";
+import type { UiLang } from "../services/localization";
+
+export type PanelLang = UiLang;
 
 /* ============================================================================
    1. macOS .dmg VERSION UPDATE CHECKER CARD

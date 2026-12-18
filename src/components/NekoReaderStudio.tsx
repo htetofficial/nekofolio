@@ -27,9 +27,11 @@ import { safeLoadZipArchive, sanitizeDocumentHtml } from "../services/securityGu
 import { buildValidEpub3File, escapeXmlText } from "../services/nekoEcosystem";
 import { speakTextNative, stopSpeakingNative } from "../services/bridge";
 import { emitCuteToast } from "./CuteFeedback";
+import type { UiLang } from "../services/localization";
 
 interface NekoReaderStudioProps {
   project: BookProject;
+  uiLanguage?: UiLang;
   initialEpubFile?: File | null;
   onConsumeInitialEpub?: () => void;
   onOpenNekoNote: () => void;
@@ -290,6 +292,7 @@ async function extractFallbackChapters(file: File): Promise<{
 
 export function NekoReaderStudio({
   project,
+  uiLanguage = "en",
   initialEpubFile,
   onConsumeInitialEpub,
   onOpenNekoNote,
@@ -303,7 +306,11 @@ export function NekoReaderStudio({
 
   // Reader Typography & Theme
   const [readerTheme, setReaderTheme] = useState<"paper" | "sepia" | "matcha" | "night">("paper");
-  const [readerFont, setReaderFont] = useState<string>("Pyidaungsu");
+  const [readerFont, setReaderFont] = useState<string>(
+    uiLanguage === "my" || /[\u1000-\u109F]/.test(project.docs?.[0]?.markdown || "")
+      ? "Pyidaungsu"
+      : "Georgia"
+  );
   const [readerFontPx, setReaderFontPx] = useState<number>(17);
   const [readerLineHeight, setReaderLineHeight] = useState<number>(1.82);
 

@@ -48,6 +48,7 @@ import {
 import { detectMyanmarEncoding, zawgyiToUnicode } from "../services/myanmarEncoding";
 import { studioDb } from "../persistence/incrementalStore";
 import { emitCuteToast } from "./CuteFeedback";
+import type { UiLang } from "../services/localization";
 
 interface NekoGridSheet {
   id: string;
@@ -64,6 +65,45 @@ interface NekoGridWorkbook {
 }
 
 const GRID_TEMPLATES: Record<string, { label: string; workbook: NekoGridWorkbook }> = {
+  "global-budget": {
+    label: "🌐 Quarterly Budget & KPIs",
+    workbook: {
+      id: "nekogrid-main",
+      title: "Q1 Project Budget",
+      sheets: [
+        {
+          id: "sheet-1",
+          name: "Budget & KPIs",
+          cells: {
+            A1: { raw: "Category", bold: true, bg: "#eef2ff" },
+            B1: { raw: "Planned ($)", bold: true, bg: "#eef2ff", align: "right" },
+            C1: { raw: "Actual ($)", bold: true, bg: "#eef2ff", align: "right" },
+            D1: { raw: "Variance", bold: true, bg: "#eef2ff", align: "right" },
+            A2: { raw: "Product Design" },
+            B2: { raw: "12000", align: "right" },
+            C2: { raw: "11200", align: "right" },
+            D2: { raw: "=B2-C2", align: "right" },
+            A3: { raw: "Engineering & Cloud" },
+            B3: { raw: "28500", align: "right" },
+            C3: { raw: "26900", align: "right" },
+            D3: { raw: "=B3-C3", align: "right" },
+            A4: { raw: "Localization & QA" },
+            B4: { raw: "6500", align: "right" },
+            C4: { raw: "6100", align: "right" },
+            D4: { raw: "=B4-C4", align: "right" },
+            A5: { raw: "Marketing & Launch" },
+            B5: { raw: "9000", align: "right" },
+            C5: { raw: "8400", align: "right" },
+            D5: { raw: "=B5-C5", align: "right" },
+            A6: { raw: "Total", bold: true, bg: "#ecfdf5" },
+            B6: { raw: "=SUM(B2:B5)", bold: true, bg: "#ecfdf5", align: "right" },
+            C6: { raw: "=SUM(C2:C5)", bold: true, bg: "#ecfdf5", align: "right" },
+            D6: { raw: "=SUM(D2:D5)", bold: true, bg: "#ecfdf5", align: "right" },
+          },
+        },
+      ],
+    },
+  },
   "mm-demo": {
     label: "🇲🇲 Myanmar Functions Demo",
     workbook: {
@@ -234,10 +274,21 @@ const CELL_FILL_SWATCHES = ["", "#eef2ff", "#ecfdf5", "#fef3c7", "#fdf2f8", "#fe
 
 interface NekoGridStudioProps {
   onExit: () => void;
+  uiLanguage?: UiLang;
+  incomingTable?: { title: string; rows: string[][]; nonce: number } | null;
+  onInsertTableIntoFolio?: (htmlTable: string, title: string) => void;
 }
 
-export function NekoGridStudio({ onExit }: NekoGridStudioProps) {
-  const [workbook, setWorkbook] = useState<NekoGridWorkbook>(GRID_TEMPLATES["mm-demo"].workbook);
+export function NekoGridStudio({
+  onExit,
+  uiLanguage = "en",
+  incomingTable,
+  onInsertTableIntoFolio,
+}: NekoGridStudioProps) {
+  const isMy = uiLanguage === "my";
+  const [workbook, setWorkbook] = useState<NekoGridWorkbook>(
+    isMy ? GRID_TEMPLATES["mm-demo"].workbook : GRID_TEMPLATES["global-budget"].workbook
+  );
   const [activeSheetId, setActiveSheetId] = useState<string>("sheet-1");
   const [selectedRef, setSelectedRef] = useState<string>("D2");
   const [rowsCount, setRowsCount] = useState(26);
@@ -252,8 +303,35 @@ export function NekoGridStudio({ onExit }: NekoGridStudioProps) {
   const [chartKind, setChartKind] = useState<NekoChartKind>("bar");
   const [chartLabelCol, setChartLabelCol] = useState<string>("A");
   const [chartValueCol, setChartValueCol] = useState<string>("B");
-  const [chartPaletteKey, setChartPaletteKey] = useState<string>("myanmarGold");
+  const [chartPaletteKey, setChartPaletteKey] = useState<string>(isMy ? "myanmarGold" : "oceanBlue");
   const [chartTitle, setChartTitle] = useState<string>("");
+  const lastIncomingNonceRef = useRef<number>(0);
+
+  // Import incoming Word table directly into a new sheet when handed off from NekoFolio
+  useEffect(() => {
+    if (!incomingTable || incomingTable.nonce === lastIncomingNonceRef.current) return;
+    lastIncomingNonceRef.current = incomingTable.nonce;
+    const cells: GridCellsMap = {};
+    incomingTable.rows.forEach((row, rIdx) => {
+      row.forEach((val, cIdx) => {
+        const ref = `${colIndexToLetter(cIdx)}${rIdx + 1}`;
+        cells[ref] = {
+          raw: val,
+          bold: rIdx === 0,
+          bg: rIdx === 0 ? "#eef2ff" : undefined,
+        };
+      });
+    });
+    const newSheetId = `sheet-import-${Date.now().toString(36)}`;
+    const safeName = (incomingTable.title || "Word Table").slice(0, 24);
+    setWorkbook((prev) => ({
+      ...prev,
+      sheets: [...prev.sheets, { id: newSheetId, name: safeName, cells }],
+    }));
+    setActiveSheetId(newSheetId);
+    setSelectedRef("A1");
+    emitCuteToast("success", `Imported table into NekoGrid sheet "${safeName}" ✓`);
+  }, [incomingTable]);
 
   const undoStackRef = useRef<NekoGridWorkbook[]>([]);
   const redoStackRef = useRef<NekoGridWorkbook[]>([]);
@@ -782,14 +860,20 @@ export function NekoGridStudio({ onExit }: NekoGridStudioProps) {
 
   return (
     <section className="nf-grid-studio" aria-label="NekoGrid Myanmar Spreadsheet Studio">
-      {/* Honest Early Experimental Preview Warning Banner */}
       {!warnDismissed && (
         <div className="nf-exp-warning-bar" role="note">
           <AlertTriangle size={15} style={{ flexShrink: 0 }} />
           <span>
-            <strong>🧪 NekoGrid · စမ်းသပ်အဆင့် (Early Experimental Preview):</strong>{" "}
-            NekoGrid သည် ယခုမှ စတင်စမ်းသပ်တည်ဆောက်နေဆဲဖြစ်ပြီး NekoFolio (Word Studio) လောက်တောင် အပြည့်အစုံ အဆင်မပြေသေးပါ — အရေးကြီးဇယားများကို{" "}
-            <strong>Save .XLSX / .nekogrid.json</strong> ဖြင့် စက်ထဲသို့ ပုံမှန်သိမ်းထားပေးပါ။
+            {isMy ? (
+              <>
+                <strong>🧪 NekoGrid · Beta:</strong> ဇယားများကို{" "}
+                <strong>Save .XLSX / .nekogrid.json</strong> ဖြင့် စက်ထဲသို့ ပုံမှန်သိမ်းထားပေးပါ။
+              </>
+            ) : (
+              <>
+                <strong>NekoGrid Spreadsheets:</strong> Full offline spreadsheet &amp; chart studio with 35+ formulas and <strong>.XLSX</strong> export. Save important sheets locally via <strong>.XLSX</strong> anytime.
+              </>
+            )}
           </span>
           <button type="button" className="icon-btn" onClick={() => setWarnDismissed(true)} aria-label="Dismiss notice">
             <X size={13} />
@@ -807,7 +891,45 @@ export function NekoGridStudio({ onExit }: NekoGridStudioProps) {
             onChange={(e) => setWorkbook((w) => ({ ...w, title: e.target.value }))}
             aria-label="Workbook Title"
           />
-          <span className="nf-suite-badge exp">Experimental</span>
+          {onInsertTableIntoFolio && (
+            <button
+              type="button"
+              className="nf-dd-btn"
+              onClick={() => {
+                const usedRows: number[] = [];
+                const usedCols: number[] = [];
+                for (const key of Object.keys(activeSheet.cells)) {
+                  const rawVal = activeSheet.cells[key]?.raw?.trim();
+                  if (!rawVal) continue;
+                  const parsed = parseCellRef(key);
+                  if (parsed) {
+                    usedRows.push(parsed.row);
+                    usedCols.push(parsed.col);
+                  }
+                }
+                const maxR = usedRows.length > 0 ? Math.min(40, Math.max(...usedRows) + 1) : 4;
+                const maxC = usedCols.length > 0 ? Math.min(12, Math.max(...usedCols) + 1) : 4;
+                const trs: string[] = [];
+                for (let r = 0; r < maxR; r++) {
+                  const tds: string[] = [];
+                  for (let c = 0; c < maxC; c++) {
+                    const ref = `${colIndexToLetter(c)}${r + 1}`;
+                    const cell = activeSheet.cells[ref];
+                    const txt = cell?.raw ? evaluateCellValue(ref, activeSheet.cells) : "";
+                    const esc = String(txt).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+                    const tag = r === 0 ? "th" : "td";
+                    tds.push(`<${tag}><p>${esc}</p></${tag}>`);
+                  }
+                  trs.push(`<tr>${tds.join("")}</tr>`);
+                }
+                const htmlTbl = `<table><thead>${trs[0] || ""}</thead><tbody>${trs.slice(1).join("")}</tbody></table>`;
+                onInsertTableIntoFolio(htmlTbl, activeSheet.name || workbook.title);
+              }}
+              title="Insert active sheet as a formatted table into your NekoFolio Word document"
+            >
+              <TableIcon size={13} /> {isMy ? "Word ထဲပို့မည်" : "Send to Word"}
+            </button>
+          )}
         </div>
 
         <div className="nf-dd-controls">
@@ -923,9 +1045,9 @@ export function NekoGridStudio({ onExit }: NekoGridStudioProps) {
             type="button"
             className={`nf-dd-btn ${showFnMenu ? "active" : ""}`}
             onClick={() => setShowFnMenu((v) => !v)}
-            title="Insert Myanmar & Excel Custom Functions"
+            title="Insert Custom & Spreadsheet Functions"
           >
-            <Wand2 size={13} /> fx 🇲🇲
+            <Wand2 size={13} /> {isMy ? "fx 🇲🇲" : "fx"}
           </button>
 
           <select
@@ -1042,10 +1164,14 @@ export function NekoGridStudio({ onExit }: NekoGridStudioProps) {
       {/* Dedicated Full-Width Live Result Preview Strip (never clipped!) */}
       <div className="nf-grid-result-strip" role="status" aria-live="polite">
         <span className="nf-grid-result-label">
-          👁 {selectedRef} Preview · ရလဒ်:
+          {isMy ? `👁 ${selectedRef} Preview · ရလဒ်:` : `👁 ${selectedRef} Preview:`}
         </span>
         <span className="nf-grid-result-value">
-          {selectedEvaluated || <em style={{ opacity: 0.55 }}>(Empty cell · ဗလာအကွက်)</em>}
+          {selectedEvaluated || (
+            <em style={{ opacity: 0.55 }}>
+              {isMy ? "(Empty cell · ဗလာအကွက်)" : "(Empty cell)"}
+            </em>
+          )}
         </span>
         {selectedEvaluated && (
           <button

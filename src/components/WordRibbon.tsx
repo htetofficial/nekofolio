@@ -458,6 +458,8 @@ export const WordRibbon = memo(function WordRibbon({
   const [showAllStyles, setShowAllStyles] = useState(false);
   const [showTableGallery, setShowTableGallery] = useState(false);
   const [showTableInsert, setShowTableInsert] = useState(false);
+  const [extraMenu, setExtraMenu] = useState<null | "font-fx" | "edit-more" | "insert-more" | "view-vibe">(null);
+  const [extraMenuPos, setExtraMenuPos] = useState<{ top: number; left: number }>({ top: 112, left: 260 });
   const [styleQuery, setStyleQuery] = useState("");
   const [styleCat, setStyleCat] = useState<"All" | StyleCategoryGroup>("All");
   const isDarkUi =
@@ -476,13 +478,37 @@ export const WordRibbon = memo(function WordRibbon({
   const designTblBtnRef = useRef<HTMLButtonElement | null>(null);
   const tblInsertBtnRef = useRef<HTMLButtonElement | null>(null);
 
+  const toggleExtraMenu = (
+    kind: "font-fx" | "edit-more" | "insert-more" | "view-vibe",
+    triggerEl: HTMLElement | null,
+    menuWidth = 280
+  ) => {
+    setShowAllStyles(false);
+    setShowSymbols(false);
+    setShowTableGallery(false);
+    setShowTableInsert(false);
+    if (extraMenu === kind) {
+      setExtraMenu(null);
+      return;
+    }
+    if (triggerEl) {
+      const r = triggerEl.getBoundingClientRect();
+      setExtraMenuPos({
+        top: r.bottom + 6,
+        left: Math.max(12, Math.min(window.innerWidth - menuWidth - 12, r.left)),
+      });
+    }
+    setExtraMenu(kind);
+  };
+
   useEffect(() => {
-    if (!showAllStyles && !showSymbols && !showTableGallery && !showTableInsert) return;
+    if (!showAllStyles && !showSymbols && !showTableGallery && !showTableInsert && !extraMenu) return;
     const closeAll = () => {
       setShowAllStyles(false);
       setShowSymbols(false);
       setShowTableGallery(false);
       setShowTableInsert(false);
+      setExtraMenu(null);
     };
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") closeAll();
@@ -493,7 +519,7 @@ export const WordRibbon = memo(function WordRibbon({
       window.removeEventListener("keydown", onKey);
       window.removeEventListener("pointerdown", closeAll);
     };
-  }, [showAllStyles, showSymbols, showTableGallery, showTableInsert]);
+  }, [showAllStyles, showSymbols, showTableGallery, showTableInsert, extraMenu]);
 
   const filteredStyles = useMemo(() => {
     const list = docStyles ?? DEFAULT_DOCUMENT_STYLES;
@@ -700,9 +726,28 @@ export const WordRibbon = memo(function WordRibbon({
           )}
           <button
             type="button"
+            className={`ribbon-density-btn ${settings.ribbonStyle === "simplified" ? "active" : ""}`}
+            onClick={() =>
+              onChangeSettings({
+                ribbonStyle: settings.ribbonStyle === "simplified" ? "classic" : "simplified",
+              })
+            }
+            title={
+              settings.ribbonStyle === "simplified"
+                ? "Switch to Full 2-Row Ribbon"
+                : "Switch to Compact Single-Line Ribbon"
+            }
+            aria-pressed={settings.ribbonStyle === "simplified"}
+          >
+            <SlidersHorizontal size={12} aria-hidden="true" />
+            <span>{settings.ribbonStyle === "simplified" ? "Compact" : "Full"}</span>
+          </button>
+          <button
+            type="button"
             className="icon-btn ribbon-collapse-btn"
             onClick={onCollapseRibbon}
-            title="Collapse Ribbon Tabs"
+            title="Collapse Ribbon"
+            aria-label="Collapse Ribbon"
           >
             <ChevronUp size={14} />
           </button>
@@ -732,85 +777,49 @@ export const WordRibbon = memo(function WordRibbon({
         {activeTab === "file" && (
           <>
             <div className="ribbon-group">
-              <div className="rg-controls">
-                <button
-                  type="button"
-                  className="ribbon-pill-btn"
-                  onClick={onNewFile}
-                >
-                  <FilePlus size={13} /> New (.docx)
-                </button>
-                <button
-                  type="button"
-                  className="ribbon-pill-btn"
-                  onClick={onOpenFile}
-                >
-                  <FolderOpen size={13} /> Open (.docx)…
-                </button>
-                <button
-                  type="button"
-                  className="ribbon-pill-btn"
-                  onClick={onSaveFile}
-                  title="Save to native .docx (⌘S)"
-                >
-                  <Save size={13} /> Save .docx
-                </button>
-                <button
-                  type="button"
-                  className="ribbon-pill-btn"
-                  onClick={onSaveFileAsDocx}
-                  title="Save As new .docx file"
-                >
-                  Save As .docx…
-                </button>
+              <div className="rg-stack">
+                <div className="rg-row">
+                  <button type="button" className="ribbon-pill-btn" onClick={onNewFile}>
+                    <FilePlus size={12} /> New (.docx)
+                  </button>
+                  <button type="button" className="ribbon-pill-btn" onClick={onOpenFile}>
+                    <FolderOpen size={12} /> Open…
+                  </button>
+                </div>
+                <div className="rg-row">
+                  <button type="button" className="ribbon-pill-btn" onClick={onSaveFile} title="Save to native .docx (⌘S)">
+                    <Save size={12} /> Save
+                  </button>
+                  <button type="button" className="ribbon-pill-btn" onClick={onSaveFileAsDocx} title="Save As new .docx file">
+                    Save As…
+                  </button>
+                </div>
               </div>
-              <div className="rg-label">DOCX Document</div>
+              <div className="rg-label">Document</div>
             </div>
             <div className="ribbon-group">
-              <div className="rg-controls">
-                <button
-                  type="button"
-                  className="ribbon-pill-btn"
-                  onClick={onOpenExport}
-                >
-                  <BookUp size={13} /> Export (DOCX/PDF/EPUB)
-                </button>
-                <button
-                  type="button"
-                  className="ribbon-pill-btn"
-                  onClick={onOpenBatchConvert}
-                  title="Convert multiple .doc/.docx/.odt/.rtf/.md files in batch"
-                >
-                  Batch Convert…
-                </button>
-                <button
-                  type="button"
-                  className="ribbon-pill-btn"
-                  onClick={() => window.print()}
-                >
-                  <Printer size={13} /> Print
-                </button>
+              <div className="rg-stack">
+                <div className="rg-row">
+                  <button type="button" className="ribbon-pill-btn active" onClick={onOpenExport}>
+                    <BookUp size={12} /> Export Studio (PDF/DOCX/EPUB)
+                  </button>
+                  <button type="button" className="ribbon-pill-btn" onClick={() => window.print()}>
+                    <Printer size={12} /> Print
+                  </button>
+                </div>
+                <div className="rg-row">
+                  <button type="button" className="ribbon-pill-btn" onClick={onOpenBatchConvert} title="Convert multiple .doc/.docx/.odt/.rtf/.md files in batch">
+                    Batch Convert…
+                  </button>
+                  <button type="button" className="ribbon-pill-btn" onClick={onOpenStartScreen}>
+                    <HomeIcon size={12} /> Dashboard &amp; Templates
+                  </button>
+                  <button type="button" className="ribbon-pill-btn" onClick={onOpenSettings}>
+                    <Settings size={12} /> Settings
+                  </button>
+                </div>
               </div>
-              <div className="rg-label">Share &amp; Output</div>
-            </div>
-            <div className="ribbon-group">
-              <div className="rg-controls">
-                <button
-                  type="button"
-                  className="ribbon-pill-btn"
-                  onClick={onOpenStartScreen}
-                >
-                  <HomeIcon size={13} /> Dashboard &amp; Templates
-                </button>
-                <button
-                  type="button"
-                  className="ribbon-pill-btn"
-                  onClick={onOpenSettings}
-                >
-                  <Settings size={13} /> Settings
-                </button>
-              </div>
-              <div className="rg-label">Workspace</div>
+              <div className="rg-label">Share &amp; Workspace</div>
             </div>
           </>
         )}
@@ -878,8 +887,7 @@ export const WordRibbon = memo(function WordRibbon({
                   </button>
                   <button
                     type="button"
-                    className="ribbon-pill-btn"
-                    style={{ padding: "1px 5px", fontSize: 10 }}
+                    className="ribbon-pill-btn ribbon-mini-pill"
                     onClick={() => onPaste(true)}
                     title="Paste Plain Text"
                   >
@@ -887,12 +895,11 @@ export const WordRibbon = memo(function WordRibbon({
                   </button>
                   <button
                     type="button"
-                    className="ribbon-pill-btn"
-                    style={{ padding: "1px 5px", fontSize: 10 }}
+                    className="ribbon-pill-btn ribbon-mini-pill"
                     onClick={onOpenClipboardHistory}
                     title="Clipboard History"
                   >
-                    History
+                    Clip
                   </button>
                 </div>
               </div>
@@ -922,7 +929,7 @@ export const WordRibbon = memo(function WordRibbon({
                     }}
                   />
                   <select
-                    className="ribbon-size"
+                    className="ribbon-size ribbon-size-num"
                     value={
                       hasSelection && editor.getAttributes("textStyle")?.fontSize
                         ? parseInt(String(editor.getAttributes("textStyle").fontSize), 10) ||
@@ -987,21 +994,6 @@ export const WordRibbon = memo(function WordRibbon({
                   >
                     <AArrowDown size={13} />
                   </button>
-                  <select
-                    className="ribbon-size"
-                    value=""
-                    onChange={(e) => {
-                      onSetTextEffect(e.target.value || null);
-                    }}
-                    title="Text Effects (Shadow, Glow, Outline, Gradient)"
-                  >
-                    <option value="">Effects</option>
-                    <option value="shadow">Drop Shadow</option>
-                    <option value="glow">Soft Glow</option>
-                    <option value="outline">Text Outline</option>
-                    <option value="gradient">Rose Gradient</option>
-                    <option value="none">Clear Effect</option>
-                  </select>
                   <button
                     type="button"
                     className="tb-btn"
@@ -1099,69 +1091,17 @@ export const WordRibbon = memo(function WordRibbon({
                   >
                     <Highlighter size={13} />
                   </button>
-                  <select
-                    className="ribbon-size"
-                    value=""
-                    onChange={(e) => {
-                      const val = e.target.value as "upper" | "lower" | "title" | "sentence" | "toggle" | "smallCaps" | "allCaps";
-                      if (!val) return;
-                      if (onChangeCaseExt) onChangeCaseExt(val);
-                      else if (val === "upper" || val === "lower" || val === "title") handleChangeCase(val);
-                    }}
-                    title="Change Case / Small Caps / All Caps"
+                  <button
+                    type="button"
+                    className={`ribbon-pill-btn ribbon-mini-pill ${extraMenu === "font-fx" || liveTypingBadge ? "active" : ""}`}
+                    onPointerDown={(e) => e.stopPropagation()}
+                    onClick={(e) => toggleExtraMenu("font-fx", e.currentTarget, 310)}
+                    title="Case, Text Effects, Character Spacing & Fancy Fonts"
+                    aria-expanded={extraMenu === "font-fx"}
                   >
-                    <option value="">Aa Case</option>
-                    <option value="sentence">Sentence case</option>
-                    <option value="lower">lowercase</option>
-                    <option value="upper">UPPERCASE</option>
-                    <option value="title">Title Case</option>
-                    <option value="toggle">tOGGLE cASE</option>
-                    <option value="smallCaps">Small Caps</option>
-                    <option value="allCaps">All Caps (CSS)</option>
-                    <option value="fancyBold">✨ 𝐁𝐨𝐥𝐝 𝐒𝐞𝐫𝐢𝐟</option>
-                    <option value="fancySans">✨ 𝗕𝗼𝗹𝗱 𝗦𝗮𝗻𝘀</option>
-                    <option value="fancyScript">✨ 𝓐 𝓢𝓬𝓻𝓲𝓹𝓽</option>
-                    <option value="fancyNormal">Abc Normal (Unstyle)</option>
-                    <option value="zg2uni">🇲🇲 Zawgyi → Unicode</option>
-                  </select>
-                  {onOpenFancyStudio && (
-                    <>
-                      <button
-                        type="button"
-                        className={`ribbon-pill-btn ${liveTypingBadge ? "active" : ""}`}
-                        style={{ padding: "2px 7px", fontSize: 10.5 }}
-                        onClick={() => onOpenFancyStudio("live")}
-                        title="Fancy Fonts & Live Keyboard Auto-Convert (ရိုက်တာနဲ့ Live ပြောင်းစနစ်)"
-                      >
-                        <Sparkles size={11} /> {liveTypingBadge || "Fancy · Live"}
-                      </button>
-                      <button
-                        type="button"
-                        className="ribbon-pill-btn"
-                        style={{ padding: "2px 7px", fontSize: 10.5 }}
-                        onClick={() => onOpenFancyStudio("convert")}
-                        title="Convert Text (Fancy / Zawgyi→Unicode / Pāḷi / Clean)"
-                      >
-                        Convert
-                      </button>
-                    </>
-                  )}
-                  <select
-                    className="ribbon-size"
-                    value=""
-                    onChange={(e) => {
-                      if (e.target.value !== "" && onSetCharSpacing) {
-                        onSetCharSpacing(Number(e.target.value));
-                      }
-                    }}
-                    title="Character Spacing"
-                  >
-                    <option value="">Spacing</option>
-                    <option value="-0.5">Condensed (-0.5px)</option>
-                    <option value="0">Normal (0px)</option>
-                    <option value="1.5">Expanded (+1.5px)</option>
-                    <option value="3">Very Loose (+3px)</option>
-                  </select>
+                    <Sparkles size={11} aria-hidden="true" />
+                    <span>{liveTypingBadge || "Aa · Fx ▾"}</span>
+                  </button>
                 </div>
               </div>
               <div className="rg-label">Font</div>
@@ -1222,7 +1162,7 @@ export const WordRibbon = memo(function WordRibbon({
                     <IndentIncrease size={13} />
                   </button>
                   <select
-                    className="ribbon-size"
+                    className="ribbon-size ribbon-size-compact"
                     value={settings.lineHeight}
                     onChange={(e) => {
                       if (e.target.value === "__studio__") {
@@ -1240,17 +1180,6 @@ export const WordRibbon = memo(function WordRibbon({
                     ))}
                     <option value="__studio__">Line Spacing Studio…</option>
                   </select>
-                  {onOpenLineSpacingStudio && (
-                    <button
-                      type="button"
-                      className="ribbon-pill-btn"
-                      style={{ padding: "2px 6px", fontSize: 10.5 }}
-                      onClick={onOpenLineSpacingStudio}
-                      title="Open Line & Paragraph Spacing Studio (MS Word + Myanmar Auto-Breathing & Baseline Grid)"
-                    >
-                      Spacing…
-                    </button>
-                  )}
                 </div>
                 <div className="rg-row">
                   <button
@@ -1302,7 +1231,7 @@ export const WordRibbon = memo(function WordRibbon({
                     <Square size={12} />
                   </button>
                   <select
-                    className="ribbon-size"
+                    className="ribbon-size ribbon-size-compact"
                     value=""
                     onChange={(e) =>
                       onSetParagraphShading(e.target.value || null)
@@ -1601,15 +1530,7 @@ export const WordRibbon = memo(function WordRibbon({
                     onClick={onToggleFind}
                     title="Find & Replace (⌘F)"
                   >
-                    <Search size={12} /> Find / Replace
-                  </button>
-                  <button
-                    type="button"
-                    className="ribbon-pill-btn"
-                    onClick={onOpenFindReplaceFmt}
-                    title="Find & Replace Formatting"
-                  >
-                    Fmt
+                    <Search size={12} /> Find
                   </button>
                   <button
                     type="button"
@@ -1619,14 +1540,6 @@ export const WordRibbon = memo(function WordRibbon({
                   >
                     <Mic size={12} /> Dictate
                   </button>
-                  <button
-                    type="button"
-                    className="ribbon-pill-btn"
-                    onClick={onAutoFormatDoc}
-                    title="Run AutoFormat (Smart Quotes, Dashes, Fractions, AutoCap)"
-                  >
-                    AutoFmt
-                  </button>
                 </div>
                 <div className="rg-row">
                   <button
@@ -1635,23 +1548,17 @@ export const WordRibbon = memo(function WordRibbon({
                     onClick={() => editor.chain().focus().selectAll().run()}
                     title="Select All (⌘A)"
                   >
-                    <CheckSquare size={12} /> Select All
+                    <CheckSquare size={12} /> Select
                   </button>
                   <button
                     type="button"
-                    className="ribbon-pill-btn"
-                    onClick={onOpenGoTo}
-                    title="Go To Page / Chapter / Bookmark"
+                    className={`ribbon-pill-btn ${extraMenu === "edit-more" ? "active" : ""}`}
+                    onPointerDown={(e) => e.stopPropagation()}
+                    onClick={(e) => toggleExtraMenu("edit-more", e.currentTarget, 236)}
+                    title="More Editing Tools (Find Formatting, Go To, AutoFormat, Spacing Studio, Copy HTML)"
+                    aria-expanded={extraMenu === "edit-more"}
                   >
-                    <Navigation size={12} /> Go To
-                  </button>
-                  <button
-                    type="button"
-                    className="ribbon-pill-btn"
-                    onClick={onCopyHtml}
-                    title="Copy HTML"
-                  >
-                    HTML
+                    More ▾
                   </button>
                 </div>
               </div>
@@ -1669,35 +1576,29 @@ export const WordRibbon = memo(function WordRibbon({
                   <button
                     type="button"
                     className={`ribbon-pill-btn ${layout.showCoverPage ? "active" : ""}`}
-                    onClick={() =>
-                      onChangeLayout({ showCoverPage: !layout.showCoverPage })
-                    }
+                    onClick={() => onChangeLayout({ showCoverPage: !layout.showCoverPage })}
+                    title="Toggle Cover Page"
                   >
-                    <BookOpen size={12} /> Cover Page
+                    <BookOpen size={12} /> Cover
                   </button>
                   <button
                     type="button"
                     className="ribbon-pill-btn"
                     onClick={() => onInsertSpecialBlock("blank-page")}
+                    title="Insert Blank Page"
                   >
-                    Blank Page
+                    Blank
                   </button>
                   <button
                     type="button"
                     className="ribbon-pill-btn"
                     onClick={() => editor.chain().focus().setHorizontalRule().run()}
+                    title="Insert Page Break"
                   >
-                    <SeparatorHorizontal size={12} /> Page Break
+                    <SeparatorHorizontal size={12} /> Break
                   </button>
                 </div>
                 <div className="rg-row">
-                  <button
-                    type="button"
-                    className="ribbon-pill-btn"
-                    onClick={onOpenCoverGallery}
-                  >
-                    18 Cover Designs…
-                  </button>
                   <button
                     ref={tblInsertBtnRef}
                     type="button"
@@ -1714,6 +1615,7 @@ export const WordRibbon = memo(function WordRibbon({
                       setShowAllStyles(false);
                       setShowSymbols(false);
                       setShowTableGallery(false);
+                      setExtraMenu(null);
                       setShowTableInsert((v) => !v);
                     }}
                     title="Insert Table with Visual 10×8 Grid, Styles & Quick Templates"
@@ -1743,13 +1645,11 @@ export const WordRibbon = memo(function WordRibbon({
                       onClose={() => setShowTableInsert(false)}
                     />
                   )}
-                  <button
-                    type="button"
-                    className="ribbon-pill-btn"
-                    onClick={onOpenTextToTable}
-                    title="Convert Text to Table"
-                  >
-                    Text→Table
+                  <button type="button" className="ribbon-pill-btn" onClick={onOpenCoverGallery} title="18 Cover Page Designs">
+                    Covers…
+                  </button>
+                  <button type="button" className="ribbon-pill-btn" onClick={onOpenTextToTable} title="Convert Text to Table">
+                    Text→Tbl
                   </button>
                 </div>
               </div>
@@ -1759,139 +1659,64 @@ export const WordRibbon = memo(function WordRibbon({
             <div className="ribbon-group">
               <div className="rg-stack">
                 <div className="rg-row">
-                  <button
-                    type="button"
-                    className="ribbon-pill-btn"
-                    onClick={onPickImage}
-                  >
+                  <button type="button" className="ribbon-pill-btn" onClick={onPickImage} title="Insert Picture from Device">
                     <ImageIcon size={12} /> Picture
                   </button>
                   <button
                     type="button"
-                    className="ribbon-pill-btn"
-                    onClick={() => onOpenOnlineMedia("online-pic")}
-                  >
-                    <Globe size={12} /> Online Picture
-                  </button>
-                  <button
-                    type="button"
                     className="ribbon-pill-btn active"
-                    onClick={() =>
-                      onOpenResearchBrowser
-                        ? onOpenResearchBrowser()
-                        : onOpenPanel("research")
-                    }
-                    title="Built-in Safe Research Browser — Images & Info Search Only"
+                    onClick={() => (onOpenResearchBrowser ? onOpenResearchBrowser() : onOpenPanel("research"))}
+                    title="Built-in Safe Research Browser — Images & Info Search"
                   >
-                    <Search size={12} /> Image &amp; Info Search
+                    <Search size={12} /> Web Search
                   </button>
                   <button
                     type="button"
                     className="ribbon-pill-btn"
-                    onClick={() => onOpenRichObject ? onOpenRichObject("shape") : onInsertDiagram("shape")}
+                    onClick={() => (onOpenRichObject ? onOpenRichObject("shape") : onInsertDiagram("shape"))}
                   >
                     <Shapes size={12} /> Shapes
                   </button>
                   <button
                     type="button"
                     className="ribbon-pill-btn"
-                    onClick={() => onOpenRichObject ? onOpenRichObject("sticker") : onInsertDiagram("shape")}
-                    title="Cute Stickers & Floral/Ribbon Dividers 🎀"
+                    onClick={() => (onOpenRichObject ? onOpenRichObject("chart") : onInsertDiagram("chart"))}
                   >
-                    🎀 Stickers
-                  </button>
-                  <button
-                    type="button"
-                    className="ribbon-pill-btn"
-                    onClick={() =>
-                      onOpenSymbolStudio
-                        ? onOpenSymbolStudio("open-symbols")
-                        : onOpenRichObject
-                        ? onOpenRichObject("icon")
-                        : onOpenOnlineMedia("icons")
-                    }
-                    title="Open-Symbols Vector Pack & Iconify Icon Sets (50,000+)"
-                  >
-                    Icons &amp; SVG
+                    <BarChart3 size={12} /> Chart
                   </button>
                 </div>
                 <div className="rg-row">
+                  <button type="button" className="ribbon-pill-btn" onClick={() => onOpenOnlineMedia("online-pic")}>
+                    <Globe size={12} /> Online Pic
+                  </button>
                   <button
                     type="button"
                     className="ribbon-pill-btn"
-                    onClick={() => onOpenRichObject ? onOpenRichObject("smartart") : onInsertDiagram("smartart")}
+                    onClick={() => (onOpenRichObject ? onOpenRichObject("smartart") : onInsertDiagram("smartart"))}
                   >
                     SmartArt
                   </button>
                   <button
                     type="button"
                     className="ribbon-pill-btn"
-                    onClick={() => onOpenRichObject ? onOpenRichObject("chart") : onInsertDiagram("chart")}
+                    onClick={() => (onOpenRichObject ? onOpenRichObject("sticker") : onInsertDiagram("shape"))}
+                    title="Stickers & Dividers"
                   >
-                    <BarChart3 size={12} /> Chart
+                    Stickers
                   </button>
                   <button
                     type="button"
-                    className="ribbon-pill-btn"
-                    onClick={() => onInsertSpecialBlock("screenshot")}
+                    className={`ribbon-pill-btn ${extraMenu === "insert-more" ? "active" : ""}`}
+                    onPointerDown={(e) => e.stopPropagation()}
+                    onClick={(e) => toggleExtraMenu("insert-more", e.currentTarget, 240)}
+                    title="Icons & SVG, Screenshot, WordArt, Signature Line, Object, Endnote"
+                    aria-expanded={extraMenu === "insert-more"}
                   >
-                    <Camera size={12} /> Screenshot
+                    More ▾
                   </button>
                 </div>
               </div>
-              <div className="rg-label">Illustrations</div>
-            </div>
-
-            <div className="ribbon-group">
-              <div className="rg-stack">
-                <div className="rg-row">
-                  <button
-                    type="button"
-                    className="ribbon-pill-btn"
-                    onClick={() => onOpenRichObject ? onOpenRichObject("textbox") : onInsertCallout()}
-                  >
-                    Text Box
-                  </button>
-                  <button
-                    type="button"
-                    className="ribbon-pill-btn"
-                    onClick={() => onOpenRichObject ? onOpenRichObject("wordart") : onInsertDiagram("wordart")}
-                  >
-                    WordArt
-                  </button>
-                  <button
-                    type="button"
-                    className={`ribbon-pill-btn ${layout.dropCap ? "active" : ""}`}
-                    onClick={() => onChangeLayout({ dropCap: !layout.dropCap })}
-                  >
-                    Drop Cap
-                  </button>
-                </div>
-                <div className="rg-row">
-                  <button
-                    type="button"
-                    className="ribbon-pill-btn"
-                    onClick={() => onInsertSpecialBlock("signature")}
-                  >
-                    <FileSignature size={12} /> Signature Line
-                  </button>
-                  <button
-                    type="button"
-                    className="ribbon-pill-btn"
-                    onClick={handleInsertDate}
-                  >
-                    <Calendar size={12} /> Date &amp; Time
-                  </button>
-                  <button
-                    type="button"
-                    className="ribbon-pill-btn"
-                    onClick={() => onOpenRichObject ? onOpenRichObject("object") : onInsertSpecialBlock("object")}
-                  >
-                    Object
-                  </button>
-                </div>
-              </div>
-              <div className="rg-label">Text &amp; Objects</div>
+              <div className="rg-label">Media &amp; Visuals</div>
             </div>
 
             <div className="ribbon-group">
@@ -1902,48 +1727,59 @@ export const WordRibbon = memo(function WordRibbon({
                     className={`ribbon-pill-btn ${editor.isActive("link") ? "active" : ""}`}
                     onClick={onInsertLink}
                   >
-                    <Link2 size={12} /> Hyperlink
+                    <Link2 size={12} /> Link
                   </button>
-                  <button
-                    type="button"
-                    className="ribbon-pill-btn"
-                    onClick={() => onInsertDiagram("bookmark")}
-                  >
+                  <button type="button" className="ribbon-pill-btn" onClick={() => onInsertDiagram("bookmark")}>
                     <Bookmark size={12} /> Bookmark
                   </button>
                   <button
                     type="button"
                     className="ribbon-pill-btn"
-                    onClick={onOpenCrossRef}
+                    onClick={() => (onOpenRichObject ? onOpenRichObject("textbox") : onInsertCallout())}
                   >
-                    Cross-reference
+                    Text Box
                   </button>
                 </div>
                 <div className="rg-row">
                   <button
                     type="button"
+                    className={`ribbon-pill-btn ${layout.dropCap ? "active" : ""}`}
+                    onClick={() => onChangeLayout({ dropCap: !layout.dropCap })}
+                  >
+                    Drop Cap
+                  </button>
+                  <button type="button" className="ribbon-pill-btn" onClick={handleInsertDate}>
+                    <Calendar size={12} /> Date
+                  </button>
+                  <button type="button" className="ribbon-pill-btn" onClick={onOpenCrossRef}>
+                    Cross-Ref
+                  </button>
+                </div>
+              </div>
+              <div className="rg-label">Links &amp; Text</div>
+            </div>
+
+            <div className="ribbon-group" style={{ position: "relative" }}>
+              <div className="rg-stack">
+                <div className="rg-row">
+                  <button
+                    type="button"
                     className={`ribbon-pill-btn ${layout.showHeader ? "active" : ""}`}
-                    onClick={() =>
-                      onChangeLayout({ showHeader: !layout.showHeader })
-                    }
+                    onClick={() => onChangeLayout({ showHeader: !layout.showHeader })}
                   >
                     <PanelTop size={12} /> Header
                   </button>
                   <button
                     type="button"
                     className={`ribbon-pill-btn ${layout.showFooter ? "active" : ""}`}
-                    onClick={() =>
-                      onChangeLayout({ showFooter: !layout.showFooter })
-                    }
+                    onClick={() => onChangeLayout({ showFooter: !layout.showFooter })}
                   >
                     <PanelBottom size={12} /> Footer
                   </button>
                   <button
                     type="button"
                     className={`ribbon-pill-btn ${layout.showPageNumbers ? "active" : ""}`}
-                    onClick={() =>
-                      onChangeLayout({ showPageNumbers: !layout.showPageNumbers })
-                    }
+                    onClick={() => onChangeLayout({ showPageNumbers: !layout.showPageNumbers })}
                   >
                     <FileSpreadsheet size={12} /> Page #
                   </button>
@@ -1954,22 +1790,12 @@ export const WordRibbon = memo(function WordRibbon({
                       onClick={onOpenHeaderFooterStudio}
                       title="Open 3-Zone Header & Footer Designer Studio (⌥⌘H)"
                     >
-                      <Sparkles size={12} /> H&amp;F Studio…
+                      <Sparkles size={11} /> H&amp;F…
                     </button>
                   )}
                 </div>
-              </div>
-              <div className="rg-label">Links, Header &amp; Footer</div>
-            </div>
-
-            <div className="ribbon-group" style={{ position: "relative" }}>
-              <div className="rg-stack">
                 <div className="rg-row">
-                  <button
-                    type="button"
-                    className="ribbon-pill-btn"
-                    onClick={onOpenEquation}
-                  >
+                  <button type="button" className="ribbon-pill-btn" onClick={onOpenEquation}>
                     <Sigma size={12} /> Equation
                   </button>
                   <button
@@ -1987,37 +1813,21 @@ export const WordRibbon = memo(function WordRibbon({
                       }
                       setShowAllStyles(false);
                       setShowTableGallery(false);
+                      setExtraMenu(null);
                       setShowSymbols((s) => !s);
                     }}
                   >
                     Ω Symbol
                   </button>
-                </div>
-                <div className="rg-row">
-                  <button
-                    type="button"
-                    className="ribbon-pill-btn"
-                    onClick={onInsertFootnote}
-                  >
+                  <button type="button" className="ribbon-pill-btn" onClick={onInsertFootnote}>
                     Footnote
                   </button>
-                  <button
-                    type="button"
-                    className="ribbon-pill-btn"
-                    onClick={onInsertEndnote}
-                  >
-                    Endnote
-                  </button>
-                  <button
-                    type="button"
-                    className="ribbon-pill-btn"
-                    onClick={onAddComment}
-                  >
+                  <button type="button" className="ribbon-pill-btn" onClick={onAddComment}>
                     <MessageSquarePlus size={12} /> Comment
                   </button>
                 </div>
               </div>
-              <div className="rg-label">Math, Notes &amp; Comment</div>
+              <div className="rg-label">Header, Math &amp; Notes</div>
               {showSymbols &&
                 createPortal(
                   <div
@@ -2106,351 +1916,319 @@ export const WordRibbon = memo(function WordRibbon({
         {activeTab === "layout" && (
           <>
             <div className="ribbon-group">
-              <div className="rg-controls">
-                <select
-                  className="ribbon-select"
-                  value={layout.margins}
-                  onChange={(e) => {
-                    const v = e.target.value as PageMargins;
-                    if (v === "custom") {
-                      onChangeLayout({ margins: "custom" });
-                      onOpenMarginStudio?.();
-                    } else {
-                      onChangeLayout({ margins: v });
-                    }
-                  }}
-                >
-                  <option value="normal">Margins: Normal (25.4mm)</option>
-                  <option value="narrow">Margins: Narrow (12.7mm)</option>
-                  <option value="moderate">Margins: Moderate</option>
-                  <option value="wide">Margins: Wide (50.8mm)</option>
-                  <option value="apa">Margins: APA Academic</option>
-                  <option value="book-mirror">Margins: Book Mirror</option>
-                  <option value="custom">Margins: Custom 4-Side…</option>
-                </select>
-                {onOpenMarginStudio && (
-                  <button
-                    type="button"
-                    className="ribbon-pill-btn"
-                    onClick={onOpenMarginStudio}
-                    title="4-Side Custom Margins, Mirror Book Binding & Gutter Studio"
-                  >
-                    Margins…
-                  </button>
-                )}
-                {onOpenLineSpacingStudio && (
-                  <button
-                    type="button"
-                    className="ribbon-pill-btn"
-                    onClick={onOpenLineSpacingStudio}
-                    title="MS Word + Pro Line Spacing Studio (Baseline Grid & Myanmar Breathing)"
-                  >
-                    Line Space…
-                  </button>
-                )}
-                {onApplyWrapText && (
+              <div className="rg-stack">
+                <div className="rg-row">
                   <select
-                    className="ribbon-select"
-                    value=""
+                    className="ribbon-select ribbon-sel-med"
+                    value={layout.margins}
                     onChange={(e) => {
-                      if (e.target.value) onApplyWrapText(e.target.value);
+                      const v = e.target.value as PageMargins;
+                      if (v === "custom") {
+                        onChangeLayout({ margins: "custom" });
+                        onOpenMarginStudio?.();
+                      } else {
+                        onChangeLayout({ margins: v });
+                      }
                     }}
-                    title="Wrap Text Around Selected Image, Shape or Sticker"
+                    title="Page Margins"
                   >
-                    <option value="">Wrap Text ▾</option>
-                    <option value="inline">In Line with Text</option>
-                    <option value="square-left">Square (Float Left)</option>
-                    <option value="square-right">Square (Float Right)</option>
-                    <option value="tight-left">Tight (Wrap Left)</option>
-                    <option value="tight-right">Tight (Wrap Right)</option>
-                    <option value="top-bottom">Top and Bottom</option>
-                    <option value="behind">Behind Text</option>
-                    <option value="front">In Front of Text</option>
+                    <option value="normal">Margins: Normal</option>
+                    <option value="narrow">Margins: Narrow</option>
+                    <option value="moderate">Margins: Moderate</option>
+                    <option value="wide">Margins: Wide</option>
+                    <option value="apa">Margins: APA</option>
+                    <option value="book-mirror">Margins: Mirror</option>
+                    <option value="custom">Custom 4-Side…</option>
                   </select>
-                )}
-                <select
-                  className="ribbon-select"
-                  value={layout.orientation}
-                  onChange={(e) =>
-                    onChangeLayout({
-                      orientation: e.target.value as PageOrientation,
-                    })
-                  }
-                >
-                  <option value="portrait">Orientation: Portrait</option>
-                  <option value="landscape">Orientation: Landscape</option>
-                </select>
-                <select
-                  className="ribbon-select"
-                  value={layout.paperSize}
-                  onChange={(e) => {
-                    if (e.target.value === "__more__") {
-                      onOpenPaperSetup?.();
-                    } else {
-                      onChangeLayout({ paperSize: e.target.value as PaperSize });
+                  <select
+                    className="ribbon-select ribbon-sel-sm"
+                    value={layout.orientation}
+                    onChange={(e) =>
+                      onChangeLayout({
+                        orientation: e.target.value as PageOrientation,
+                      })
                     }
-                  }}
-                >
-                  <option value="iso-a4">Size: A4 (210×297mm)</option>
-                  <option value="us-letter">Size: US Letter (8.5×11in)</option>
-                  <option value="us-legal">Size: Legal (8.5×14in)</option>
-                  <option value="iso-a3">Size: A3 (297×420mm)</option>
-                  <option value="iso-a5">Size: A5 (148×210mm)</option>
-                  <option value="us-tabloid">Size: Tabloid (11×17in)</option>
-                  {![
-                    "iso-a4",
-                    "a4",
-                    "us-letter",
-                    "letter",
-                    "us-legal",
-                    "legal",
-                    "iso-a3",
-                    "a3",
-                    "iso-a5",
-                    "a5",
-                    "us-tabloid",
-                    "tabloid",
-                  ].includes(layout.paperSize) && (
-                    <option value={layout.paperSize}>Active: {layout.paperSize}</option>
+                    title="Page Orientation"
+                  >
+                    <option value="portrait">Portrait</option>
+                    <option value="landscape">Landscape</option>
+                  </select>
+                  <select
+                    className="ribbon-select ribbon-sel-med"
+                    value={layout.paperSize}
+                    onChange={(e) => {
+                      if (e.target.value === "__more__") {
+                        onOpenPaperSetup?.();
+                      } else {
+                        onChangeLayout({ paperSize: e.target.value as PaperSize });
+                      }
+                    }}
+                    title="Paper Size"
+                  >
+                    <option value="iso-a4">A4 (210×297mm)</option>
+                    <option value="us-letter">US Letter</option>
+                    <option value="us-legal">US Legal</option>
+                    <option value="iso-a3">A3</option>
+                    <option value="iso-a5">A5</option>
+                    <option value="us-tabloid">Tabloid</option>
+                    {![
+                      "iso-a4",
+                      "a4",
+                      "us-letter",
+                      "letter",
+                      "us-legal",
+                      "legal",
+                      "iso-a3",
+                      "a3",
+                      "iso-a5",
+                      "a5",
+                      "us-tabloid",
+                      "tabloid",
+                    ].includes(layout.paperSize) && (
+                      <option value={layout.paperSize}>{layout.paperSize}</option>
+                    )}
+                    <option value="__more__">80+ Sizes…</option>
+                  </select>
+                </div>
+                <div className="rg-row">
+                  {onOpenMarginStudio && (
+                    <button
+                      type="button"
+                      className="ribbon-pill-btn"
+                      onClick={onOpenMarginStudio}
+                      title="4-Side Custom Margins, Mirror Book Binding & Gutter Studio"
+                    >
+                      Margins…
+                    </button>
                   )}
-                  <option value="__more__">All 80+ Sizes &amp; Custom…</option>
-                </select>
-                <button
-                  type="button"
-                  className="ribbon-pill-btn"
-                  onClick={onOpenPaperSetup}
-                  title="ISO A/B/C, US, ANSI, ARCH, JIS B, Envelopes, Fanfold & Custom Sizes"
-                >
-                  Paper Setup…
-                </button>
+                  <button
+                    type="button"
+                    className="ribbon-pill-btn"
+                    onClick={onOpenPaperSetup}
+                    title="ISO A/B/C, US, ANSI, ARCH, JIS B, Envelopes & Custom Sizes"
+                  >
+                    Paper…
+                  </button>
+                  {onOpenLineSpacingStudio && (
+                    <button
+                      type="button"
+                      className="ribbon-pill-btn"
+                      onClick={onOpenLineSpacingStudio}
+                      title="Line & Paragraph Spacing Studio"
+                    >
+                      Line Space…
+                    </button>
+                  )}
+                  {onApplyWrapText && (
+                    <select
+                      className="ribbon-select ribbon-sel-sm"
+                      value=""
+                      onChange={(e) => {
+                        if (e.target.value) onApplyWrapText(e.target.value);
+                      }}
+                      title="Wrap Text Around Selected Image, Shape or Sticker"
+                    >
+                      <option value="">Wrap ▾</option>
+                      <option value="inline">In Line</option>
+                      <option value="square-left">Square Left</option>
+                      <option value="square-right">Square Right</option>
+                      <option value="tight-left">Tight Left</option>
+                      <option value="tight-right">Tight Right</option>
+                      <option value="top-bottom">Top &amp; Bottom</option>
+                      <option value="behind">Behind Text</option>
+                      <option value="front">In Front</option>
+                    </select>
+                  )}
+                </div>
               </div>
               <div className="rg-label">Page Setup</div>
             </div>
 
             <div className="ribbon-group">
-              <div className="rg-controls">
-                <Columns size={13} className="dock-icon" />
-                <select
-                  className="ribbon-select"
-                  value={layout.columns}
-                  onChange={(e) =>
-                    onChangeLayout({
-                      columns: Number(e.target.value) as 1 | 2 | 3 | 4,
-                    })
-                  }
-                  title="Page Columns (1 to 4 Columns)"
-                >
-                  <option value={1}>1 Column</option>
-                  <option value={2}>2 Columns</option>
-                  <option value={3}>3 Columns</option>
-                  <option value={4}>4 Columns</option>
-                </select>
-                {layout.columns > 1 && (
-                  <>
-                    <button
-                      type="button"
-                      className={`ribbon-pill-btn ${layout.columnRule ? "active" : ""}`}
-                      onClick={() =>
-                        onChangeLayout({
-                          columnRule: !layout.columnRule,
-                          columnRuleStyle: layout.columnRuleStyle || "solid",
-                        })
-                      }
-                      title="Show Divider Line Between Columns"
-                    >
-                      | Rule
-                    </button>
-                    <select
-                      className="ribbon-select"
-                      value={layout.columnGapMm ?? 10}
-                      onChange={(e) =>
-                        onChangeLayout({ columnGapMm: Number(e.target.value) })
-                      }
-                      title="Column Spacing / Gutter Width"
-                    >
-                      <option value={6}>Gap 6mm</option>
-                      <option value={10}>Gap 10mm</option>
-                      <option value={14}>Gap 14mm</option>
-                      <option value={20}>Gap 20mm</option>
-                    </select>
-                    <button
-                      type="button"
-                      className="ribbon-pill-btn"
-                      onClick={() =>
-                        editor.chain().focus().insertContent({ type: "columnBreak" }).run()
-                      }
-                      title="Insert Column Break (Jump to Next Column)"
-                    >
-                      +Col Break
-                    </button>
-                  </>
-                )}
-                <select
-                  className="ribbon-select"
-                  value=""
-                  onChange={(e) => {
-                    const v = e.target.value;
-                    if (v === "page") editor.chain().focus().setHorizontalRule().run();
-                    else if (v === "column") {
-                      editor.chain().focus().insertContent({ type: "columnBreak" }).run();
-                    } else if (v === "nextPage" || v === "continuous") {
-                      onInsertSectionBreak?.(v);
+              <div className="rg-stack">
+                <div className="rg-row">
+                  <Columns size={12} className="dock-icon" />
+                  <select
+                    className="ribbon-select ribbon-sel-sm"
+                    value={layout.columns}
+                    onChange={(e) =>
+                      onChangeLayout({
+                        columns: Number(e.target.value) as 1 | 2 | 3 | 4,
+                      })
                     }
-                  }}
-                  title="Page, Column & Section Breaks"
-                >
-                  <option value="">Breaks ▾</option>
-                  <option value="page">Page Break</option>
-                  <option value="column">Column Break</option>
-                  <option value="nextPage">Section Break (Next Page)</option>
-                  <option value="continuous">Section Break (Continuous)</option>
-                </select>
-                <button
-                  type="button"
-                  className={`ribbon-pill-btn ${layout.hyphenation ? "active" : ""}`}
-                  onClick={() =>
-                    onChangeLayout({ hyphenation: !layout.hyphenation })
-                  }
-                  title="Automatic Word Hyphenation"
-                >
-                  Hyphen
-                </button>
-                <button
-                  type="button"
-                  className={`ribbon-pill-btn ${layout.differentOddEvenPages ? "active" : ""}`}
-                  onClick={() =>
-                    onChangeLayout({
-                      differentOddEvenPages: !layout.differentOddEvenPages,
-                    })
-                  }
-                  title="Different Odd & Even Page Headers/Footers"
-                >
-                  Odd/Even
-                </button>
-                <button
-                  type="button"
-                  className={`ribbon-pill-btn ${layout.showLineNumbers ? "active" : ""}`}
-                  onClick={() =>
-                    onChangeLayout({ showLineNumbers: !layout.showLineNumbers })
-                  }
-                >
-                  Line #
-                </button>
-                <button
-                  type="button"
-                  className={`ribbon-pill-btn ${layout.firstLineIndent ? "active" : ""}`}
-                  onClick={() =>
-                    onChangeLayout({ firstLineIndent: !layout.firstLineIndent })
-                  }
-                >
-                  First Indent
-                </button>
-                <button
-                  type="button"
-                  className={`ribbon-pill-btn ${layout.differentFirstPage ? "active" : ""}`}
-                  onClick={() =>
-                    onChangeLayout({
-                      differentFirstPage: !layout.differentFirstPage,
-                    })
-                  }
-                >
-                  Diff First Page
-                </button>
-                <button
-                  type="button"
-                  className={`ribbon-pill-btn ${layout.mirrorMargins ? "active" : ""}`}
-                  onClick={() =>
-                    onChangeLayout({ mirrorMargins: !layout.mirrorMargins })
-                  }
-                >
-                  Mirror Margins
-                </button>
+                    title="Page Columns (1 to 4 Columns)"
+                  >
+                    <option value={1}>1 Col</option>
+                    <option value={2}>2 Cols</option>
+                    <option value={3}>3 Cols</option>
+                    <option value={4}>4 Cols</option>
+                  </select>
+                  {layout.columns > 1 && (
+                    <>
+                      <button
+                        type="button"
+                        className={`ribbon-pill-btn ${layout.columnRule ? "active" : ""}`}
+                        onClick={() =>
+                          onChangeLayout({
+                            columnRule: !layout.columnRule,
+                            columnRuleStyle: layout.columnRuleStyle || "solid",
+                          })
+                        }
+                        title="Divider Line Between Columns"
+                      >
+                        | Rule
+                      </button>
+                      <select
+                        className="ribbon-size ribbon-size-compact"
+                        value={layout.columnGapMm ?? 10}
+                        onChange={(e) => onChangeLayout({ columnGapMm: Number(e.target.value) })}
+                        title="Column Gutter"
+                      >
+                        <option value={6}>6mm</option>
+                        <option value={10}>10mm</option>
+                        <option value={14}>14mm</option>
+                        <option value={20}>20mm</option>
+                      </select>
+                    </>
+                  )}
+                  <select
+                    className="ribbon-select ribbon-sel-sm"
+                    value=""
+                    onChange={(e) => {
+                      const v = e.target.value;
+                      if (v === "page") editor.chain().focus().setHorizontalRule().run();
+                      else if (v === "column") editor.chain().focus().insertContent({ type: "columnBreak" }).run();
+                      else if (v === "nextPage" || v === "continuous") onInsertSectionBreak?.(v);
+                    }}
+                    title="Page, Column & Section Breaks"
+                  >
+                    <option value="">Breaks ▾</option>
+                    <option value="page">Page Break</option>
+                    <option value="column">Column Break</option>
+                    <option value="nextPage">Section (Next Page)</option>
+                    <option value="continuous">Section (Continuous)</option>
+                  </select>
+                  <button
+                    type="button"
+                    className={`ribbon-pill-btn ${layout.hyphenation ? "active" : ""}`}
+                    onClick={() => onChangeLayout({ hyphenation: !layout.hyphenation })}
+                    title="Automatic Word Hyphenation"
+                  >
+                    Hyphen
+                  </button>
+                </div>
+                <div className="rg-row">
+                  <button
+                    type="button"
+                    className={`ribbon-pill-btn ${layout.showLineNumbers ? "active" : ""}`}
+                    onClick={() => onChangeLayout({ showLineNumbers: !layout.showLineNumbers })}
+                  >
+                    Line #
+                  </button>
+                  <button
+                    type="button"
+                    className={`ribbon-pill-btn ${layout.firstLineIndent ? "active" : ""}`}
+                    onClick={() => onChangeLayout({ firstLineIndent: !layout.firstLineIndent })}
+                  >
+                    1st Indent
+                  </button>
+                  <button
+                    type="button"
+                    className={`ribbon-pill-btn ${layout.differentOddEvenPages ? "active" : ""}`}
+                    onClick={() => onChangeLayout({ differentOddEvenPages: !layout.differentOddEvenPages })}
+                    title="Different Odd & Even Page Headers/Footers"
+                  >
+                    Odd/Even
+                  </button>
+                  <button
+                    type="button"
+                    className={`ribbon-pill-btn ${layout.differentFirstPage ? "active" : ""}`}
+                    onClick={() => onChangeLayout({ differentFirstPage: !layout.differentFirstPage })}
+                  >
+                    Diff 1st
+                  </button>
+                </div>
               </div>
-              <div className="rg-label">Columns, Breaks &amp; Layout</div>
+              <div className="rg-label">Columns &amp; Breaks</div>
             </div>
 
             <div className="ribbon-group">
-              <div className="rg-controls">
-                <select
-                  className="ribbon-size"
-                  value={layout.gutterWidthMm ?? 0}
-                  onChange={(e) =>
-                    onChangeLayout({ gutterWidthMm: Number(e.target.value) })
-                  }
-                  title="Binding Gutter Width (mm)"
-                >
-                  <option value={0}>Gutter: 0mm</option>
-                  <option value={6}>Gutter: 6mm</option>
-                  <option value={10}>Gutter: 10mm</option>
-                  <option value={15}>Gutter: 15mm</option>
-                  <option value={20}>Gutter: 20mm</option>
-                </select>
-                <select
-                  className="ribbon-size"
-                  value={layout.bleedMm ?? 0}
-                  onChange={(e) =>
-                    onChangeLayout({ bleedMm: Number(e.target.value) })
-                  }
-                  title="Print-Ready Bleed Allowance (mm)"
-                >
-                  <option value={0}>Bleed: 0mm</option>
-                  <option value={3}>Bleed: 3mm</option>
-                  <option value={5}>Bleed: 5mm</option>
-                </select>
-                <button
-                  type="button"
-                  className={`ribbon-pill-btn ${layout.autoNumberChapters ? "active" : ""}`}
-                  onClick={() =>
-                    onChangeLayout({
-                      autoNumberChapters: !layout.autoNumberChapters,
-                    })
-                  }
-                  title="Automatic Chapter Numbering (Chapter 1, 2…)"
-                >
-                  Auto Ch#
-                </button>
-                <button
-                  type="button"
-                  className={`ribbon-pill-btn ${layout.runningHeaders ? "active" : ""}`}
-                  onClick={() =>
-                    onChangeLayout({ runningHeaders: !layout.runningHeaders })
-                  }
-                  title="Running Chapter Headers"
-                >
-                  Run Header
-                </button>
-                <button
-                  type="button"
-                  className={`ribbon-pill-btn ${layout.sectionPageNumbering ? "active" : ""}`}
-                  onClick={() =>
-                    onChangeLayout({
-                      sectionPageNumbering: !layout.sectionPageNumbering,
-                    })
-                  }
-                  title="Page Numbering by Section"
-                >
-                  Sec Page#
-                </button>
-                <button
-                  type="button"
-                  className={`ribbon-pill-btn ${layout.printCropMarks ? "active" : ""}`}
-                  onClick={() =>
-                    onChangeLayout({ printCropMarks: !layout.printCropMarks })
-                  }
-                  title="Print-Ready Crop & Bleed Guides"
-                >
-                  Crop Marks
-                </button>
-                <button
-                  type="button"
-                  className="ribbon-pill-btn"
-                  onClick={onOpenFootnoteBook}
-                  title="Book Chapters & Footnote Manager"
-                >
-                  Book &amp; Footnotes
-                </button>
+              <div className="rg-stack">
+                <div className="rg-row">
+                  <select
+                    className="ribbon-size ribbon-size-compact"
+                    value={layout.gutterWidthMm ?? 0}
+                    onChange={(e) => onChangeLayout({ gutterWidthMm: Number(e.target.value) })}
+                    title="Binding Gutter Width (mm)"
+                  >
+                    <option value={0}>Gutter 0</option>
+                    <option value={6}>Gutter 6mm</option>
+                    <option value={10}>Gutter 10mm</option>
+                    <option value={15}>Gutter 15mm</option>
+                    <option value={20}>Gutter 20mm</option>
+                  </select>
+                  <select
+                    className="ribbon-size ribbon-size-compact"
+                    value={layout.bleedMm ?? 0}
+                    onChange={(e) => onChangeLayout({ bleedMm: Number(e.target.value) })}
+                    title="Print-Ready Bleed Allowance (mm)"
+                  >
+                    <option value={0}>Bleed 0</option>
+                    <option value={3}>Bleed 3mm</option>
+                    <option value={5}>Bleed 5mm</option>
+                  </select>
+                  <button
+                    type="button"
+                    className={`ribbon-pill-btn ${layout.mirrorMargins ? "active" : ""}`}
+                    onClick={() => onChangeLayout({ mirrorMargins: !layout.mirrorMargins })}
+                  >
+                    Mirror
+                  </button>
+                  <button
+                    type="button"
+                    className={`ribbon-pill-btn ${layout.printCropMarks ? "active" : ""}`}
+                    onClick={() => onChangeLayout({ printCropMarks: !layout.printCropMarks })}
+                    title="Print-Ready Crop & Bleed Guides"
+                  >
+                    Crop
+                  </button>
+                </div>
+                <div className="rg-row">
+                  <button
+                    type="button"
+                    className={`ribbon-pill-btn ${layout.autoNumberChapters ? "active" : ""}`}
+                    onClick={() => onChangeLayout({ autoNumberChapters: !layout.autoNumberChapters })}
+                    title="Automatic Chapter Numbering"
+                  >
+                    Auto Ch#
+                  </button>
+                  <button
+                    type="button"
+                    className={`ribbon-pill-btn ${layout.runningHeaders ? "active" : ""}`}
+                    onClick={() => onChangeLayout({ runningHeaders: !layout.runningHeaders })}
+                    title="Running Chapter Headers"
+                  >
+                    Run Hdr
+                  </button>
+                  <button
+                    type="button"
+                    className={`ribbon-pill-btn ${layout.sectionPageNumbering ? "active" : ""}`}
+                    onClick={() => onChangeLayout({ sectionPageNumbering: !layout.sectionPageNumbering })}
+                    title="Page Numbering by Section"
+                  >
+                    Sec #
+                  </button>
+                  <button
+                    type="button"
+                    className="ribbon-pill-btn"
+                    onClick={onOpenFootnoteBook}
+                    title="Book Chapters & Footnote Manager"
+                  >
+                    Book…
+                  </button>
+                </div>
               </div>
-              <div className="rg-label">Book Layout, Gutter &amp; Print-Ready PDF</div>
+              <div className="rg-label">Book &amp; Print</div>
             </div>
           </>
         )}
@@ -2459,219 +2237,219 @@ export const WordRibbon = memo(function WordRibbon({
         {activeTab === "design" && (
           <>
             <div className="ribbon-group">
-              <div className="rg-controls">
-                <div className="theme-swatches-bar" role="group" aria-label="Theme Presets">
-                  {(
-                    [
-                      ["transgirl-blossom", "Transgirl 🏳️‍⚧️", "linear-gradient(135deg,#5bcefa,#f5a9b8,#ffffff)"],
-                      ["lesbian-sunset", "Lesbian 🧡", "linear-gradient(135deg,#d52d00,#ff9a56,#d162a4,#a30262)"],
-                      ["coquette-ribbon", "Coquette 🎀", "linear-gradient(135deg,#f472b6,#fbcfe8)"],
-                      ["cotton-candy", "Candy ✨", "linear-gradient(135deg,#f472b6,#60a5fa)"],
-                      ["matcha-milk", "Matcha 🍵", "linear-gradient(135deg,#84cc16,#d9f99d)"],
-                      ["peachy-kawaii", "Peach 🍑", "linear-gradient(135deg,#fb7185,#fdba74)"],
-                      ["blue", "Blue", "#2563eb"],
-                      ["rose", "Rose", "#db2777"],
-                      ["lavender", "Lavender", "#7c3aed"],
-                      ["emerald", "Emerald", "#059669"],
-                      ["midnight-aurora", "Aurora", "linear-gradient(135deg,#312e81,#6366f1,#06b6d4)"],
-                      ["pride", "Pride", "linear-gradient(135deg,#e40303,#ff8c00,#008026,#24408e,#732982)"],
-                      ["high-contrast", "HC", "#111827"],
-                    ] as [ThemeAccent, string, string][]
-                  ).map(([id, label, swatchBg]) => (
-                    <button
-                      key={id}
-                      type="button"
-                      className={`theme-swatch-pill ${settings.themeAccent === id ? "active" : ""}`}
-                      onClick={() =>
-                        onChangeSettings({
-                          themeAccent: id,
-                          customAccentColor: "",
-                        })
-                      }
-                      title={`Apply ${label} Theme`}
-                    >
-                      <span className="theme-dot" style={{ background: swatchBg }} />
-                      {label}
-                    </button>
-                  ))}
+              <div className="rg-stack">
+                <div className="rg-row">
+                  <div className="ribbon-swatch-dots" role="group" aria-label="Quick Theme Palettes">
+                    {(
+                      [
+                        ["blue", "Academic Blue", "#2563eb"],
+                        ["nordic-slate", "Nordic Slate", "#475569"],
+                        ["emerald", "Emerald Press", "#059669"],
+                        ["ocean-teal", "Ocean Teal", "#0891b2"],
+                        ["midnight-aurora", "Midnight Aurora", "linear-gradient(135deg,#312e81,#6366f1,#06b6d4)"],
+                        ["lavender", "Lavender Studio", "#7c3aed"],
+                        ["rose", "Rose Blossom", "#db2777"],
+                        ["high-contrast", "High Contrast", "#111827"],
+                      ] as [ThemeAccent, string, string][]
+                    ).map(([id, label, swatchBg]) => (
+                      <button
+                        key={id}
+                        type="button"
+                        className={`ribbon-swatch-dot-btn ${settings.themeAccent === id ? "active" : ""}`}
+                        onClick={() =>
+                          onChangeSettings({
+                            themeAccent: id,
+                            customAccentColor: "",
+                          })
+                        }
+                        title={label}
+                        aria-label={`Apply ${label} theme`}
+                        aria-pressed={settings.themeAccent === id}
+                      >
+                        <span className="theme-dot" style={{ background: swatchBg }} />
+                      </button>
+                    ))}
+                  </div>
+                  <select
+                    className="ribbon-select ribbon-sel-med"
+                    value={settings.themeAccent}
+                    onChange={(e) =>
+                      onChangeSettings({
+                        themeAccent: e.target.value as ThemeAccent,
+                        customAccentColor: "",
+                      })
+                    }
+                    title="All 20 Document & App Themes"
+                  >
+                    <optgroup label="Professional">
+                      <option value="blue">Academic Blue</option>
+                      <option value="nordic-slate">Nordic Slate</option>
+                      <option value="emerald">Emerald Press</option>
+                      <option value="ocean-teal">Ocean Teal</option>
+                      <option value="midnight-aurora">Midnight Aurora</option>
+                      <option value="crimson-ink">Crimson Ink</option>
+                      <option value="forest-sage">Forest Sage</option>
+                      <option value="amber-gold">Amber Gold</option>
+                      <option value="high-contrast">High Contrast</option>
+                    </optgroup>
+                    <optgroup label="Studio & Pastel">
+                      <option value="lavender">Lavender Studio</option>
+                      <option value="rose">Rose Blossom</option>
+                      <option value="matcha-milk">Matcha Milk 🍵</option>
+                      <option value="sakura-blush">Sakura Blush 🌸</option>
+                      <option value="peachy-kawaii">Peachy Kawaii 🍑</option>
+                      <option value="cotton-candy">Cotton Candy ✨</option>
+                      <option value="coquette-ribbon">Coquette Ribbon 🎀</option>
+                      <option value="pride">Pride 🏳️‍🌈</option>
+                      <option value="trans-pastel">Pastel 🏳️‍⚧️</option>
+                      <option value="transgirl-blossom">Transgirl 🏳️‍⚧️</option>
+                      <option value="lesbian-sunset">Lesbian 🧡</option>
+                    </optgroup>
+                  </select>
+                  <input
+                    type="color"
+                    className="color-dot"
+                    value={settings.customAccentColor || "#2563eb"}
+                    onChange={(e) =>
+                      onChangeSettings({
+                        themeAccent:
+                          settings.themeAccent === "high-contrast"
+                            ? "blue"
+                            : settings.themeAccent,
+                        customAccentColor: e.target.value,
+                      })
+                    }
+                    title="Custom Theme Accent Color"
+                  />
                 </div>
-                <select
-                  className="ribbon-select"
-                  value={settings.themeAccent}
-                  onChange={(e) =>
-                    onChangeSettings({
-                      themeAccent: e.target.value as ThemeAccent,
-                      customAccentColor: "",
-                    })
-                  }
-                  title="Document & App Theme (20 Palettes)"
-                >
-                  <option value="transgirl-blossom">Theme: Transgirl Blossom 🏳️‍⚧️🎀</option>
-                  <option value="lesbian-sunset">Theme: Lesbian Sunset 🧡🩷</option>
-                  <option value="coquette-ribbon">Theme: Coquette Ribbon 🎀</option>
-                  <option value="cotton-candy">Theme: Cotton Candy Dream ✨</option>
-                  <option value="matcha-milk">Theme: Matcha Milk Tea 🍵</option>
-                  <option value="peachy-kawaii">Theme: Peachy Kawaii 🍑</option>
-                  <option value="sakura-blush">Theme: Sakura Blush 🌸</option>
-                  <option value="blue">Theme: Academic Blue</option>
-                  <option value="rose">Theme: Rose Blossom</option>
-                  <option value="emerald">Theme: Emerald Press</option>
-                  <option value="lavender">Theme: Lavender Studio</option>
-                  <option value="amber-gold">Theme: Amber Gold Heritage</option>
-                  <option value="nordic-slate">Theme: Nordic Slate</option>
-                  <option value="ocean-teal">Theme: Ocean Teal</option>
-                  <option value="crimson-ink">Theme: Crimson Ink</option>
-                  <option value="forest-sage">Theme: Forest Sage</option>
-                  <option value="midnight-aurora">Theme: Midnight Aurora</option>
-                  <option value="pride">Theme: Pride Spectrum 🏳️‍🌈</option>
-                  <option value="trans-pastel">Theme: Pastel Horizon 🏳️‍⚧️</option>
-                  <option value="high-contrast">Theme: High Contrast</option>
-                </select>
-                <input
-                  type="color"
-                  className="color-dot"
-                  value={settings.customAccentColor || "#2563eb"}
-                  onChange={(e) =>
-                    onChangeSettings({
-                      themeAccent:
-                        settings.themeAccent === "high-contrast"
-                          ? "blue"
-                          : settings.themeAccent,
-                      customAccentColor: e.target.value,
-                    })
-                  }
-                  title="Custom Theme Accent Color"
-                />
-                <button
-                  type="button"
-                  className={`ribbon-pill-btn ${settings.themeMode === "dark" ? "active" : ""}`}
-                  onClick={() =>
-                    onChangeSettings({
-                      themeMode: settings.themeMode === "dark" ? "light" : "dark",
-                      dark: settings.themeMode !== "dark",
-                    })
-                  }
-                  title="Toggle Light / Dark Theme Mode"
-                >
-                  {settings.themeMode === "dark" ? "Dark Mode" : "Light Mode"}
-                </button>
-                <select
-                  className="ribbon-select"
-                  value={settings.fontFamily}
-                  onChange={(e) =>
-                    onChangeSettings({ fontFamily: e.target.value })
-                  }
-                  title="Theme Font"
-                >
-                  {fonts.map((f) => (
-                    <option key={f} value={f}>
-                      Font: {f}
-                    </option>
-                  ))}
-                </select>
-                <button
-                  type="button"
-                  className="ribbon-pill-btn"
-                  onClick={onOpenCoverGallery}
-                >
-                  <BookOpen size={13} />{" "}
-                  {COVER_TEMPLATES.find((t) => t.id === layout.coverStyle)?.name ??
-                    "Cover Designs"}
-                </button>
+                <div className="rg-row">
+                  <button
+                    type="button"
+                    className={`ribbon-pill-btn ${settings.themeMode === "dark" ? "active" : ""}`}
+                    onClick={() =>
+                      onChangeSettings({
+                        themeMode: settings.themeMode === "dark" ? "light" : "dark",
+                        dark: settings.themeMode !== "dark",
+                      })
+                    }
+                    title="Toggle Light / Dark Theme Mode"
+                  >
+                    {settings.themeMode === "dark" ? "🌙 Dark Mode" : "☀️ Light Mode"}
+                  </button>
+                  <select
+                    className="ribbon-select ribbon-sel-med"
+                    value={settings.fontFamily}
+                    onChange={(e) => onChangeSettings({ fontFamily: e.target.value })}
+                    title="Theme Font"
+                  >
+                    {fonts.map((f) => (
+                      <option key={f} value={f}>
+                        Font: {f}
+                      </option>
+                    ))}
+                  </select>
+                  <button type="button" className="ribbon-pill-btn" onClick={onOpenCoverGallery}>
+                    <BookOpen size={12} />{" "}
+                    {COVER_TEMPLATES.find((t) => t.id === layout.coverStyle)?.name ?? "Cover Designs"}
+                  </button>
+                </div>
               </div>
               <div className="rg-label">Themes, Colors &amp; Fonts</div>
             </div>
 
             <div className="ribbon-group">
-              <div className="rg-controls">
-                <select
-                  className="ribbon-select"
-                  value={layout.pageBorder}
-                  onChange={(e) =>
-                    onChangeLayout({ pageBorder: e.target.value as PageBorder })
-                  }
-                >
-                  <option value="none">Borders: None</option>
-                  <option value="thin">Borders: Classic Thin</option>
-                  <option value="double">Borders: Academic Double</option>
-                  <option value="rose">Borders: Rose Accent</option>
-                </select>
-                <select
-                  className="ribbon-select"
-                  value={layout.watermark}
-                  onChange={(e) => {
-                    if (e.target.value === "__studio__") {
-                      onOpenWatermarkStudio?.();
-                      return;
-                    }
-                    onChangeLayout({
-                      watermark: e.target.value,
-                      watermarkConfig: {
-                        ...(layout.watermarkConfig ?? {}),
-                        enabled: Boolean(e.target.value),
-                        mode: "text",
-                        text: e.target.value,
-                      },
-                    });
-                  }}
-                >
-                  <option value="">Watermark: None</option>
-                  <option value="DRAFT">Watermark: DRAFT</option>
-                  <option value="CONFIDENTIAL">CONFIDENTIAL</option>
-                  <option value="SAMPLE">SAMPLE</option>
-                  <option value="DO NOT COPY">DO NOT COPY</option>
-                  <option value="မူကြမ်း">မူကြမ်း (Draft MY)</option>
-                  <option value="လျှို့ဝှက်">လျှို့ဝှက် (Confidential MY)</option>
-                  <option value="မိတ္တူမကူးရ">မိတ္တူမကူးရ (Do Not Copy MY)</option>
-                  <option value="__studio__">Custom Watermark / Logo Studio…</option>
-                </select>
-                {onOpenWatermarkStudio && (
-                  <button
-                    type="button"
-                    className={`ribbon-pill-btn ${layout.watermark || layout.watermarkConfig?.enabled ? "active" : ""}`}
-                    onClick={onOpenWatermarkStudio}
-                    title="Open Watermark Studio (Custom Text, Logo Image, Tiled Pattern, Angle, Opacity)"
+              <div className="rg-stack">
+                <div className="rg-row">
+                  <select
+                    className="ribbon-select ribbon-sel-med"
+                    value={layout.pageBorder}
+                    onChange={(e) => onChangeLayout({ pageBorder: e.target.value as PageBorder })}
+                    title="Page Borders"
                   >
-                    Watermark…
-                  </button>
-                )}
-                <select
-                  className="ribbon-select"
-                  value={layout.pageColor}
-                  onChange={(e) =>
-                    onChangeLayout({ pageColor: e.target.value })
-                  }
-                >
-                  <option value="default">Page: Default</option>
-                  <option value="white">White</option>
-                  <option value="cream">Ivory Cream</option>
-                  <option value="blush">Soft Rose</option>
-                  <option value="mint">Calm Mint</option>
-                </select>
-                <button
-                  ref={designTblBtnRef}
-                  type="button"
-                  className={`ribbon-pill-btn ${showTableGallery ? "active" : ""}`}
-                  onPointerDown={(e) => e.stopPropagation()}
-                  onClick={() => {
-                    const r = designTblBtnRef.current?.getBoundingClientRect();
-                    if (r) {
-                      setTblPos({
-                        top: r.bottom + 6,
-                        left: Math.max(12, Math.min(window.innerWidth - 580, r.left - 180)),
+                    <option value="none">Borders: None</option>
+                    <option value="thin">Classic Thin</option>
+                    <option value="double">Academic Double</option>
+                    <option value="rose">Rose Accent</option>
+                  </select>
+                  <select
+                    className="ribbon-select ribbon-sel-med"
+                    value={layout.watermark}
+                    onChange={(e) => {
+                      if (e.target.value === "__studio__") {
+                        onOpenWatermarkStudio?.();
+                        return;
+                      }
+                      onChangeLayout({
+                        watermark: e.target.value,
+                        watermarkConfig: {
+                          ...(layout.watermarkConfig ?? {}),
+                          enabled: Boolean(e.target.value),
+                          mode: "text",
+                          text: e.target.value,
+                        },
                       });
-                    }
-                    setShowAllStyles(false);
-                    setShowSymbols(false);
-                    setShowTableInsert(false);
-                    setShowTableGallery((v) => !v);
-                  }}
-                  title="Browse All 24 Table Designs"
-                >
-                  <TableIcon size={12} /> Table Designs (24) ▾
-                </button>
+                    }}
+                    title="Page Watermark"
+                  >
+                    <option value="">Watermark: None</option>
+                    <option value="DRAFT">DRAFT</option>
+                    <option value="CONFIDENTIAL">CONFIDENTIAL</option>
+                    <option value="SAMPLE">SAMPLE</option>
+                    <option value="DO NOT COPY">DO NOT COPY</option>
+                    <option value="မူကြမ်း">မူကြမ်း (Draft MY)</option>
+                    <option value="လျှို့ဝှက်">လျှို့ဝှက် (Confidential MY)</option>
+                    <option value="__studio__">Custom Studio…</option>
+                  </select>
+                  {onOpenWatermarkStudio && (
+                    <button
+                      type="button"
+                      className={`ribbon-pill-btn ${layout.watermark || layout.watermarkConfig?.enabled ? "active" : ""}`}
+                      onClick={onOpenWatermarkStudio}
+                      title="Open Watermark Studio (Text, Logo, Angle, Opacity)"
+                    >
+                      Watermark…
+                    </button>
+                  )}
+                </div>
+                <div className="rg-row">
+                  <select
+                    className="ribbon-select ribbon-sel-med"
+                    value={layout.pageColor}
+                    onChange={(e) => onChangeLayout({ pageColor: e.target.value })}
+                    title="Page Paper Color"
+                  >
+                    <option value="default">Page: Default</option>
+                    <option value="white">White</option>
+                    <option value="cream">Ivory Cream</option>
+                    <option value="blush">Soft Rose</option>
+                    <option value="mint">Calm Mint</option>
+                  </select>
+                  <button
+                    ref={designTblBtnRef}
+                    type="button"
+                    className={`ribbon-pill-btn ${showTableGallery ? "active" : ""}`}
+                    onPointerDown={(e) => e.stopPropagation()}
+                    onClick={() => {
+                      const r = designTblBtnRef.current?.getBoundingClientRect();
+                      if (r) {
+                        setTblPos({
+                          top: r.bottom + 6,
+                          left: Math.max(12, Math.min(window.innerWidth - 580, r.left - 180)),
+                        });
+                      }
+                      setShowAllStyles(false);
+                      setShowSymbols(false);
+                      setShowTableInsert(false);
+                      setExtraMenu(null);
+                      setShowTableGallery((v) => !v);
+                    }}
+                    title="Browse All 24 Table Designs"
+                  >
+                    <TableIcon size={12} /> Table Designs (24) ▾
+                  </button>
+                </div>
               </div>
-              <div className="rg-label">Page Borders, Watermarks &amp; Tables</div>
+              <div className="rg-label">Page Background &amp; Tables</div>
             </div>
           </>
         )}
@@ -2680,102 +2458,81 @@ export const WordRibbon = memo(function WordRibbon({
         {activeTab === "references" && (
           <>
             <div className="ribbon-group">
-              <div className="rg-controls">
-                <button
-                  type="button"
-                  className="ribbon-pill-btn"
-                  onClick={onInsertToc}
-                >
-                  <ListTree size={13} /> Table of Contents
-                </button>
-                <button
-                  type="button"
-                  className="ribbon-pill-btn"
-                  onClick={() => onOpenPanel("citations")}
-                >
-                  <BookMarked size={13} /> Citations &amp; Bibliography
-                </button>
-                <button
-                  type="button"
-                  className="ribbon-pill-btn active"
-                  onClick={onAutoLinkCitations}
-                  title="Auto-detect and link (Author, Year) inline citations to your Citations Library"
-                >
-                  Auto-Link Inline Citations
-                </button>
-                <button
-                  type="button"
-                  className="ribbon-pill-btn"
-                  onClick={() =>
-                    onOpenResearchBrowser
-                      ? onOpenResearchBrowser()
-                      : onOpenPanel("research")
-                  }
-                  title="Search Wikipedia (EN/MY), Crossref Academic Papers, Open Library & Images"
-                >
-                  <Globe size={13} /> Research Browser
-                </button>
-              </div>
-              <div className="rg-label">TOC &amp; Bibliography</div>
-            </div>
-            <div className="ribbon-group">
-              <div className="rg-controls">
-                <button
-                  type="button"
-                  className="ribbon-pill-btn"
-                  onClick={onInsertFootnote}
-                  title="Insert Footnote & Configure Numbering (⌥⌘F)"
-                >
-                  Footnote
-                </button>
-                <button
-                  type="button"
-                  className="ribbon-pill-btn"
-                  onClick={onInsertEndnote}
-                  title="Insert Endnote & Manage Notes (⌥⌘E)"
-                >
-                  Endnote
-                </button>
-                {onOpenNotesStudio && (
+              <div className="rg-stack">
+                <div className="rg-row">
+                  <button type="button" className="ribbon-pill-btn" onClick={onInsertToc}>
+                    <ListTree size={12} /> Table of Contents
+                  </button>
+                  <button type="button" className="ribbon-pill-btn" onClick={() => onOpenPanel("citations")}>
+                    <BookMarked size={12} /> Citations &amp; Bib
+                  </button>
+                </div>
+                <div className="rg-row">
                   <button
                     type="button"
                     className="ribbon-pill-btn active"
-                    onClick={() => onOpenNotesStudio("footnote")}
-                    title="Manage, Convert & Renumber All Footnotes & Endnotes"
+                    onClick={onAutoLinkCitations}
+                    title="Auto-detect and link (Author, Year) inline citations"
                   >
-                    Notes Studio…
+                    Auto-Link Citations
                   </button>
-                )}
-                <button
-                  type="button"
-                  className="ribbon-pill-btn"
-                  onClick={() => onInsertDiagram("caption")}
-                >
-                  <Captions size={13} /> Captions
-                </button>
-                <button
-                  type="button"
-                  className="ribbon-pill-btn"
-                  onClick={onOpenCrossRef}
-                >
-                  Cross-reference
-                </button>
-                <button
-                  type="button"
-                  className="ribbon-pill-btn"
-                  onClick={() => onInsertSpecialBlock("index-entry")}
-                >
-                  Mark Index
-                </button>
-                <button
-                  type="button"
-                  className="ribbon-pill-btn"
-                  onClick={() => onInsertSpecialBlock("build-index")}
-                >
-                  Build Index
-                </button>
+                  <button
+                    type="button"
+                    className="ribbon-pill-btn"
+                    onClick={() => (onOpenResearchBrowser ? onOpenResearchBrowser() : onOpenPanel("research"))}
+                    title="Search Wikipedia, Crossref Academic Papers, Open Library & Images"
+                  >
+                    <Globe size={12} /> Research Browser
+                  </button>
+                </div>
               </div>
-              <div className="rg-label">Footnotes, Cross-Ref &amp; Index</div>
+              <div className="rg-label">TOC &amp; Citations</div>
+            </div>
+            <div className="ribbon-group">
+              <div className="rg-stack">
+                <div className="rg-row">
+                  <button type="button" className="ribbon-pill-btn" onClick={onInsertFootnote} title="Insert Footnote (⌥⌘F)">
+                    Footnote
+                  </button>
+                  <button type="button" className="ribbon-pill-btn" onClick={onInsertEndnote} title="Insert Endnote (⌥⌘E)">
+                    Endnote
+                  </button>
+                </div>
+                <div className="rg-row">
+                  {onOpenNotesStudio && (
+                    <button
+                      type="button"
+                      className="ribbon-pill-btn active"
+                      onClick={() => onOpenNotesStudio("footnote")}
+                      title="Manage, Convert & Renumber All Footnotes & Endnotes"
+                    >
+                      Notes Studio…
+                    </button>
+                  )}
+                </div>
+              </div>
+              <div className="rg-label">Footnotes</div>
+            </div>
+            <div className="ribbon-group">
+              <div className="rg-stack">
+                <div className="rg-row">
+                  <button type="button" className="ribbon-pill-btn" onClick={() => onInsertDiagram("caption")}>
+                    <Captions size={12} /> Captions
+                  </button>
+                  <button type="button" className="ribbon-pill-btn" onClick={onOpenCrossRef}>
+                    Cross-Ref
+                  </button>
+                </div>
+                <div className="rg-row">
+                  <button type="button" className="ribbon-pill-btn" onClick={() => onInsertSpecialBlock("index-entry")}>
+                    Mark Index
+                  </button>
+                  <button type="button" className="ribbon-pill-btn" onClick={() => onInsertSpecialBlock("build-index")}>
+                    Build Index
+                  </button>
+                </div>
+              </div>
+              <div className="rg-label">Captions &amp; Index</div>
             </div>
           </>
         )}
@@ -2784,183 +2541,167 @@ export const WordRibbon = memo(function WordRibbon({
         {activeTab === "review" && (
           <>
             <div className="ribbon-group">
-              <div className="rg-controls">
-                <button
-                  type="button"
-                  className="ribbon-pill-btn"
-                  onClick={() => onOpenPanel("grammar")}
-                  title="Offline Myanmar (mySpellChecker + mySpellCorrect) & English (Harper + Hunspell) Proofing"
-                >
-                  <ShieldCheck size={13} /> MY &amp; EN Spell
-                </button>
-                <button
-                  type="button"
-                  className="ribbon-pill-btn"
-                  onClick={() => onOpenPanel("paraphrase")}
-                  title="Offline English Paraphraser (Ateeqq + Vamsi PAWS + RasaHQ + 52MB WordNet)"
-                >
-                  <Repeat2 size={13} /> Paraphrase
-                </button>
-                <button
-                  type="button"
-                  className={`ribbon-pill-btn ${
-                    settings.preferences?.inlineGrammarUnderlines !== false ? "active" : ""
-                  }`}
-                  onClick={() =>
-                    onChangeSettings({
-                      preferences: {
-                        ...(settings.preferences ?? {}),
-                        inlineGrammarUnderlines:
-                          settings.preferences?.inlineGrammarUnderlines === false,
-                      },
-                    })
-                  }
-                  title="Show or Hide Colored English Spelling (Red), Grammar (Blue) & Style (Purple) Underlines in Document"
-                >
-                  {settings.preferences?.inlineGrammarUnderlines !== false
-                    ? "● Inline Highlights: ON"
-                    : "○ Inline Highlights: OFF"}
-                </button>
-                <button
-                  type="button"
-                  className="ribbon-pill-btn"
-                  onClick={() =>
-                    onDefineWord ? onDefineWord() : onOpenPanel("dictionary")
-                  }
-                >
-                  <BookA size={13} /> Define (Offline)
-                </button>
-                <button
-                  type="button"
-                  className="ribbon-pill-btn"
-                  onClick={() =>
-                    onSynonymsWord ? onSynonymsWord() : onOpenPanel("dictionary")
-                  }
-                >
-                  Synonyms
-                </button>
-                <button
-                  type="button"
-                  className="ribbon-pill-btn"
-                  onClick={onOpenWordCount}
-                >
-                  Word Count
-                </button>
+              <div className="rg-stack">
+                <div className="rg-row">
+                  <button
+                    type="button"
+                    className="ribbon-pill-btn"
+                    onClick={() => onOpenPanel("grammar")}
+                    title="Offline Spelling & Grammar Proofing (English Harper + Myanmar)"
+                  >
+                    <ShieldCheck size={12} />{" "}
+                    {settings.uiLanguage === "my" || settings.uiLanguage === "bilingual"
+                      ? "MY & EN Spell"
+                      : "Spell & Grammar"}
+                  </button>
+                  <button
+                    type="button"
+                    className={`ribbon-pill-btn ${
+                      settings.preferences?.inlineGrammarUnderlines !== false ? "active" : ""
+                    }`}
+                    onClick={() =>
+                      onChangeSettings({
+                        preferences: {
+                          ...(settings.preferences ?? {}),
+                          inlineGrammarUnderlines:
+                            settings.preferences?.inlineGrammarUnderlines === false,
+                        },
+                      })
+                    }
+                    title="Show or Hide Inline Spelling, Grammar & Style Underlines"
+                  >
+                    {settings.preferences?.inlineGrammarUnderlines !== false ? "● Lint: ON" : "○ Lint: OFF"}
+                  </button>
+                  <button type="button" className="ribbon-pill-btn" onClick={onOpenWordCount}>
+                    Word Count
+                  </button>
+                </div>
+                <div className="rg-row">
+                  <button
+                    type="button"
+                    className="ribbon-pill-btn"
+                    onClick={() => onOpenPanel("paraphrase")}
+                    title="Offline English Paraphraser"
+                  >
+                    <Repeat2 size={12} /> Paraphrase
+                  </button>
+                  <button
+                    type="button"
+                    className="ribbon-pill-btn"
+                    onClick={() => (onDefineWord ? onDefineWord() : onOpenPanel("dictionary"))}
+                  >
+                    <BookA size={12} /> Define
+                  </button>
+                  <button
+                    type="button"
+                    className="ribbon-pill-btn"
+                    onClick={() => (onSynonymsWord ? onSynonymsWord() : onOpenPanel("dictionary"))}
+                  >
+                    Synonyms
+                  </button>
+                </div>
               </div>
               <div className="rg-label">Proofing &amp; Dictionary</div>
             </div>
+
             <div className="ribbon-group">
-              <div className="rg-controls">
-                <button
-                  type="button"
-                  className="ribbon-pill-btn"
-                  onClick={onAddComment}
-                >
-                  <MessageSquarePlus size={13} /> Comment
-                </button>
-                <button
-                  type="button"
-                  className={`ribbon-pill-btn ${showComments ? "active" : ""}`}
-                  onClick={onToggleComments}
-                >
-                  <Eye size={13} /> Comments
-                </button>
-                <button
-                  type="button"
-                  className={`ribbon-pill-btn ${trackChangesOn ? "active" : ""}`}
-                  style={
-                    trackChangesOn
-                      ? { background: "rgba(220,38,38,0.14)", color: "#dc2626", borderColor: "rgba(220,38,38,0.35)" }
-                      : undefined
-                  }
-                  onClick={() => onToggleTrackChanges?.()}
-                  title="Record live insertions & deletions as Tracked Changes"
-                >
-                  <GitCompare size={13} /> Track Changes {trackChangesOn ? "ON" : "OFF"}
-                  {trackedChangesCount > 0 ? ` (${trackedChangesCount})` : ""}
-                </button>
-                <select
-                  className="ribbon-select"
-                  value={reviewMarkupMode}
-                  onChange={(e) =>
-                    onChangeReviewMarkupMode?.(e.target.value as ReviewMarkupMode)
-                  }
-                  title="Display for Review Markup Mode"
-                >
-                  <option value="all">All Markup</option>
-                  <option value="simple">Simple Markup</option>
-                  <option value="none">No Markup</option>
-                  <option value="original">Original</option>
-                </select>
-                <button
-                  type="button"
-                  className={`ribbon-pill-btn ${showReviewPane ? "active" : ""}`}
-                  onClick={() => onToggleReviewPane?.()}
-                  title="Open Reviewing Pane (Tracked Changes & Threaded Comments)"
-                >
-                  Reviewing Pane
-                </button>
-                {trackedChangesCount > 0 && (
-                  <>
-                    <button
-                      type="button"
-                      className="ribbon-pill-btn"
-                      onClick={() => onAcceptAllChanges?.()}
-                      title="Accept All Tracked Changes"
-                    >
-                      <Check size={12} /> Accept All
-                    </button>
-                    <button
-                      type="button"
-                      className="ribbon-pill-btn"
-                      onClick={() => onRejectAllChanges?.()}
-                      title="Reject All Tracked Changes"
-                    >
-                      <XIcon size={12} /> Reject All
-                    </button>
-                  </>
-                )}
-                <button
-                  type="button"
-                  className="ribbon-pill-btn"
-                  onClick={onOpenCompare}
-                >
-                  Compare
-                </button>
-                {onOpenDoubleDocx && (
+              <div className="rg-stack">
+                <div className="rg-row">
+                  <button type="button" className="ribbon-pill-btn" onClick={onAddComment}>
+                    <MessageSquarePlus size={12} /> +Comment
+                  </button>
                   <button
                     type="button"
-                    className="ribbon-pill-btn active"
-                    onClick={onOpenDoubleDocx}
-                    title="Open Two DOCX Documents Side-by-Side (Edit, Preview or Diff)"
+                    className={`ribbon-pill-btn ${showComments ? "active" : ""}`}
+                    onClick={onToggleComments}
                   >
-                    <Columns2 size={13} /> 2× DOCX
+                    <Eye size={12} /> Comments
                   </button>
-                )}
-                <button
-                  type="button"
-                  className="ribbon-pill-btn ribbon-dictate-btn"
-                  onClick={() => window.dispatchEvent(new CustomEvent("inkwell:toggle-dictate"))}
-                  title="Live Voice Dictation / Speech-to-Text (⌥⌘D)"
-                >
-                  <Mic size={13} /> Dictate
-                </button>
-                <button
-                  type="button"
-                  className="ribbon-pill-btn"
-                  onClick={onSpeakSelectionOrDoc}
-                >
-                  <Volume2 size={13} /> Read Aloud
-                </button>
-                <button
-                  type="button"
-                  className="ribbon-pill-btn"
-                  onClick={onRunAccessibilityCheck}
-                >
-                  <Accessibility size={13} /> Accessibility
-                </button>
+                  <button
+                    type="button"
+                    className={`ribbon-pill-btn ${trackChangesOn ? "active" : ""}`}
+                    style={
+                      trackChangesOn
+                        ? { background: "rgba(220,38,38,0.14)", color: "#dc2626", borderColor: "rgba(220,38,38,0.35)" }
+                        : undefined
+                    }
+                    onClick={() => onToggleTrackChanges?.()}
+                    title="Record live insertions & deletions as Tracked Changes"
+                  >
+                    <GitCompare size={12} /> Track {trackChangesOn ? "ON" : "OFF"}
+                    {trackedChangesCount > 0 ? ` (${trackedChangesCount})` : ""}
+                  </button>
+                  <select
+                    className="ribbon-select ribbon-sel-sm"
+                    value={reviewMarkupMode}
+                    onChange={(e) => onChangeReviewMarkupMode?.(e.target.value as ReviewMarkupMode)}
+                    title="Display for Review Markup Mode"
+                  >
+                    <option value="all">All Markup</option>
+                    <option value="simple">Simple</option>
+                    <option value="none">No Markup</option>
+                    <option value="original">Original</option>
+                  </select>
+                </div>
+                <div className="rg-row">
+                  <button
+                    type="button"
+                    className={`ribbon-pill-btn ${showReviewPane ? "active" : ""}`}
+                    onClick={() => onToggleReviewPane?.()}
+                    title="Open Reviewing Pane"
+                  >
+                    Review Pane
+                  </button>
+                  {trackedChangesCount > 0 && (
+                    <>
+                      <button type="button" className="ribbon-pill-btn" onClick={() => onAcceptAllChanges?.()}>
+                        <Check size={12} /> Accept
+                      </button>
+                      <button type="button" className="ribbon-pill-btn" onClick={() => onRejectAllChanges?.()}>
+                        <XIcon size={12} /> Reject
+                      </button>
+                    </>
+                  )}
+                  <button type="button" className="ribbon-pill-btn" onClick={onOpenCompare}>
+                    Compare
+                  </button>
+                  {onOpenDoubleDocx && (
+                    <button
+                      type="button"
+                      className="ribbon-pill-btn active"
+                      onClick={onOpenDoubleDocx}
+                      title="Open Two DOCX Documents Side-by-Side"
+                    >
+                      <Columns2 size={12} /> 2× DOCX
+                    </button>
+                  )}
+                </div>
               </div>
-              <div className="rg-label">Comments, Track Changes &amp; Speech</div>
+              <div className="rg-label">Comments &amp; Tracking</div>
+            </div>
+
+            <div className="ribbon-group">
+              <div className="rg-stack">
+                <div className="rg-row">
+                  <button
+                    type="button"
+                    className="ribbon-pill-btn ribbon-dictate-btn"
+                    onClick={() => window.dispatchEvent(new CustomEvent("inkwell:toggle-dictate"))}
+                    title="Live Voice Dictation (⌥⌘D)"
+                  >
+                    <Mic size={12} /> Dictate
+                  </button>
+                  <button type="button" className="ribbon-pill-btn" onClick={onSpeakSelectionOrDoc}>
+                    <Volume2 size={12} /> Read Aloud
+                  </button>
+                </div>
+                <div className="rg-row">
+                  <button type="button" className="ribbon-pill-btn" onClick={onRunAccessibilityCheck}>
+                    <Accessibility size={12} /> Accessibility
+                  </button>
+                </div>
+              </div>
+              <div className="rg-label">Speech &amp; A11y</div>
             </div>
           </>
         )}
@@ -2969,174 +2710,145 @@ export const WordRibbon = memo(function WordRibbon({
         {activeTab === "view" && (
           <>
             <div className="ribbon-group">
-              <div className="rg-controls">
-                {(
-                  [
-                    ["print", "Print Layout", FileText],
-                    ["web", "Web Layout", Globe],
-                    ["read", "Read Mode", BookOpen],
-                  ] as [DocumentViewMode, string, typeof FileText][]
-                ).map(([mode, label, Icon]) => (
-                  <button
-                    key={mode}
-                    type="button"
-                    className={`ribbon-pill-btn ${layout.viewMode === mode ? "active" : ""}`}
-                    onClick={() => onChangeLayout({ viewMode: mode })}
-                  >
-                    <Icon size={12} /> {label}
-                  </button>
-                ))}
-                <button
-                  type="button"
-                  className={`ribbon-pill-btn ${layout.multiplePages ? "active" : ""}`}
-                  onClick={() =>
-                    onChangeLayout({ multiplePages: !layout.multiplePages })
-                  }
-                >
-                  Multiple Pages
-                </button>
-                {onOpenDoubleDocx && (
+              <div className="rg-stack">
+                <div className="rg-row">
+                  {(
+                    [
+                      ["print", "Print", FileText],
+                      ["web", "Web", Globe],
+                      ["read", "Read", BookOpen],
+                    ] as [DocumentViewMode, string, typeof FileText][]
+                  ).map(([mode, label, Icon]) => (
+                    <button
+                      key={mode}
+                      type="button"
+                      className={`ribbon-pill-btn ${layout.viewMode === mode ? "active" : ""}`}
+                      onClick={() => onChangeLayout({ viewMode: mode })}
+                    >
+                      <Icon size={12} /> {label}
+                    </button>
+                  ))}
+                </div>
+                <div className="rg-row">
                   <button
                     type="button"
-                    className="ribbon-pill-btn active"
-                    onClick={onOpenDoubleDocx}
-                    title="Double DOCX Side-by-Side Workspace"
+                    className={`ribbon-pill-btn ${layout.multiplePages ? "active" : ""}`}
+                    onClick={() => onChangeLayout({ multiplePages: !layout.multiplePages })}
                   >
-                    <Columns2 size={12} /> Double DOCX
+                    Multi-Page
                   </button>
-                )}
-                <button
-                  type="button"
-                  className="ribbon-pill-btn"
-                  onClick={() =>
-                    onOpenResearchBrowser
-                      ? onOpenResearchBrowser()
-                      : onOpenPanel("research")
-                  }
-                  title="Built-in Safe Research Browser (Images & Info Only)"
-                >
-                  <Globe size={12} /> Research Browser
-                </button>
+                  {onOpenDoubleDocx && (
+                    <button
+                      type="button"
+                      className="ribbon-pill-btn active"
+                      onClick={onOpenDoubleDocx}
+                      title="Double DOCX Side-by-Side Workspace"
+                    >
+                      <Columns2 size={12} /> 2× DOCX
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    className="ribbon-pill-btn"
+                    onClick={() => (onOpenResearchBrowser ? onOpenResearchBrowser() : onOpenPanel("research"))}
+                  >
+                    <Globe size={12} /> Research
+                  </button>
+                </div>
               </div>
               <div className="rg-label">Page Views</div>
             </div>
 
             <div className="ribbon-group">
-              <div className="rg-controls">
-                <button
-                  type="button"
-                  className={`ribbon-pill-btn ${showRuler ? "active" : ""}`}
-                  onClick={onToggleRuler}
-                >
-                  <Ruler size={12} /> Ruler
-                </button>
-                <button
-                  type="button"
-                  className="ribbon-pill-btn"
-                  onClick={onToggleSidebar}
-                >
-                  <PanelLeft size={12} /> Navigation
-                </button>
-                <button
-                  type="button"
-                  className="ribbon-pill-btn"
-                  onClick={onOpenInspector}
-                >
-                  <SlidersHorizontal size={12} /> Inspector
-                </button>
-                <button
-                  type="button"
-                  className="ribbon-pill-btn"
-                  onClick={onToggleZen}
-                >
-                  <Maximize2 size={12} /> Focus
-                </button>
-                {onOpenReadingComfort && (
+              <div className="rg-stack">
+                <div className="rg-row">
+                  <button type="button" className={`ribbon-pill-btn ${showRuler ? "active" : ""}`} onClick={onToggleRuler}>
+                    <Ruler size={12} /> Ruler
+                  </button>
+                  <button type="button" className="ribbon-pill-btn" onClick={onToggleSidebar}>
+                    <PanelLeft size={12} /> Navigation
+                  </button>
+                  <button type="button" className="ribbon-pill-btn" onClick={onOpenInspector}>
+                    <SlidersHorizontal size={12} /> Inspector
+                  </button>
+                  <button type="button" className="ribbon-pill-btn" onClick={onToggleZen}>
+                    <Maximize2 size={12} /> Focus
+                  </button>
+                </div>
+                <div className="rg-row">
+                  {onOpenReadingComfort && (
+                    <button
+                      type="button"
+                      className="ribbon-pill-btn"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onOpenReadingComfort();
+                      }}
+                      title="Sepia, Warm Paper, Reading Ruler, Focus Line & Accessibility"
+                    >
+                      <Eye size={12} /> Reading Comfort
+                    </button>
+                  )}
                   <button
                     type="button"
-                    className="ribbon-pill-btn"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      onOpenReadingComfort();
-                    }}
-                    title="Sepia, Warm Paper, Reading Ruler, Focus Line & Accessibility"
+                    className={`ribbon-pill-btn ${settings.showFloatingDock ? "active" : ""}`}
+                    onClick={() => onChangeSettings({ showFloatingDock: !settings.showFloatingDock })}
                   >
-                    <Eye size={12} /> Reading Comfort
+                    Floating Bar
                   </button>
-                )}
-                <button
-                  type="button"
-                  className={`ribbon-pill-btn ${settings.showFloatingDock ? "active" : ""}`}
-                  onClick={() =>
-                    onChangeSettings({ showFloatingDock: !settings.showFloatingDock })
-                  }
-                  title="Show or Hide Floating Studio Bar"
-                >
-                  Floating Bar
-                </button>
-                <button
-                  type="button"
-                  className={`ribbon-pill-btn ${settings.preferences?.showCuteCats !== false ? "active" : ""}`}
-                  onClick={() =>
-                    onChangeSettings({
-                      preferences: {
-                        ...(settings.preferences ?? {}),
-                        showCuteCats: settings.preferences?.showCuteCats === false,
-                      },
-                    })
-                  }
-                  title="Show or Hide Animated Live Cute Cats 🐱"
-                >
-                  🐱 Live Cats
-                </button>
-                <button
-                  type="button"
-                  className={`ribbon-pill-btn ${settings.preferences?.nekoSoundsEnabled !== false ? "active" : ""}`}
-                  onClick={() =>
-                    onChangeSettings({
-                      preferences: {
-                        ...(settings.preferences ?? {}),
-                        nekoSoundsEnabled: settings.preferences?.nekoSoundsEnabled === false,
-                      },
-                    })
-                  }
-                  title="Enable or Mute Neko Cute Sound Effects 🐱🔊"
-                >
-                  {settings.preferences?.nekoSoundsEnabled !== false ? "🔊 Neko SFX" : "🔇 Neko SFX"}
-                </button>
-                <button
-                  type="button"
-                  className={`ribbon-pill-btn ${settings.preferences?.cuteMode ? "active" : ""}`}
-                  onClick={() =>
-                    onChangeSettings({
-                      preferences: {
-                        ...(settings.preferences ?? {}),
-                        cuteMode: !Boolean(settings.preferences?.cuteMode),
-                      },
-                    })
-                  }
-                  title="Toggle Cute & Feminine Aesthetic Mode 🎀"
-                >
-                  🎀 Cute Mode
-                </button>
+                  <button
+                    type="button"
+                    className={`ribbon-pill-btn ${extraMenu === "view-vibe" ? "active" : ""}`}
+                    onPointerDown={(e) => e.stopPropagation()}
+                    onClick={(e) => toggleExtraMenu("view-vibe", e.currentTarget, 224)}
+                    title="Live Cats, Neko Sound Effects & Cute Mode"
+                    aria-expanded={extraMenu === "view-vibe"}
+                  >
+                    <Sparkles size={11} /> Studio Vibe ▾
+                  </button>
+                </div>
               </div>
-              <div className="rg-label">Show, Comfort &amp; Panels</div>
+              <div className="rg-label">Show &amp; Comfort</div>
             </div>
 
             <div className="ribbon-group">
-              <div className="rg-controls">
-                <select
-                  className="ribbon-select"
-                  value={zoom}
-                  onChange={(e) => onChangeZoom(Number(e.target.value))}
-                >
-                  <option value={75}>75%</option>
-                  <option value={90}>90%</option>
-                  <option value={100}>100% (Fit Page)</option>
-                  <option value={115}>115%</option>
-                  <option value={130}>130%</option>
-                  <option value={150}>150%</option>
-                </select>
+              <div className="rg-stack">
+                <div className="rg-row">
+                  <button
+                    type="button"
+                    className="tb-btn"
+                    onClick={() => onChangeZoom(Math.max(75, zoom - 15))}
+                    title="Zoom Out"
+                  >
+                    −
+                  </button>
+                  <select
+                    className="ribbon-size ribbon-size-compact"
+                    value={zoom}
+                    onChange={(e) => onChangeZoom(Number(e.target.value))}
+                    title="Document Zoom"
+                  >
+                    <option value={75}>75%</option>
+                    <option value={90}>90%</option>
+                    <option value={100}>100%</option>
+                    <option value={115}>115%</option>
+                    <option value={130}>130%</option>
+                    <option value={150}>150%</option>
+                  </select>
+                  <button
+                    type="button"
+                    className="tb-btn"
+                    onClick={() => onChangeZoom(Math.min(150, zoom + 15))}
+                    title="Zoom In"
+                  >
+                    +
+                  </button>
+                </div>
+                <div className="rg-row">
+                  <button type="button" className="ribbon-pill-btn" onClick={() => onChangeZoom(100)}>
+                    Fit 100%
+                  </button>
+                </div>
               </div>
               <div className="rg-label">Zoom</div>
             </div>
@@ -3349,6 +3061,343 @@ export const WordRibbon = memo(function WordRibbon({
           </button>
         )}
       </div>
+
+      {/* Smart Ribbon Overflow Popovers (Font Effects/Case/Fancy, Editing More, Insert More, Studio Vibe) */}
+      {extraMenu &&
+        createPortal(
+          <div
+            className="ribbon-extra-popover"
+            style={{ position: "fixed", top: extraMenuPos.top, left: extraMenuPos.left }}
+            onPointerDown={(e) => e.stopPropagation()}
+            onClick={(e) => e.stopPropagation()}
+          >
+            {extraMenu === "font-fx" && (
+              <>
+                <div className="ribbon-pop-sec-title">Case &amp; Transform</div>
+                <div className="ribbon-pop-grid">
+                  {(
+                    [
+                      ["sentence", "Sentence case"],
+                      ["lower", "lowercase"],
+                      ["upper", "UPPERCASE"],
+                      ["title", "Title Case"],
+                      ["smallCaps", "Small Caps"],
+                      ["allCaps", "All Caps"],
+                    ] as const
+                  ).map(([val, lbl]) => (
+                    <button
+                      key={val}
+                      type="button"
+                      className="ribbon-pop-chip"
+                      onClick={() => {
+                        if (onChangeCaseExt) onChangeCaseExt(val);
+                        else if (val === "upper" || val === "lower" || val === "title") handleChangeCase(val);
+                        setExtraMenu(null);
+                      }}
+                    >
+                      {lbl}
+                    </button>
+                  ))}
+                </div>
+
+                <div className="ribbon-pop-sec-title">Text Effects</div>
+                <div className="ribbon-pop-grid">
+                  {(
+                    [
+                      ["shadow", "Drop Shadow"],
+                      ["glow", "Soft Glow"],
+                      ["outline", "Outline"],
+                      ["gradient", "Rose Gradient"],
+                      ["none", "Clear Effect"],
+                    ] as const
+                  ).map(([val, lbl]) => (
+                    <button
+                      key={val}
+                      type="button"
+                      className="ribbon-pop-chip"
+                      onClick={() => {
+                        onSetTextEffect(val);
+                        setExtraMenu(null);
+                      }}
+                    >
+                      {lbl}
+                    </button>
+                  ))}
+                </div>
+
+                {onSetCharSpacing && (
+                  <>
+                    <div className="ribbon-pop-sec-title">Character Spacing</div>
+                    <div className="ribbon-pop-grid">
+                      {(
+                        [
+                          [-0.5, "Tight (-0.5px)"],
+                          [0, "Normal (0px)"],
+                          [1.5, "Wide (+1.5px)"],
+                          [3, "Loose (+3px)"],
+                        ] as const
+                      ).map(([px, lbl]) => (
+                        <button
+                          key={px}
+                          type="button"
+                          className="ribbon-pop-chip"
+                          onClick={() => {
+                            onSetCharSpacing(px);
+                            setExtraMenu(null);
+                          }}
+                        >
+                          {lbl}
+                        </button>
+                      ))}
+                    </div>
+                  </>
+                )}
+
+                <div className="ribbon-pop-sec-title">Fancy Fonts &amp; Converters</div>
+                <div className="ribbon-pop-grid">
+                  {onOpenFancyStudio && (
+                    <>
+                      <button
+                        type="button"
+                        className={`ribbon-pop-chip ${liveTypingBadge ? "active" : ""}`}
+                        onClick={() => {
+                          onOpenFancyStudio("live");
+                          setExtraMenu(null);
+                        }}
+                      >
+                        <Sparkles size={11} /> {liveTypingBadge || "Fancy · Live Typing"}
+                      </button>
+                      <button
+                        type="button"
+                        className="ribbon-pop-chip"
+                        onClick={() => {
+                          onOpenFancyStudio("convert");
+                          setExtraMenu(null);
+                        }}
+                      >
+                        Convert Studio…
+                      </button>
+                    </>
+                  )}
+                  <button
+                    type="button"
+                    className="ribbon-pop-chip"
+                    onClick={() => {
+                      onChangeCaseExt?.("fancyBold");
+                      setExtraMenu(null);
+                    }}
+                  >
+                    𝐁𝐨𝐥𝐝 𝐒𝐞𝐫𝐢𝐟
+                  </button>
+                  <button
+                    type="button"
+                    className="ribbon-pop-chip"
+                    onClick={() => {
+                      onChangeCaseExt?.("fancySans");
+                      setExtraMenu(null);
+                    }}
+                  >
+                    𝗕𝗼𝗹𝗱 𝗦𝗮𝗻𝘀
+                  </button>
+                  <button
+                    type="button"
+                    className="ribbon-pop-chip"
+                    onClick={() => {
+                      onChangeCaseExt?.("fancyScript");
+                      setExtraMenu(null);
+                    }}
+                  >
+                    𝓐 𝓢𝓬𝓻𝓲𝓹𝓽
+                  </button>
+                  <button
+                    type="button"
+                    className="ribbon-pop-chip"
+                    onClick={() => {
+                      onChangeCaseExt?.("zg2uni");
+                      setExtraMenu(null);
+                    }}
+                  >
+                    Zawgyi → Unicode
+                  </button>
+                </div>
+              </>
+            )}
+
+            {extraMenu === "edit-more" && (
+              <div className="ribbon-pop-list">
+                <button
+                  type="button"
+                  className="ribbon-pop-row-btn"
+                  onClick={() => {
+                    onOpenFindReplaceFmt?.();
+                    setExtraMenu(null);
+                  }}
+                >
+                  <Search size={13} /> Find &amp; Replace Formatting…
+                </button>
+                <button
+                  type="button"
+                  className="ribbon-pop-row-btn"
+                  onClick={() => {
+                    onOpenGoTo();
+                    setExtraMenu(null);
+                  }}
+                >
+                  <Navigation size={13} /> Go To Page / Bookmark…
+                </button>
+                <button
+                  type="button"
+                  className="ribbon-pop-row-btn"
+                  onClick={() => {
+                    onAutoFormatDoc?.();
+                    setExtraMenu(null);
+                  }}
+                >
+                  <Sparkles size={13} /> AutoFormat Document
+                </button>
+                {onOpenLineSpacingStudio && (
+                  <button
+                    type="button"
+                    className="ribbon-pop-row-btn"
+                    onClick={() => {
+                      onOpenLineSpacingStudio();
+                      setExtraMenu(null);
+                    }}
+                  >
+                    <SlidersHorizontal size={13} /> Line &amp; Paragraph Spacing Studio…
+                  </button>
+                )}
+                <button
+                  type="button"
+                  className="ribbon-pop-row-btn"
+                  onClick={() => {
+                    onCopyHtml();
+                    setExtraMenu(null);
+                  }}
+                >
+                  <Copy size={13} /> Copy Document HTML
+                </button>
+              </div>
+            )}
+
+            {extraMenu === "insert-more" && (
+              <div className="ribbon-pop-list">
+                <button
+                  type="button"
+                  className="ribbon-pop-row-btn"
+                  onClick={() => {
+                    if (onOpenSymbolStudio) onOpenSymbolStudio("open-symbols");
+                    else if (onOpenRichObject) onOpenRichObject("icon");
+                    else onOpenOnlineMedia("icons");
+                    setExtraMenu(null);
+                  }}
+                >
+                  <Sparkles size={13} /> Icons &amp; SVG Pack (50,000+)
+                </button>
+                <button
+                  type="button"
+                  className="ribbon-pop-row-btn"
+                  onClick={() => {
+                    onInsertSpecialBlock("screenshot");
+                    setExtraMenu(null);
+                  }}
+                >
+                  <Camera size={13} /> Insert Screenshot
+                </button>
+                <button
+                  type="button"
+                  className="ribbon-pop-row-btn"
+                  onClick={() => {
+                    if (onOpenRichObject) onOpenRichObject("wordart");
+                    else onInsertDiagram("wordart");
+                    setExtraMenu(null);
+                  }}
+                >
+                  <Wand2 size={13} /> WordArt Headline
+                </button>
+                <button
+                  type="button"
+                  className="ribbon-pop-row-btn"
+                  onClick={() => {
+                    onInsertSpecialBlock("signature");
+                    setExtraMenu(null);
+                  }}
+                >
+                  <FileSignature size={13} /> Signature Line
+                </button>
+                <button
+                  type="button"
+                  className="ribbon-pop-row-btn"
+                  onClick={() => {
+                    if (onOpenRichObject) onOpenRichObject("object");
+                    else onInsertSpecialBlock("object");
+                    setExtraMenu(null);
+                  }}
+                >
+                  <Plus size={13} /> Embedded Object
+                </button>
+                <button
+                  type="button"
+                  className="ribbon-pop-row-btn"
+                  onClick={() => {
+                    onInsertEndnote();
+                    setExtraMenu(null);
+                  }}
+                >
+                  <BookMarked size={13} /> Insert Endnote
+                </button>
+              </div>
+            )}
+
+            {extraMenu === "view-vibe" && (
+              <div className="ribbon-pop-list">
+                <button
+                  type="button"
+                  className={`ribbon-pop-row-btn ${settings.preferences?.showCuteCats !== false ? "active" : ""}`}
+                  onClick={() =>
+                    onChangeSettings({
+                      preferences: {
+                        ...(settings.preferences ?? {}),
+                        showCuteCats: settings.preferences?.showCuteCats === false,
+                      },
+                    })
+                  }
+                >
+                  🐱 Live Cats: {settings.preferences?.showCuteCats !== false ? "ON" : "OFF"}
+                </button>
+                <button
+                  type="button"
+                  className={`ribbon-pop-row-btn ${settings.preferences?.nekoSoundsEnabled !== false ? "active" : ""}`}
+                  onClick={() =>
+                    onChangeSettings({
+                      preferences: {
+                        ...(settings.preferences ?? {}),
+                        nekoSoundsEnabled: settings.preferences?.nekoSoundsEnabled === false,
+                      },
+                    })
+                  }
+                >
+                  {settings.preferences?.nekoSoundsEnabled !== false ? "🔊 Neko SFX: ON" : "🔇 Neko SFX: OFF"}
+                </button>
+                <button
+                  type="button"
+                  className={`ribbon-pop-row-btn ${settings.preferences?.cuteMode ? "active" : ""}`}
+                  onClick={() =>
+                    onChangeSettings({
+                      preferences: {
+                        ...(settings.preferences ?? {}),
+                        cuteMode: !Boolean(settings.preferences?.cuteMode),
+                      },
+                    })
+                  }
+                >
+                  🎀 Cute Aesthetic Mode: {settings.preferences?.cuteMode ? "ON" : "OFF"}
+                </button>
+              </div>
+            )}
+          </div>,
+          document.body
+        )}
 
       {/* Global Table Design Gallery Portal (24 Live Designs + Style Flags) */}
       {showTableGallery && (

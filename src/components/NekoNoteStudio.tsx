@@ -23,8 +23,11 @@ import { studioDb, type NekoNoteRecord } from "../persistence/incrementalStore";
 import { markdownToHtml } from "../services/markdown";
 import { sanitizeDocumentHtml } from "../services/securityGuard";
 import { emitCuteToast } from "./CuteFeedback";
+import type { UiLang } from "../services/localization";
 
 interface NekoNoteStudioProps {
+  uiLanguage?: UiLang;
+  incomingClip?: { title: string; content: string; nonce: number } | null;
   onPromoteToFolio: (title: string, contentText: string) => void;
   onInsertIntoCurrentDoc?: (title: string, contentText: string) => void;
   onExitToFolio: () => void;
@@ -41,12 +44,12 @@ const NOTE_COLORS: Array<{ id: NekoNoteRecord["color"]; label: string; hex: stri
   { id: "lavender", label: "Lavender", hex: "#8b5cf6" },
 ];
 
-function makeStarterNote(): NekoNoteRecord {
+function makeStarterNote(isMy = false): NekoNoteRecord {
   const now = Date.now();
   return {
     id: `note-welcome-${now.toString(36)}`,
-    title: "Welcome to NekoNote · မှတ်စုစာအုပ်",
-    content: `- [x] Offline Bilingual Notes (Myanmar + English)\n- [x] Syncs locally with Neko Ecosystem (IndexedDB)\n- [ ] Capture quick ideas, outlines & checklists\n- [ ] Save reading quotes directly from NekoReader\n- [ ] Click "Send to NekoFolio" or "Insert into Doc" anytime!`,
+    title: isMy ? "Welcome to NekoNote · မှတ်စုစာအုပ်" : "Welcome to NekoNote",
+    content: `- [x] Fast Offline Notes & Checklists\n- [x] Syncs locally with NekoOffice Ecosystem (IndexedDB)\n- [ ] Capture quick ideas, research excerpts & meeting notes\n- [ ] Save reading quotes directly from NekoReader\n- [ ] Click "Send to NekoFolio" or "Insert into Doc" anytime!`,
     folder: "General",
     tags: ["welcome", "ecosystem"],
     color: "sakura",
@@ -58,10 +61,14 @@ function makeStarterNote(): NekoNoteRecord {
 }
 
 export function NekoNoteStudio({
+  uiLanguage = "en",
+  incomingClip,
   onPromoteToFolio,
   onInsertIntoCurrentDoc,
   onExitToFolio,
 }: NekoNoteStudioProps) {
+  const isMy = uiLanguage === "my";
+  const lastClipNonceRef = useRef<number>(0);
   const [notes, setNotes] = useState<NekoNoteRecord[]>([]);
   const [customFolders, setCustomFolders] = useState<string[]>([]);
   const [activeNoteId, setActiveNoteId] = useState<string | null>(null);
@@ -110,7 +117,7 @@ export function NekoNoteStudio({
       let list = await studioDb.nekoNotes.orderBy("updatedAt").reverse().toArray();
       const alreadyInit = localStorage.getItem("nekonote_initialized") === "1";
       if (list.length === 0 && !alreadyInit) {
-        const starter = makeStarterNote();
+        const starter = makeStarterNote(isMy);
         await studioDb.nekoNotes.put(starter);
         localStorage.setItem("nekonote_initialized", "1");
         list = [starter];
@@ -122,12 +129,36 @@ export function NekoNoteStudio({
       setActiveNoteId((cur) => (cur && sorted.some((n) => n.id === cur) ? cur : sorted[0]?.id || null));
       setSyncWarning(null);
     } catch (err) {
-      const starter = makeStarterNote();
+      const starter = makeStarterNote(isMy);
       setNotes([starter]);
       setActiveNoteId(starter.id);
       setSyncWarning(err instanceof Error ? err.message : "Local storage offline — export Backup JSON to keep notes safe.");
     }
-  }, []);
+  }, [isMy]);
+
+  useEffect(() => {
+    if (!incomingClip || incomingClip.nonce === lastClipNonceRef.current) return;
+    lastClipNonceRef.current = incomingClip.nonce;
+    const now = Date.now();
+    const rec: NekoNoteRecord = {
+      id: `note-clip-${now.toString(36)}`,
+      title: incomingClip.title || "Clipped from NekoFolio",
+      content: incomingClip.content || "",
+      folder: "Projects",
+      tags: ["clipped", "word"],
+      color: "sky",
+      pinned: false,
+      checklistMode: false,
+      createdAt: now,
+      updatedAt: now,
+    };
+    setNotes((prev) => [rec, ...prev]);
+    setActiveNoteId(rec.id);
+    setPreviewMode(false);
+    localStorage.setItem("nekonote_initialized", "1");
+    void studioDb.nekoNotes.put(rec).catch(() => {});
+    emitCuteToast("success", `Clipped "${rec.title}" into NekoNote ✓`);
+  }, [incomingClip]);
 
   useEffect(() => {
     void loadNotes();
@@ -176,7 +207,9 @@ export function NekoNoteStudio({
           : "General";
       const created: NekoNoteRecord = {
         id: `note-${now.toString(36)}-${Math.random().toString(36).slice(2, 5)}`,
-        title: checklistMode ? "New Checklist · လုပ်ဆောင်ရန်စာရင်း" : "Untitled Note · မှတ်စုအသစ်",
+        title: checklistMode
+          ? isMy ? "New Checklist · လုပ်ဆောင်ရန်စာရင်း" : "New Checklist"
+          : isMy ? "Untitled Note · မှတ်စုအသစ်" : "Untitled Note",
         content: checklistMode ? "- [ ] First task\n- [ ] Second task" : "",
         folder,
         tags: checklistMode ? ["todo"] : activeTagFilter ? [activeTagFilter] : [],
@@ -763,7 +796,7 @@ export function NekoNoteStudio({
                 className="nf-note-title-input"
                 value={activeNote.title}
                 onChange={(e) => updateActiveNote({ title: e.target.value })}
-                placeholder="Note Title · ခေါင်းစဉ်…"
+                placeholder={isMy ? "ခေါင်းစဉ်…" : "Note Title…"}
                 aria-label="Note title"
               />
 

@@ -21,6 +21,7 @@ interface FloatingDockProps {
   dailyGoal: number;
   ttsRate: number;
   ttsVoice: string;
+  defaultVoiceLang?: "my-MM" | "en-US";
   zenMode: boolean;
   cuteMode?: boolean;
   inlineGrammarOn?: boolean;
@@ -38,6 +39,7 @@ export function FloatingDock({
   dailyGoal,
   ttsRate,
   ttsVoice,
+  defaultVoiceLang = "en-US",
   zenMode,
   cuteMode = false,
   inlineGrammarOn = true,
@@ -52,7 +54,11 @@ export function FloatingDock({
   const [editingGoal, setEditingGoal] = useState(false);
   const [speaking, setSpeaking] = useState(false);
   const [listening, setListening] = useState(false);
-  const [voiceLang, setVoiceLang] = useState<"my-MM" | "en-US">("my-MM");
+  const [voiceLang, setVoiceLang] = useState<"my-MM" | "en-US">(defaultVoiceLang);
+
+  useEffect(() => {
+    setVoiceLang(defaultVoiceLang);
+  }, [defaultVoiceLang]);
 
   const wordCount = markdown.trim()
     ? markdown.trim().split(/\s+/).filter(Boolean).length

@@ -16,10 +16,12 @@ import { resolveDocHtml } from "../editor-core/documentModel";
 import { sanitizeDocumentHtml } from "../services/securityGuard";
 import { buildValidEpub3File, escapeXmlText } from "../services/nekoEcosystem";
 import { emitCuteToast } from "./CuteFeedback";
+import type { UiLang } from "../services/localization";
 
 interface NekoPressStudioProps {
   project: BookProject;
   activeDocId: string;
+  uiLanguage?: UiLang;
   onOpenInNekoReader: (epubFile?: File) => void;
   onExitToFolio: () => void;
 }
@@ -135,6 +137,7 @@ function cleanupPagedJsStyles(): void {
 export function NekoPressStudio({
   project,
   activeDocId,
+  uiLanguage = "en",
   onOpenInNekoReader,
   onExitToFolio,
 }: NekoPressStudioProps) {
@@ -142,7 +145,11 @@ export function NekoPressStudio({
   const [importedDoc, setImportedDoc] = useState<{ title: string; html: string } | null>(null);
   const [trimId, setTrimId] = useState<string>("trade6x9");
   const [marginId, setMarginId] = useState<string>("balanced");
-  const [fontFamily, setFontFamily] = useState<string>("Pyidaungsu");
+  const [fontFamily, setFontFamily] = useState<string>(
+    uiLanguage === "my" || /[\u1000-\u109F]/.test(project.docs?.[0]?.markdown || "")
+      ? "Pyidaungsu"
+      : "Georgia"
+  );
   const [fontSizePt, setFontSizePt] = useState<number>(11);
   const [lineHeight, setLineHeight] = useState<number>(1.72);
   const [runningHeader, setRunningHeader] = useState<string>(project.title || "NekoPress Book Proof");

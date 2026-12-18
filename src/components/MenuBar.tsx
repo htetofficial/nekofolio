@@ -535,7 +535,7 @@ export function MenuBar({
             )}
             {onOpenNekoGrid && (
               <button type="button" role="menuitem" onClick={() => run(onOpenNekoGrid)}>
-                <span className="m-left"><TableIcon size={14} /> NekoGrid Myanmar Spreadsheet (.xlsx)</span>
+                <span className="m-left"><TableIcon size={14} /> NekoGrid Spreadsheet (.xlsx)</span>
               </button>
             )}
             <button type="button" role="menuitem" onClick={() => run(onToggleZen)}>
@@ -545,7 +545,13 @@ export function MenuBar({
               <button type="button" role="menuitem" onClick={() => run(onToggleFullDisplay)}>
                 <span className="m-left">
                   {isFullDisplay ? <Minimize2 size={14} /> : <Scan size={14} />}{" "}
-                  {isFullDisplay ? "Exit Full Display · မျက်နှာပြင်အပြည့်မှ ထွက်မည်" : "Full Display · မျက်နှာပြင်အပြည့်"}
+                  {uiLanguage === "my" || uiLanguage === "bilingual"
+                    ? isFullDisplay
+                      ? "Exit Full Display · မျက်နှာပြင်အပြည့်မှ ထွက်မည်"
+                      : "Full Display · မျက်နှာပြင်အပြည့်"
+                    : isFullDisplay
+                    ? "Exit Full Display"
+                    : "Full Display"}
                 </span>
                 {kbd("⇧⌘F")}
               </button>
@@ -553,7 +559,10 @@ export function MenuBar({
             {onToggleTextBoundaries && (
               <button type="button" role="menuitem" onClick={() => run(onToggleTextBoundaries)}>
                 <span className="m-left">
-                  <CheckSquare size={14} /> {showTextBoundaries ? "✓ " : ""}Show Margin Guides (ဘေးမျဉ်းပြမည်)
+                  <CheckSquare size={14} /> {showTextBoundaries ? "✓ " : ""}
+                  {uiLanguage === "my" || uiLanguage === "bilingual"
+                    ? "Show Margin Guides (ဘေးမျဉ်းပြမည်)"
+                    : "Show Margin Guides"}
                 </span>
               </button>
             )}
@@ -726,7 +735,12 @@ export function MenuBar({
                 window.dispatchEvent(new CustomEvent("inkwell:toggle-calculator"));
               }}
             >
-              <span className="m-left"><Calculator size={14} /> Built-in Calculator · ဂဏန်းပေါင်းစက်</span>
+              <span className="m-left">
+                <Calculator size={14} />{" "}
+                {uiLanguage === "my" || uiLanguage === "bilingual"
+                  ? "Built-in Calculator · ဂဏန်းပေါင်းစက်"
+                  : "Built-in Calculator"}
+              </span>
             </button>
             {onOpenMyanmarMigration && (
               <button type="button" role="menuitem" onClick={() => run(onOpenMyanmarMigration)}>
@@ -753,7 +767,10 @@ export function MenuBar({
             {onOpenDeviceGuide && (
               <button type="button" role="menuitem" onClick={() => run(onOpenDeviceGuide)}>
                 <span className="m-left">
-                  <Compass size={14} /> User Guide for This Device · သင့်စက်အတွက် လမ်းညွှန်
+                  <Compass size={14} />{" "}
+                  {uiLanguage === "my" || uiLanguage === "bilingual"
+                    ? "User Guide for This Device · သင့်စက်အတွက် လမ်းညွှန်"
+                    : "User Guide for This Device"}
                 </span>
               </button>
             )}

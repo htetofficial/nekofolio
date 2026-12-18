@@ -581,6 +581,87 @@ export async function parseOdtBytesToRichDoc(
     return { title: fallbackTitle, richHtml: "<p></p>", markdown: "", detectedKind: "odt" };
   }
 
+  // Extract ODT automatic styles (bold, italic, underline, strike, color, alignment, ordered lists)
+  interface OdtStyleInfo {
+    bold?: boolean;
+    italic?: boolean;
+    underline?: boolean;
+    strike?: boolean;
+    color?: string;
+    bg?: string;
+    align?: string;
+  }
+  const styleMap = new Map<string, OdtStyleInfo>();
+  const orderedListStyles = new Set<string>();
+  const allEls = Array.from(doc.getElementsByTagName("*"));
+  for (const el of allEls) {
+    if (el.localName === "style") {
+      const name = el.getAttribute("style:name") || el.getAttribute("name");
+      if (!name) continue;
+      const info: OdtStyleInfo = {};
+      for (const ch of Array.from(el.children)) {
+        if (ch.localName === "text-properties") {
+          const fw = ch.getAttribute("fo:font-weight");
+          if (fw === "bold" || Number(fw) >= 600) info.bold = true;
+          const fs = ch.getAttribute("fo:font-style");
+          if (fs === "italic" || fs === "oblique") info.italic = true;
+          const ul = ch.getAttribute("style:text-underline-style");
+          if (ul && ul !== "none") info.underline = true;
+          const st = ch.getAttribute("style:text-line-through-style");
+          if (st && st !== "none") info.strike = true;
+          const clr = ch.getAttribute("fo:color");
+          if (clr && /^#[0-9a-fA-F]{6}$/.test(clr)) info.color = clr;
+          const bg = ch.getAttribute("fo:background-color");
+          if (bg && /^#[0-9a-fA-F]{6}$/.test(bg)) info.bg = bg;
+        } else if (ch.localName === "paragraph-properties") {
+          const ta = ch.getAttribute("fo:text-align");
+          if (ta === "center" || ta === "end" || ta === "right" || ta === "justify") {
+            info.align = ta === "end" ? "right" : ta;
+          }
+        }
+      }
+      styleMap.set(name, info);
+    } else if (el.localName === "list-style") {
+      const name = el.getAttribute("style:name") || el.getAttribute("name");
+      if (name && Array.from(el.children).some((c) => c.localName === "list-level-style-number")) {
+        orderedListStyles.add(name);
+      }
+    }
+  }
+
+  // Preload embedded ODT images from Pictures/*
+  const picMap = new Map<string, string>();
+  for (const path of Object.keys(zip.files)) {
+    if (/^Pictures\/.+\.(png|jpe?g|gif|webp)$/i.test(path)) {
+      try {
+        const b = await zip.file(path)!.async("uint8array");
+        let bin = "";
+        for (let k = 0; k < b.length; k += 0x8000) {
+          bin += String.fromCharCode(...b.subarray(k, k + 0x8000));
+        }
+        const ext = path.toLowerCase();
+        const mime = ext.endsWith(".jpg") || ext.endsWith(".jpeg") ? "image/jpeg" : ext.endsWith(".gif") ? "image/gif" : ext.endsWith(".webp") ? "image/webp" : "image/png";
+        picMap.set(path, `data:${mime};base64,${btoa(bin)}`);
+      } catch {
+        // skip unreadable image
+      }
+    }
+  }
+
+  const wrapStyled = (html: string, st?: OdtStyleInfo): string => {
+    if (!html || !st) return html;
+    let out = html;
+    const css: string[] = [];
+    if (st.color) css.push(`color:${st.color}`);
+    if (st.bg) css.push(`background-color:${st.bg}`);
+    if (css.length > 0) out = `<span style="${css.join(";")}">${out}</span>`;
+    if (st.strike) out = `<s>${out}</s>`;
+    if (st.underline) out = `<u>${out}</u>`;
+    if (st.italic) out = `<em>${out}</em>`;
+    if (st.bold) out = `<strong>${out}</strong>`;
+    return out;
+  };
+
   const readInline = (node: Element): string => {
     let out = "";
     node.childNodes.forEach((child) => {
@@ -590,13 +671,22 @@ export async function parseOdtBytesToRichDoc(
         const el = child as Element;
         if (el.localName === "s") {
           const c = Number(el.getAttribute("text:c") || el.getAttribute("c") || "1");
-          out += " ".repeat(Math.min(16, Math.max(1, c)));
+          out += "\u00A0".repeat(Math.min(16, Math.max(1, c)));
         } else if (el.localName === "tab") {
-          out += "    ";
+          out += "\u00A0\u00A0\u00A0\u00A0";
         } else if (el.localName === "line-break") {
           out += "<br />";
+        } else if (el.localName === "a") {
+          const href = el.getAttribute("xlink:href") || "#";
+          out += `<a href="${escapeHtmlText(href)}">${readInline(el)}</a>`;
+        } else if (el.localName === "image") {
+          const href = el.getAttribute("xlink:href") || "";
+          const dataUri = picMap.get(href);
+          if (dataUri) out += `<img src="${dataUri}" alt="Embedded ODT Image" style="max-width:100%;height:auto;" />`;
         } else {
-          out += readInline(el);
+          const sName = el.getAttribute("text:style-name") || el.getAttribute("style-name");
+          const inner = readInline(el);
+          out += wrapStyled(inner, sName ? styleMap.get(sName) : undefined);
         }
       }
     });
@@ -606,19 +696,24 @@ export async function parseOdtBytesToRichDoc(
   const parts: string[] = [];
   const walkBlock = (el: Element) => {
     const ln = el.localName;
+    const pStyleName = el.getAttribute("text:style-name") || el.getAttribute("style-name");
+    const pStyle = pStyleName ? styleMap.get(pStyleName) : undefined;
+    const alignAttr = pStyle?.align ? ` style="text-align:${pStyle.align}"` : "";
     if (ln === "h") {
-      const lvl = Math.min(4, Math.max(1, Number(el.getAttribute("text:outline-level") || "2")));
-      const txt = readInline(el).trim();
-      if (txt) parts.push(`<h${lvl}>${txt}</h${lvl}>`);
+      const lvl = Math.min(6, Math.max(1, Number(el.getAttribute("text:outline-level") || "2")));
+      const txt = wrapStyled(readInline(el).trim(), pStyle);
+      if (txt) parts.push(`<h${lvl}${alignAttr}>${txt}</h${lvl}>`);
     } else if (ln === "p") {
-      const txt = readInline(el).trim();
-      if (txt) parts.push(`<p>${txt}</p>`);
+      const txt = wrapStyled(readInline(el).trim(), pStyle);
+      if (txt) parts.push(`<p${alignAttr}>${txt}</p>`);
     } else if (ln === "list") {
+      const lStyle = el.getAttribute("text:style-name") || "";
+      const tag = orderedListStyles.has(lStyle) ? "ol" : "ul";
       const items = Array.from(el.children)
         .filter((c) => c.localName === "list-item")
-        .map((li) => `<li>${Array.from(li.children).map((c) => readInline(c)).join(" ").trim()}</li>`)
+        .map((li) => `<li><p>${Array.from(li.children).map((c) => readInline(c)).join(" ").trim()}</p></li>`)
         .join("");
-      if (items) parts.push(`<ul>${items}</ul>`);
+      if (items) parts.push(`<${tag}>${items}</${tag}>`);
     } else if (ln === "table") {
       const rows = Array.from(el.children)
         .filter((c) => c.localName === "table-row")
@@ -627,7 +722,10 @@ export async function parseOdtBytesToRichDoc(
             .filter((c) => c.localName === "table-cell")
             .map((td) => {
               const tag = rIdx === 0 ? "th" : "td";
-              return `<${tag}>${readInline(td).trim()}</${tag}>`;
+              const cs = Number(td.getAttribute("table:number-columns-spanned") || "1");
+              const rs = Number(td.getAttribute("table:number-rows-spanned") || "1");
+              const spans = (cs > 1 ? ` colspan="${cs}"` : "") + (rs > 1 ? ` rowspan="${rs}"` : "");
+              return `<${tag}${spans}><p>${readInline(td).trim()}</p></${tag}>`;
             })
             .join("");
           return `<tr>${cells}</tr>`;
@@ -733,7 +831,12 @@ export async function parseAnyLegacyDocOrRtfBytes(
  * Generates a Word 97-2003 compatible .doc file (Unicode-safe RTF container) so
  * Microsoft Word, LibreOffice, and Google Docs open exported .doc files cleanly including Myanmar script.
  */
-export function buildWordCompatibleDocRtf(markdown: string, title: string, author = "NekoFolio"): Uint8Array {
+export function buildWordCompatibleDocRtf(
+  markdown: string,
+  title: string,
+  author = "NekoOffice",
+  paperSize: "iso-a4" | "us-letter" = "iso-a4"
+): Uint8Array {
   const escapeRtfUnicode = (str: string): string => {
     let out = "";
     for (let i = 0; i < str.length; i++) {
@@ -750,21 +853,54 @@ export function buildWordCompatibleDocRtf(markdown: string, title: string, autho
     return out;
   };
 
+  const formatInlineRtf = (text: string): string => {
+    const tokens = text.split(/(\*\*[^*]+\*\*|\*[^*]+\*|`[^`]+`)/g).filter(Boolean);
+    return tokens
+      .map((tok) => {
+        if (tok.startsWith("**") && tok.endsWith("**")) {
+          return `{\\b ${escapeRtfUnicode(tok.slice(2, -2))}}`;
+        }
+        if (tok.startsWith("*") && tok.endsWith("*")) {
+          return `{\\i ${escapeRtfUnicode(tok.slice(1, -1))}}`;
+        }
+        if (tok.startsWith("`") && tok.endsWith("`")) {
+          return `{\\f2 ${escapeRtfUnicode(tok.slice(1, -1))}}`;
+        }
+        return escapeRtfUnicode(tok);
+      })
+      .join("");
+  };
+
+  const hasMy = /[\u1000-\u109F\uAA60-\uAA7F]/.test(markdown);
+  const primaryFont = hasMy ? "Pyidaungsu" : "Calibri";
+  const pageDims =
+    paperSize === "us-letter"
+      ? "\\paperw12240\\paperh15840"
+      : "\\paperw11906\\paperh16838";
+
   const lines = markdown.replace(/\r\n/g, "\n").split("\n");
   const bodyLines = lines.map((line) => {
     const t = line.trim();
     if (!t) return "\\par";
-    if (t.startsWith("# ")) return `{\\pard\\sa200\\b\\fs36 ${escapeRtfUnicode(t.slice(2))}\\par}`;
-    if (t.startsWith("## ")) return `{\\pard\\sa160\\b\\fs28 ${escapeRtfUnicode(t.slice(3))}\\par}`;
-    if (t.startsWith("### ")) return `{\\pard\\sa120\\b\\fs24 ${escapeRtfUnicode(t.slice(4))}\\par}`;
-    return `{\\pard\\sa120\\fs24 ${escapeRtfUnicode(t)}\\par}`;
+    if (t === "---" || t === "***") return "\\page";
+    if (t.startsWith("# ")) return `{\\pard\\sa200\\b\\fs36 ${formatInlineRtf(t.slice(2))}\\par}`;
+    if (t.startsWith("## ")) return `{\\pard\\sa160\\b\\fs28 ${formatInlineRtf(t.slice(3))}\\par}`;
+    if (t.startsWith("### ")) return `{\\pard\\sa120\\b\\fs24 ${formatInlineRtf(t.slice(4))}\\par}`;
+    if (t.startsWith("> ")) return `{\\pard\\li720\\sa120\\i\\fs22 ${formatInlineRtf(t.slice(2))}\\par}`;
+    if (t.startsWith("- ") || t.startsWith("* ")) {
+      return `{\\pard\\li540\\fi-240\\sa80\\fs24 \\u8226?  ${formatInlineRtf(t.slice(2))}\\par}`;
+    }
+    if (/^\d+\.\s+/.test(t)) {
+      return `{\\pard\\li540\\fi-280\\sa80\\fs24 ${formatInlineRtf(t)}\\par}`;
+    }
+    return `{\\pard\\sa120\\fs24 ${formatInlineRtf(t)}\\par}`;
   });
 
   const rtf = [
     "{\\rtf1\\ansi\\ansicpg65001\\uc1\\deff0",
-    "{\\fonttbl{\\f0\\fnil\\fcharset0 Pyidaungsu;}{\\f1\\froman\\fcharset0 Georgia;}}",
+    `{\\fonttbl{\\f0\\fnil\\fcharset0 ${primaryFont};}{\\f1\\froman\\fcharset0 Georgia;}{\\f2\\fmodern\\fcharset0 Courier New;}}`,
     `{\\info{\\title ${escapeRtfUnicode(title)}}{\\author ${escapeRtfUnicode(author)}}}`,
-    "\\paperw11906\\paperh16838\\margl1440\\margr1440\\margt1440\\margb1440",
+    `${pageDims}\\margl1440\\margr1440\\margt1440\\margb1440`,
     ...bodyLines,
     "}",
   ].join("\n");

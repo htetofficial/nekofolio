@@ -89,6 +89,124 @@ export const NEKO_ECOSYSTEM_APPS: NekoAppMeta[] = [
   },
 ];
 
+export interface NekoCompanionAppMeta {
+  id: "hub" | "wiki" | "type" | "keyboard" | "connect";
+  name: string;
+  taglineEn: string;
+  taglineMy: string;
+  emoji: string;
+  color: string;
+  path: string;
+}
+
+export const NEKO_COMPANION_WEB_APPS: NekoCompanionAppMeta[] = [
+  {
+    id: "hub",
+    name: "Neko Hub",
+    taglineEn: "App Store, Desktop & Mobile Downloads",
+    taglineMy: "App Store နှင့် Desktop/Mobile ဒေါင်းလုဒ်များ",
+    emoji: "🐱",
+    color: "#6366f1",
+    path: "hub/",
+  },
+  {
+    id: "wiki",
+    name: "NekoWiki",
+    taglineEn: "Offline Encyclopedia, Glossary & Study Packs",
+    taglineMy: "Offline စွယ်စုံကျမ်းနှင့် ဝေါဟာရအဘိဓာန်",
+    emoji: "🌐",
+    color: "#0ea5e9",
+    path: "wiki/",
+  },
+  {
+    id: "type",
+    name: "NekoType",
+    taglineEn: "Touch Typing Trainer, Pronunciation & Dict",
+    taglineMy: "လက်ကွက်လေ့ကျင့်ခန်းနှင့် အင်္ဂလိပ်အသံထွက်",
+    emoji: "⌨️",
+    color: "#10b981",
+    path: "type/",
+  },
+  {
+    id: "keyboard",
+    name: "Neko Keyboard",
+    taglineEn: "Multilingual Web & Mobile Keyboard Studio",
+    taglineMy: "မြန်မာ-အင်္ဂလိပ်-ပါဠိ ကီးဘုတ်စတူဒီယို",
+    emoji: "✨",
+    color: "#ec4899",
+    path: "keyboard/",
+  },
+  {
+    id: "connect",
+    name: "Neko Connect",
+    taglineEn: "P2P Cross-Device File Share & Handoff",
+    taglineMy: "စက်တစ်ခုမှတစ်ခု ဖိုင်လွှဲပြောင်းချိတ်ဆက်မှု",
+    emoji: "🔗",
+    color: "#0f766e",
+    path: "connect/",
+  },
+];
+
+export interface SlideDraftItem {
+  title: string;
+  body: string;
+}
+
+/**
+ * Converts a NekoFolio Word/Markdown document into structured slide drafts for NekoFrame.
+ */
+export function markdownToNekoFrameSlides(docTitle: string, markdown: string): SlideDraftItem[] {
+  const lines = (markdown || "").replace(/\r\n/g, "\n").split("\n");
+  const slides: SlideDraftItem[] = [];
+  let curTitle = docTitle || "Presentation";
+  let curBody: string[] = [];
+
+  const flush = () => {
+    const bodyText = curBody.join("\n").trim();
+    if (curTitle.trim() || bodyText) {
+      slides.push({
+        title: curTitle.trim() || `Slide ${slides.length + 1}`,
+        body: bodyText || "Key highlights & talking points",
+      });
+    }
+    curBody = [];
+  };
+
+  for (const raw of lines) {
+    const t = raw.trim();
+    const hMatch = /^#{1,3}\s+(.+)$/.exec(t);
+    if (hMatch) {
+      if (curBody.length > 0 || slides.length > 0) flush();
+      curTitle = hMatch[1].replace(/\*\*/g, "").trim();
+    } else if (t && !/^\|[\s:-|]+\|$/.test(t) && t !== "---") {
+      curBody.push(t.replace(/^[-*]\s+/, "• ").replace(/\*\*(.*?)\*\*/g, "$1"));
+    }
+  }
+  flush();
+  return slides.slice(0, 24);
+}
+
+/**
+ * Parses the first HTML <table> from a Word document into a 2D cell matrix for NekoGrid.
+ */
+export function extractFirstHtmlTableMatrix(richHtml: string): string[][] | null {
+  if (!richHtml || !/<table[\s>]/i.test(richHtml)) return null;
+  try {
+    const dom = new DOMParser().parseFromString(richHtml, "text/html");
+    const tbl = dom.querySelector("table");
+    if (!tbl) return null;
+    const rows = Array.from(tbl.querySelectorAll("tr"));
+    if (rows.length === 0) return null;
+    return rows.map((tr) =>
+      Array.from(tr.children)
+        .filter((c) => c.tagName === "TH" || c.tagName === "TD")
+        .map((c) => (c.textContent || "").trim())
+    );
+  } catch {
+    return null;
+  }
+}
+
 export function getNekoAppMeta(id: NekoAppId): NekoAppMeta {
   return NEKO_ECOSYSTEM_APPS.find((a) => a.id === id) || NEKO_ECOSYSTEM_APPS[0];
 }
@@ -184,6 +302,13 @@ export async function buildValidEpub3File(
     )
     .join("\n");
 
+  const joinedText = safeChapters.map((c) => `${c.title} ${c.html}`).join(" ");
+  const hasMy = /[\u1000-\u109F\uAA60-\uAA7F]/.test(joinedText);
+  const epubLang = hasMy ? "my" : "en";
+  const epubFont = hasMy
+    ? '"Pyidaungsu","Noto Sans Myanmar",Georgia,serif'
+    : 'Charter,Georgia,"Times New Roman",serif';
+
   zip.file(
     "OEBPS/content.opf",
     `<?xml version="1.0" encoding="UTF-8"?>
@@ -191,8 +316,8 @@ export async function buildValidEpub3File(
   <metadata xmlns:dc="http://purl.org/dc/elements/1.1/">
     <dc:identifier id="uid">${uid}</dc:identifier>
     <dc:title>${escapeXmlText(bookTitle || "Untitled Book")}</dc:title>
-    <dc:creator>${escapeXmlText(author || "NekoFolio Author")}</dc:creator>
-    <dc:language>my</dc:language>
+    <dc:creator>${escapeXmlText(author || "NekoOffice Author")}</dc:creator>
+    <dc:language>${epubLang}</dc:language>
     <meta property="dcterms:modified">${modified}</meta>
   </metadata>
   <manifest>
@@ -233,7 +358,7 @@ ${navItems}
   <meta charset="utf-8"/>
   <title>${escapeXmlText(ch.title || `Chapter ${i + 1}`)}</title>
   <style>
-    body { font-family: "Pyidaungsu","Noto Sans Myanmar",Georgia,serif; line-height: 1.8; margin: 1.2em; }
+    body { font-family: ${epubFont}; line-height: 1.75; margin: 1.2em; }
     h1, h2, h3 { line-height: 1.35; }
     p { margin: 0.55em 0; }
     table { border-collapse: collapse; width: 100%; margin: 1em 0; }

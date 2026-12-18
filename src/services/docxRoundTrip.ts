@@ -39,6 +39,17 @@ export interface RichDocxImportResult {
   markdown: string;
   docxBase64: string;
   layoutPatch: Partial<PageLayoutConfig>;
+  diagnostics?: {
+    hasTables: boolean;
+    hasImages: boolean;
+    hasOrderedLists: boolean;
+    hasTrackChanges: boolean;
+    hasComments: boolean;
+    hasFootnotes: boolean;
+    hasEndnotes: boolean;
+    hasCustomMargins: boolean;
+    detectedScript: "en" | "my" | "mixed";
+  };
 }
 
 function uint8ToBase64(bytes: Uint8Array): string {
@@ -180,9 +191,10 @@ function parseSpacingAttrs(pPr: Element | null): {
 function renderRunToHtml(
   rEl: Element,
   mediaByRId: Map<string, string>,
-  inherited?: ResolvedStyleDef
+  inherited?: ResolvedStyleDef,
+  isDeletedRun = false
 ): string {
-  // Embedded Image (<w:drawing> ... <a:blip r:embed="rId...">)
+  // Embedded Image (<w:drawing> ... <a:blip r:embed="rId...">) with exact wp:extent dimensions
   const drawing = firstDescendant(rEl, "drawing") ?? firstDescendant(rEl, "pict");
   if (drawing) {
     const blip = firstDescendant(drawing, "blip") ?? firstDescendant(drawing, "imagedata");
@@ -190,7 +202,36 @@ function renderRunToHtml(
     if (rId && mediaByRId.has(rId)) {
       const docPr = firstDescendant(drawing, "docPr");
       const alt = (docPr && (attrLocal(docPr, "descr") || attrLocal(docPr, "name"))) || "Embedded Image";
-      return `<img src="${mediaByRId.get(rId)}" alt="${escAttr(alt)}" style="max-width:100%;height:auto;" />`;
+      const extent = firstDescendant(drawing, "extent");
+      const cxEmu = extent ? Number(attrLocal(extent, "cx") || 0) : 0;
+      const cyEmu = extent ? Number(attrLocal(extent, "cy") || 0) : 0;
+      let widthAttr = "";
+      let heightAttr = "";
+      if (cxEmu > 9525) {
+        const pxW = Math.min(680, Math.max(24, Math.round(cxEmu / 9525)));
+        widthAttr = ` width="${pxW}"`;
+        if (cyEmu > 9525) {
+          const pxH = Math.max(16, Math.round((cyEmu / 9525) * (pxW / (cxEmu / 9525))));
+          heightAttr = ` height="${pxH}"`;
+        }
+      }
+      return `<img src="${mediaByRId.get(rId)}" alt="${escAttr(alt)}"${widthAttr}${heightAttr} style="max-width:100%;height:auto;" />`;
+    }
+  }
+
+  // Inline Footnote / Endnote reference inside run
+  const fnRef = firstChild(rEl, "footnoteReference");
+  if (fnRef) {
+    const fnId = attrLocal(fnRef, "id");
+    if (fnId && Number(fnId) > 0) {
+      return `<sup data-footnote-id="${escAttr(fnId)}">[${escHtml(fnId)}]</sup>`;
+    }
+  }
+  const enRef = firstChild(rEl, "endnoteReference");
+  if (enRef) {
+    const enId = attrLocal(enRef, "id");
+    if (enId && Number(enId) > 0) {
+      return `<sup data-endnote-id="${escAttr(enId)}">[e${escHtml(enId)}]</sup>`;
     }
   }
 
@@ -203,8 +244,8 @@ function renderRunToHtml(
   let text = "";
   for (let i = 0; i < rEl.children.length; i++) {
     const ch = rEl.children[i];
-    if (ch.localName === "t") text += ch.textContent ?? "";
-    else if (ch.localName === "tab") text += "\t";
+    if (ch.localName === "t" || (isDeletedRun && ch.localName === "delText")) text += ch.textContent ?? "";
+    else if (ch.localName === "tab") text += "\u00A0\u00A0\u00A0\u00A0";
     else if (ch.localName === "br" && attrLocal(ch, "type") !== "page") text += "\n";
   }
   if (!text) return "";
@@ -358,6 +399,8 @@ export async function importDocxBytesToRichDoc(
     };
 
     const stylesXml = await zip.file("word/styles.xml")?.async("string");
+    const styleBasedOnMap = new Map<string, string>();
+    const rawStyleDefMap = new Map<string, ResolvedStyleDef>();
     if (stylesXml) {
       const stDoc = parser.parseFromString(stylesXml, "application/xml");
       const docDefEl = firstChild(stDoc.documentElement, "docDefaults");
@@ -374,12 +417,11 @@ export async function importDocxBytesToRichDoc(
         const nameEl = firstChild(st, "name");
         const nameVal = nameEl ? attrLocal(nameEl, "val") || sid : sid;
         styleNameMap.set(sid, nameVal);
+        const basedOnEl = firstChild(st, "basedOn");
+        const basedOnId = basedOnEl ? attrLocal(basedOnEl, "val") : null;
+        if (basedOnId && basedOnId !== sid) styleBasedOnMap.set(sid, basedOnId);
 
-        const def: ResolvedStyleDef = {
-          lineHeight: docDefaultStyle.lineHeight,
-          spaceBeforePt: docDefaultStyle.spaceBeforePt,
-          spaceAfterPt: docDefaultStyle.spaceAfterPt,
-        };
+        const def: ResolvedStyleDef = {};
         parseStyleRPr(firstChild(st, "rPr"), def);
         parseStylePPr(firstChild(st, "pPr"), def);
 
@@ -404,9 +446,68 @@ export async function importDocxBytesToRichDoc(
         if (/quote|callout|intense/i.test(nameVal)) {
           def.isQuote = true;
         }
-        styleDefMap.set(sid, def);
+        rawStyleDefMap.set(sid, def);
+      }
+      // Resolve w:basedOn inheritance chains safely (max depth 8)
+      const resolveInherited = (sid: string, seen = new Set<string>()): ResolvedStyleDef => {
+        if (styleDefMap.has(sid)) return styleDefMap.get(sid)!;
+        if (seen.has(sid) || seen.size > 8) return { ...docDefaultStyle };
+        seen.add(sid);
+        const parentId = styleBasedOnMap.get(sid);
+        const base = parentId ? resolveInherited(parentId, seen) : docDefaultStyle;
+        const own = rawStyleDefMap.get(sid) || {};
+        const merged: ResolvedStyleDef = {
+          ...base,
+          ...Object.fromEntries(Object.entries(own).filter(([, v]) => v !== undefined)),
+        };
+        if (merged.headingLevel && !styleHeadingMap.has(sid)) {
+          styleHeadingMap.set(sid, merged.headingLevel);
+        }
+        styleDefMap.set(sid, merged);
+        return merged;
+      };
+      for (const sid of rawStyleDefMap.keys()) {
+        resolveInherited(sid);
       }
     }
+
+    // 2b. Parse word/numbering.xml so ordered lists (<ol>) vs bulleted lists (<ul>) are faithfully preserved
+    const orderedNumMap = new Map<string, Map<number, boolean>>();
+    const numberingXml = await zip.file("word/numbering.xml")?.async("string");
+    if (numberingXml) {
+      const numDoc = parser.parseFromString(numberingXml, "application/xml");
+      const absLevels = new Map<string, Map<number, boolean>>();
+      for (const child of Array.from(numDoc.documentElement.children)) {
+        if (child.localName === "abstractNum") {
+          const absId = attrLocal(child, "abstractNumId");
+          if (!absId) continue;
+          const lvMap = new Map<number, boolean>();
+          for (const lv of directChildren(child, "lvl")) {
+            const ilvl = Number(attrLocal(lv, "ilvl") || 0);
+            const fmtEl = firstChild(lv, "numFmt");
+            const fmt = (fmtEl ? attrLocal(fmtEl, "val") : "") || "";
+            const isOrdered = /^(decimal|lowerLetter|upperLetter|lowerRoman|upperRoman|ordinal|cardinalText|chicago|decimalZero)$/i.test(fmt);
+            lvMap.set(ilvl, isOrdered);
+          }
+          absLevels.set(absId, lvMap);
+        }
+      }
+      for (const child of Array.from(numDoc.documentElement.children)) {
+        if (child.localName === "num") {
+          const numId = attrLocal(child, "numId");
+          const absRefEl = firstChild(child, "abstractNumId");
+          const absId = absRefEl ? attrLocal(absRefEl, "val") : null;
+          if (numId && absId && absLevels.has(absId)) {
+            orderedNumMap.set(numId, absLevels.get(absId)!);
+          }
+        }
+      }
+    }
+    const isNumOrdered = (numId: string, ilvl: number): boolean => {
+      const lvMap = orderedNumMap.get(numId);
+      if (!lvMap) return false;
+      return lvMap.get(ilvl) ?? lvMap.get(0) ?? false;
+    };
 
     // 3. Parse header & footer XML files
     const headerEntry = Object.keys(zip.files).find((k) => /^word\/header\d*\.xml$/i.test(k));
@@ -507,10 +608,27 @@ export async function importDocxBytesToRichDoc(
       }
       const pgMar = firstChild(secEl, "pgMar");
       if (pgMar) {
-        const left = Number(attrLocal(pgMar, "left") || 1440);
-        if (left <= 900) patch.margins = "narrow";
-        else if (left >= 1700) patch.margins = "wide";
-        else patch.margins = "normal";
+        const dxaToMm = (raw: string | null, fallbackDxa: number) =>
+          Math.max(5, Math.min(75, Math.round((Number(raw || fallbackDxa) / 56.6929) * 10) / 10));
+        const topMm = dxaToMm(attrLocal(pgMar, "top"), 1440);
+        const bottomMm = dxaToMm(attrLocal(pgMar, "bottom"), 1440);
+        const leftMm = dxaToMm(attrLocal(pgMar, "left"), 1440);
+        const rightMm = dxaToMm(attrLocal(pgMar, "right"), 1440);
+        const gutterDxa = Number(attrLocal(pgMar, "gutter") || 0);
+        if (gutterDxa > 0) {
+          patch.gutterWidthMm = Math.round((gutterDxa / 56.6929) * 10) / 10;
+        }
+        // Match standard presets closely; otherwise preserve exact custom margins
+        if (Math.abs(leftMm - 12.7) <= 1.5 && Math.abs(topMm - 12.7) <= 1.5 && Math.abs(rightMm - 12.7) <= 1.5) {
+          patch.margins = "narrow";
+        } else if (Math.abs(leftMm - 25.4) <= 1.5 && Math.abs(topMm - 25.4) <= 1.5 && Math.abs(rightMm - 25.4) <= 1.5) {
+          patch.margins = "normal";
+        } else if (Math.abs(leftMm - 36) <= 2.5 && Math.abs(rightMm - 36) <= 2.5) {
+          patch.margins = "wide";
+        } else {
+          patch.margins = "custom";
+          patch.customMarginsMm = { top: topMm, right: rightMm, bottom: bottomMm, left: leftMm };
+        }
       }
       const colsEl = firstChild(secEl, "cols");
       if (colsEl) {
@@ -533,7 +651,15 @@ export async function importDocxBytesToRichDoc(
       Object.assign(layoutPatch, parseSectPr(sectPr));
     }
 
-    const renderParagraph = (pEl: Element): string => {
+    let diagHasTables = false;
+    let diagHasImages = mediaByRId.size > 0;
+    let diagHasOrderedLists = false;
+    let diagHasTrackChanges = false;
+    let diagHasComments = false;
+    let diagHasFootnotes = false;
+    let diagHasEndnotes = false;
+
+    const renderParagraph = (pEl: Element): { html: string; listOrdered?: boolean; listLevel?: number; isCodeLine?: boolean; codeText?: string } => {
       const pPr = firstChild(pEl, "pPr");
       const pStyleEl = pPr ? firstChild(pPr, "pStyle") : null;
       const pStyleId = pStyleEl ? attrLocal(pStyleEl, "val") : null;
@@ -554,14 +680,35 @@ export async function importDocxBytesToRichDoc(
       const effBefore = sp.spaceBeforePt ?? styleDef.spaceBeforePt;
       const effAfter = sp.spaceAfterPt ?? styleDef.spaceAfterPt;
 
+      // Paragraph shading & borders (<w:shd>, <w:pBdr>)
+      const pShdEl = pPr ? firstChild(pPr, "shd") : null;
+      const pShdFill = pShdEl ? attrLocal(pShdEl, "fill") : null;
+      const pBgHex = pShdFill && pShdFill !== "auto" && /^[0-9a-fA-F]{6}$/.test(pShdFill) ? `#${pShdFill}` : null;
+      const pBdrEl = pPr ? firstChild(pPr, "pBdr") : null;
+      const hasLeftBdr = Boolean(pBdrEl && firstChild(pBdrEl, "left") && attrLocal(firstChild(pBdrEl, "left")!, "val") !== "none");
+      const hasBottomBdr = Boolean(pBdrEl && firstChild(pBdrEl, "bottom") && attrLocal(firstChild(pBdrEl, "bottom")!, "val") !== "none");
+
       const paraSectPr = pPr ? firstChild(pPr, "sectPr") : null;
 
       let inner = "";
+      let allRunsMono = true;
+      let hasRunContent = false;
       for (let i = 0; i < pEl.children.length; i++) {
         const ch = pEl.children[i];
         if (ch.localName === "r") {
-          inner += renderRunToHtml(ch, mediaByRId, styleDef);
+          const rendered = renderRunToHtml(ch, mediaByRId, styleDef);
+          if (rendered) {
+            hasRunContent = true;
+            const rPr = firstChild(ch, "rPr");
+            const rF = rPr ? firstChild(rPr, "rFonts") : null;
+            const fName = (rF ? attrLocal(rF, "ascii") || attrLocal(rF, "hAnsi") : null) || styleDef.fontFam || "";
+            if (!/(menlo|consolas|courier|monaco|fira code|jetbrains|monospace)/i.test(fName)) {
+              allRunsMono = false;
+            }
+          }
+          inner += rendered;
         } else if (ch.localName === "hyperlink") {
+          allRunsMono = false;
           const rId = attrLocal(ch, "id");
           const href = (rId && linkByRId.get(rId)) || "#";
           const linkInner = directChildren(ch, "r")
@@ -569,10 +716,37 @@ export async function importDocxBytesToRichDoc(
             .join("");
           inner += `<a href="${escAttr(href)}">${linkInner || escHtml(href)}</a>`;
         } else if (ch.localName === "ins") {
-          inner += directChildren(ch, "r")
+          allRunsMono = false;
+          diagHasTrackChanges = true;
+          const author = attrLocal(ch, "author") || "Reviewer";
+          const date = attrLocal(ch, "date") || "";
+          const insInner = directChildren(ch, "r")
             .map((r) => renderRunToHtml(r, mediaByRId, styleDef))
             .join("");
+          if (insInner) {
+            inner += `<ins data-change-type="ins" data-author="${escAttr(author)}" data-timestamp="${escAttr(date)}">${insInner}</ins>`;
+          }
+        } else if (ch.localName === "del") {
+          allRunsMono = false;
+          diagHasTrackChanges = true;
+          const author = attrLocal(ch, "author") || "Reviewer";
+          const date = attrLocal(ch, "date") || "";
+          const delInner = directChildren(ch, "r")
+            .map((r) => renderRunToHtml(r, mediaByRId, styleDef, true))
+            .join("");
+          if (delInner) {
+            inner += `<del data-change-type="del" data-author="${escAttr(author)}" data-timestamp="${escAttr(date)}">${delInner}</del>`;
+          }
         }
+      }
+
+      // Detect code block paragraph (monospace + light fill shading) for clean round-trip
+      if (hasRunContent && allRunsMono && pBgHex && /^#f[0-9a-f]{5}$/i.test(pBgHex) && !numPr) {
+        const plainCode = Array.from(pEl.getElementsByTagName("*"))
+          .filter((e) => e.localName === "t")
+          .map((e) => e.textContent || "")
+          .join("");
+        return { html: "", isCodeLine: true, codeText: plainCode };
       }
 
       const secTag = (() => {
@@ -591,7 +765,7 @@ export async function importDocxBytesToRichDoc(
         return `<div ${sAttrs}></div>`;
       })();
 
-      if (inner.trim() === "<hr />") return `<hr />${secTag}`;
+      if (inner.trim() === "<hr />") return { html: `<hr />${secTag}` };
 
       const attrs: string[] = [];
       const pStyles: string[] = [];
@@ -609,6 +783,12 @@ export async function importDocxBytesToRichDoc(
       if (effAfter !== undefined && effAfter > 0) {
         pStyles.push(`margin-bottom:${effAfter}pt`);
         attrs.push(`data-space-after="${effAfter}"`);
+      }
+      if (pBgHex) {
+        pStyles.push(`background-color:${pBgHex};padding:4px 8px;border-radius:4px`);
+      }
+      if (hasBottomBdr && !hasLeftBdr) {
+        pStyles.push("border-bottom:1px solid #cbd5e1;padding-bottom:4px");
       }
       if (indFirst > 0) {
         const mm = Math.round((indFirst / 56.69) * 10) / 10;
@@ -636,42 +816,76 @@ export async function importDocxBytesToRichDoc(
       const hLvl = pStyleId ? styleHeadingMap.get(pStyleId) : undefined;
       const isQuote =
         Boolean(styleDef.isQuote) ||
+        (hasLeftBdr && !hLvl) ||
         Boolean(pStyleId && /quote|callout|intense/i.test(styleNameMap.get(pStyleId) || pStyleId));
 
-      let prefix = pageBreakBefore ? "<hr />" : "";
+      const prefix = pageBreakBefore ? "<hr />" : "";
       const attrStr = attrs.length > 0 ? ` ${attrs.join(" ")}` : "";
 
       if (numPr && !hLvl) {
         const ilvl = Number(attrLocal(firstChild(numPr, "ilvl") ?? numPr, "val") || 0);
         const numId = attrLocal(firstChild(numPr, "numId") ?? numPr, "val") || "1";
-        return `${prefix}<li data-num-id="${escAttr(numId)}" data-level="${ilvl}"><p${attrStr}>${inner}</p></li>${secTag}`;
+        const ordered = isNumOrdered(numId, ilvl);
+        if (ordered) diagHasOrderedLists = true;
+        return {
+          html: `${prefix}<li data-num-id="${escAttr(numId)}" data-level="${ilvl}"><p${attrStr}>${inner}</p></li>${secTag}`,
+          listOrdered: ordered,
+          listLevel: ilvl,
+        };
       }
 
       if (hLvl && hLvl >= 1 && hLvl <= 6) {
-        return `${prefix}<h${hLvl}${attrStr}>${inner}</h${hLvl}>${secTag}`;
+        return { html: `${prefix}<h${hLvl}${attrStr}>${inner}</h${hLvl}>${secTag}` };
       }
       if (isQuote) {
-        return `${prefix}<blockquote><p${attrStr}>${inner}</p></blockquote>${secTag}`;
+        return { html: `${prefix}<blockquote><p${attrStr}>${inner}</p></blockquote>${secTag}` };
       }
-      return `${prefix}<p${attrStr}>${inner}</p>${secTag}`;
+      return { html: `${prefix}<p${attrStr}>${inner}</p>${secTag}` };
     };
 
     const htmlBlocks: string[] = [];
-    let pendingListItems: string[] = [];
+    let pendingListItems: Array<{ html: string; ordered: boolean }> = [];
+    let pendingCodeLines: string[] = [];
+
+    const flushPendingCode = () => {
+      if (pendingCodeLines.length > 0) {
+        htmlBlocks.push(`<pre><code>${escHtml(pendingCodeLines.join("\n"))}</code></pre>`);
+        pendingCodeLines = [];
+      }
+    };
 
     const flushPendingList = () => {
-      if (pendingListItems.length > 0) {
-        htmlBlocks.push(`<ul>${pendingListItems.join("")}</ul>`);
-        pendingListItems = [];
+      if (pendingListItems.length === 0) return;
+      let runTag: "ol" | "ul" = pendingListItems[0].ordered ? "ol" : "ul";
+      let runBuf: string[] = [];
+      for (const item of pendingListItems) {
+        const wantTag: "ol" | "ul" = item.ordered ? "ol" : "ul";
+        if (wantTag !== runTag && runBuf.length > 0) {
+          htmlBlocks.push(`<${runTag}>${runBuf.join("")}</${runTag}>`);
+          runBuf = [];
+          runTag = wantTag;
+        }
+        runBuf.push(item.html);
       }
+      if (runBuf.length > 0) {
+        htmlBlocks.push(`<${runTag}>${runBuf.join("")}</${runTag}>`);
+      }
+      pendingListItems = [];
     };
 
     for (let i = 0; i < body.children.length; i++) {
       const node = body.children[i];
       if (node.localName === "p") {
-        const rendered = renderParagraph(node);
+        const res = renderParagraph(node);
+        if (res.isCodeLine) {
+          flushPendingList();
+          pendingCodeLines.push(res.codeText ?? "");
+          continue;
+        }
+        flushPendingCode();
+        const rendered = res.html;
         if (rendered.startsWith("<li ")) {
-          pendingListItems.push(rendered);
+          pendingListItems.push({ html: rendered, ordered: Boolean(res.listOrdered) });
         } else {
           flushPendingList();
           if (rendered === "<hr />" && (htmlBlocks.length === 0 || htmlBlocks[htmlBlocks.length - 1] === "<hr />")) {
@@ -684,48 +898,152 @@ export async function importDocxBytesToRichDoc(
           htmlBlocks.push(rendered);
         }
       } else if (node.localName === "tbl") {
+        flushPendingCode();
         flushPendingList();
+        diagHasTables = true;
+
+        // Detect borderless layout tables vs bordered tables
+        const tblPr = firstChild(node, "tblPr");
+        const tblBorders = tblPr ? firstChild(tblPr, "tblBorders") : null;
+        const borderless = (() => {
+          if (!tblBorders) return false;
+          const sides = ["top", "bottom", "left", "right", "insideH", "insideV"];
+          const vals = sides.map((s) => attrLocal(firstChild(tblBorders, s) ?? tblBorders, "val"));
+          return vals.some((v) => v === "none" || v === "nil") && vals.every((v) => !v || v === "none" || v === "nil");
+        })();
+
+        // Column widths from <w:tblGrid><w:gridCol w:w="..."/>
+        const tblGrid = firstChild(node, "tblGrid");
+        const gridCols = tblGrid ? directChildren(tblGrid, "gridCol").map((g) => Number(attrLocal(g, "w") || 0)) : [];
+        const totalGridW = gridCols.reduce((a, b) => a + b, 0);
+
         const rows = directChildren(node, "tr");
-        const renderedRows: string[] = [];
-        rows.forEach((tr, rIdx) => {
-          const trPr = firstChild(tr, "trPr");
-          const isHeaderRow = rIdx === 0 || Boolean(trPr && firstChild(trPr, "tblHeader"));
-          const cellTag = isHeaderRow ? "th" : "td";
-          const cells = directChildren(tr, "tc").map((tc) => {
+        // Pre-pass: calculate real vMerge rowspans across rows!
+        interface CellSlot {
+          tc: Element;
+          colIdx: number;
+          colspan: number;
+          rowspan: number;
+          skip: boolean;
+        }
+        const rowSlots: CellSlot[][] = [];
+        const activeVMerge = new Map<number, CellSlot>();
+
+        rows.forEach((tr) => {
+          const slots: CellSlot[] = [];
+          let colCursor = 0;
+          for (const tc of directChildren(tr, "tc")) {
             const tcPr = firstChild(tc, "tcPr");
             const spanEl = tcPr ? firstChild(tcPr, "gridSpan") : null;
-            const colspan = spanEl ? Number(attrLocal(spanEl, "val") || 1) : 1;
-            const shdEl = tcPr ? firstChild(tcPr, "shd") : null;
-            const fill = shdEl ? attrLocal(shdEl, "fill") : null;
-            const bgAttr =
-              fill && fill !== "auto" && /^[0-9a-fA-F]{6}$/.test(fill)
-                ? ` data-bgcolor="#${fill}" style="background-color:#${fill}"`
-                : "";
-            const spanAttr = colspan > 1 ? ` colspan="${colspan}"` : "";
-            const innerPs = directChildren(tc, "p")
-              .map((p) => {
-                const pr = renderParagraph(p);
-                return pr.startsWith("<li ") ? `<ul>${pr}</ul>` : pr;
-              })
-              .join("");
-            return `<${cellTag}${spanAttr}${bgAttr}>${innerPs || "<p></p>"}</${cellTag}>`;
+            const colspan = Math.max(1, Number(spanEl ? attrLocal(spanEl, "val") : 1) || 1);
+            const vMergeEl = tcPr ? firstChild(tcPr, "vMerge") : null;
+            const vMergeVal = vMergeEl ? attrLocal(vMergeEl, "val") : undefined;
+
+            if (vMergeEl && vMergeVal !== "restart") {
+              const owner = activeVMerge.get(colCursor);
+              if (owner) {
+                owner.rowspan += 1;
+                slots.push({ tc, colIdx: colCursor, colspan, rowspan: 1, skip: true });
+              } else {
+                slots.push({ tc, colIdx: colCursor, colspan, rowspan: 1, skip: false });
+              }
+            } else {
+              const slot: CellSlot = { tc, colIdx: colCursor, colspan, rowspan: 1, skip: false };
+              slots.push(slot);
+              if (vMergeVal === "restart") {
+                for (let k = 0; k < colspan; k++) activeVMerge.set(colCursor + k, slot);
+              } else {
+                for (let k = 0; k < colspan; k++) activeVMerge.delete(colCursor + k);
+              }
+            }
+            colCursor += colspan;
+          }
+          rowSlots.push(slots);
+        });
+
+        const renderedRows: string[] = [];
+        let firstRowIsHeader = false;
+        rows.forEach((tr, rIdx) => {
+          const trPr = firstChild(tr, "trPr");
+          const explicitHeader = Boolean(trPr && firstChild(trPr, "tblHeader"));
+          const hasShadedFirstRow = rIdx === 0 && !borderless && rowSlots[0]?.some((sl) => {
+            const tcPr = firstChild(sl.tc, "tcPr");
+            const shd = tcPr ? firstChild(tcPr, "shd") : null;
+            const fill = shd ? attrLocal(shd, "fill") : null;
+            return Boolean(fill && fill !== "auto" && fill.toUpperCase() !== "FFFFFF");
           });
+          const isHeaderRow = explicitHeader || (rIdx === 0 && !borderless && (rows.length > 1 || hasShadedFirstRow));
+          if (rIdx === 0 && isHeaderRow) firstRowIsHeader = true;
+          const cellTag = isHeaderRow ? "th" : "td";
+
+          const cells = rowSlots[rIdx]
+            .filter((slot) => !slot.skip)
+            .map((slot) => {
+              const tc = slot.tc;
+              const tcPr = firstChild(tc, "tcPr");
+              const shdEl = tcPr ? firstChild(tcPr, "shd") : null;
+              const fill = shdEl ? attrLocal(shdEl, "fill") : null;
+              const vAlignEl = tcPr ? firstChild(tcPr, "vAlign") : null;
+              const vAlign = vAlignEl ? attrLocal(vAlignEl, "val") : null;
+
+              const cellStyles: string[] = [];
+              if (fill && fill !== "auto" && /^[0-9a-fA-F]{6}$/.test(fill)) {
+                cellStyles.push(`background-color:#${fill}`);
+              }
+              if (vAlign === "center" || vAlign === "bottom" || vAlign === "top") {
+                cellStyles.push(`vertical-align:${vAlign === "center" ? "middle" : vAlign}`);
+              }
+              if (totalGridW > 0 && gridCols[slot.colIdx]) {
+                let wSum = 0;
+                for (let k = 0; k < slot.colspan; k++) wSum += gridCols[slot.colIdx + k] || 0;
+                if (wSum > 0) {
+                  const pct = Math.round((wSum / totalGridW) * 1000) / 10;
+                  if (pct > 2 && pct < 100) cellStyles.push(`width:${pct}%`);
+                }
+              }
+
+              const bgData = fill && fill !== "auto" && /^[0-9a-fA-F]{6}$/.test(fill) ? ` data-bgcolor="#${fill}"` : "";
+              const styleAttr = cellStyles.length > 0 ? ` style="${cellStyles.join(";")}"` : "";
+              const spanAttr =
+                (slot.colspan > 1 ? ` colspan="${slot.colspan}"` : "") +
+                (slot.rowspan > 1 ? ` rowspan="${slot.rowspan}"` : "");
+
+              const innerPs = directChildren(tc, "p")
+                .map((p) => {
+                  const pr = renderParagraph(p);
+                  if (pr.html.startsWith("<li ")) {
+                    const lt = pr.listOrdered ? "ol" : "ul";
+                    return `<${lt}>${pr.html}</${lt}>`;
+                  }
+                  return pr.html;
+                })
+                .join("");
+              return `<${cellTag}${spanAttr}${bgData}${styleAttr}>${innerPs || "<p></p>"}</${cellTag}>`;
+            });
           renderedRows.push(`<tr>${cells.join("")}</tr>`);
         });
-        const thead = renderedRows.length > 0 ? `<thead>${renderedRows[0]}</thead>` : "";
-        const tbody = `<tbody>${renderedRows.slice(1).join("")}</tbody>`;
-        htmlBlocks.push(`<table>${thead}${tbody}</table>`);
+
+        const tblBorderAttr = borderless ? ` data-table-borders="none"` : "";
+        if (firstRowIsHeader && renderedRows.length > 0) {
+          const thead = `<thead>${renderedRows[0]}</thead>`;
+          const tbody = `<tbody>${renderedRows.slice(1).join("")}</tbody>`;
+          htmlBlocks.push(`<table${tblBorderAttr}>${thead}${tbody}</table>`);
+        } else {
+          htmlBlocks.push(`<table${tblBorderAttr}><tbody>${renderedRows.join("")}</tbody></table>`);
+        }
       }
     }
+    flushPendingCode();
     flushPendingList();
 
-    // 5. Preserve Footnotes at end if any
+    // 5. Preserve Footnotes, Endnotes & Comments cleanly if present
     const fnXml = await zip.file("word/footnotes.xml")?.async("string");
     if (fnXml) {
       const fnDoc = parser.parseFromString(fnXml, "application/xml");
       const notes = Array.from(fnDoc.getElementsByTagName("*")).filter(
         (e) => e.localName === "footnote" && Number(attrLocal(e, "id") || 0) > 0
       );
+      if (notes.length > 0) diagHasFootnotes = true;
       for (const n of notes) {
         const nid = attrLocal(n, "id") || "";
         const txt = Array.from(n.getElementsByTagName("*"))
@@ -734,13 +1052,60 @@ export async function importDocxBytesToRichDoc(
           .join(" ")
           .trim();
         if (txt) {
-          htmlBlocks.push(`<p><sup>[${nid}]</sup> ${escHtml(txt)}</p>`);
+          htmlBlocks.push(`<p data-footnote-id="${escAttr(nid)}"><sup>[${escHtml(nid)}]</sup> ${escHtml(txt)}</p>`);
+        }
+      }
+    }
+
+    const enXml = await zip.file("word/endnotes.xml")?.async("string");
+    if (enXml) {
+      const enDoc = parser.parseFromString(enXml, "application/xml");
+      const notes = Array.from(enDoc.getElementsByTagName("*")).filter(
+        (e) => e.localName === "endnote" && Number(attrLocal(e, "id") || 0) > 0
+      );
+      if (notes.length > 0) diagHasEndnotes = true;
+      for (const n of notes) {
+        const nid = attrLocal(n, "id") || "";
+        const txt = Array.from(n.getElementsByTagName("*"))
+          .filter((e) => e.localName === "t")
+          .map((e) => e.textContent || "")
+          .join(" ")
+          .trim();
+        if (txt) {
+          htmlBlocks.push(`<p data-endnote-id="${escAttr(nid)}"><sup>[e${escHtml(nid)}]</sup> ${escHtml(txt)}</p>`);
+        }
+      }
+    }
+
+    const cmXml = await zip.file("word/comments.xml")?.async("string");
+    if (cmXml) {
+      const cmDoc = parser.parseFromString(cmXml, "application/xml");
+      const comments = Array.from(cmDoc.getElementsByTagName("*")).filter(
+        (e) => e.localName === "comment"
+      );
+      if (comments.length > 0) {
+        diagHasComments = true;
+        htmlBlocks.push(`<hr /><p><strong>Word Review Comments (${comments.length})</strong></p>`);
+        for (const cm of comments) {
+          const author = attrLocal(cm, "author") || "Reviewer";
+          const txt = Array.from(cm.getElementsByTagName("*"))
+            .filter((e) => e.localName === "t")
+            .map((e) => e.textContent || "")
+            .join(" ")
+            .trim();
+          if (txt) {
+            htmlBlocks.push(`<blockquote data-comment-id="${escAttr(attrLocal(cm, "id") || "")}"><p><strong>${escHtml(author)}:</strong> ${escHtml(txt)}</p></blockquote>`);
+          }
         }
       }
     }
 
     const richHtml = sanitizeDocumentHtml((htmlBlocks.join("") || "<p></p>").normalize("NFC"));
     const markdown = htmlToMarkdown(richHtml).normalize("NFC");
+    const hasMyChars = /[\u1000-\u109F\uAA60-\uAA7F]/.test(markdown);
+    const hasLatinChars = /[A-Za-z]{3,}/.test(markdown);
+    const detectedScript: "en" | "my" | "mixed" =
+      hasMyChars && hasLatinChars ? "mixed" : hasMyChars ? "my" : "en";
 
     const cleanTitle = (fallbackTitle || "Untitled Document").replace(/\.(docx|md)$/i, "").trim();
     return {
@@ -749,6 +1114,17 @@ export async function importDocxBytesToRichDoc(
       markdown,
       docxBase64,
       layoutPatch,
+      diagnostics: {
+        hasTables: diagHasTables,
+        hasImages: diagHasImages,
+        hasOrderedLists: diagHasOrderedLists,
+        hasTrackChanges: diagHasTrackChanges,
+        hasComments: diagHasComments,
+        hasFootnotes: diagHasFootnotes,
+        hasEndnotes: diagHasEndnotes,
+        hasCustomMargins: Boolean(layoutPatch.customMarginsMm),
+        detectedScript,
+      },
     };
   } catch (err) {
     // Re-throw explicit security blocks (ZIP bomb / path traversal) instead of bypassing via mammoth
@@ -897,7 +1273,9 @@ export async function buildDocxBytesFromHtml(
   }
 ): Promise<Uint8Array> {
   const dom = new DOMParser().parseFromString(richHtml || "<p></p>", "text/html");
-  const defaultFont = opts.fontFamily || "Padauk";
+  const docHasMyanmar = /[\u1000-\u109F\uAA60-\uAA7F]/.test(dom.body.textContent || "");
+  const defaultFont =
+    opts.fontFamily || (docHasMyanmar ? opts.myanmarFontFamily || "Pyidaungsu" : "Calibri");
 
   const collectInline = async (
     node: Node,
@@ -960,7 +1338,16 @@ export async function buildDocxBytesFromHtml(
     if (tag === "strong" || tag === "b") nextSt.bold = true;
     if (tag === "em" || tag === "i") nextSt.italics = true;
     if (tag === "u") nextSt.underline = true;
-    if (tag === "s" || tag === "del") nextSt.strike = true;
+    if (tag === "s" || tag === "del") {
+      nextSt.strike = true;
+      if (tag === "del" && el.getAttribute("data-change-type") === "del" && !nextSt.color) {
+        nextSt.color = "DC2626";
+      }
+    }
+    if (tag === "ins") {
+      nextSt.underline = true;
+      if (!nextSt.color) nextSt.color = "15803D";
+    }
     if (tag === "sub") nextSt.subScript = true;
     if (tag === "sup") nextSt.superScript = true;
     if (tag === "code") nextSt.font = "Menlo";

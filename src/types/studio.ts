@@ -1,3 +1,5 @@
+import type { UiLang } from "../services/localization";
+
 export type DocCategory = "chapter" | "scene" | "character" | "note";
 
 export type DocFileFormat =
@@ -597,7 +599,7 @@ export interface StudioSettings {
   density: "compact" | "comfortable";
   animations: boolean;
   roundedCorners: boolean;
-  uiLanguage: "en" | "my" | "bilingual";
+  uiLanguage: UiLang;
   autoCorrect: boolean;
   dyslexiaFont: boolean;
   showStartScreenOnLaunch: boolean;

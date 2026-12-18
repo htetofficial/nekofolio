@@ -95,20 +95,22 @@ export function DocxOnlyOfficeView({
     if (docxBase64) {
       return { bytes: base64ToUint8Array(docxBase64), b64: docxBase64 };
     }
+    const hasMy = /[\u1000-\u109F\uAA60-\uAA7F]/.test(markdown || richHtml || "");
+    const effectiveFont = fontFamily || (hasMy ? "Pyidaungsu" : "Calibri");
     const bytes = richHtml?.trim()
       ? await buildDocxBytesFromHtml(richHtml, {
           title: docTitle || "Document",
           author: authorName || "Author",
           layout,
-          fontFamily,
-          myanmarFontFamily: fontFamily,
+          fontFamily: effectiveFont,
+          myanmarFontFamily: hasMy ? "Pyidaungsu" : effectiveFont,
         })
       : await buildDocxBytesFromMarkdown(
           markdown,
           docTitle || "Document",
           authorName || "Author",
           layout,
-          fontFamily
+          effectiveFont
         );
     return { bytes, b64: uint8ArrayToBase64(bytes) };
   };

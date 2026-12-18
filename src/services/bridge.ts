@@ -225,30 +225,34 @@ async function writeBlobWithWebSaveHandle(
 
 export { isTauriRuntime, isLiteEdition, isFullDesktopTauri };
 
+const IS_MYANMAR_LOCALE =
+  typeof navigator !== "undefined" && /^my\b/i.test(navigator.language || "");
+
 const DEFAULT_PROJECT: BookProject = {
   id: "book-1",
-  title: "Untitled Manuscript",
+  title: "Untitled Document",
   author: "Author",
-  language: "my-MM",
+  language: IS_MYANMAR_LOCALE ? "my-MM" : "en-US",
   docs: [
     {
       id: "ch-1",
-      title: "Chapter 1: The Beginning",
+      title: "Welcome to NekoOffice",
       category: "chapter",
       order: 0,
       updatedAt: Date.now(),
       fileFormat: "docx",
-      markdown:
-        "# Chapter 1: The Beginning\n\nစာရေးခြင်းကို ဤနေရာမှ စတင်နိုင်ပါသည်။\n\n> Tip: Switch between **Rich Text (Tiptap)** and **Markdown (CodeMirror)** anytime using the top toolbar.",
+      markdown: IS_MYANMAR_LOCALE
+        ? "# Welcome to NekoOffice · NekoFolio\n\nစာရေးခြင်းကို ဤနေရာမှ စတင်နိုင်ပါသည်။ Start writing or drag & drop any Word (`.docx`, `.doc`), `.odt`, `.rtf`, or `.md` file directly into the page.\n\n> Tip: Press **⌘K / Ctrl+K** anytime to open the NekoOffice Quick Command Palette or switch between **NekoFolio**, **NekoGrid**, **NekoFrame**, **NekoPress**, **NekoReader**, and **NekoNote**."
+        : "# Welcome to NekoOffice\n\nStart writing right here, or drag and drop any Microsoft Word (`.docx`, `.doc`), OpenDocument (`.odt`), Rich Text (`.rtf`), or Markdown (`.md`) file directly onto the workspace.\n\n> **Quick Tip:** Press **Cmd+K** (or **Ctrl+K**) anytime to search commands, format your Word document, switch languages, or jump across **NekoFolio**, **NekoGrid**, **NekoFrame**, **NekoPress**, **NekoReader**, and **NekoNote**.",
     },
     {
       id: "char-1",
-      title: "Main Protagonist",
+      title: "Outline & Key Notes",
       category: "character",
       order: 1,
       updatedAt: Date.now(),
       markdown:
-        "# Main Protagonist\n\n- **Role:** Lead character\n- **Goal:** Complete the manuscript\n- **Notes:** Add character traits and timeline details here.",
+        "# Outline & Key Notes\n\n- **Objective:** Draft, review, and export publication-grade Word & PDF documents.\n- **Formats:** Lossless `.docx` OOXML, `.doc`, `.odt`, `.rtf`, `.pdf`, `.epub`, `.md`.\n- **Cross-App Flow:** Convert headings to **NekoFrame** slides or tables to **NekoGrid** spreadsheets.",
     },
     {
       id: "note-1",
@@ -257,7 +261,7 @@ const DEFAULT_PROJECT: BookProject = {
       order: 2,
       updatedAt: Date.now(),
       markdown:
-        "# Research & Citations\n\nKeep your background research, references, and outline notes organized here.",
+        "# Research & Citations\n\nKeep your background research, APA/MLA/Chicago/IEEE references, and reading notes organized here.",
     },
   ],
 };
@@ -1679,7 +1683,7 @@ export async function exportProjectDocToFile(
             coverStyle: "vintage-parchment",
             ...(doc.docLayout || {}),
           },
-          fontFamily: "Pyidaungsu",
+          fontFamily: /[\u1000-\u109F\uAA60-\uAA7F]/.test(doc.markdown || "") ? "Pyidaungsu" : "Calibri",
         });
         filename = `${(doc.title || "Untitled").replace(/[<>:"/\\|?*]+/g, "_")}.docx`;
         blob = new Blob([new Uint8Array(bytes)], { type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document" });

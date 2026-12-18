@@ -72,6 +72,11 @@ export async function buildWebEpubBytes(
   const safeAuthor = escapeXml(author || "Author");
   const uid = `urn:uuid:nekofolio-${Date.now()}`;
   const modified = new Date().toISOString().replace(/\.\d+Z$/, "Z");
+  const hasMy = /[\u1000-\u109F\uAA60-\uAA7F]/.test(markdownContent);
+  const docLang = hasMy ? "my" : "en";
+  const epubFontStack = hasMy
+    ? '"Pyidaungsu", "Padauk", "Noto Sans Myanmar", Georgia, serif'
+    : 'Charter, Georgia, "Times New Roman", serif';
   const bodyXhtml = htmlToXhtmlSafe(markdownToHtml(markdownContent));
 
   // EPUB spec requires mimetype to be uncompressed (STORE)
@@ -89,9 +94,9 @@ export async function buildWebEpubBytes(
 
   zip.file(
     "OEBPS/styles.css",
-    `body { font-family: "Pyidaungsu", "Padauk", "Noto Sans Myanmar", Georgia, serif; line-height: 1.78; margin: 1.2em; color: #1f2937; }
+    `body { font-family: ${epubFontStack}; line-height: 1.75; margin: 1.2em; color: #1f2937; }
 h1, h2, h3 { line-height: 1.35; color: #111827; margin-top: 1.3em; }
-blockquote { border-left: 3px solid #ec4899; padding-left: 1em; color: #4b5563; margin: 1em 0; }
+blockquote { border-left: 3px solid #2563eb; padding-left: 1em; color: #4b5563; margin: 1em 0; }
 table { border-collapse: collapse; width: 100%; margin: 1em 0; }
 th, td { border: 1px solid #cbd5e1; padding: 6px 8px; text-align: left; }
 img { max-width: 100%; height: auto; }`
@@ -101,7 +106,7 @@ img { max-width: 100%; height: auto; }`
     "OEBPS/nav.xhtml",
     `<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE html>
-<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops" lang="my">
+<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops" lang="${docLang}">
 <head><title>Table of Contents</title><link rel="stylesheet" type="text/css" href="styles.css"/></head>
 <body>
   <nav epub:type="toc" id="toc">
@@ -116,7 +121,7 @@ img { max-width: 100%; height: auto; }`
     "OEBPS/chapter1.xhtml",
     `<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE html>
-<html xmlns="http://www.w3.org/1999/xhtml" lang="my">
+<html xmlns="http://www.w3.org/1999/xhtml" lang="${docLang}">
 <head>
   <meta charset="utf-8"/>
   <title>${safeTitle}</title>
@@ -136,7 +141,7 @@ ${bodyXhtml}
     <dc:identifier id="pub-id">${uid}</dc:identifier>
     <dc:title>${safeTitle}</dc:title>
     <dc:creator>${safeAuthor}</dc:creator>
-    <dc:language>my</dc:language>
+    <dc:language>${docLang}</dc:language>
     <meta property="dcterms:modified">${modified}</meta>
   </metadata>
   <manifest>
@@ -170,13 +175,14 @@ export async function buildWebOdtBytes(
 </manifest:manifest>`
   );
 
+  const odtFont = /[\u1000-\u109F\uAA60-\uAA7F]/.test(markdownContent) ? "Pyidaungsu" : "Liberation Serif";
   zip.file(
     "styles.xml",
     `<?xml version="1.0" encoding="UTF-8"?>
 <office:document-styles xmlns:office="urn:oasis:names:tc:opendocument:xmlns:office:1.0" xmlns:style="urn:oasis:names:tc:opendocument:xmlns:style:1.0" xmlns:fo="urn:oasis:names:tc:opendocument:xmlns:xsl-fo-compatible:1.0" office:version="1.2">
   <office:styles>
     <style:default-style style:family="paragraph">
-      <style:text-properties fo:font-family="Pyidaungsu" fo:font-size="12pt"/>
+      <style:text-properties fo:font-family="${odtFont}" fo:font-size="12pt"/>
     </style:default-style>
   </office:styles>
 </office:document-styles>`
@@ -241,10 +247,13 @@ export function buildWebRtfString(markdownContent: string): string {
       body.push(`{\\pard\\sa120\\fs22 ${encodeRtfUnicode(clean)}\\par}`);
     }
   }
-  return `{\\rtf1\\ansi\\ansicpg65001\\deff0{\\fonttbl{\\f0 Pyidaungsu;}{\\f1 Georgia;}}\\f0\\fs22\n${body.join("\n")}\n}`;
+  const rtfHasMy = /[\u1000-\u109F\uAA60-\uAA7F]/.test(markdownContent);
+  const rtfPrimary = rtfHasMy ? "Pyidaungsu" : "Calibri";
+  return `{\\rtf1\\ansi\\ansicpg65001\\deff0{\\fonttbl{\\f0 ${rtfPrimary};}{\\f1 Georgia;}}\\f0\\fs22\n${body.join("\n")}\n}`;
 }
 
 export function buildWebLatexString(markdownContent: string, title: string): string {
+  const texHasMy = /[\u1000-\u109F\uAA60-\uAA7F]/.test(markdownContent);
   const lines = markdownContent.split(/\r?\n/);
   const body: string[] = [];
   for (const raw of lines) {
@@ -262,8 +271,8 @@ export function buildWebLatexString(markdownContent: string, title: string): str
   return `\\documentclass[12pt,a4paper]{article}
 \\usepackage{fontspec}
 \\usepackage[margin=25mm]{geometry}
-\\setmainfont{Pyidaungsu}
-\\title{${escapeLatex(title || "NekoFolio Document")}}
+\\setmainfont{${texHasMy ? "Pyidaungsu" : "Georgia"}}
+\\title{${escapeLatex(title || "NekoOffice Document")}}
 \\date{\\today}
 \\begin{document}
 \\maketitle
@@ -273,6 +282,7 @@ ${body.join("\n")}
 }
 
 export function buildWebDocBookXml(markdownContent: string, title: string): string {
+  const dbLang = /[\u1000-\u109F\uAA60-\uAA7F]/.test(markdownContent) ? "my" : "en";
   const lines = markdownContent.split(/\r?\n/);
   const paras: string[] = [];
   for (const raw of lines) {
@@ -282,9 +292,9 @@ export function buildWebDocBookXml(markdownContent: string, title: string): stri
     paras.push(`    <para>${escapeXml(clean)}</para>`);
   }
   return `<?xml version="1.0" encoding="UTF-8"?>
-<article xmlns="http://docbook.org/ns/docbook" version="5.0" xml:lang="my">
+<article xmlns="http://docbook.org/ns/docbook" version="5.0" xml:lang="${dbLang}">
   <info>
-    <title>${escapeXml(title || "NekoFolio Document")}</title>
+    <title>${escapeXml(title || "NekoOffice Document")}</title>
   </info>
   <section>
     <title>${escapeXml(title || "Content")}</title>
@@ -299,12 +309,17 @@ export function buildStandaloneWebHtml(
   title: string,
   options?: ExportPdfOptions
 ): string {
-  const safeTitle = escapeXml(title || "NekoFolio Document");
+  const safeTitle = escapeXml(title || "NekoOffice Document");
+  const htmlHasMy = /[\u1000-\u109F\uAA60-\uAA7F]/.test(markdownContent);
+  const htmlLang = htmlHasMy ? "my" : "en";
   const htmlBody = markdownToHtml(markdownContent);
   const pageSize = options?.paperSize === "us-letter" ? "letter" : "A4";
   const orient = options?.orientation === "landscape" ? "landscape" : "portrait";
+  const fontStack = htmlHasMy
+    ? '"Pyidaungsu", "Padauk", "Noto Sans Myanmar", Georgia, serif'
+    : 'Charter, Georgia, "Segoe UI", system-ui, serif';
   return `<!doctype html>
-<html lang="my">
+<html lang="${htmlLang}">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -313,7 +328,7 @@ export function buildStandaloneWebHtml(
     @page { size: ${pageSize} ${orient}; margin: 22mm; }
     :root { color-scheme: light dark; }
     body {
-      font-family: "Pyidaungsu", "Padauk", "Noto Sans Myanmar", Georgia, serif;
+      font-family: ${fontStack};
       line-height: 1.78;
       max-width: 780px;
       margin: 0 auto;
@@ -379,11 +394,13 @@ function buildWebOrgString(markdownContent: string, title: string): string {
 }
 
 function buildWebTypstString(markdownContent: string, title: string, options?: ExportPdfOptions): string {
-  const font = options?.fontFamily || "Pyidaungsu";
+  const hasMy = /[\u1000-\u109F\uAA60-\uAA7F]/.test(markdownContent);
+  const font = options?.fontFamily || (hasMy ? "Pyidaungsu" : "Charter");
+  const paper = options?.paperSize === "us-letter" ? "us-letter" : "a4";
   const out: string[] = [
     `#set document(title: "${title.replace(/"/g, '\\"')}")`,
-    `#set page(paper: "a4", margin: 2.2cm)`,
-    `#set text(font: ("${font.replace(/"/g, "")}", "Pyidaungsu", "Padauk"), size: 11pt, lang: "en")`,
+    `#set page(paper: "${paper}", margin: 2.2cm)`,
+    `#set text(font: ("${font.replace(/"/g, "")}", "Pyidaungsu", "Padauk"), size: 11pt, lang: "${hasMy ? "my" : "en"}")`,
     `#set par(leading: 0.8em, justify: true)`,
     "",
   ];
@@ -546,12 +563,15 @@ export async function buildBrowserExportFileBlob(
       differentFirstPage: false,
       pageBorder: "none",
     };
+    const hasMy = /[\u1000-\u109F\uAA60-\uAA7F]/.test(markdownContent);
     const bytes = await buildDocxBytesFromMarkdown(
       markdownContent,
       safeBase,
-      options?.author || "NekoFolio Author",
+      options?.author || "NekoOffice Author",
       defaultLayout,
-      options?.myanmarFontFamily || options?.fontFamily || "Pyidaungsu"
+      hasMy
+        ? options?.myanmarFontFamily || options?.fontFamily || "Pyidaungsu"
+        : options?.fontFamily || "Calibri"
     );
     const mime = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
     return {

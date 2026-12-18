@@ -262,7 +262,7 @@ export function DoubleDocxStudio({
       title: doc.title || "Untitled",
       author: authorName || "Author",
       layout,
-      fontFamily: settings.fontFamily || "Pyidaungsu",
+      fontFamily: settings.fontFamily || "Calibri",
       myanmarFontFamily: settings.myanmarFontFamily || "Pyidaungsu",
     });
     return Boolean(saved);
@@ -311,7 +311,11 @@ export function DoubleDocxStudio({
       <header className="nf-dd-toolbar">
         <div className="nf-dd-title">
           <Columns2 size={15} />
-          <strong>Double DOCX Studio · စာရွက် ၂ ခုယှဉ်တွဲရေး/နှိုင်းယှဉ်ရန်</strong>
+          <strong>
+            {settings.uiLanguage === "my" || settings.uiLanguage === "bilingual"
+              ? "Double DOCX Studio · စာရွက် ၂ ခုယှဉ်တွဲရေး/နှိုင်းယှဉ်ရန်"
+              : "Double DOCX Studio · Side-by-Side Edit & Diff"}
+          </strong>
         </div>
 
         <div className="nf-dd-controls">

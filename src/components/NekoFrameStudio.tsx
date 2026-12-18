@@ -178,7 +178,7 @@ function makeSlideFromPreset(preset: SlideLayoutPreset, index: number): FrameSli
           y: 26,
           w: 84,
           h: 22,
-          content: "Presentation Title · ခေါင်းစဉ်ကြီး",
+          content: "Presentation Title",
           fontSize: 36,
           bold: true,
           align: "center",
@@ -191,7 +191,7 @@ function makeSlideFromPreset(preset: SlideLayoutPreset, index: number): FrameSli
           y: 52,
           w: 72,
           h: 20,
-          content: "Subtitle, Presenter Name & Date · တင်ဆက်သူအမည်နှင့် ရက်စွဲ",
+          content: "Subtitle, Presenter Name & Date",
           fontSize: 18,
           align: "center",
           animation: "slide-up",
@@ -213,7 +213,7 @@ function makeSlideFromPreset(preset: SlideLayoutPreset, index: number): FrameSli
           y: 20,
           w: 80,
           h: 56,
-          content: "“ကောင်းမွန်သော ဒီဇိုင်းသည် ဘာသာစကားတိုင်းကို လှပရှင်းလင်းစွာ ဖော်ပြနိုင်စွမ်း ရှိပါသည်။”\n\n— Speaker Name",
+          content: "“Great design communicates clearly across every language and culture.”\n\n— Speaker Name",
           fontSize: 24,
           align: "center",
           animation: "zoom-in",
@@ -324,7 +324,7 @@ function makeSlideFromPreset(preset: SlideLayoutPreset, index: number): FrameSli
         y: 30,
         w: 42,
         h: 54,
-        content: "• အချက် (၁)\n• အချက် (၂)\n• အချက် (၃)",
+        content: "• Key Metric 1\n• Key Metric 2\n• Next Milestone",
         fontSize: 17,
       },
     ],
@@ -350,7 +350,7 @@ const DEFAULT_DECK: NekoFrameDeck = {
           y: 22,
           w: 84,
           h: 22,
-          content: "NekoFrame · မြန်မာ-အင်္ဂလိပ် တင်ဆက်မှုစတူဒီယို",
+          content: "NekoFrame — Modern Presentation Studio",
           fontSize: 34,
           bold: true,
           animation: "fade-in",
@@ -389,6 +389,12 @@ function formatTimer(sec: number): string {
 
 interface NekoFrameStudioProps {
   onExit: () => void;
+  uiLanguage?: import("../services/localization").UiLang;
+  incomingSlides?: {
+    title: string;
+    slides: Array<{ title: string; body: string }>;
+    nonce: number;
+  } | null;
 }
 
 interface ActiveGuideLine {
@@ -401,7 +407,12 @@ interface ActiveGuideLine {
 const SNAP_TOL = 1.25;
 const roundHalf = (v: number) => Math.round(v * 2) / 2;
 
-export function NekoFrameStudio({ onExit }: NekoFrameStudioProps) {
+export function NekoFrameStudio({
+  onExit,
+  uiLanguage = "en",
+  incomingSlides,
+}: NekoFrameStudioProps) {
+  const isMy = uiLanguage === "my";
   const [deck, setDeck] = useState<NekoFrameDeck>(DEFAULT_DECK);
   const [activeSlideIdx, setActiveSlideIdx] = useState(0);
   const [selectedElIds, setSelectedElIds] = useState<string[]>([]);
@@ -413,6 +424,57 @@ export function NekoFrameStudio({ onExit }: NekoFrameStudioProps) {
   const [showGuidesOverlay, setShowGuidesOverlay] = useState(true);
   const [snapEnabled, setSnapEnabled] = useState(true);
   const [activeGuides, setActiveGuides] = useState<ActiveGuideLine[]>([]);
+  const lastSlidesNonceRef = useRef<number>(0);
+
+  useEffect(() => {
+    if (!incomingSlides || incomingSlides.nonce === lastSlidesNonceRef.current) return;
+    lastSlidesNonceRef.current = incomingSlides.nonce;
+    if (incomingSlides.slides.length === 0) return;
+    const builtSlides: FrameSlide[] = incomingSlides.slides.map((draft, idx) => {
+      const uid = `${Date.now().toString(36)}-${idx}`;
+      return {
+        id: `slide-doc-${uid}`,
+        title: draft.title || `Slide ${idx + 1}`,
+        notes: "",
+        transition: idx === 0 ? "fade" : "slide",
+        elements: [
+          {
+            id: `el-h-${uid}`,
+            kind: "heading",
+            x: 8,
+            y: idx === 0 ? 22 : 10,
+            w: 84,
+            h: idx === 0 ? 22 : 16,
+            content: draft.title,
+            fontSize: idx === 0 ? 34 : 26,
+            bold: true,
+            align: idx === 0 ? "center" : "left",
+            animation: "fade-in",
+          },
+          {
+            id: `el-b-${uid}`,
+            kind: "text",
+            x: 8,
+            y: idx === 0 ? 48 : 30,
+            w: 84,
+            h: idx === 0 ? 32 : 56,
+            content: draft.body,
+            fontSize: 17,
+            align: idx === 0 ? "center" : "left",
+            animation: "slide-up",
+          },
+        ],
+      };
+    });
+    setDeck((prev) => ({
+      ...prev,
+      title: incomingSlides.title || prev.title,
+      slides: builtSlides,
+    }));
+    setActiveSlideIdx(0);
+    setSelectedElIds([]);
+    emitCuteToast("success", `Generated ${builtSlides.length} slides from Word document ✓`);
+  }, [incomingSlides]);
 
   // Pro Studio Drawers & Panels
   const [showLayersPanel, setShowLayersPanel] = useState(false);
@@ -1384,14 +1446,20 @@ export function NekoFrameStudio({ onExit }: NekoFrameStudioProps) {
 
   return (
     <section className="nf-frame-studio" aria-label="NekoFrame Presentation Studio">
-      {/* Honest Experimental Preview Notice */}
       {!warnDismissed && (
         <div className="nf-exp-warning-bar" role="note">
           <AlertTriangle size={15} style={{ flexShrink: 0 }} />
           <span>
-            <strong>🧪 NekoFrame Pro · v0.3.1:</strong>{" "}
-            Lossless <strong>.PPTX</strong> (Images, Charts, Speaker Notes, Transitions, Rotation &amp; Layout), Slide Master, Layers, Grouping &amp; Presenter View ပါဝင်လာပါပြီ — အရေးကြီး Slide များကို{" "}
-            <strong>Save .PPTX / .nekoframe.json</strong> ဖြင့် ပုံမှန်သိမ်းထားပေးပါ။
+            {isMy ? (
+              <>
+                <strong>🧪 NekoFrame Pro:</strong> Lossless <strong>.PPTX</strong>, Slide Master, Layers &amp; Presenter View ပါဝင်ပါသည် — အရေးကြီး Slide များကို{" "}
+                <strong>Save .PPTX</strong> ဖြင့် ပုံမှန်သိမ်းထားပေးပါ။
+              </>
+            ) : (
+              <>
+                <strong>NekoFrame Slides:</strong> Lossless <strong>.PPTX</strong> export with images, charts, speaker notes, Slide Master, and Presenter View.
+              </>
+            )}
           </span>
           <button type="button" className="icon-btn" onClick={() => setWarnDismissed(true)} aria-label="Dismiss notice">
             <X size={13} />

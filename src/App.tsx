@@ -18,7 +18,6 @@ import {
   Home,
   SlidersHorizontal,
   AlertTriangle,
-  Languages,
   Repeat2,
   Minimize2,
   Maximize2,
@@ -27,6 +26,8 @@ import {
   Globe,
   Keyboard as KeyboardIcon,
   Calculator,
+  Command,
+  FileUp,
 } from "lucide-react";
 import { listen } from "@tauri-apps/api/event";
 import { getCurrentWebview } from "@tauri-apps/api/webview";
@@ -160,13 +161,29 @@ const LiteModulesModal = lazy(() =>
   }))
 );
 import { NekoEcosystemSwitcher } from "./components/NekoEcosystemSwitcher";
+import { CommandPalette, type CommandPaletteAction } from "./components/CommandPalette";
+import { LanguagePickerPopover } from "./components/LanguagePickerPopover";
 import {
   WebAppChristmasControl,
   WebAppChristmasOverlay,
 } from "./components/WebAppChristmasOverlay";
 import { isWebAppRuntime } from "./services/runtime";
-import { getNekoAppMeta, type NekoAppId } from "./services/nekoEcosystem";
-import { publishNekoHandoff, startNekoConnectBridge } from "./services/nekoConnectSdk";
+import {
+  NEKO_COMPANION_WEB_APPS,
+  NEKO_ECOSYSTEM_APPS,
+  extractFirstHtmlTableMatrix,
+  getNekoAppMeta,
+  markdownToNekoFrameSlides,
+  type NekoAppId,
+} from "./services/nekoEcosystem";
+import {
+  getNekoAppBaseUrl,
+  publishNekoHandoff,
+  startNekoConnectBridge,
+  syncEcosystemPreferences,
+} from "./services/nekoConnectSdk";
+import { importDocxBytesToRichDoc } from "./services/docxRoundTrip";
+import { parseAnyLegacyDocOrRtfBytes } from "./services/legacyDocParser";
 import {
   SECRET_FLAG_PIN_KEY,
   SecretStarFlagSurprise,
@@ -185,7 +202,15 @@ import {
   detectDisplayScreenProfile,
   type DisplayLayoutModePref,
 } from "./services/displayAdaptive";
-import type { UiLang } from "./services/localization";
+import {
+  UI_LANGUAGE_OPTIONS,
+  detectDefaultDictationLang,
+  detectDefaultPaperSize,
+  detectInitialUiLanguage,
+  getUiStrings,
+  isRtlLanguage,
+  type UiLang,
+} from "./services/localization";
 import type {
   BackupEntry,
   BookProject,
@@ -211,9 +236,10 @@ import { applyPendingAppUpdate } from "./services/offlineWebPack";
 import { CURRENT_APP_VERSION } from "./services/updateChecker";
 
 const SETTINGS_KEY = "inkwell_studio_settings_v2";
+const INITIAL_DETECTED_LANG: UiLang = detectInitialUiLanguage();
 
 const DEFAULT_LAYOUT: PageLayoutConfig = {
-  paperSize: "iso-a4",
+  paperSize: detectDefaultPaperSize(),
   margins: "normal",
   orientation: "portrait",
   columns: 1,
@@ -276,7 +302,7 @@ const DEFAULT_SETTINGS: StudioSettings = {
   lineHeight: 1.8,
   ttsRate: 185,
   ttsVoice: "Default",
-  dictationLang: "my-MM",
+  dictationLang: detectDefaultDictationLang(INITIAL_DETECTED_LANG) === "my-MM" ? "my-MM" : "en-US",
   dailyGoal: 1000,
   themeMode: "light",
   dark: false,
@@ -290,7 +316,7 @@ const DEFAULT_SETTINGS: StudioSettings = {
   density: "comfortable",
   animations: true,
   roundedCorners: true,
-  uiLanguage: "bilingual",
+  uiLanguage: INITIAL_DETECTED_LANG,
   autoCorrect: true,
   dyslexiaFont: false,
   showStartScreenOnLaunch: true,
@@ -587,6 +613,49 @@ export function App() {
   const [showCalculator, setShowCalculator] = useState(false);
   const [showLiteModules, setShowLiteModules] = useState(false);
   const [pendingReaderEpub, setPendingReaderEpub] = useState<File | null>(null);
+  const [showCommandPalette, setShowCommandPalette] = useState(false);
+  const [isGlobalFileDragOver, setIsGlobalFileDragOver] = useState(false);
+  const [incomingFrameSlides, setIncomingFrameSlides] = useState<{
+    title: string;
+    slides: Array<{ title: string; body: string }>;
+    nonce: number;
+  } | null>(null);
+  const [incomingGridTable, setIncomingGridTable] = useState<{
+    title: string;
+    rows: string[][];
+    nonce: number;
+  } | null>(null);
+  const [incomingNoteClip, setIncomingNoteClip] = useState<{
+    title: string;
+    content: string;
+    nonce: number;
+  } | null>(null);
+  const dropFilesRef = useRef<(files: FileList | File[]) => void>(() => {});
+
+  // Keep <html lang>, RTL dir, and shared Neko Ecosystem preferences synchronized
+  useEffect(() => {
+    const langAttr = settings.uiLanguage === "bilingual" ? "en" : settings.uiLanguage;
+    document.documentElement.lang = langAttr;
+    document.documentElement.dir = isRtlLanguage(settings.uiLanguage) ? "rtl" : "ltr";
+    syncEcosystemPreferences({
+      uiLanguage: settings.uiLanguage,
+      dark: settings.themeMode === "dark" || Boolean(settings.dark),
+      themeMode: settings.themeMode,
+      themeAccent: settings.themeAccent,
+    });
+  }, [settings.uiLanguage, settings.themeMode, settings.dark, settings.themeAccent]);
+
+  // Global Cmd+K / Ctrl+K Command Palette shortcut
+  useEffect(() => {
+    const onCmdK = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k" && !e.altKey) {
+        e.preventDefault();
+        setShowCommandPalette((v) => !v);
+      }
+    };
+    window.addEventListener("keydown", onCmdK);
+    return () => window.removeEventListener("keydown", onCmdK);
+  }, []);
 
   const openEcosystemApp = useCallback((app: NekoAppId) => {
     setShowStartScreen(false);
@@ -601,10 +670,11 @@ export function App() {
   useEffect(() => {
     const stopConnect = startNekoConnectBridge((cmd) => {
       if (cmd.action === "KEY_TEXT" && cmd.detail) {
+        window.dispatchEvent(new CustomEvent("inkwell:insert-text", { detail: cmd.detail }));
         emitCuteToast(
           "info",
           "Neko Remote Keystroke",
-          `Received from ${cmd.fromDevice || "Phone"}: ${cmd.detail.slice(0, 60)}`
+          `Inserted from ${cmd.fromDevice || "Phone"}: ${cmd.detail.slice(0, 60)}`
         );
       } else if (cmd.action === "SLIDE_NEXT" || cmd.action === "SLIDE_PREV") {
         window.dispatchEvent(new CustomEvent("inkwell:remote-slide", { detail: { action: cmd.action } }));
@@ -1323,17 +1393,18 @@ export function App() {
     };
   }, [settings.preferences?.displayLayoutMode, setRightTab]);
 
-  // Native Desktop App Guard: eliminate WKWebView "Reload", "Look Up", "Search with Google", "Copy Link with Highlight" menus
+  // Native Desktop App Guard (Tauri only) + Global Web Drag-and-Drop Word/Document Opener
   useEffect(() => {
+    const tauriNative = isTauriRuntime();
     const closeInputCtx = () => setInputCtxMenu(null);
     const onGlobalContextMenu = (e: MouseEvent) => {
+      if (!tauriNative) return;
       const target = e.target as HTMLElement | null;
       if (!target) {
         e.preventDefault();
         return;
       }
       if (target.closest(".editor-canvas")) {
-        // Handled natively by TiptapEditor custom Word/Image context menu
         setInputCtxMenu(null);
         return;
       }
@@ -1349,26 +1420,70 @@ export function App() {
       }
     };
     const onGlobalKeyDown = (e: KeyboardEvent) => {
+      if (!tauriNative) return;
       const devMode = Boolean(settings.preferences?.developerMode);
       if (!devMode && (e.key === "F5" || ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "r"))) {
         e.preventDefault();
       }
     };
-    const preventDragNav = (e: DragEvent) => {
-      if (!e.dataTransfer?.types.includes("Files")) return;
+    let dragDepth = 0;
+    const hasDroppedFiles = (e: DragEvent) =>
+      Boolean(e.dataTransfer?.types && Array.from(e.dataTransfer.types).includes("Files"));
+    const onDragEnter = (e: DragEvent) => {
+      if (!hasDroppedFiles(e)) return;
+      const target = e.target as HTMLElement | null;
+      if (target?.closest(".editor-canvas")) return;
       e.preventDefault();
+      dragDepth += 1;
+      setIsGlobalFileDragOver(true);
+    };
+    const onDragOver = (e: DragEvent) => {
+      if (!hasDroppedFiles(e)) return;
+      const target = e.target as HTMLElement | null;
+      if (target?.closest(".editor-canvas")) return;
+      e.preventDefault();
+      if (e.dataTransfer) e.dataTransfer.dropEffect = "copy";
+    };
+    const onDragLeave = (e: DragEvent) => {
+      if (!hasDroppedFiles(e)) return;
+      dragDepth = Math.max(0, dragDepth - 1);
+      if (dragDepth === 0) setIsGlobalFileDragOver(false);
+    };
+    const onDrop = (e: DragEvent) => {
+      if (!hasDroppedFiles(e)) return;
+      const target = e.target as HTMLElement | null;
+      dragDepth = 0;
+      setIsGlobalFileDragOver(false);
+      // Allow image drops inside the TipTap canvas to be handled by the editor itself
+      const files = e.dataTransfer?.files;
+      if (
+        target?.closest(".editor-canvas") &&
+        files &&
+        files.length > 0 &&
+        Array.from(files).every((f) => f.type.startsWith("image/"))
+      ) {
+        return;
+      }
+      e.preventDefault();
+      if (files && files.length > 0) {
+        dropFilesRef.current(files);
+      }
     };
     window.addEventListener("contextmenu", onGlobalContextMenu, true);
     window.addEventListener("click", closeInputCtx);
     window.addEventListener("keydown", onGlobalKeyDown, true);
-    window.addEventListener("dragover", preventDragNav);
-    window.addEventListener("drop", preventDragNav);
+    window.addEventListener("dragenter", onDragEnter);
+    window.addEventListener("dragover", onDragOver);
+    window.addEventListener("dragleave", onDragLeave);
+    window.addEventListener("drop", onDrop);
     return () => {
       window.removeEventListener("contextmenu", onGlobalContextMenu, true);
       window.removeEventListener("click", closeInputCtx);
       window.removeEventListener("keydown", onGlobalKeyDown, true);
-      window.removeEventListener("dragover", preventDragNav);
-      window.removeEventListener("drop", preventDragNav);
+      window.removeEventListener("dragenter", onDragEnter);
+      window.removeEventListener("dragover", onDragOver);
+      window.removeEventListener("dragleave", onDragLeave);
+      window.removeEventListener("drop", onDrop);
     };
   }, [settings.preferences?.developerMode]);
 
@@ -2621,7 +2736,7 @@ export function App() {
         updatedAt: Date.now(),
         fileFormat: imported.fileFormat ?? "docx",
         docLayout: {
-          paperSize: "a4",
+          paperSize: detectDefaultPaperSize(),
           orientation: "portrait",
           margins: "normal",
           columns: 1,
@@ -2651,19 +2766,371 @@ export function App() {
           emitCuteToast(
             "info",
             "Zawgyi-One Detected — Review Unicode Conversion Preview",
-            "မူရင်း Formatting မပျက်စေဘဲ Preview ကြည့်ပြီး ပြောင်းနိုင်ပါသည်။"
+            settings.uiLanguage === "my" || settings.uiLanguage === "bilingual"
+              ? "မူရင်း Formatting မပျက်စေဘဲ Preview ကြည့်ပြီး ပြောင်းနိုင်ပါသည်။"
+              : "Preview and convert safely to Unicode without losing original formatting."
           );
         }
       });
     } catch (err) {
       emitCuteToast(
         "error",
-        "Oopsie! Could not open that file 🎀",
+        "Could not open file",
         err instanceof Error ? err.message : "Could not open document."
       );
     }
   };
   openLocalDocRef.current = () => void handleOpenDocument();
+
+  const handleOpenDroppedFiles = async (fileList: FileList | File[]) => {
+    const files = Array.from(fileList);
+    for (const file of files) {
+      const lower = file.name.toLowerCase();
+      try {
+        if (lower.endsWith(".epub")) {
+          setPendingReaderEpub(file);
+          openEcosystemApp("nekoreader");
+          emitCuteToast("success", `Opened "${file.name}" in NekoReader`);
+          continue;
+        }
+        const bytes = new Uint8Array(await file.arrayBuffer());
+        const baseName = file.name.replace(/\.(docx|doc|odt|rtf|md|markdown|txt|html?)$/i, "").trim() || "Imported Document";
+        let richHtml = "";
+        let markdown = "";
+        let fileFormat: DocFileFormat = "docx";
+        let docxBase64: string | undefined;
+        let layoutPatch: Partial<PageLayoutConfig> | undefined;
+
+        if (lower.endsWith(".docx") || lower.endsWith(".docm") || lower.endsWith(".dotx")) {
+          const parsed = await importDocxBytesToRichDoc(bytes, baseName);
+          richHtml = parsed.richHtml;
+          markdown = parsed.markdown;
+          fileFormat = lower.endsWith(".dotx") ? "dotx" : "docx";
+          docxBase64 = parsed.docxBase64;
+          layoutPatch = parsed.layoutPatch;
+        } else if (lower.endsWith(".doc") || lower.endsWith(".odt") || lower.endsWith(".rtf")) {
+          const parsed = await parseAnyLegacyDocOrRtfBytes(bytes, file.name);
+          richHtml = parsed.richHtml;
+          markdown = parsed.markdown;
+          fileFormat = lower.endsWith(".odt") ? "odt" : lower.endsWith(".rtf") ? "rtf" : "docx";
+        } else if (lower.endsWith(".md") || lower.endsWith(".markdown") || lower.endsWith(".txt")) {
+          const text = new TextDecoder("utf-8").decode(bytes);
+          markdown = text;
+          richHtml = markdownToHtml(text);
+          fileFormat = lower.endsWith(".txt") ? "txt" : "md";
+        } else if (lower.endsWith(".html") || lower.endsWith(".htm")) {
+          const text = new TextDecoder("utf-8").decode(bytes);
+          const bodyMatch = text.match(/<body[^>]*>([\s\S]*?)<\/body>/i);
+          richHtml = bodyMatch ? bodyMatch[1] : text;
+          markdown = htmlToMarkdown(richHtml);
+          fileFormat = "html";
+        } else {
+          continue;
+        }
+
+        const id = `drop-${Date.now()}-${Math.floor(Math.random() * 1000)}`;
+        const newDoc: ManuscriptDoc = {
+          id,
+          title: baseName,
+          category: fileFormat === "md" ? "note" : "chapter",
+          order: project.docs.length,
+          updatedAt: Date.now(),
+          fileFormat,
+          docLayout: {
+            paperSize: detectDefaultPaperSize(),
+            orientation: "portrait",
+            margins: "normal",
+            columns: 1,
+            showCoverPage: false,
+            ...(layoutPatch ?? {}),
+          },
+          richHtml,
+          markdown,
+          docxBase64,
+        };
+        dirtyDocIdsRef.current.add(id);
+        setProject((prev) => (prev ? { ...prev, docs: [...prev.docs, newDoc] } : prev));
+        openDocInTab(id);
+        setEditorMode(fileFormat === "md" ? "markdown" : "rich");
+        setShowStartScreen(false);
+        emitCuteToast("success", `Opened "${file.name}"`, `Imported as .${fileFormat.toUpperCase()} document.`);
+      } catch (err) {
+        emitCuteToast(
+          "error",
+          `Could not import "${file.name}"`,
+          err instanceof Error ? err.message : "Unsupported or corrupted file."
+        );
+      }
+    }
+  };
+  dropFilesRef.current = (files) => {
+    void handleOpenDroppedFiles(files);
+  };
+
+  const handleSendDocToSlides = () => {
+    const md = resolveDocMarkdown(activeDoc);
+    const slides = markdownToNekoFrameSlides(activeDoc.title || "Untitled Deck", md);
+    setIncomingFrameSlides({
+      title: activeDoc.title || "Presentation",
+      slides,
+      nonce: Date.now(),
+    });
+    openEcosystemApp("nekoframe");
+    emitCuteToast(
+      "success",
+      `Created ${slides.length} slides in NekoFrame`,
+      `Converted "${activeDoc.title || "Document"}" into a live presentation deck.`
+    );
+  };
+
+  const handleSendTableToGrid = () => {
+    const html = resolveDocHtml(activeDoc);
+    const rows = extractFirstHtmlTableMatrix(html);
+    if (rows && rows.length > 0) {
+      setIncomingGridTable({
+        title: (activeDoc.title || "Word Table").slice(0, 28),
+        rows,
+        nonce: Date.now(),
+      });
+      openEcosystemApp("nekogrid");
+      emitCuteToast(
+        "success",
+        "Sent Word table to NekoGrid",
+        `Loaded ${rows.length} rows into a live spreadsheet sheet.`
+      );
+    } else {
+      // Fallback: open NekoGrid with document outline/metrics starter table
+      setIncomingGridTable({
+        title: (activeDoc.title || "Document Data").slice(0, 28),
+        rows: [
+          ["Document", "Words", "Format", "Status"],
+          [activeDoc.title || "Untitled", String(activeWords), (activeDoc.fileFormat || "docx").toUpperCase(), "Draft"],
+        ],
+        nonce: Date.now(),
+      });
+      openEcosystemApp("nekogrid");
+      emitCuteToast(
+        "info",
+        "Opened in NekoGrid",
+        "No table was found in the document, so a linked summary sheet was created."
+      );
+    }
+  };
+
+  const handleClipDocToNote = () => {
+    const md = resolveDocMarkdown(activeDoc);
+    const excerpt = md.trim().slice(0, 4000);
+    setIncomingNoteClip({
+      title: `Clip · ${activeDoc.title || "Untitled"}`,
+      content: excerpt || "(Empty document)",
+      nonce: Date.now(),
+    });
+    openEcosystemApp("nekonote");
+    emitCuteToast("success", "Clipped to NekoNote", `Saved excerpt from "${activeDoc.title || "Document"}".`);
+  };
+
+  const handleInsertGridTableIntoFolio = (htmlTable: string, title: string) => {
+    const currentHtml = resolveDocHtml(activeDoc);
+    const mergedHtml = `${currentHtml}\n<h3>${title}</h3>\n${htmlTable}\n<p></p>`;
+    updateDoc(activeDoc.id, {
+      richHtml: mergedHtml,
+      markdown: htmlToMarkdown(mergedHtml),
+      pmJson: undefined,
+      wordCountCache: undefined,
+    });
+    setEditorMode("rich");
+    setShowStartScreen(false);
+    emitCuteToast("success", `Inserted "${title}" into Word document`);
+  };
+
+  const uiStrings = getUiStrings(settings.uiLanguage);
+
+  const commandPaletteActions: CommandPaletteAction[] = showCommandPalette
+    ? [
+        ...NEKO_ECOSYSTEM_APPS.map((app) => ({
+          id: `app-${app.id}`,
+          title: `Open ${app.name} — ${app.taglineEn}`,
+          subtitle: app.extBadge,
+          category: "Apps" as const,
+          emoji: app.emoji,
+          keywords: `${app.id} ${app.name} ${app.taglineEn} ${app.taglineMy} ${app.extBadge}`,
+          run: () => openEcosystemApp(app.id),
+        })),
+        {
+          id: "file-new-docx",
+          title: "New Word Document (.docx)",
+          subtitle: "Blank OOXML page",
+          category: "Word & Files",
+          emoji: "📄",
+          keywords: "new word docx create blank document",
+          run: () => handleCreateBlankFormat("docx"),
+        },
+        {
+          id: "file-open",
+          title: "Open Word / ODT / RTF / Markdown File…",
+          subtitle: ".docx, .doc, .odt, .rtf, .md",
+          category: "Word & Files",
+          emoji: "📂",
+          shortcut: "⌘O",
+          keywords: "open import docx doc word odt rtf",
+          run: () => void handleOpenDocument(),
+        },
+        {
+          id: "file-save",
+          title: "Save Active File",
+          subtitle: `.${(activeDoc.fileFormat || "docx").toUpperCase()}`,
+          category: "Word & Files",
+          emoji: "💾",
+          shortcut: "⌘S",
+          run: () => handleContextAwareSave(false),
+        },
+        {
+          id: "file-export",
+          title: "Export & Publish Studio (PDF, DOCX, EPUB, ODT…)",
+          subtitle: "20 formats",
+          category: "Word & Files",
+          emoji: "📤",
+          keywords: "export publish pdf epub docx word print",
+          run: () => setShowExport(true),
+        },
+        {
+          id: "view-word-proof",
+          title: "Word Proof Preview (High-Fidelity OOXML Render)",
+          subtitle: "Inspect exact Word layout",
+          category: "Word & Files",
+          emoji: "🔍",
+          keywords: "proof preview word render docx",
+          run: () => {
+            setShowStartScreen(false);
+            setEditorMode("docx-render");
+          },
+        },
+        {
+          id: "view-split-docx",
+          title: "2× Split DOCX Side-by-Side",
+          subtitle: "Compare or edit two Word documents",
+          category: "Word & Files",
+          emoji: "📑",
+          keywords: "split compare diff double docx",
+          run: () => {
+            setShowStartScreen(false);
+            setEditorMode("double-docx");
+          },
+        },
+        {
+          id: "handoff-slides",
+          title: "Send Active Document to NekoFrame Slides",
+          subtitle: "Auto-split headings into presentation",
+          category: "Handoff",
+          emoji: "🎞️",
+          keywords: "handoff slides presentation convert pptx",
+          run: handleSendDocToSlides,
+        },
+        {
+          id: "handoff-grid",
+          title: "Send Document Table to NekoGrid Spreadsheet",
+          subtitle: "Open table in live .xlsx sheet",
+          category: "Handoff",
+          emoji: "📊",
+          keywords: "handoff table spreadsheet excel grid xlsx",
+          run: handleSendTableToGrid,
+        },
+        {
+          id: "handoff-note",
+          title: "Clip Active Document to NekoNote",
+          subtitle: "Save quick offline note",
+          category: "Handoff",
+          emoji: "📝",
+          keywords: "handoff clip note research",
+          run: handleClipDocToNote,
+        },
+        ...NEKO_COMPANION_WEB_APPS.map((comp) => ({
+          id: `companion-${comp.id}`,
+          title: `Launch ${comp.name} (Web App)`,
+          subtitle: settings.uiLanguage === "my" ? comp.taglineMy : comp.taglineEn,
+          category: "Apps" as const,
+          emoji: comp.emoji,
+          keywords: `${comp.name} ${comp.taglineEn} ${comp.taglineMy} web app ecosystem`,
+          run: () => {
+            const themeParam = settings.themeMode === "dark" || settings.dark ? "dark" : "light";
+            const url = `${getNekoAppBaseUrl()}${comp.path}?lang=${encodeURIComponent(settings.uiLanguage)}&theme=${themeParam}`;
+            window.open(url, "_blank", "noopener,noreferrer");
+          },
+        })),
+        {
+          id: "view-home",
+          title: "Go to NekoOffice Home Dashboard",
+          category: "View & Theme",
+          emoji: "🏠",
+          keywords: "home dashboard start screen",
+          run: () => setShowStartScreen(true),
+        },
+        {
+          id: "view-dark",
+          title: settings.themeMode === "dark" || settings.dark ? "Switch to Light Theme" : "Switch to Dark Theme",
+          category: "View & Theme",
+          emoji: settings.themeMode === "dark" || settings.dark ? "☀️" : "🌙",
+          keywords: "theme dark light mode appearance",
+          run: () =>
+            setSettings((s) => {
+              const nextDark = !(s.themeMode === "dark" || (s.themeMode !== "light" && s.dark));
+              return { ...s, themeMode: nextDark ? "dark" : "light", dark: nextDark };
+            }),
+        },
+        {
+          id: "view-clean",
+          title: cleanUi ? "Switch to Full Studio UI" : "Switch to Clean Minimal UI",
+          category: "View & Theme",
+          emoji: "✨",
+          keywords: "clean minimal ui toolbar distraction",
+          run: toggleCleanUi,
+        },
+        {
+          id: "view-zen",
+          title: zenMode ? "Exit Zen Writing Sanctuary" : "Enter Zen Writing Sanctuary",
+          category: "View & Theme",
+          emoji: "🧘",
+          keywords: "zen focus mode distraction free",
+          run: () => {
+            setShowStartScreen(false);
+            handleToggleZen();
+          },
+        },
+        {
+          id: "view-settings",
+          title: "Open Studio Settings",
+          category: "View & Theme",
+          emoji: "⚙️",
+          shortcut: "⌘,",
+          run: handleOpenSettings,
+        },
+        ...UI_LANGUAGE_OPTIONS.map((opt) => ({
+          id: `lang-${opt.code}`,
+          title: `Language: ${opt.nativeName} (${opt.englishName})`,
+          subtitle: opt.dir === "rtl" ? "RTL" : opt.short,
+          category: "Language" as const,
+          emoji: opt.flag,
+          keywords: `language locale ${opt.code} ${opt.nativeName} ${opt.englishName}`,
+          run: () => setSettings((s) => ({ ...s, uiLanguage: opt.code })),
+        })),
+        ...project.docs
+          .filter((d) => !d.trashed)
+          .slice(0, 12)
+          .map((d) => ({
+            id: `doc-${d.id}`,
+            title: d.title || "Untitled Document",
+            subtitle: `.${(d.fileFormat || "docx").toUpperCase()}`,
+            category: "Documents" as const,
+            emoji: "📄",
+            keywords: `doc file ${d.title} ${d.fileFormat || "docx"}`,
+            run: () => {
+              openDocInTab(d.id);
+              setEditorMode(d.fileFormat === "md" ? "markdown" : "rich");
+              setShowStartScreen(false);
+            },
+          })),
+      ]
+    : [];
 
   const handleSaveManualBackup = async () => {
     try {
@@ -2809,6 +3276,8 @@ export function App() {
             setEditorMode("double-docx");
             setShowStartScreen(false);
           }}
+          onDropFiles={(files) => void handleOpenDroppedFiles(files)}
+          onOpenCommandPalette={() => setShowCommandPalette(true)}
           onSaveActiveToLocal={() => void handleSaveDocx(false)}
           cleanUi={cleanUi}
           onToggleCleanUi={toggleCleanUi}
@@ -2991,6 +3460,21 @@ export function App() {
             onTogglePin={handleToggleSecretFlagPin}
             onClose={() => setShowSecretFlag(false)}
           />
+        )}
+        <CommandPalette
+          open={showCommandPalette}
+          uiLanguage={settings.uiLanguage}
+          actions={commandPaletteActions}
+          onClose={() => setShowCommandPalette(false)}
+        />
+        {isGlobalFileDragOver && (
+          <div className="nf-global-drop-overlay" role="status" aria-live="polite">
+            <div className="nf-global-drop-card">
+              <FileUp size={36} />
+              <strong>Drop Word or Document File to Open</strong>
+              <span>{uiStrings.dropFilesHint}</span>
+            </div>
+          </div>
         )}
       </>
     );
@@ -3263,7 +3747,13 @@ export function App() {
             title="Exit Full Display (Esc)"
           >
             <Minimize2 size={13} />
-            <span>Exit Full Display · ထွက်မည်</span>
+            <span>
+              {settings.uiLanguage === "my"
+                ? "မျက်နှာပြင်အပြည့်မှ ထွက်မည်"
+                : settings.uiLanguage === "bilingual"
+                ? "Exit Full Display · ထွက်မည်"
+                : "Exit Full Display"}
+            </span>
             <kbd>Esc</kbd>
           </button>
         </div>
@@ -3276,7 +3766,7 @@ export function App() {
             type="button"
             className="icon-btn"
             onClick={() => setShowStartScreen(true)}
-            title="Neko Ecosystem Home / Start Screen"
+            title="NekoOffice Home / Start Screen"
           >
             <Home size={14} />
           </button>
@@ -3284,9 +3774,13 @@ export function App() {
             activeApp={activeEcosystemApp}
             editorMode={editorMode}
             uiLanguage={settings.uiLanguage}
+            dark={settings.themeMode === "dark" || Boolean(settings.dark)}
             onSelectApp={openEcosystemApp}
             onSelectFolioView={(mode) => setEditorMode(mode)}
             onGoHome={() => setShowStartScreen(true)}
+            onSendDocToSlides={handleSendDocToSlides}
+            onSendTableToGrid={handleSendTableToGrid}
+            onClipDocToNote={handleClipDocToNote}
           />
           {isFolioApp && (
             <button
@@ -3462,8 +3956,8 @@ export function App() {
               <span className="topbar-crumb-fmt">.{(activeDoc.fileFormat || "docx").toUpperCase()}</span>
             </div>
           ) : (
-            <div className="topbar-doc-crumb" title={`${activeAppMeta.name} · Neko Ecosystem`}>
-              <span className="topbar-crumb-project">🐾 Neko Ecosystem</span>
+            <div className="topbar-doc-crumb" title={`${activeAppMeta.name} · NekoOffice`}>
+              <span className="topbar-crumb-project">NekoOffice</span>
               <span className="topbar-crumb-sep">/</span>
               <span className="topbar-crumb-doc">{activeAppMeta.name}</span>
               <span
@@ -3477,6 +3971,16 @@ export function App() {
         </div>
 
         <div className="topbar-right">
+          <button
+            type="button"
+            className="top-btn top-cmdk-btn"
+            onClick={() => setShowCommandPalette(true)}
+            title={`${uiStrings.commandPaletteButton} (⌘K / Ctrl+K)`}
+            aria-label={uiStrings.commandPaletteButton}
+          >
+            <Command size={12} aria-hidden="true" />
+            <span className="top-lbl-lg">⌘K</span>
+          </button>
           {!isTauriRuntime() && (
             <button
               type="button"
@@ -3629,58 +4133,42 @@ export function App() {
                 customAccentColor: "",
               }));
             }}
-            title={`Switch App Theme Palette (${isWebAppRuntime() ? "21 Themes · Holiday Edition" : "20 Themes"} · ${displayMetrics.label})`}
+            title={`Switch App Theme Palette (${isWebAppRuntime() ? "21 Themes" : "20 Themes"} · ${displayMetrics.label})`}
           >
-            {isWebAppRuntime() && (
-              <option value="christmas-hearth">Christmas 🎄</option>
-            )}
-            <option value="transgirl-blossom">Transgirl 🏳️‍⚧️🎀</option>
-            <option value="lesbian-sunset">Lesbian 🧡🩷</option>
-            <option value="coquette-ribbon">Coquette 🎀</option>
-            <option value="cotton-candy">Cotton Candy ✨</option>
-            <option value="matcha-milk">Matcha Milk 🍵</option>
-            <option value="peachy-kawaii">Peachy Kawaii 🍑</option>
-            <option value="sakura-blush">Sakura Blush 🌸</option>
-            <option value="rose">Rose Blossom</option>
-            <option value="lavender">Lavender Studio</option>
-            <option value="blue">Academic Blue</option>
-            <option value="emerald">Emerald Press</option>
-            <option value="amber-gold">Amber Gold</option>
-            <option value="nordic-slate">Nordic Slate</option>
-            <option value="ocean-teal">Ocean Teal</option>
-            <option value="crimson-ink">Crimson Ink</option>
-            <option value="forest-sage">Forest Sage</option>
-            <option value="midnight-aurora">Midnight Aurora</option>
-            <option value="pride">Pride 🏳️‍🌈</option>
-            <option value="trans-pastel">Pastel 🏳️‍⚧️</option>
-            <option value="high-contrast">High Contrast</option>
+            <optgroup label="Professional">
+              <option value="blue">Academic Blue</option>
+              <option value="nordic-slate">Nordic Slate</option>
+              <option value="emerald">Emerald Press</option>
+              <option value="ocean-teal">Ocean Teal</option>
+              <option value="midnight-aurora">Midnight Aurora</option>
+              <option value="crimson-ink">Crimson Ink</option>
+              <option value="forest-sage">Forest Sage</option>
+              <option value="amber-gold">Amber Gold</option>
+              <option value="high-contrast">High Contrast</option>
+            </optgroup>
+            <optgroup label="Studio & Pastel">
+              <option value="lavender">Lavender Studio</option>
+              <option value="rose">Rose Blossom</option>
+              <option value="matcha-milk">Matcha Milk 🍵</option>
+              <option value="sakura-blush">Sakura Blush 🌸</option>
+              <option value="peachy-kawaii">Peachy Kawaii 🍑</option>
+              <option value="cotton-candy">Cotton Candy ✨</option>
+              <option value="coquette-ribbon">Coquette 🎀</option>
+              <option value="pride">Pride 🏳️‍🌈</option>
+              <option value="trans-pastel">Pastel 🏳️‍⚧️</option>
+              <option value="transgirl-blossom">Transgirl 🏳️‍⚧️🎀</option>
+              <option value="lesbian-sunset">Lesbian 🧡🩷</option>
+              {isWebAppRuntime() && (
+                <option value="christmas-hearth">Christmas 🎄</option>
+              )}
+            </optgroup>
           </select>
 
-          <button
-            type="button"
-            className="top-btn top-lang-btn"
-            onClick={() =>
-              setSettings((s) => ({
-                ...s,
-                uiLanguage:
-                  s.uiLanguage === "en"
-                    ? "my"
-                    : s.uiLanguage === "my"
-                    ? "bilingual"
-                    : "en",
-              }))
-            }
-            title="Switch App UI Language (English / မြန်မာ / Bilingual)"
-          >
-            <Languages size={13} />{" "}
-            <span>
-              {settings.uiLanguage === "my"
-                ? "မြန်မာ"
-                : settings.uiLanguage === "en"
-                ? "EN"
-                : "EN/MY"}
-            </span>
-          </button>
+          <LanguagePickerPopover
+            value={settings.uiLanguage}
+            onChange={(uiLanguage) => setSettings((s) => ({ ...s, uiLanguage }))}
+            compact
+          />
 
           <button
             type="button"
@@ -3994,17 +4482,27 @@ export function App() {
             </OptionalPanelBoundary>
           ) : editorMode === "nekoframe" ? (
             <OptionalPanelBoundary name="NekoFrame Presentation Studio">
-              <NekoFrameStudio onExit={() => setEditorMode("rich")} />
+              <NekoFrameStudio
+                uiLanguage={settings.uiLanguage}
+                incomingSlides={incomingFrameSlides}
+                onExit={() => setEditorMode("rich")}
+              />
             </OptionalPanelBoundary>
           ) : editorMode === "nekogrid" ? (
-            <OptionalPanelBoundary name="NekoGrid Myanmar Spreadsheet">
-              <NekoGridStudio onExit={() => setEditorMode("rich")} />
+            <OptionalPanelBoundary name="NekoGrid Spreadsheet Studio">
+              <NekoGridStudio
+                uiLanguage={settings.uiLanguage}
+                incomingTable={incomingGridTable}
+                onInsertTableIntoFolio={handleInsertGridTableIntoFolio}
+                onExit={() => setEditorMode("rich")}
+              />
             </OptionalPanelBoundary>
           ) : editorMode === "nekopress" ? (
             <OptionalPanelBoundary name="NekoPress Book Print Studio">
               <NekoPressStudio
                 project={project}
                 activeDocId={activeDoc.id}
+                uiLanguage={settings.uiLanguage}
                 onOpenInNekoReader={(epubFile) => {
                   if (epubFile) setPendingReaderEpub(epubFile);
                   openEcosystemApp("nekoreader");
@@ -4016,6 +4514,7 @@ export function App() {
             <OptionalPanelBoundary name="NekoReader Offline E-Book Library">
               <NekoReaderStudio
                 project={project}
+                uiLanguage={settings.uiLanguage}
                 initialEpubFile={pendingReaderEpub}
                 onConsumeInitialEpub={() => setPendingReaderEpub(null)}
                 onOpenNekoNote={() => openEcosystemApp("nekonote")}
@@ -4023,8 +4522,10 @@ export function App() {
               />
             </OptionalPanelBoundary>
           ) : editorMode === "nekonote" ? (
-            <OptionalPanelBoundary name="NekoNote Bilingual Notes">
+            <OptionalPanelBoundary name="NekoNote Workspace Notes">
               <NekoNoteStudio
+                uiLanguage={settings.uiLanguage}
+                incomingClip={incomingNoteClip}
                 onPromoteToFolio={handlePromoteNoteToFolio}
                 onInsertIntoCurrentDoc={handleInsertNoteIntoCurrentDoc}
                 onExitToFolio={() => openEcosystemApp("nekofolio")}
@@ -4562,6 +5063,7 @@ export function App() {
           dailyGoal={settings.dailyGoal}
           ttsRate={settings.ttsRate}
           ttsVoice={settings.ttsVoice}
+          defaultVoiceLang={settings.dictationLang}
           zenMode={zenMode}
           cuteMode={Boolean(settings.preferences?.cuteMode)}
           inlineGrammarOn={settings.preferences?.inlineGrammarUnderlines !== false}
@@ -4947,6 +5449,21 @@ export function App() {
           onTogglePin={handleToggleSecretFlagPin}
           onClose={() => setShowSecretFlag(false)}
         />
+      )}
+      <CommandPalette
+        open={showCommandPalette}
+        uiLanguage={settings.uiLanguage}
+        actions={commandPaletteActions}
+        onClose={() => setShowCommandPalette(false)}
+      />
+      {isGlobalFileDragOver && (
+        <div className="nf-global-drop-overlay" role="status" aria-live="polite">
+          <div className="nf-global-drop-card">
+            <FileUp size={36} />
+            <strong>Drop Word or Document File to Open</strong>
+            <span>{uiStrings.dropFilesHint}</span>
+          </div>
+        </div>
       )}
     </div>
   );

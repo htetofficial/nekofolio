@@ -33,7 +33,8 @@ import {
   ClipboardPaste,
   Globe,
   Compass,
-  Languages,
+  Command,
+  ExternalLink,
   FileEdit,
   Download,
   FileCheck2,
@@ -61,9 +62,12 @@ import {
   type DmgUpdateCheckResult,
 } from "../services/updateChecker";
 import {
+  NEKO_COMPANION_WEB_APPS,
   NEKO_ECOSYSTEM_APPS,
   type NekoAppId,
 } from "../services/nekoEcosystem";
+import { getNekoAppBaseUrl } from "../services/nekoConnectSdk";
+import { LanguagePickerPopover } from "./LanguagePickerPopover";
 import {
   DmgUpdateAvailableBanner,
   DmgUpdateCheckerCard,
@@ -164,6 +168,8 @@ interface StartScreenProps {
   onOpenNekoGrid?: () => void;
   onOpenEcosystemApp?: (app: NekoAppId) => void;
   onOpenDoubleDocx?: () => void;
+  onDropFiles?: (files: FileList | File[]) => void;
+  onOpenCommandPalette?: () => void;
   onSaveActiveToLocal?: () => void;
   cleanUi?: boolean;
   onToggleCleanUi?: () => void;
@@ -423,6 +429,8 @@ export const StartScreen = memo(function StartScreen({
   onOpenNekoGrid,
   onOpenEcosystemApp,
   onOpenDoubleDocx,
+  onDropFiles,
+  onOpenCommandPalette,
   onSaveActiveToLocal,
   cleanUi = false,
   onToggleCleanUi,
@@ -513,6 +521,13 @@ export const StartScreen = memo(function StartScreen({
 
   const [dmgUpdateBanner, setDmgUpdateBanner] = useState<DmgUpdateCheckResult | null>(null);
   const [dmgBannerDismissed, setDmgBannerDismissed] = useState(false);
+  const [devNoticeDismissed, setDevNoticeDismissed] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem("nekooffice_dev_notice_dismissed_v1") === "1";
+    } catch {
+      return false;
+    }
+  });
 
   useEffect(() => {
     void refreshQuickFolders();
@@ -684,6 +699,10 @@ export const StartScreen = memo(function StartScreen({
   const handleDropOnDashboard = async (e: React.DragEvent) => {
     e.preventDefault();
     setDragHover(false);
+    if (e.dataTransfer.files && e.dataTransfer.files.length > 0 && onDropFiles) {
+      onDropFiles(e.dataTransfer.files);
+      return;
+    }
     const uri = e.dataTransfer.getData("text/uri-list")?.trim();
     if (uri && /^https?:\/\//i.test(uri)) {
       setHomeUrlBusy(true);
@@ -754,9 +773,9 @@ export const StartScreen = memo(function StartScreen({
         <div className="rail-head">
           <div className="rail-brand" onClick={handleSecretBrandTap} style={{ cursor: "pointer" }}>
             <Sparkles size={16} />
-            <span>NekoFolio</span>
+            <span>NekoOffice</span>
             {!cleanUi && (
-              <span className="nf-alpha-pill" title="Early Alpha Preview — Work in Progress">ALPHA</span>
+              <span className="nf-alpha-pill" title="NekoOffice · 6-App Offline Suite">SUITE</span>
             )}
             <button
               type="button"
@@ -1003,24 +1022,28 @@ export const StartScreen = memo(function StartScreen({
                   }
                   title="App Theme Palette"
                 >
-                  {isWebAppRuntime() && (
-                    <option value="christmas-hearth">Cozy Christmas 🎄❄️</option>
-                  )}
-                  <option value="transgirl-blossom">Transgirl Blossom 🏳️‍⚧️</option>
-                  <option value="lesbian-sunset">Lesbian Sunset 🧡🩷</option>
-                  <option value="blue">Academic Blue</option>
-                  <option value="rose">Rose Blossom</option>
-                  <option value="emerald">Emerald Press</option>
-                  <option value="lavender">Lavender Studio</option>
-                  <option value="amber-gold">Amber Gold</option>
-                  <option value="nordic-slate">Nordic Slate</option>
-                  <option value="ocean-teal">Ocean Teal</option>
-                  <option value="midnight-aurora">Midnight Aurora</option>
-                  <option value="coquette-ribbon">Coquette Ribbon 🎀</option>
-                  <option value="cotton-candy">Cotton Candy ✨</option>
-                  <option value="matcha-milk">Matcha Milk 🍵</option>
-                  <option value="pride">Pride Spectrum 🏳️‍🌈</option>
-                  <option value="high-contrast">High Contrast</option>
+                  <optgroup label="Professional">
+                    <option value="blue">Academic Blue</option>
+                    <option value="nordic-slate">Nordic Slate</option>
+                    <option value="emerald">Emerald Press</option>
+                    <option value="ocean-teal">Ocean Teal</option>
+                    <option value="midnight-aurora">Midnight Aurora</option>
+                    <option value="amber-gold">Amber Gold</option>
+                    <option value="high-contrast">High Contrast</option>
+                  </optgroup>
+                  <optgroup label="Studio & Pastel">
+                    <option value="lavender">Lavender Studio</option>
+                    <option value="rose">Rose Blossom</option>
+                    <option value="matcha-milk">Matcha Milk 🍵</option>
+                    <option value="coquette-ribbon">Coquette Ribbon 🎀</option>
+                    <option value="cotton-candy">Cotton Candy ✨</option>
+                    <option value="pride">Pride Spectrum 🏳️‍🌈</option>
+                    <option value="transgirl-blossom">Transgirl Blossom 🏳️‍⚧️</option>
+                    <option value="lesbian-sunset">Lesbian Sunset 🧡🩷</option>
+                    {isWebAppRuntime() && (
+                      <option value="christmas-hearth">Cozy Christmas 🎄❄️</option>
+                    )}
+                  </optgroup>
                 </select>
                 <button
                   type="button"
@@ -1038,19 +1061,21 @@ export const StartScreen = memo(function StartScreen({
               </div>
             )}
 
-            <div className="lang-pill-group" title="App Interface Language">
-              <Languages size={13} />
-              {(["en", "my", "bilingual"] as UiLang[]).map((l) => (
-                <button
-                  key={l}
-                  type="button"
-                  className={uiLanguage === l ? "active" : ""}
-                  onClick={() => onChangeUiLanguage(l)}
-                >
-                  {l === "en" ? "EN" : l === "my" ? "မြန်မာ" : "Both"}
-                </button>
-              ))}
-            </div>
+            <LanguagePickerPopover
+              value={uiLanguage}
+              onChange={onChangeUiLanguage}
+            />
+
+            {onOpenCommandPalette && (
+              <button
+                type="button"
+                className="secondary-btn dash-cmdk-btn"
+                onClick={onOpenCommandPalette}
+                title={`${s.commandPaletteButton} (⌘K / Ctrl+K)`}
+              >
+                <Command size={13} aria-hidden="true" /> ⌘K
+              </button>
+            )}
 
             {onToggleCleanUi && (
               <button
@@ -1144,45 +1169,62 @@ export const StartScreen = memo(function StartScreen({
         {/* HOME VIEW */}
         {section === "home" && (
           <>
-            <div
-              className="dash-notice-bar"
-              style={{
-                marginBottom: 14,
-                alignItems: "flex-start",
-                gap: 10,
-                background: "color-mix(in srgb, var(--accent) 8%, var(--bg-surface))",
-                border: "1px solid color-mix(in srgb, var(--accent) 30%, var(--border))",
-              }}
-            >
-              <div style={{ flex: 1, fontSize: 12.5, lineHeight: 1.55 }}>
-                <strong>
-                  ⏸️{" "}
-                  {uiLanguage === "my"
-                    ? "Developer ခဏယာယီရပ်နားမှုနှင့် App Community အသိပေးချက်"
-                    : "Developer Status Notice · Temporary Feature Pause & Ongoing Community"}
-                </strong>
-                <div>
-                  {uiLanguage === "my"
-                    ? "Developer အနေဖြင့် ဆောင်းပါးရေးသားမှုများနှင့် ပညာရေးပြင်ဆင်မှုများကြောင့် Feature အသစ်ပြုစုမှုကို ခဏယာယီရပ်နားထားပါမည်။ Error များရှိပါက htethtet2025ideahub@gmail.com သို့ Email ပို့ပြောကြားနိုင်ပြီး App Community တည်ဆောက်ခြင်းနှင့် သုံးစွဲသူရှာခြင်းကို ဆက်လက်လုပ်ဆောင်နေမည်ဖြစ်ပါသည်။"
-                    : "Active feature development is temporarily paused for article writing & education preparation. Report any errors via Email (htethtet2025ideahub@gmail.com) — building our App Community & welcoming new users continues!"}
-                </div>
-              </div>
-              <a
-                href="mailto:htethtet2025ideahub@gmail.com?subject=NekoFolio%20Error%20Report"
-                className="secondary-btn"
-                style={{ whiteSpace: "nowrap", textDecoration: "none" }}
+            {!cleanUi && !devNoticeDismissed && (
+              <div
+                className="dash-notice-bar"
+                style={{
+                  marginBottom: 14,
+                  alignItems: "flex-start",
+                  gap: 10,
+                  background: "color-mix(in srgb, var(--accent) 8%, var(--bg-surface))",
+                  border: "1px solid color-mix(in srgb, var(--accent) 30%, var(--border))",
+                }}
               >
-                📧 Email Error
-              </a>
-            </div>
+                <div style={{ flex: 1, fontSize: 12.5, lineHeight: 1.55 }}>
+                  <strong>
+                    ⏸️{" "}
+                    {uiLanguage === "my"
+                      ? "Developer ခဏယာယီရပ်နားမှုနှင့် App Community အသိပေးချက်"
+                      : "Community & Feedback Notice"}
+                  </strong>
+                  <div>
+                    {uiLanguage === "my"
+                      ? "Developer အနေဖြင့် ဆောင်းပါးရေးသားမှုများနှင့် ပညာရေးပြင်ဆင်မှုများကြောင့် Feature အသစ်ပြုစုမှုကို ခဏယာယီရပ်နားထားပါမည်။ Error များရှိပါက htethtet2025ideahub@gmail.com သို့ Email ပို့ပြောကြားနိုင်ပါသည်။"
+                      : "Found an issue or want to share feedback? Email htethtet2025ideahub@gmail.com anytime — our NekoOffice community is open worldwide."}
+                  </div>
+                </div>
+                <a
+                  href="mailto:htethtet2025ideahub@gmail.com?subject=NekoOffice%20Feedback"
+                  className="secondary-btn"
+                  style={{ whiteSpace: "nowrap", textDecoration: "none" }}
+                >
+                  📧 Feedback
+                </a>
+                <button
+                  type="button"
+                  className="icon-btn"
+                  aria-label="Dismiss notice"
+                  onClick={() => {
+                    setDevNoticeDismissed(true);
+                    try {
+                      localStorage.setItem("nekooffice_dev_notice_dismissed_v1", "1");
+                    } catch {
+                      // ignore
+                    }
+                  }}
+                >
+                  <X size={13} />
+                </button>
+              </div>
+            )}
 
             {/* FLAGSHIP NEKO SUITE + REAL FILE FORMATS HUB */}
             <div className="dash-section new-doc-hub-card">
               <div className="dash-sec-head">
                 <h2>
                   {uiLanguage === "my"
-                    ? "🐾 Neko Ecosystem · သီးခြား App ၆ ခု"
-                    : "🐾 Neko Ecosystem · 6 Standalone Apps"}
+                    ? "🐾 NekoOffice Ecosystem · သီးခြား App ၆ ခု"
+                    : "🐾 NekoOffice Ecosystem · 6 Integrated Apps"}
                 </h2>
                 <button
                   type="button"
@@ -1195,8 +1237,8 @@ export const StartScreen = memo(function StartScreen({
 
               <p className="nf-eco-hub-sub">
                 {uiLanguage === "my"
-                  ? "NekoFolio, NekoGrid, NekoFrame, NekoPress, NekoReader နှင့် NekoNote တို့သည် သီးခြား App များဖြစ်ပြီး Neko Ecosystem တစ်ခုတည်းအတွင်း ဖိုင်၊ မှတ်စု၊ Theme နှင့် Keyboard များကို ချိတ်ဆက်အသုံးပြုနိုင်ပါသည်။"
-                  : "Six independent offline apps unified in one local Neko Ecosystem — seamlessly send manuscripts to NekoPress & NekoReader, save quotes to NekoNote, or promote notes to NekoFolio."}
+                  ? "NekoFolio, NekoGrid, NekoFrame, NekoPress, NekoReader နှင့် NekoNote တို့သည် NekoOffice Ecosystem တစ်ခုတည်းအတွင်း Word (.docx), Spreadsheet (.xlsx), Slides (.pptx), EPUB နှင့် မှတ်စုများကို ချိတ်ဆက်အသုံးပြုနိုင်ပါသည်။"
+                  : "Six offline-first productivity studios unified in NekoOffice — open or drop Microsoft Word (.docx/.doc), ODT, RTF, spreadsheets, slides, EPUB books, and notes seamlessly."}
               </p>
 
               {/* 6 Standalone Neko Ecosystem App Cards */}
@@ -1240,6 +1282,27 @@ export const StartScreen = memo(function StartScreen({
                     <ArrowRight size={14} className="nd-arrow" />
                   </button>
                 ))}
+              </div>
+
+              {/* Connected Neko Companion Web Apps */}
+              <div className="nf-dash-companion-strip" aria-label={s.companionAppsTitle}>
+                <span className="nd-row-tag">{s.companionAppsTitle}:</span>
+                <div className="nf-dash-companion-links">
+                  {NEKO_COMPANION_WEB_APPS.map((comp) => (
+                    <a
+                      key={comp.id}
+                      href={`${getNekoAppBaseUrl()}${comp.path}?lang=${encodeURIComponent(uiLanguage)}&theme=${themeMode === "dark" ? "dark" : "light"}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="nf-dash-companion-pill"
+                      title={`${comp.name} — ${uiLanguage === "my" ? comp.taglineMy : comp.taglineEn}`}
+                    >
+                      <span aria-hidden="true">{comp.emoji}</span>
+                      <span>{comp.name}</span>
+                      <ExternalLink size={10} aria-hidden="true" />
+                    </a>
+                  ))}
+                </div>
               </div>
 
               {/* Real Document Formats Strip */}

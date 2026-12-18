@@ -626,7 +626,9 @@ export function TiptapEditor({
       ExtendedImage.configure({ inline: false, allowBase64: true }),
       Placeholder.configure({
         placeholder:
-          "စာရေးခြင်းကို ဤနေရာတွင် စတင်ပါ… (Start writing your manuscript)",
+          settings.uiLanguage === "my" || settings.uiLanguage === "bilingual"
+            ? "စာရေးခြင်းကို ဤနေရာတွင် စတင်ပါ… (Start writing your document)"
+            : "Start writing your document…",
       }),
       CharacterCount,
       ExtendedTable.configure({ resizable: true }),
@@ -6412,10 +6414,31 @@ export function TiptapEditor({
           <span>{docLanguageLabel}</span>
           <span className="ws-sep">|</span>
           {(() => {
+            const activeDocFmt = (allDocs.find((d) => d.id === docId)?.fileFormat || "docx").toUpperCase();
+            const isWord = activeDocFmt === "DOCX" || activeDocFmt === "DOTX" || activeDocFmt === "DOC";
+            return (
+              <span
+                className={`nf-word-compat-pill ${isWord ? "is-word" : ""}`}
+                title={`Active Format: .${activeDocFmt} · High-Fidelity Word OOXML Round-Trip (Lists, Merged Tables, Track Changes, Comments, Footnotes & Custom Margins)`}
+              >
+                {activeDocFmt === "DOCX"
+                  ? "DOCX · OOXML"
+                  : activeDocFmt === "DOC"
+                  ? "DOC · Compat"
+                  : activeDocFmt}
+              </span>
+            );
+          })()}
+          <span className="ws-sep">|</span>
+          {(() => {
             const spellCnt = inlineLints.filter((l) => l.severity === "spell").length;
             const gramCnt = inlineLints.filter((l) => l.severity === "grammar").length;
             const styleCnt = inlineLints.filter((l) => l.severity === "style").length;
             const totalEn = spellCnt + gramCnt + styleCnt;
+            const showMyLabel =
+              settings.uiLanguage === "my" ||
+              settings.uiLanguage === "bilingual" ||
+              /[\u1000-\u109F]/.test(markdown);
             return (
               <button
                 type="button"
@@ -6428,19 +6451,19 @@ export function TiptapEditor({
                     },
                   })
                 }
-                title="Click to Show / Hide Colored Myanmar & English Spell (Red), Grammar (Blue) & Style (Purple) Underlines"
+                title="Click to Show / Hide Spell (Red), Grammar (Blue) & Style (Purple) Underlines"
               >
                 <SpellCheck size={12} />
                 {!inlineGrammarMasterOn ? (
                   <span>Lint Off</span>
                 ) : totalEn === 0 && !hasSpellIssue ? (
-                  <span>✓ MY+EN OK</span>
+                  <span>{showMyLabel ? "✓ MY+EN OK" : "✓ Spelling OK"}</span>
                 ) : (
                   <span className="ws-lint-counts">
                     {spellCnt > 0 && <span className="lc-spell">{spellCnt} Spell</span>}
                     {gramCnt > 0 && <span className="lc-gram">{gramCnt} Gram</span>}
                     {styleCnt > 0 && <span className="lc-style">{styleCnt} Style</span>}
-                    {totalEn === 0 && hasSpellIssue && <span>⚠ MY Hint</span>}
+                    {totalEn === 0 && hasSpellIssue && <span>⚠ Script Hint</span>}
                   </span>
                 )}
               </button>
@@ -6453,14 +6476,21 @@ export function TiptapEditor({
             issueCount={inlineLints.length}
             cuteMode={Boolean(settings.preferences?.cuteMode)}
             onCheerClick={() => {
-              const cheers = [
-                "You’re writing wonderfully today! ✨ စာရေးတာ အရမ်းကောင်းနေပါတယ်နော် 🎀",
-                "Every sentence brings your work to life! 🌸 ဆက်ရေးကြစို့~",
-                "Take a cozy sip of tea & keep shining! 🍵✨",
-              ];
+              const isMy = settings.uiLanguage === "my" || settings.uiLanguage === "bilingual";
+              const cheers = isMy
+                ? [
+                    "You’re writing wonderfully today! ✨ စာရေးတာ အရမ်းကောင်းနေပါတယ်နော် 🎀",
+                    "Every sentence brings your work to life! 🌸 ဆက်ရေးကြစို့~",
+                    "Take a cozy sip of tea & keep shining! 🍵✨",
+                  ]
+                : [
+                    "You’re writing wonderfully today! ✨",
+                    "Every sentence brings your work to life!",
+                    "Steady progress — keep up the great flow!",
+                  ];
               emitCuteToast(
                 "info",
-                "NekoFolio Kitty Cheer 🐱✨",
+                "NekoOffice Writing Buddy",
                 cheers[words % cheers.length]
               );
             }}
